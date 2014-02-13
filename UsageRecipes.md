@@ -1,9 +1,8 @@
-# Theatrum Chemicum ^[*](http://en.wikipedia.org/wiki/Theatrum_Chemicum)^
+# Theatrum Chemicum [*](http://en.wikipedia.org/wiki/Theatrum_Chemicum)
 
 A variety of techniques to use with SQLAlchemy.
 
 ----
-## Official Recipes from the SQLAlchemy Developers
 
   * [Examples Included in the SQLAlchemy Distribution](http://www.sqlalchemy.org/docs/orm/examples.html)
   * Schema Techniques
@@ -81,27 +80,11 @@ A variety of techniques to use with SQLAlchemy.
    * [SELECT AS labelling](UsageRecipes/SelectAsLabel)
    * [SELECT ... INTO OUTFILE](UsageRecipes/SelectIntoOutfile)
    * [SELECT ... WHERE upper(...) LIKE '...'](UsageRecipes/SelectUpperLike)
-   * [How to implement safe per-row sequences](UsageRecipes/SafeCounterColumns) 
+   * [How to implement safe per-row sequences](UsageRecipes/SafeCounterColumns)
    * [Use JSON to store data](UsageRecipes/JSONColumn)
    * [A generic __repr__ and __init__ for mapped objects](UsageRecipes/GenericOrmBaseClass)
    * [Using SQLAlchemy with py2exe and py2app](UsageRecipes/Py2exePy2app)
    * [A class that uses WITH RECURSIVE to generate hierarchical structures](UsageRecipes/PgsqlRecursive)
    * [A QueuePool variant that evicts recycled connections soon after they expire](UsageRecipes/EvictingQueuePool)
-
-
-## Very Old / Outdated
-
-   * [Password encryption using separate salt column + database crypt function](UsageRecipes/HashProperty)
-   * [Inline bindparams so that queries can be copy pasted to a SQL console](UsageRecipes/old/DebugInlineParams)
-   * [How to create a relation property with the same name as the column](UsageRecipes/old/PropertyWithSameNameAsColumn)
-   * [Multiple Foreign Key Relationships Between Two Tables](UsageRecipes/old/MultiFkRelations)
-      * [Dropping Relations With Multiple Foreign Keys](UsageRecipes/old/MultiFkDelete)
-   * [Many to Many Select Demonstration](UsageRecipes/old/ManyToManySelect)
-      * [Many to Many Select over a Range](UsageRecipes/old/ManyToManySelectRange)
-   * [Outer Left Join Example plus Basic Mapping to Arbitrary Select](UsageRecipes/old/OuterLeftJoin)
-   * [How to update the database with a nested hash/list structure](UsageRecipes/old/ProcHash)
-   * [Generic self-referential association with relation property](UsageRecipes/old/GenericSelfReferentialAssociationWithRelationProperty)
-   * [How to automatically create table definitions from an existing database](UsageRecipes/old/AutoCode)
-
 
 
