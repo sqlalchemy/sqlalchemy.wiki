@@ -1,42 +1,19 @@
-# Welcome
+# Welcome to the SQLAlchemy BitBucket-Style Wiki!
 
-Welcome to your wiki! This is the default page we've installed for your convenience. Go ahead and edit it.
+## Please [register](/register) an account to post tickets !
 
-## Wiki features
+ * **[Organizations Using SQLAlchemy](http://www.sqlalchemy.org/organizations.html)**
+ * **[Developer FAQ](http://www.sqlalchemy.org/docs/latest/faq.html)** - Common problems and solutions.
+ * **[Theatrum Chemicum](UsageRecipes)** - Recipes from SQLAlchemy developers as well as the community at large.
 
-This wiki uses the [Markdown](http://daringfireball.net/projects/markdown/) syntax.
+## Migration
 
-The wiki itself is actually a git repository, which means you can clone it, edit it locally/offline, add images or any other file type, and push it back to us. It will be live immediately.
+Migration guides are now in the documentation.  See [Changes and Migration](http://docs.sqlalchemy.org/en/latest/changelog/index.html).
 
-Go ahead and try:
+## Community
 
-```
-$ git clone https://zzzeek@bitbucket.org/zzzeek/sqlalchemy.git/wiki
-```
-
-Wiki pages are normal files, with the .md extension. You can edit them locally, as well as creating new ones.
-
-## Syntax highlighting
+ * [SQLAlchemy Community Guide](http://www.sqlalchemy.org/support.html)
+ * [Contributors](Contributors) - committers, patchers, testers, and design credits for the site
+ * [Donors](Donors) - non-anonymous donors; but feel free to [gittip](https://www.gittip.com/zzzeek/) us too!
 
 
-You can also highlight snippets of text (we use the excellent [Pygments][] library).
-
-[Pygments]: http://www.pygments.org/
-
-
-Here's an example of some Python code:
-
-```
-#!python
-
-def wiki_rocks(text):
-    formatter = lambda t: "funky"+t
-    return formatter(text)
-```
-
-
-You can check out the source of this page to see how that's done, and make sure to bookmark [the vast library of Pygment lexers][lexers], we accept the 'short name' or the 'mimetype' of anything in there.
-[lexers]: http://pygments.org/docs/lexers/
-
-
-Have fun!
