@@ -1,7 +1,5 @@
 # Welcome to the SQLAlchemy BitBucket-Style Wiki!
 
-## Please [register](/register) an account to post tickets !
-
  * **[Organizations Using SQLAlchemy](http://www.sqlalchemy.org/organizations.html)**
  * **[Developer FAQ](http://www.sqlalchemy.org/docs/latest/faq.html)** - Common problems and solutions.
  * **[Theatrum Chemicum](UsageRecipes)** - Recipes from SQLAlchemy developers as well as the community at large.
