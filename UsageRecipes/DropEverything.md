@@ -30,16 +30,16 @@ The `Inspector` object can be used to get lists of schema objects from the datab
     
     metadata = MetaData()
     
-    tbs = [= [](]
-    all_fks)
+    tbs = []
+    all_fks = []
     
     for table_name in inspector.get_table_names():
-        fks = [   for fk in inspector.get_foreign_keys(table_name):
-            if not fk['name'](]
-    ):
+        fks = []
+        for fk in inspector.get_foreign_keys(table_name):
+            if not fk['name']:
                 continue
             fks.append(
-                ForeignKeyConstraint((),(),name=fk['name']('name'))
+                ForeignKeyConstraint((),(),name=fk['name'])
                 )
         t = Table(table_name,metadata,*fks)
         tbs.append(t)

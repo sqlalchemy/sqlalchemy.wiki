@@ -13,7 +13,9 @@ The key to this recipe is to delay the production of `mapper()` objects until al
     
     class DeclarativeAbstractConcreteBase(object):
     
-        _mapper_args = [   @classmethod
+        _mapper_args = []
+    
+        @classmethod
         def __mapper_cls__(cls, *args, **kw):
             """Declarative will use this function in lieu of 
             calling mapper() directly.
@@ -32,9 +34,7 @@ The key to this recipe is to delay the production of `mapper()` objects until al
             # docs.  We generate it based on what we find in 
             # __subclasses__().
             pjoin = polymorphic_union(dict(
-                (klass.__mapper_args__['polymorphic_identity'](]
-    
-    ), klass.__table__)
+                (klass.__mapper_args__['polymorphic_identity'], klass.__table__)
                 for klass in cls.__subclasses__()
                 if hasattr(klass, '__mapper_args__')
             ), 'type', 'pjoin')
@@ -49,7 +49,7 @@ The key to this recipe is to delay the production of `mapper()` objects until al
             # iterate through our collected sets of mapper
             # args and call mapper() for each.
             for args, kw in cls._mapper_args:
-                klass = args[0](0)
+                klass = args[0]
                 # the registry is global to the 
                 # base here so ensure we only deal with 
                 # classes in this hierarchy 

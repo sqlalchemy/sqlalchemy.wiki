@@ -54,14 +54,14 @@ This example illustrates one way of embedding CREATE VIEW / DROP VIEW into SQLAl
         # is undefined and this breaks this demo as the query cannot find the column 'stuff_view.data'
         # See http://www.sqlite.org/c3ref/column_name.html
         stuff_view = view("stuff_view", metadata, 
-                        select([stuff.c.data.label('data'), more_stuff.c.data.label('moredata')](stuff.c.id.label('id'),)).\
+                        select([stuff.c.id.label('id'), stuff.c.data.label('data'), more_stuff.c.data.label('moredata')]).\
                         select_from(stuff.join(more_stuff)).\
                         where(stuff.c.data.like(text('"%orange%"'))
                         )
                     )
         
         # the ORM would appreciate this
-        assert stuff_view.primary_key == [stuff_view.c.id](stuff_view.c.id)
+        assert stuff_view.primary_key == [stuff_view.c.id]
         
         metadata.create_all()
         
@@ -79,7 +79,7 @@ This example illustrates one way of embedding CREATE VIEW / DROP VIEW into SQLAl
         )
         
         assert set(
-                r[0:2](0:2) for r in engine.execute(select([stuff_view.c.moredata](stuff_view.c.data,))).fetchall()
-            ) == set(['foobar'), ('orange julius', 'foobar')](('oranges',))
+                r[0:2] for r in engine.execute(select([stuff_view.c.data, stuff_view.c.moredata])).fetchall()
+            ) == set([('oranges', 'foobar'), ('orange julius', 'foobar')])
         
         metadata.drop_all()

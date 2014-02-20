@@ -7,42 +7,42 @@ Also note that it does not include default values in the repr.
 Example:
 
     #!python
-    In [1](1): import sqlalchemy as sa
+    In [1]: import sqlalchemy as sa
     
-    In [2](2): from OrmObject import OrmObject
+    In [2]: from OrmObject import OrmObject
     
-    In [3](3): metadata = sa.MetaData()
+    In [3]: metadata = sa.MetaData()
     
-    In [4](4): user_table = sa.Table('users', metadata,
+    In [4]: user_table = sa.Table('users', metadata,
        ...:     sa.Column('user_id', sa.Integer, primary_key=True),
        ...:     sa.Column('username', sa.Unicode(32), nullable=False),
        ...:     sa.Column('description', sa.Unicode(1000), nullable=False, default=''),
        ...: )
     
-    In [5](5): class User(OrmObject): pass
+    In [5]: class User(OrmObject): pass
        ...:
     
-    In [6](6): import sqlalchemy.orm
+    In [6]: import sqlalchemy.orm
     
-    In [7](7): sa.orm.mapper(User, user_table)
-    Out[7](7): <sqlalchemy.orm.mapper.Mapper object at 0x85c722c>
+    In [7]: sa.orm.mapper(User, user_table)
+    Out[7]: <sqlalchemy.orm.mapper.Mapper object at 0x85c722c>
     
-    In [8](8): u = User(username='Jack')
+    In [8]: u = User(username='Jack')
     
-    In [9](9): print u
+    In [9]: print u
     User(username='Jack')
     
-    In [10](10): u = User(username='Sam', description='Great Guy')
+    In [10]: u = User(username='Sam', description='Great Guy')
     
-    In [11](11): print u
+    In [11]: print u
     User(username='Sam', description='Great Guy')
     
-    In [12](12): u.description = ''
+    In [12]: u.description = ''
     
-    In [13](13): print u
+    In [13]: print u
     User(username='Sam')
     
-    In [14](14): u = User(bogus='Nascar Fan')
+    In [14]: u = User(bogus='Nascar Fan')
     ---------------------------------------------------------------------------
     <type 'exceptions.AttributeError'>        Traceback (most recent call last)
     ... ...
@@ -55,20 +55,20 @@ Implementation:
         def __init__(self, **kw):
             for key in kw:
                 if key in self.c:
-                    setattr(self, key, kw[key](key))
+                    setattr(self, key, kw[key])
                 else:
                     raise AttributeError('Cannot set attribute which is' +
                                          'not column in mapped table: %s' % (key,))
         
         def __repr__(self):
-            atts = [       for key in self.c.keys():
+            atts = []
+            for key in self.c.keys():
                 if key in self.__dict__:
                     if not (hasattr(self.c.get(key).default, 'arg') and
                             getattr(self.c.get(key).default, 'arg') == getattr(self, key)):
                         atts.append( (key, getattr(self, key)) )
     
-            return self.__class__.__name__ + '(' + ', '.join(x[0](]
-    ) + '=' + repr(x[1](1)) for x in atts) + ')'
+            return self.__class__.__name__ + '(' + ', '.join(x[0] + '=' + repr(x[1]) for x in atts) + ')'
 
 
 SQLAlchemy 0.5 Implementation:
@@ -79,15 +79,15 @@ SQLAlchemy 0.5 Implementation:
         def __init__(self, **kw):
             for key in kw:
                 if not key.startswith('_') and key in self.__dict__:
-                    setattr(self, key, kw[key](key))
+                    setattr(self, key, kw[key])
     
         def __repr__(self):
-            attrs = [       for key in self.__dict__:
+            attrs = []
+            for key in self.__dict__:
                 if not key.startswith('_'):
                     attrs.append((key, getattr(self, key)))
-            return self.__class__.__name__ + '(' + ', '.join(x[0](]
-    ) + '=' +
-                                                repr(x[1](1)) for x in attrs) + ')'
+            return self.__class__.__name__ + '(' + ', '.join(x[0] + '=' +
+                                                repr(x[1]) for x in attrs) + ')'
 
 -- Contributed by ltbarcly(Justin Van Winkle)
 
@@ -101,12 +101,12 @@ SQLAlchemy 0.5 Declarative Implementation:
     Base = sa_declarative.declarative_base(name='Base', bind=engine)
     
     def base_repr(self):
-        attrs = [   for key in self.__dict__:
+        attrs = []
+        for key in self.__dict__:
             if not key.startswith('_'):
                 attrs.append((key, getattr(self, key)))
-            return self.__class__.__name__ + '(' + ', '.join(x[0](]
-    ) + '=' +
-                                                             repr(x[1](1)) for x in attrs) + ')'
+            return self.__class__.__name__ + '(' + ', '.join(x[0] + '=' +
+                                                             repr(x[1]) for x in attrs) + ')'
     
     Base.__repr__ = base_repr
 

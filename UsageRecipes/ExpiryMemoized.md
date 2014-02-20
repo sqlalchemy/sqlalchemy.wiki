@@ -29,8 +29,8 @@ So here we introduce a simple recipe, building on the highest performing "memoiz
         def __get__(self, obj, cls):
             if obj is None:
                 return self
-            self.all_memoized[cls](cls).add(self.__name__)
-            obj.__dict__[self.__name__](self.__name__) = result = self.fget(obj)
+            self.all_memoized[cls].add(self.__name__)
+            obj.__dict__[self.__name__] = result = self.fget(obj)
             return result
     
     @event.listens_for(Session, "after_flush")
@@ -38,7 +38,7 @@ So here we introduce a simple recipe, building on the highest performing "memoiz
         """expire all orm_memoized en masse for a given flush"""
     
         for obj in session.identity_map.values():
-            for name in orm_memoized.all_memoized[obj.__class__](obj.__class__):
+            for name in orm_memoized.all_memoized[obj.__class__]:
                 obj.__dict__.pop(name, None)
 
 
@@ -69,8 +69,8 @@ A full example is as follows:
         def __get__(self, obj, cls):
             if obj is None:
                 return self
-            self.all_memoized[cls](cls).add(self.__name__)
-            obj.__dict__[self.__name__](self.__name__) = result = self.fget(obj)
+            self.all_memoized[cls].add(self.__name__)
+            obj.__dict__[self.__name__] = result = self.fget(obj)
             return result
     
     @event.listens_for(Session, "after_flush")
@@ -78,7 +78,7 @@ A full example is as follows:
         """expire all orm_memoized en masse for a given flush"""
     
         for obj in session.identity_map.values():
-            for name in orm_memoized.all_memoized[obj.__class__](obj.__class__):
+            for name in orm_memoized.all_memoized[obj.__class__]:
                 obj.__dict__.pop(name, None)
     
     Base= declarative_base()
@@ -105,14 +105,14 @@ A full example is as follows:
     Base.metadata.create_all(e)
     s = Session(e)
     
-    s.add_all([   MyData(related=[
+    s.add_all([
+        MyData(related=[
             MyRelated(),
             MyRelated(),
             MyRelated(),
             MyRelated(),
             MyRelated(),
-        ](
-    ))
+        ])
     ])
     
     s.commit()
@@ -123,7 +123,7 @@ A full example is as follows:
     
     assert md.related_count == 5
     
-    rel = s.query(MyRelated)[0:3](0:3)
+    rel = s.query(MyRelated)[0:3]
     for mr in rel:
         s.delete(mr)
     s.flush()

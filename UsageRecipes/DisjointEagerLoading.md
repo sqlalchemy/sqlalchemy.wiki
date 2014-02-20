@@ -43,10 +43,10 @@ You can alternatively load the parent and child results in separate queries, the
     
     # test data
     
-    session.add_all([   Parent(
+    session.add_all([
+        Parent(
             data="parent %d" % i, 
-            children=set([Child(data="child %d parent %d" % (j, i)) for j in xrange(50)](
-    ))
+            children=set([Child(data="child %d parent %d" % (j, i)) for j in xrange(50)])
         ) 
         for i in xrange(100)
     ])
@@ -94,7 +94,7 @@ The above recipe can be generalized to produce the second query based on what `P
             
         collections = dict((k, list(v)) for k, v in groupby(
                         child_q, 
-                        lambda x:tuple([c.key) for c in remote_cols](getattr(x,))
+                        lambda x:tuple([getattr(x, c.key) for c in remote_cols])
                     ))
         
         parents = query.all()
@@ -104,7 +104,7 @@ The above recipe can be generalized to produce the second query based on what `P
                 p, 
                 attr.key, 
                 collections.get(
-                    tuple([c.key) for c in local_cols](getattr(p,)), 
+                    tuple([getattr(p, c.key) for c in local_cols]), 
                     ())
             )
         return parents

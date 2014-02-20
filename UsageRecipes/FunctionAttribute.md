@@ -43,32 +43,32 @@ Here's the declarative version:
     
     sess = sessionmaker(engine)()
     
-    sess.add_all([   Foo(some_uppercase_thing="value 1"),
+    sess.add_all([
+        Foo(some_uppercase_thing="value 1"),
         Foo(some_uppercase_thing="value 2"),
         Foo(some_uppercase_thing="value 3"),
         Foo(some_uppercase_thing="value 4"),
-    ](
-    ))
+    ])
     
     sess.commit()
     
-    assert sess.query(Foo.some_uppercase_thing).all() == [   ("value 1", ),
+    assert sess.query(Foo.some_uppercase_thing).all() == [
+        ("value 1", ),
         ("value 2", ),
         ("value 3", ),
         ("value 4", ),
-    ](
-    )
+    ]
     
-    assert sess.query(Foo.some_uppercase_thing).filter(Foo.some_uppercase_thing == 'value 2').all() == [   ("value 2", ),
-    ](
-    )
+    assert sess.query(Foo.some_uppercase_thing).filter(Foo.some_uppercase_thing == 'value 2').all() == [
+        ("value 2", ),
+    ]
     
-    assert sess.execute(select([Foo.__table__.c.data](Foo.__table__.c.data))).fetchall() == [   ("VALUE 1", ),
+    assert sess.execute(select([Foo.__table__.c.data])).fetchall() == [
+        ("VALUE 1", ),
         ("VALUE 2", ),
         ("VALUE 3", ),
         ("VALUE 4", ),
-    ](
-    )
+    ]
     
 
 
@@ -116,30 +116,30 @@ Here's the plain mapper version:
     
     sess = sessionmaker(engine)()
     
-    sess.add_all([   Foo(some_uppercase_thing="value 1"),
+    sess.add_all([
+        Foo(some_uppercase_thing="value 1"),
         Foo(some_uppercase_thing="value 2"),
         Foo(some_uppercase_thing="value 3"),
         Foo(some_uppercase_thing="value 4"),
-    ](
-    ))
+    ])
     
     sess.commit()
     
-    assert sess.query(Foo.some_uppercase_thing).all() == [   ("value 1", ),
+    assert sess.query(Foo.some_uppercase_thing).all() == [
+        ("value 1", ),
         ("value 2", ),
         ("value 3", ),
         ("value 4", ),
-    ](
-    )
+    ]
     
-    assert sess.query(Foo.some_uppercase_thing).filter(Foo.some_uppercase_thing == 'value 2').all() == [   ("value 2", ),
-    ](
-    )
+    assert sess.query(Foo.some_uppercase_thing).filter(Foo.some_uppercase_thing == 'value 2').all() == [
+        ("value 2", ),
+    ]
     
-    assert sess.execute(select([foo_table.c.data](foo_table.c.data))).fetchall() == [   ("VALUE 1", ),
+    assert sess.execute(select([foo_table.c.data])).fetchall() == [
+        ("VALUE 1", ),
         ("VALUE 2", ),
         ("VALUE 3", ),
         ("VALUE 4", ),
-    ](
-    )
+    ]
 

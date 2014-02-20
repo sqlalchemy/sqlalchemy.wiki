@@ -26,10 +26,10 @@ However, SQLAlchemy has a comprehensive event API today, so we can produce a rec
                 # optional behavior #1 - expire the "User.articles"
                 # collection on the existing "user" object
                 if prop.back_populates and prop.key in target.__dict__:
-                    sess.expire(getattr(target, prop.key), [prop.back_populates](prop.back_populates))
+                    sess.expire(getattr(target, prop.key), [prop.back_populates])
     
                 # behavior #2 - expire Article.user
-                sess.expire(target, [prop.key](prop.key))
+                sess.expire(target, [prop.key])
     
                 # optional behavior #3 - "trick" the ORM by actually
                 # setting the value ahead of time, then emitting a load
@@ -38,10 +38,10 @@ However, SQLAlchemy has a comprehensive event API today, so we can produce a rec
                 # Other techniques here including looking in the identity
                 # map for "value", if this is a simple many-to-one get.
                 if prop.back_populates:
-                    target.__dict__[colkey](colkey) = value
+                    target.__dict__[colkey] = value
                     new = getattr(target, prop.key)
                     if new is not None:
-                        sess.expire(new, [prop.back_populates](prop.back_populates))
+                        sess.expire(new, [prop.back_populates])
     
     
     

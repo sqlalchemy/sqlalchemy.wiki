@@ -15,7 +15,7 @@ Declare a @hybrid_property using a decorator that generates a corresponding Colu
                 super(decorate, self).__init__(fget, *arg, **kw)
     
                 assert fget.__name__.startswith("_")
-                self.attrname = fget.__name__[1:](1:)
+                self.attrname = fget.__name__[1:]
                 self.colname = colname = fget.__name__
     
                 @hybrid_property

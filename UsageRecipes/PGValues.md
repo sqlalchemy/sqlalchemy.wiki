@@ -25,8 +25,8 @@ This recipe produces a Postgresql `VALUES` construct.
     
         def _populate_column_collection(self):
             self._columns.update(
-                [% i, column("column%d" % i))
-                        for i in xrange(1, len(self.list[0](("column%d")) + 1)]
+                [("column%d" % i, column("column%d" % i))
+                        for i in xrange(1, len(self.list[0]) + 1)]
             )
     
     @compiles(values)
@@ -42,7 +42,7 @@ This recipe produces a Postgresql `VALUES` construct.
     if __name__ == '__main__':
         t1 = table('t1', column('a'), column('b'))
         t2 = values((1, 0.5), (2, -0.5)).alias('weights')
-        print select([t2](t1,)).select_from(t1.join(t2, t1.c.a==t2.c.column2))
+        print select([t1, t2]).select_from(t1.join(t2, t1.c.a==t2.c.column2))
 
 
 renders:

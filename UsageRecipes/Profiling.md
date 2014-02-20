@@ -41,7 +41,7 @@
      
         conn.execute(
             t1.insert(), 
-            [%d" % x} for x in xrange(100000)]({"data":"entry)
+            [{"data":"entry %d" % x} for x in xrange(100000)]
         )
      
         conn.execute(
@@ -97,7 +97,7 @@
      
         conn.execute(
             t1.insert(), 
-            [%d" % x} for x in xrange(100000)]({"data":"entry)
+            [{"data":"entry %d" % x} for x in xrange(100000)]
         )
      
         conn.execute(

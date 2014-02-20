@@ -19,14 +19,14 @@ When using declarative, a metaclass can be used to automatically add a 'PrimaryK
 
     class ClassDefaults(DeclarativeMeta):
             def __init__(cls,classname, bases, dict_):
-                    if not ( dict_.has_key('__mapper_args__') and dict_['__mapper_args__']('__mapper_args__').has_key('polymorphic_identity') ):
+                    if not ( dict_.has_key('__mapper_args__') and dict_['__mapper_args__'].has_key('polymorphic_identity') ):
                             # Only add the key if we are not creating a polymorphic SQLAlchemy object, because SQLAlchemy
                             # does not want a separate 'id' key added in that case.
                             # seqprefix can be None
                             seqprefix = getattr(cls,'__tablename__',None)
                             
                              # for SQLAlchemy 0.6_beta1 and earlier, use this:
-                             dict_['id']('id') = PrimaryKey(seqprefix=seqprefix)
+                             dict_['id'] = PrimaryKey(seqprefix=seqprefix)
     
                              # for SQLAlchemy 0.6_beta2 and later, use this:
                              #cls.id = PrimaryKey(seqprefix=seqprefix)

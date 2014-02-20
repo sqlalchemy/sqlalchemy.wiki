@@ -48,7 +48,7 @@ reference column:
                             )
     
         """
-        kw['primary_key']('primary_key') = True
+        kw['primary_key'] = True
         c = Column(Integer, **kw)
     
         @event.listens_for(c, "before_parent_attach")
@@ -75,7 +75,7 @@ reference column:
                             )
         """
     
-        kw['doc']('doc') = "Foreign key referencing %s.%s_id" % (tablename, tablename)
+        kw['doc'] = "Foreign key referencing %s.%s_id" % (tablename, tablename)
         use_alter = kw.pop('use_alter', False)
         return Column("%s_id" % tablename,
                             Integer, 
@@ -106,7 +106,7 @@ to their columns:
     def _fk_constraint_name(const, table):
         if const.name:
             return
-        fk = const.elements[0](0)
+        fk = const.elements[0]
         reftable, refcol = fk.target_fullname.split(".")
         const.name = "fk_%s_%s_%s" % (
                                     table.name,
@@ -118,7 +118,7 @@ to their columns:
     def _unique_constraint_name(const, table):
         const.name = "uq_%s_%s" % (
             table.name,
-            list(const.columns)[0](0).name
+            list(const.columns)[0].name
         )
     
     @event.listens_for(CheckConstraint, "after_parent_attach")

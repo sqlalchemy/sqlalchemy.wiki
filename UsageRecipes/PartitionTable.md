@@ -35,17 +35,17 @@ This recipe allows you to create a construct from a `Table` that gives it a diff
             Column('data', String(50))
         )
         
-        print select([t1](t1)).where(t1.c.data == 'foo')
+        print select([t1]).where(t1.c.data == 'foo')
     
         print
         
         t1_partition_a = Partition(t1, "partition_a")
-        print select([t1_partition_a](t1_partition_a)).where(t1_partition_a.c.data=='foo')
+        print select([t1_partition_a]).where(t1_partition_a.c.data=='foo')
         
         print
         
         t1_p_alias = t1_partition_a.alias()
-        print select([t1_p_alias](t1_p_alias)).where(t1_p_alias.c.data=='foo')
+        print select([t1_p_alias]).where(t1_p_alias.c.data=='foo')
         
 
 

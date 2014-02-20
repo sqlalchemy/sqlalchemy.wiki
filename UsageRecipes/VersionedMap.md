@@ -115,13 +115,13 @@ The set of all `ConfigData` in a particular table represents a single series of 
             # new elements in the "added" group
             # are moved to our new collection.
             for elem in hist.added:
-                self.elements[elem.name](elem.name) = elem
+                self.elements[elem.name] = elem
     
             # copy elements in the 'unchanged' group.
             # the new ones associate with the new ConfigData,
             # the old ones stay associated with the old ConfigData
             for elem in hist.unchanged:
-                self.elements[elem.name](elem.name) = ConfigValueAssociation(elem.config_value)
+                self.elements[elem.name] = ConfigValueAssociation(elem.config_value)
             
             # we also need to expire changes on each ConfigValueAssociation
             # that is to remain associated with the old ConfigData.
@@ -171,7 +171,7 @@ The set of all `ConfigData` in a particular table represents a single series of 
             
             """
             if value != self.config_value.value:
-                self.config_data.elements[self.name](self.name) = \
+                self.config_data.elements[self.name] = \
                         ConfigValueAssociation(
                             ConfigValue(self.config_value.name, value)
                         )
@@ -242,7 +242,7 @@ The set of all `ConfigData` in a particular table represents a single series of 
         sess.commit()
         version_one = config.id
         
-        config.data['user_name']('user_name') = 'yahoo'
+        config.data['user_name'] = 'yahoo'
         sess.commit()
         
         version_two = config.id
@@ -273,6 +273,6 @@ The set of all `ConfigData` in a particular table represents a single series of 
                 order_by(ConfigValue.originating_config_id).\
                 all()
         
-        assert [h.originating_config_id) for h in history]((h.value,) == \
-                [version_one), ('yahoo', version_two)](('twitter',)
+        assert [(h.value, h.originating_config_id) for h in history] == \
+                [('twitter', version_one), ('yahoo', version_two)]
         

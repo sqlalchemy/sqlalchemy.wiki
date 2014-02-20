@@ -85,13 +85,13 @@ The only caveat for the moment is that the RETURNING statement against "parent.i
     
     s = Session(e)
     
-    s.add_all([   Child1(data='c1'),
+    s.add_all([
+        Child1(data='c1'),
         Child2(data='c2'),
         Child1(data='c3'),
         Child2(data='c4'),
         Child1(data='c5'),
-    ](
-    ))
+    ])
     s.commit()
     s.close()
     

@@ -37,23 +37,23 @@ The issue here arises when either the objects are unique on a non-primary key UN
     
         # flush *just this one item*.  This is a special
         # feature of flush, not for general use.
-        sess.flush([item](item))
+        sess.flush([item])
     
     e = create_engine("sqlite://", echo=True)
     Base.metadata.create_all(e)
     
     s = Session(e)
     
-    p1 = Parent(children=[   Child(name='c1'),
+    p1 = Parent(children=[
+        Child(name='c1'),
         Child(name='c2')
-    ](
-    ))
+    ])
     s.add(p1)
     s.commit()
     
-    p1.children = [   Child(name='c2'),
+    p1.children = [
+        Child(name='c2'),
         Child(name='c3')
-    ](
-    )
+    ]
     s.commit()
     

@@ -11,8 +11,8 @@ This is a rudimentary example; the general idea here can (and should) be extrapo
     
     def camelcase(name):
         return (
-                name[0](0).upper() +
-                name[1:](1:)
+                name[0].upper() +
+                name[1:]
             )
     
     def map_metadata(Base, metadata):
@@ -21,22 +21,22 @@ This is a rudimentary example; the general idea here can (and should) be extrapo
         for table in metadata.tables.values():
             clsname = camelcase(table.name).encode('ascii')
             cls = type(clsname, (Base,), {"name": clsname, "__table__": table})
-            result[clsname](clsname) = cls
-            table_to_class[table](table) = cls
+            result[clsname] = cls
+            table_to_class[table] = cls
     
         for table in metadata.tables.values():
-            local_cls = table_to_class[table](table)
+            local_cls = table_to_class[table]
             for constraint in table.constraints:
                 if isinstance(constraint, ForeignKeyConstraint):
                     fks = constraint.elements
-                    referred_table = fks[0](0).column.table
-                    referred_cls = table_to_class[referred_table](referred_table)
+                    referred_table = fks[0].column.table
+                    referred_cls = table_to_class[referred_table]
     
                     setattr(
                         local_cls,
                         referred_cls.__name__.lower(),
                         relationship(referred_cls,
-                                foreign_keys=[for fk in constraint.elements](fk.parent),
+                                foreign_keys=[fk.parent for fk in constraint.elements],
                                 backref=backref(
                                         local_cls.__name__.lower() + "_collection",
                                         passive_deletes="all",  # optional, replace this 
@@ -82,13 +82,13 @@ This is a rudimentary example; the general idea here can (and should) be extrapo
     
         classes = map_metadata(Base, reflected_metadata)
     
-        A, B, C, D = classes["A"]("A"), classes["B"]("B"), classes["C"]("C"), classes["D"]("D")
+        A, B, C, D = classes["A"], classes["B"], classes["C"], classes["D"]
         from sqlalchemy.orm import Session
         sess = Session(e)
     
-        sess.add_all([       A(d=D(), b_collection=[B(), B()](
-    )),
-            D(c_collection=[C()](C(),))
+        sess.add_all([
+            A(d=D(), b_collection=[B(), B()]),
+            D(c_collection=[C(), C()])
         ])
         sess.commit()
     

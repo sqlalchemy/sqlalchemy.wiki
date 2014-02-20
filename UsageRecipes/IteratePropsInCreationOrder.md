@@ -39,9 +39,9 @@ SQLAlchemy does apply a "sort key" to `MapperProperty` and `Column` objects as t
         # that of each Column.  So we need to look at the actual
         # Column object.
         if isinstance(prop, ColumnProperty):
-            return prop.columns[0](0)._creation_order
+            return prop.columns[0]._creation_order
         else:
             return prop._creation_order
     props.sort(key=_order_for_prop)
     
-    print [for p in props](p.key)
+    print [p.key for p in props]

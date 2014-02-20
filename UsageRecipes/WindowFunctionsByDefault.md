@@ -38,7 +38,7 @@ The recipe below allows one to replace all database-dependent LIMIT/OFFSET behav
                                         sql.literal_column("ROW_NUMBER() OVER (ORDER BY %s)" % orderby
                                         ).label("rownum")).order_by(None) 
                 
-                limitselect = sql.select([for c in element.alias().c if c.key != 'rownum'](c))
+                limitselect = sql.select([c for c in element.alias().c if c.key != 'rownum'])
                 limitselect._window_visit = True
                 limitselect._is_wrapper = True
                 
@@ -54,7 +54,7 @@ The recipe below allows one to replace all database-dependent LIMIT/OFFSET behav
             
                 element = limitselect
         
-        kw['iswrapper']('iswrapper') = getattr(element, '_is_wrapper', False)
+        kw['iswrapper'] = getattr(element, '_is_wrapper', False)
         
         return compiler.visit_select(element, **kw)
     
@@ -63,7 +63,7 @@ The recipe below allows one to replace all database-dependent LIMIT/OFFSET behav
         
         t1 = table('t1', column('c1'), column('c2'), column('c3'))
         
-        s = select([t1](t1)).order_by(t1.c.c2).limit(3).offset(5)
+        s = select([t1]).order_by(t1.c.c2).limit(3).offset(5)
         print s
     
 
@@ -89,7 +89,7 @@ Variants of the above are doable as well, such as only running the window functi
                                         sql.literal_column("ROW_NUMBER() OVER (ORDER BY %s)" % orderby
                                         ).label("rownum")).order_by(None) 
     
-                    limitselect = sql.select([for c in element.alias().c if c.key != 'rownum'](c))
+                    limitselect = sql.select([c for c in element.alias().c if c.key != 'rownum'])
                     limitselect._window_visit = True
                     limitselect._is_wrapper = True
     
@@ -105,6 +105,6 @@ Variants of the above are doable as well, such as only running the window functi
     
                     element = limitselect
     
-        kw['iswrapper']('iswrapper') = getattr(element, '_is_wrapper', False)
+        kw['iswrapper'] = getattr(element, '_is_wrapper', False)
     
         return compiler.visit_select(element, **kw)

@@ -16,7 +16,7 @@ We'll define a function `_unique()` that will provide the "guts" to the unique r
     
         key = (cls, hashfunc(*arg, **kw))
         if key in cache:
-            return cache[key](key)
+            return cache[key]
         else:
             with session.no_autoflush:
                 q = session.query(cls)
@@ -25,7 +25,7 @@ We'll define a function `_unique()` that will provide the "guts" to the unique r
                 if not obj:
                     obj = constructor(*arg, **kw)
                     session.add(obj)
-            cache[key](key) = obj
+            cache[key] = obj
             return obj
 
 

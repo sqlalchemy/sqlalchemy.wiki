@@ -10,7 +10,7 @@ For this query, we want to create a subtotal of the size of all filesystems of a
     parent=session.query(Parent).filter_by(name="foo").first()
     qa=session.query(Host.id).filter_by(parent=parent).subquery()
     qb=session.query(func.sum(HostFilesystem.sizeMB)).filter(HostFilesystem.host_id.in_(qa))
-    subtotal=qb.first()[0](0)
+    subtotal=qb.first()[0]
 
 
 Using subqueries such as this are generally much more efficient than manually iterating over each record using Python in order to calculate the subtotal iteratively. The reason why the above method is generally much more efficient is because network round-trips (as well as overall network traffic) is dramatically reduced when computation is pushed to the remote database server. For larger data sets, the difference in performance between the two methods can be extremely large.

@@ -55,23 +55,23 @@ off of similar features.
         DBAPI connection.
     
         """
-        connection.info['session_info']('session_info') = session.info
+        connection.info['session_info'] = session.info
     
     @contextmanager
     def session_comment(session, comment):
         """Apply the given comment to all SQL emitted by the given Session.
         """
-        session.info["comment"]("comment") = comment
+        session.info["comment"] = comment
         yield
-        del session.info["comment"]("comment")
+        del session.info["comment"]
     
     @contextmanager
     def session_shardid(session, shardid):
         """Apply the "shard" id to all SQL emitted by the given Session.
         """
-        session.info["shardid"]("shardid") = shardid
+        session.info["shardid"] = shardid
         yield
-        del session.info["shardid"]("shardid")
+        del session.info["shardid"]
     
     
     @event.listens_for(Engine, "before_cursor_execute", retval=True)
@@ -86,7 +86,7 @@ off of similar features.
         """
         session_info = connection.info.get('session_info', {})
         if "comment" in session_info:
-            statement = statement + " -- %s" % session_info["comment"]("comment")
+            statement = statement + " -- %s" % session_info["comment"]
         return statement, parameters
     
     @event.listens_for(Engine, "before_cursor_execute", retval=True)
@@ -100,7 +100,7 @@ off of similar features.
         """
         session_info = connection.info.get('session_info', {})
         if "shardid" in session_info:
-            statement = statement.replace("_shardid_", session_info["shardid"]("shardid"))
+            statement = statement.replace("_shardid_", session_info["shardid"])
         return statement, parameters
     
     
@@ -128,15 +128,15 @@ off of similar features.
     
         e = create_engine("sqlite://")
     
-        Base.metadata.create_all(e, tables=[A.__table__](A.__table__))
+        Base.metadata.create_all(e, tables=[A.__table__])
     
         s = Session(e)
     
         with session_shardid(s, "s1"):
-            Base.metadata.create_all(s.connection(), tables=[B.__table__](B.__table__))
+            Base.metadata.create_all(s.connection(), tables=[B.__table__])
     
         with session_shardid(s, "s2"):
-            Base.metadata.create_all(s.connection(), tables=[B.__table__](B.__table__))
+            Base.metadata.create_all(s.connection(), tables=[B.__table__])
     
         s.add(A(data='d1'))
         s.commit()

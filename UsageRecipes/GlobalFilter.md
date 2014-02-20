@@ -55,25 +55,25 @@ A session and some test data to get off the ground:
     
     session = sessionmaker()()
     
-    c1, c2, c3, c4, c5 = [   Child(timestamp=datetime.datetime(2009, 10, 15, 12, 00, 00)),
+    c1, c2, c3, c4, c5 = [
+        Child(timestamp=datetime.datetime(2009, 10, 15, 12, 00, 00)),
         Child(timestamp=datetime.datetime(2009, 10, 17, 12, 00, 00)),
         Child(timestamp=datetime.datetime(2009, 10, 20, 12, 00, 00)),
         Child(timestamp=datetime.datetime(2009, 10, 12, 12, 00, 00)),
         Child(timestamp=datetime.datetime(2009, 10, 17, 12, 00, 00)),
-    ](
-    )
+    ]
     
-    p1, p2 = [   timestamp=datetime.datetime(2009, 10, 15, 12, 00, 00),
-        children=[c1, c2, c3](
+    p1, p2 = [
     Parent(
-    )
+        timestamp=datetime.datetime(2009, 10, 15, 12, 00, 00),
+        children=[c1, c2, c3]
     ),
     Parent(
         timestamp=datetime.datetime(2009, 10, 17, 12, 00, 00),
-        children=[c5](c4,)
+        children=[c4, c5]
     )]
     
-    session.add_all([p2](p1,))
+    session.add_all([p1, p2])
     session.commit()
 
 
@@ -88,8 +88,8 @@ We can now manually add the value for "temporal_lower" and "temporal_upper", to 
             options(eagerload(Parent.temporal_children)).\
             all()
     
-    assert parents[0](0) == p2
-    assert parents[0](0).temporal_children == [c5](c5)
+    assert parents[0] == p2
+    assert parents[0].temporal_children == [c5]
 
 
 The above pattern will apply the daterange anywhere in the query it's specified, including if filtering is performed on `Parent.temporal_children`.
@@ -150,8 +150,8 @@ Usage now is through the option:
             ).all()
     
     
-    assert parents[0](0) == p2
-    assert parents[0](0).temporal_children == [c5](c5)
+    assert parents[0] == p2
+    assert parents[0].temporal_children == [c5]
     
     session.expire_all()
     
@@ -166,8 +166,8 @@ Usage now is through the option:
             all()
     
     
-    assert parents[0](0) == p2
-    assert parents[0](0).temporal_children == [c5](c5)
+    assert parents[0] == p2
+    assert parents[0].temporal_children == [c5]
     
     session.expire_all()
     
@@ -183,8 +183,8 @@ Usage now is through the option:
             all()
     
     
-    assert parents[0](0) == p1
-    assert parents[0](0).temporal_children == [c2](c1,)
+    assert parents[0] == p1
+    assert parents[0].temporal_children == [c1, c2]
     
 
 
@@ -192,11 +192,11 @@ The option we've set up is "sticky" for the lifetime of `p1`, `p2`.  Expiring th
 
 
     #!python
-    session.expire(parents[0](0), ['temporal_children']('temporal_children'))
-    assert parents[0](0).temporal_children == [c2](c1,)
+    session.expire(parents[0], ['temporal_children'])
+    assert parents[0].temporal_children == [c1, c2]
     
-    session.expire(parents[0](0))
-    assert parents[0](0).temporal_children == [c2](c1,)
+    session.expire(parents[0])
+    assert parents[0].temporal_children == [c1, c2]
 
 
 There's no public API at the moment to clear out these options.   For new criterion, you need to start again with a new `Parent` instance:
@@ -208,4 +208,4 @@ There's no public API at the moment to clear out these options.   For new criter
             datetime.datetime(2009, 10, 15, 12, 00, 00), 
             datetime.datetime(2009, 10, 21, 12, 00, 00)
     )).filter(Parent.id==p1.id).first()
-    assert p1.temporal_children == [c2, c3](c1,)
+    assert p1.temporal_children == [c1, c2, c3]

@@ -44,7 +44,7 @@ This recipe basically converts UPDATEs into INSERTs, so that modifications on an
     
     engine = create_engine('sqlite://', echo=True)
     
-    Session = sessionmaker(engine, extension=[VersionExtension()](VersionExtension()))
+    Session = sessionmaker(engine, extension=[VersionExtension()])
     
     # example 1, simple versioning
     
@@ -64,7 +64,7 @@ This recipe basically converts UPDATEs into INSERTs, so that modifications on an
     session.commit()
     
     assert session.query(Example.id, Example.data).order_by(Example.id).all() == \
-            ['e1'), (2, 'e2')]((1,)
+            [(1, 'e1'), (2, 'e2')]
     
     # example 2, versioning with a parent
         
@@ -82,7 +82,7 @@ This recipe basically converts UPDATEs into INSERTs, so that modifications on an
     
         def new_version(self, session):
             # expire parent's reference to us
-            session.expire(self.parent, ['child']('child'))
+            session.expire(self.parent, ['child'])
             
             # create new version
             Versioned.new_version(self, session)
@@ -103,4 +103,4 @@ This recipe basically converts UPDATEs into INSERTs, so that modifications on an
     
     assert p1.child_id == 2
     assert session.query(Child.id, Child.data).order_by(Child.id).all() == \
-        ['c1'), (2, 'c2')]((1,)
+        [(1, 'c1'), (2, 'c2')]

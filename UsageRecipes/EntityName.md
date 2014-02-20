@@ -31,7 +31,7 @@ The `entity_name` feature was adapted from Hibernate, where in the Java world cr
     
     sess = sessionmaker()()
     
-    sess.add_all([T1Foo(), T2Foo(), T1Foo()](T1Foo(),))
+    sess.add_all([T1Foo(), T1Foo(), T2Foo(), T1Foo()])
     
     print sess.query(T1Foo).all()
     print sess.query(T2Foo).all()
@@ -78,8 +78,8 @@ Here's the same kind of idea with declarative, using a more class-based style:
     
     sess = sessionmaker(engine)()
     
-    sess.add_all([T1Foo(data='t2'), T2Foo(data='t3'),
-                 T1Foo(data='t4')](T1Foo(data='t1'),))
+    sess.add_all([T1Foo(data='t1'), T1Foo(data='t2'), T2Foo(data='t3'),
+                 T1Foo(data='t4')])
     
     print sess.query(T1Foo).all()
     print sess.query(T2Foo).all()

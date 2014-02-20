@@ -77,27 +77,27 @@ this class will allow us to do something like this:
 
 
     #!python
-    In [1](1): from sqlalchemy import select
+    In [1]: from sqlalchemy import select
     
-    In [2](2): import hierarchy as hie
+    In [2]: import hierarchy as hie
     
-    In [3](3): x = hie.Hierarchy(model.category, select([model.category.c.name](model.category.c.id,)))
+    In [3]: x = hie.Hierarchy(model.category, select([model.category.c.id, model.category.c.name]))
     
-    In [4](4): Session.execute(x).fetchall()
-    Out[4](4): 
-    [u'Technology', 1, [1]((1,), False), # third column tells us the level of the row
-     (2, u'Languages', 2, [2](1,), False), # fourth column give us a list with all the nodes from the root to the present id
-     (3, u'Python', 3, [2, 3](1,), True), # fifth column tells us if the current row is a leaf node or not
-     (4, u'Java', 3, [2, 4](1,), True),
-     (5, u'PHP', 3, [2, 5](1,), True),
-     (7, u'Databases', 2, [7](1,), False),
-     (6, u'SQLite', 3, [7, 6](1,), True),
-     (8, u'MySQL', 3, [7, 8](1,), True),
-     (9, u'PostgreSQL', 3, [7, 9](1,), True)]
+    In [4]: Session.execute(x).fetchall()
+    Out[4]: 
+    [(1, u'Technology', 1, [1], False), # third column tells us the level of the row
+     (2, u'Languages', 2, [1, 2], False), # fourth column give us a list with all the nodes from the root to the present id
+     (3, u'Python', 3, [1, 2, 3], True), # fifth column tells us if the current row is a leaf node or not
+     (4, u'Java', 3, [1, 2, 4], True),
+     (5, u'PHP', 3, [1, 2, 5], True),
+     (7, u'Databases', 2, [1, 7], False),
+     (6, u'SQLite', 3, [1, 7, 6], True),
+     (8, u'MySQL', 3, [1, 7, 8], True),
+     (9, u'PostgreSQL', 3, [1, 7, 9], True)]
     
-    In [5](5): rs = Session.execute(x).fetchall()
+    In [5]: rs = Session.execute(x).fetchall()
     
-    In [6](6): for ev in rs:
+    In [6]: for ev in rs:
                if ev.level == 1:
                   print(ev.id, ev.name)
                else:

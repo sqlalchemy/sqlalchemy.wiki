@@ -6,7 +6,7 @@ Using the foreign keys collection to link parent/child, a basic tree-style trave
     #!python
     def find_dependent_tables(table):
         metadata = table.metadata
-        stack = [table](table)
+        stack = [table]
         result = set()
         while stack:
             t = stack.pop()

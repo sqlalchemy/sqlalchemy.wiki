@@ -40,12 +40,12 @@ The goal is to select through a very large number of rows that's too large to fe
         if windowsize > 1:
             q = q.filter("rownum %% %d=1" % windowsize)
     
-        intervals = [for id, in q](id)
+        intervals = [id for id, in q]
     
         while intervals:
             start = intervals.pop(0)
             if intervals:
-                end = intervals[0](0)
+                end = intervals[0]
             else:
                 end = None
             yield int_for_range(start, end)
@@ -78,10 +78,10 @@ The goal is to select through a very large number of rows that's too large to fe
         Base.metadata.create_all(e)
     
         # get some random list of unique values
-        data = set([1000000) for i in xrange(10000)](random.randint(1,))
+        data = set([random.randint(1, 1000000) for i in xrange(10000)])
     
         s = Session(e)
-        s.add_all([data=j) for i, j in enumerate(data)](Widget(id=i,))
+        s.add_all([Widget(id=i, data=j) for i, j in enumerate(data)])
         s.commit()
     
         q = s.query(Widget)

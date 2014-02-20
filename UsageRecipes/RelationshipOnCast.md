@@ -44,15 +44,15 @@ Here we illustrate the techniques currently required to construct a "primaryjoin
     # argument can be used to give it the push it needs.
     B.a = relationship(A, 
                 primaryjoin=cast(A.a_id, Integer)==B.a_id, 
-                _local_remote_pairs=[A.__table__.c.a_id)]((B.__table__.c.a_id,),
+                _local_remote_pairs=[(B.__table__.c.a_id, A.__table__.c.a_id)],
                 foreign_keys=B.a_id, 
     
                 # _local_remote_pairs doesn't automatically propagate to 
                 # the backref, so need it here as well.
                 backref=backref("bs", 
-                            _local_remote_pairs=[                           (A.__table__.c.a_id, B.__table__.c.a_id)
-                        ](
-    ))
+                            _local_remote_pairs=[
+                                (A.__table__.c.a_id, B.__table__.c.a_id)
+                        ])
             )
     
     # we demonstrate with SQLite, but the important part
@@ -63,10 +63,10 @@ Here we illustrate the techniques currently required to construct a "primaryjoin
     
     s = Session(e)
     
-    s.add_all([   A(a_id="1"),
-        A(a_id="2", bs=[B(), B()](
-    )),
-        A(a_id="3", bs=[B()](B())),
+    s.add_all([
+        A(a_id="1"),
+        A(a_id="2", bs=[B(), B()]),
+        A(a_id="3", bs=[B()]),
     ])
     s.commit()
     

@@ -15,10 +15,10 @@ This is an "interim" recipe which allows the construction of a `Query` object th
             """Freeze the statement used by this Query."""
     
             if name not in cache:
-                cache[name](name) = context = self._compile_context()
+                cache[name] = context = self._compile_context()
                 del context.session
                 del context.query
-            self._baked_context = cache[name](name)
+            self._baked_context = cache[name]
             self._baked_cache = cache
     
         def _compile_context(self, **kw):
@@ -56,7 +56,7 @@ This is an "interim" recipe which allows the construction of a `Query` object th
         s = Session(e, query_cls=BakedQuery)
         Base.metadata.create_all(e)
     
-        s.add_all([data="data: %d" % i) for i in xrange(100)](Foo(id=i,))
+        s.add_all([Foo(id=i, data="data: %d" % i) for i in xrange(100)])
     
         cache = {}
     

@@ -9,14 +9,14 @@ This example illustrates a simplistic "case insensitive" string type, which appl
                     like_op, notlike_op, contains_op, startswith_op, endswith_op
     
     class LowerCaseString(String):
-        case_sensitive = set([ne, gt, lt, ge, le,
+        case_sensitive = set([eq, ne, gt, lt, ge, le,
                             between_op, like_op, notlike_op,
-                            contains_op, startswith_op, endswith_op](eq,))
+                            contains_op, startswith_op, endswith_op])
         class Comparator(String.Comparator):
     
             def operate(self, op, *other, **kw):
                 if op in LowerCaseString.case_sensitive:
-                    other = [for o in other](func.lower(other))
+                    other = [func.lower(other) for o in other]
                     self = func.lower(self.expr)
                     return op(self, *other, **kw)
                 else:
@@ -34,12 +34,12 @@ This example illustrates a simplistic "case insensitive" string type, which appl
     
     t = Table('t', MetaData(), Column('x', LowerCaseString))
     
-    for expr in [   t.c.x == "hi",
+    for expr in [
+        t.c.x == "hi",
         "hi" == t.c.x,
         t.c.x == t.alias().c.x,
         t.c.x + "hi",
         t.c.x.like("hi"),
         t.c.x.contains("hi"),
-    ](
-    ):
+    ]:
         print (expr)

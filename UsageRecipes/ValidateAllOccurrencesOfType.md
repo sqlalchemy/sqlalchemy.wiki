@@ -52,7 +52,7 @@ The "mapper listener to attribute listener" approach here is something we are co
         """
         for prop in mapper.iterate_properties:
             if hasattr(prop, 'columns'):
-                if isinstance(prop.columns[0](0).type, StoresMySpecialType):
+                if isinstance(prop.columns[0].type, StoresMySpecialType):
                     event.listen(
                         getattr(class_, prop.key), 
                         "set", 
@@ -74,11 +74,11 @@ The "mapper listener to attribute listener" approach here is something we are co
             id = Column(Integer, primary_key=True)
             data = Column(StoresMySpecialType)
     
-        somethings = [       Something(data="who"),
+        somethings = [
+            Something(data="who"),
             Something(data="is"),
             Something(data="the prettiest!")
-        ](
-    )
+        ]
     
         # the data is coerced to the special type
         # upon set.

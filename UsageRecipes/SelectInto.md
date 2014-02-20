@@ -30,6 +30,6 @@ SQLAlchemy should be adding this to the `select()` construct at some point, here
             column('x3')
         )
     
-        print SelectInto([marker.c.x2](marker.c.x1,), "tmp_markers").\
+        print SelectInto([marker.c.x1, marker.c.x2], "tmp_markers").\
                 where(marker.c.x3==5).\
-                where(marker.c.x1.in_([5](1,)))
+                where(marker.c.x1.in_([1, 5]))

@@ -16,7 +16,7 @@ explicitly as a needed package.
 ##### setup.py
 
     ...
-    "packages": ["sqlalchemy.databases.sqlite"]("sqlalchemy.databases.sqlite")
+    "packages": ["sqlalchemy.databases.sqlite"]
     ...
 
 
@@ -29,7 +29,7 @@ explicitly as a needed package.
 
 ##### setup.py
 
-    includes=["sqlalchemy.databases.sqlite"]("sqlalchemy.databases.sqlite") 
+    includes=["sqlalchemy.databases.sqlite"] 
 
 
 ##### Command Line

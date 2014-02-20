@@ -33,5 +33,5 @@ Example how you can handle DBE constraint exception:
     except sqlalchemy.exc.IntegrityError, exc:
             reason = exc.message
             if reason.endswith('is not unique'):
-                    print "%s already exists" % exc.params[0](0)
+                    print "%s already exists" % exc.params[0]
                     sess.rollback()

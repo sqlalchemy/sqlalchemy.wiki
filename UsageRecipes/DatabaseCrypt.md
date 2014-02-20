@@ -90,11 +90,11 @@ The [Hybrid Properties](http://www.sqlalchemy.org/docs/orm/extensions/hybrid.htm
     
         session = Session(engine)
     
-        session.add_all([       User(name='user1', password="farb%349"),
+        session.add_all([
+            User(name='user1', password="farb%349"),
             User(name='user2', password="vy6kia%345"),
             User(name='user3', password="0sm3EF88s"),
-        ](
-    ))
+        ])
         session.commit()
     
     
@@ -191,11 +191,11 @@ Using the [TypeDecorator](http://www.sqlalchemy.org/docs/core/types.html#sqlalch
     
         session = Session(engine)
     
-        session.add_all([       User(name='user1', password="farb%349"),
+        session.add_all([
+            User(name='user1', password="farb%349"),
             User(name='user2', password="vy6kia%345"),
             User(name='user3', password="0sm3EF88s"),
-        ](
-    ))
+        ])
         session.commit()
     
     

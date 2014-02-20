@@ -22,7 +22,7 @@ This is supported directly by applying a `column_property()` as the target of `p
         id = Column(Integer, primary_key=True)
         data = Column(String)
         type_id = Column(ForeignKey('atype.id'))
-        type_name = column_property(select([AType.name](AType.name)).where(AType.id == id))
+        type_name = column_property(select([AType.name]).where(AType.id == id))
         type = relationship(AType)
     
         __mapper_args__ = {
@@ -45,12 +45,12 @@ This is supported directly by applying a `column_property()` as the target of `p
     
     a_type, asub_type = AType(name="a"), AType(name="asub")
     
-    sess.add_all([   A(data='a1', type=a_type),
+    sess.add_all([
+        A(data='a1', type=a_type),
         ASub(data='asub1', type=asub_type),
         ASub(data='asub2', type=asub_type),
         A(data='a2', type=a_type),
-    ](
-    ))
+    ])
     sess.commit()
     
     sess = Session(e)

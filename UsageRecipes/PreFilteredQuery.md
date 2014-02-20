@@ -73,17 +73,18 @@ For a more flexible version of this recipe which applies the criterion to child 
             
         sess = Session()
     
-        sess.add_all([       User(name='u1', public=True, addresses=[Address(email='u1a1', public=True), Address(email='u1a2', public=True)](
-    )),
-            User(name='u2', public=True, addresses=[public=False), Address(email='u2a2', public=True)](Address(email='u2a1',)),
-            User(name='u3', public=False, addresses=[public=False), Address(email='u3a2', public=False)](Address(email='u3a1',)),
-            User(name='u4', public=False, addresses=[public=False), Address(email='u4a2', public=True)](Address(email='u4a1',)),
-            User(name='u5', public=True, addresses=[public=True), Address(email='u5a2', public=False)](Address(email='u5a1',))
+        sess.add_all([
+            User(name='u1', public=True, addresses=[Address(email='u1a1', public=True), Address(email='u1a2', public=True)]),
+            User(name='u2', public=True, addresses=[Address(email='u2a1', public=False), Address(email='u2a2', public=True)]),
+            User(name='u3', public=False, addresses=[Address(email='u3a1', public=False), Address(email='u3a2', public=False)]),
+            User(name='u4', public=False, addresses=[Address(email='u4a1', public=False), Address(email='u4a2', public=True)]),
+            User(name='u5', public=True, addresses=[Address(email='u5a1', public=True), Address(email='u5a2', public=False)])
         ])
     
         sess.commit()
     
-        entries = [   for ad in sess.query(Address):
+        entries = []
+        for ad in sess.query(Address):
             assert ad.public
             user = ad.user
             if user:
@@ -92,8 +93,7 @@ For a more flexible version of this recipe which applies the criterion to child 
             else:
                 entries.append((ad.email, "none"))
         
-        assert entries == [(u'u1a1', u'u1'), (u'u1a2', u'u1'), (u'u2a2', u'u2'), (u'u4a2', 'none'), (u'u5a1', u'u5')](]
-    )
+        assert entries == [(u'u1a1', u'u1'), (u'u1a2', u'u1'), (u'u2a2', u'u2'), (u'u4a2', 'none'), (u'u5a1', u'u5')]
     
         a1 = sess.query(Address).filter_by(email='u1a1').one()
         a1.user.public = False

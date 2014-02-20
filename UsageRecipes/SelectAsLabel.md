@@ -14,5 +14,5 @@ In order to do:
 you can do:
 
 
-    select([tbl.c.foo.label('bar')](tbl.c.foo.label('bar')))
+    select([tbl.c.foo.label('bar')])
 

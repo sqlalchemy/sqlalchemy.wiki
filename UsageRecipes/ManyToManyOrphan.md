@@ -55,10 +55,10 @@ The common case, which has already come up twice on StackOverflow in virtually t
     r3 = Entry()
     t1, t2, t3, t4 = Tag("t1"), Tag("t2"), Tag("t3"), Tag("t4")
     
-    r1.tags.extend([t2](t1,))
-    r2.tags.extend([t3](t2,))
-    r3.tags.extend([t4](t4))
-    s.add_all([r2, r3](r1,))
+    r1.tags.extend([t1, t2])
+    r2.tags.extend([t2, t3])
+    r3.tags.extend([t4])
+    s.add_all([r1, r2, r3])
     
     assert s.query(Tag).count() == 4
     
@@ -116,12 +116,12 @@ Above, we scan for "dirty" entries and check for items "deleted" from the "tags"
         # in 0.7 use attributes.get_state_history(state, 'tags').deleted
         if state.attrs.tags.history.deleted:
             sess_key = state.session_id
-            ctx['orphaned_tags')]((sess_key,) = True
+            ctx[(sess_key, 'orphaned_tags')] = True
     
     @event.listens_for(Entry, 'after_delete', raw=True)
     def _del_entry(mapper, connection, state):
         sess_key = state.session_id
-        ctx['orphaned_tags')]((sess_key,) = True
+        ctx[(sess_key, 'orphaned_tags')] = True
     
     
     @event.listens_for(Session, 'after_flush')
@@ -130,7 +130,7 @@ Above, we scan for "dirty" entries and check for items "deleted" from the "tags"
             session.query(Tag).\
                 filter(~Tag.entries.any()).\
                 delete(synchronize_session=False)
-            del ctx['orphaned_tags')]((session.hash_key,)
+            del ctx[(session.hash_key, 'orphaned_tags')]
     
     
     

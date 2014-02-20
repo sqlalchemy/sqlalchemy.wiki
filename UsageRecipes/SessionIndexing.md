@@ -42,10 +42,10 @@ In constrast to this recipe, it is of course vastly simpler just to use the Sess
             # get a dictionary for this session
             if session not in self._by_session:
                 # per session we store a dictionary of sets
-                self._by_session[session](session) = by_session = \
+                self._by_session[session] = by_session = \
                             collections.defaultdict(weakref.WeakSet)
             else:
-                by_session = self._by_session[session](session)
+                by_session = self._by_session[session]
     
             # find all the indexes for this object's class,
             # and superclasses too.
@@ -53,21 +53,21 @@ In constrast to this recipe, it is of course vastly simpler just to use the Sess
             for cls in typ.__mro__:
                 if cls in self._index_fns:
                     # all the "index" functions for this class
-                    for name, rec in self._index_fns[cls](cls).items():
-                        if rec['include_subclasses']('include_subclasses') or cls is rec['cls']('cls'):
+                    for name, rec in self._index_fns[cls].items():
+                        if rec['include_subclasses'] or cls is rec['cls']:
                             # call the indexing function, build a key
-                            key = name, rec['fn']('fn')(instance)
-                            by_session[key](key).add(instance)
+                            key = name, rec['fn'](instance)
+                            by_session[key].add(instance)
     
         def indexed(self, cls, name, include_subclasses=True):
             """Log a function as indexing a certain class."""
     
             if cls not in self._index_fns:
-                self._index_fns[cls](cls) = byclass = {}
+                self._index_fns[cls] = byclass = {}
             else:
-                byclass = self._index_fns[cls](cls)
+                byclass = self._index_fns[cls]
             def decorate(fn):
-                byclass[name](name) = {
+                byclass[name] = {
                     "fn": fn,
                     "cls": cls,
                     "include_subclasses": include_subclasses
@@ -83,7 +83,7 @@ In constrast to this recipe, it is of course vastly simpler just to use the Sess
                 if by_session is None:
                     return set()
                 key = name, value
-                return set(by_session[key](key)).intersection(
+                return set(by_session[key]).intersection(
                             set(sess.identity_map.values()).union(sess.new))
             return go
     
@@ -128,20 +128,20 @@ In constrast to this recipe, it is of course vastly simpler just to use the Sess
     
         s1, s2, s3 = Session(), Session(), Session()
     
-        s1.add_all([b1, b2, d2, e3, ad_c](a1,))
-        s2.add_all([c2, e1, e2, ad_a](a2,))
-        s3.add_all([c1, d1, d3, ad_b](b3,))
+        s1.add_all([a1, b1, b2, d2, e3, ad_c])
+        s2.add_all([a2, c2, e1, e2, ad_a])
+        s3.add_all([b3, c1, d1, d3, ad_b])
     
-        assert indexes.user_byname(s1, "b") == set([b2](b1,))
-        assert indexes.user_byname(s2, "e") == set([e2](e1,))
-        assert indexes.user_byname(s2, "c") == set([c2](c2))
-        assert indexes.user_byname(s3, "b") == set([b3](b3))
-        assert indexes.address_byname(s3, "b") == set([ad_b](ad_b))
+        assert indexes.user_byname(s1, "b") == set([b1, b2])
+        assert indexes.user_byname(s2, "e") == set([e1, e2])
+        assert indexes.user_byname(s2, "c") == set([c2])
+        assert indexes.user_byname(s3, "b") == set([b3])
+        assert indexes.address_byname(s3, "b") == set([ad_b])
         assert indexes.address_byname(s3, "c") == set()
-        assert indexes.address_byname(s1, "c") == set([ad_c](ad_c))
+        assert indexes.address_byname(s1, "c") == set([ad_c])
     
         s2.expunge(e2)
-        assert indexes.user_byname(s2, "e") == set([e1](e1))
+        assert indexes.user_byname(s2, "e") == set([e1])
         s2.close()
         assert indexes.user_byname(s2, "e") == set([])
     

@@ -18,7 +18,7 @@ Use the `CASE` construct to control the loading of polymorphic classes beyond a 
         type = Column(String(20))
     
         discriminator_expr = case(
-            ["employee")]((type=='employee',),
+            [(type=='employee', "employee")],
             else_="person"
         )
         discriminator = column_property(discriminator_expr)
@@ -51,12 +51,12 @@ Use the `CASE` construct to control the loading of polymorphic classes beyond a 
     p3.type = "engineer"
     p4.type = "manager"
     
-    s.add_all([p2, p3, p4](p1,))
+    s.add_all([p1, p2, p3, p4])
     s.commit()
     s.close()
     
-    r = [for x in s.query(Person).order_by(Person.id)](type(x))
+    r = [type(x) for x in s.query(Person).order_by(Person.id)]
     assert \
         r == \
-        [Employee, Person, Person](Person,)
+        [Person, Employee, Person, Person]
     

@@ -19,7 +19,7 @@ Apply a correlated subquery to `relationship()` in order to retrieve only the "X
         latest_b = relationship(lambda: B, 
                         primaryjoin=lambda: and_(
                                 A.id==B.a_id, 
-                                B.date==select([func.max(B.date)](func.max(B.date))).
+                                B.date==select([func.max(B.date)]).
                                           where(B.a_id==A.id).
                                           correlate(A.__table__)
                             )
@@ -39,17 +39,17 @@ Apply a correlated subquery to `relationship()` in order to retrieve only the "X
     Base.metadata.create_all(e)
     s = Session(e)
     
-    s.add_all([   A(bs=[
+    s.add_all([
+        A(bs=[
                 B(date=datetime.date(2011, 10, 5)),
                 B(date=datetime.date(2011, 8, 4)),
                 B(date=datetime.date(2011, 9, 17)),
-            ](
-    )),
-        A(bs=[           B(date=datetime.date(2011, 10, 5)),
+            ]),
+        A(bs=[
+                B(date=datetime.date(2011, 10, 5)),
                 B(date=datetime.date(2011, 8, 4)),
                 B(date=datetime.date(2011, 9, 17)),
-            ](
-    )),
+            ]),
     ])
     s.commit()
     

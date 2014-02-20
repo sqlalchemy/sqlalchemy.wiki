@@ -15,7 +15,7 @@ an example of doing a case-insensitive LIKE comparison
             {'pk':4, 'info':'pk_4_data'},
             {'pk':5, 'info':'pk_5_data'})
     
-    select([info_table](info_table), func.upper(info_table.c.info).like('%3_DAT%')
+    select([info_table], func.upper(info_table.c.info).like('%3_DAT%')
     
-    # Prints: [u'pk_3_data')]((3,)
+    # Prints: [(3, u'pk_3_data')]
     print repr(sas_result)
