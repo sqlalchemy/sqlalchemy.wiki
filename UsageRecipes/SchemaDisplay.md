@@ -26,7 +26,7 @@ But enough talk, lets see some code and screenshots. This is an example of datab
 
 This produces:
 
-[dbschema.png](dbschema.png)
+[dbschema.png](SchemaDisplay/dbschema.png)
 
 And an UML class diagram from a model:
 
@@ -54,7 +54,7 @@ And an UML class diagram from a model:
 
 
 This produces:
-[schema.png](schema.png)
+[schema.png](SchemaDisplay/schema.png)
 
 ## Todo
 
