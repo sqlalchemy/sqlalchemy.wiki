@@ -53,8 +53,14 @@ And an UML class diagram from a model:
     graph.write_png('schema.png') # write out the file
 
 
-This produces:
-[schema.png](SchemaDisplay/schema.png)
+This produces: [schema.png](SchemaDisplay/schema.png)
+
+## Files:
+
+* [sqlalchemy_schemadisplay.py](SchemaDisplay/sqlalchemy_schemadisplay.py)
+* [sqlalchemy_schemadisplay2.py](SchemaDisplay/sqlalchemy_schemadisplay2.py)
+* [sqlalchemy_schemadisplay3.py](SchemaDisplay/sqlalchemy_schemadisplay3.py)
+
 
 ## Todo
 
