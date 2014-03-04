@@ -50,7 +50,7 @@ Some methods of integrating this method follows.
 
 ### Explicit classmethod and session
 
-This is the most straightforward way to go; a @classmethod is used to indicate the desire for a "unique"
+This is the most straightforward way to go; a `@classmethod` is used to indicate the desire for a "unique"
 object.  The `Session` is passed explicitly.  The target class is augmented using a mixin, and it defines additional methods which produce the correct functionality for the "hash" and "query filter" functions.
 
 
