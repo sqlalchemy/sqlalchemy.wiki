@@ -3,16 +3,6 @@
 This recipe produces a Postgresql `VALUES` construct.
 
 
-    #!html
-    
-    <div style="margin:5px 5px 20px 5px;padding:10px;border:1px dotted;background:#FFEEEE">
-    <h1 style="color: red;margin:0;padding:0">Warning</h1>
-    
-    The <code>compiler.render_literal_value()</code> method call illustrated below performs only rudimentary quoting and is <span style="color:red;font-weight:bold">not secure</span> for unsanitized input.  Only use this recipe with internally generated application values.
-    </div>
-
-
-
     #!python
     from sqlalchemy import *
     from sqlalchemy.ext.compiler import compiles
