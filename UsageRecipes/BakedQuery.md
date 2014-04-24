@@ -68,9 +68,7 @@ This is an "interim" recipe which allows the construction of a `Query` object th
 
 
 
-Here's a variation that I found easier to understand the usage of:
-
-
+Here's a variation that lets the caller manage the caching a bit more on their own:
 
 ```
 #!python
