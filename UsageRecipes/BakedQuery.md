@@ -70,12 +70,12 @@ This is an "interim" recipe which allows the construction of a `Query` object th
 
 Here's a variation that I found easier to understand the usage of:
 
-from sqlalchemy.orm.query import Query, _generative, QueryContext
 
 
 ```
 #!python
 
+from sqlalchemy.orm.query import Query, _generative, QueryContext
 class PrecompiledQuery(Query):
     _precompiled_context = None
 
