@@ -206,6 +206,6 @@ Usage:
 
 ### Any combination of the above two!
 
-The above approach can be implemented with any combination of: mixins or class decorators, additional methods on Widget or lambdas, scoped session or explicit session, @classmethod or overriding `__new__()`.
+The above approach can be implemented with any combination of: mixins or class decorators, additional methods on Widget or lambdas, scoped session or explicit session, `@classmethod` or overriding `__new__()`.
 
 Which one is more Pythonic?   Likely the patterns present in the first version :).
