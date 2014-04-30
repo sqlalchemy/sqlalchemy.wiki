@@ -83,19 +83,25 @@ class PrecompiledQuery(Query):
 
     @_generative()
     def precompile_context(self, **kw):
-        context = self._precompiled_context = super(PrecompiledQuery, self)._compile_context(**kw)
+        """
+        Compile the current query into a clause and store it into the query for later use.  Note that
+        you should not make any more changes to the query that would affect the resulting SQL as those
+        changes will not be applied.
+        """
+        context = super(PrecompiledQuery, self)._compile_context(**kw)
+        self._precompiled_context = context
         del context.session
         del context.query
 
     def _compile_context(self, **kw):
         if self._precompiled_context is not None:
             # Clone the precompiled context and attach it to the current session and query
+            # context = self._precompiled_context
             context = QueryContext.__new__(QueryContext)
             context.__dict__.update(self._precompiled_context.__dict__)
             context.query = self
             context.session = self.session
-            # need to fix these names, urg
-            context.attributes = context._attributes = self._attributes.copy()
+            context.attributes = context.attributes.copy()
             return context
         else:
             return super(PrecompiledQuery, self)._compile_context(**kw)
@@ -120,18 +126,18 @@ def precompiled_query_builder(session_getter=None):
     """
     def decorator(f):
         qry_cache = {}
+        compiled_cache = {}
         @wraps(f)
         def wrapper(*args, **kwargs):
             cache_key = (args, tuple(kwargs.iteritems()))
-            params = {"p%d"%n:arg for n, arg in enumerate(args)}
-            params.update(kwargs)
             try: qry = qry_cache[cache_key]
             except KeyError:
                 qry = f(*args, **kwargs)
-                qry = qry.precompile_context().execution_options(compiled_cache={})
+                qry = qry.precompile_context().execution_options(compiled_cache=compiled_cache)
                 qry_cache[cache_key] = qry
-            if session_getter:
-                qry = qry.with_session(session_getter())
+            else:
+                if session_getter:
+                    qry = qry.with_session(session_getter())
             return qry
         return wrapper
     return decorator
