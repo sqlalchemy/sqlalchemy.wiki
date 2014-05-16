@@ -13,7 +13,7 @@
     @event.listens_for(Engine, "before_cursor_execute")
     def before_cursor_execute(conn, cursor, statement,
                             parameters, context, executemany):
-        conn.info.setdefault('query_start_time', []]).append(time.time())
+        conn.info.setdefault('query_start_time', []).append(time.time())
         logger.debug("Start Query: %s" % statement)
 
     @event.listens_for(Engine, "after_cursor_execute")
