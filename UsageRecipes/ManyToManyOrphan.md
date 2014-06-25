@@ -135,8 +135,19 @@ Above, we scan for "dirty" entries and check for items "deleted" from the "tags"
     
     
 
+SQLAlchemy-Utils contains a utility function for handling many-to-many orphan deletion easily.(3)
+
+    #!python
+
+
+    from sqlalchemy_utils import auto_delete_orphans
+
+    auto_delete_orphans(Entry.tags)
 
 
 1: http://stackoverflow.com/questions/12653824/delete-children-after-parent-is-deleted-in-sqlalchemy/12731232
 
 2: http://stackoverflow.com/questions/9234082/setting-delete-orphan-on-sqlalchemy-relationship-causes-assertionerror-this-att/9264556#9264556
+
+3: http://sqlalchemy-utils.readthedocs.org/en/latest/listeners.html#many-to-many-orphan-deletion
+ 
