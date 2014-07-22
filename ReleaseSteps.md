@@ -32,7 +32,6 @@ Assume version X.Y.Z
     1. cd tmp/saXYZ
     1. git tag rel_X_Y_Z
 1. website prep 
-    1. cd tmp/saXYZ
     1. cd to sqlalchemyorg tree
     1. edit sqlalchemyorg/site/download.html.mako, update all X.Y.Z/X_Y_Z
     1. links to CHANGES should be updated as CHANGES_X_Y_Z; an apache rule does the redirect to the docs
