@@ -51,9 +51,10 @@ Assume version X.Y.Z
 1. prepare tag/changelog for push
     1. cd /path/to/master
     1. git checkout rel_X_Y
-    1. git pull from tmp/saXYZ
+    1. git pull tmp/saXYZ
+    1. git fetch --tags tmp/saXYZ
     1. git checkout master
-    1. patch -p1 < `git show rel_X_Y^ doc/build/changelog/changelog_XX.rst`
+    1. git show rel_X_Y doc/build/changelog/changelog_XX.rst | patch -p1
     1. git commit -a
     1. git mergeto <other forwards revs>
     1. git push --all
