@@ -56,7 +56,8 @@ Assume version X.Y.Z
     1. patch -p1 < `git show rel_X_Y^ doc/build/changelog/changelog_XX.rst`
     1. git commit -a
     1. git mergeto <other forwards revs>
-    1. git push
+    1. git push --all
+    1. git push --tags
 1. update site
     1. cd into sqlalchemyorg tree; git push ln2; git push
     1. check sqlalchemy.org
