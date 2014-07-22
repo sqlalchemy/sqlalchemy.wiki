@@ -11,10 +11,10 @@ Assume version X.Y.Z
     1. release date in `doc/build/conf.py` -> `release_date`
     1. version number in doc/build/changelog/changelog_XX.rst
     1. release date in doc/build/changelog/changelog_XX.rst
-1. new major version
+1. check new major version (these should be totally done long before a release)
     1. major version in: docs/build/intro.rst, docs/build/core/tutorial.rst, docs/build/orm/tutorial.rst
     1. ensure correct "upgrading from P to Q" in docs/build/intro.rst
-1. new year / other
+1. new year / other (should be done long before a release)
     1. Current year in copyright message in all files
     1. Current year in LICENSE
     1. Ensure AUTHORS up to date
