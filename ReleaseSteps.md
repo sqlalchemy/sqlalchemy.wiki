@@ -4,6 +4,7 @@ Assume version X.Y.Z
 
 1. startup
     1. git clone -b rel_X_Y from dev/sqlalchemy to tmp/saXYZ
+    1. cd tmp/saXYZ
 1. version number
     1. version number in `lib/sqlalchemy/__init__.py` -> `__version__`
     1. version number in `doc/build/conf.py` -> `release`
