@@ -27,7 +27,7 @@ Assume version X.Y.Z
     1. python setup.py sdist
     1. cd ..; tar -zxf saXYZ/dist/SQLAlchemy-X.Y.Z.tar.gz
     1. Browse docs at tmp/SQLAlchemy-X.Y.Z/doc/index.html
-    1. run tests there as well w/ sqlite
+    1. python setup.py test - make sure the full blown setuptools test works
 1. create tag
     1. cd tmp/saXYZ
     1. git tag rel_X_Y_Z
