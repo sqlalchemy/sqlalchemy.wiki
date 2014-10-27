@@ -1,6 +1,6 @@
 ## ExpiryMemoized
 
-The SQLAlchemy docs include guidelines for building Python @property objects that query for related data.   The advantage to @property is that you can write a straightforward Query in the method body to get exactly the data you want.  But one disadvantage to this, compared to `column_property()` or `relationship()` is that it evaluates each time it's called.   A so-called "memoized" property, of which there are many recipes on the web, is an easy solution here, but then the value can become stale when data changes.
+The SQLAlchemy docs include guidelines for building Python `@property` objects that query for related data.   The advantage to `@property` is that you can write a straightforward Query in the method body to get exactly the data you want.  But one disadvantage to this, compared to `column_property()` or `relationship()` is that it evaluates each time it's called.   A so-called "memoized" property, of which there are many recipes on the web, is an easy solution here, but then the value can become stale when data changes.
 
 So here we introduce a simple recipe, building on the highest performing "memoized" property (one which replaces itself) to add an event listener that will expire all loaded versions any time the object's parent session is flushed:
 
