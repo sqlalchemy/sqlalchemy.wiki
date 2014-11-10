@@ -18,7 +18,7 @@ This sample illustrates how to implement Postgresql's EXPLAIN and EXPLAIN ANALYZ
         text = "EXPLAIN "
         if element.analyze:
             text += "ANALYZE "
-        text += compiler.process(element.statement)
+        text += compiler.process(element.statement, **kw)
         return text
         
     if __name__ == '__main__':
