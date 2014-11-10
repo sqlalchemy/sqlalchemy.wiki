@@ -12,6 +12,8 @@ This sample illustrates how to implement Postgresql's EXPLAIN and EXPLAIN ANALYZ
         def __init__(self, stmt, analyze=False):
             self.statement = _literal_as_text(stmt)
             self.analyze = analyze
+            # helps with INSERT statements
+            self.inline = getattr(stmt, 'inline', None)
     
     @compiles(explain, 'postgresql')
     def pg_explain(element, compiler, **kw):
