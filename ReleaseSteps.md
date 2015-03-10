@@ -5,11 +5,6 @@ Assume version X.Y.Z
 1. website prep 
     1. cd to sqlalchemyorg tree
     1. create site/_posts/NNN. sqla X.Y.Z released.rst; git add
-    1. edit sqlalchemyorg/site/download.html.mako, update all X.Y.Z/X_Y_Z
-    1. links to CHANGES should be updated as CHANGES_X_Y_Z; an apache rule does the redirect to the docs
-    1. edit site/_templates/sidebar_widgets/release.mako, update all X.Y.Z/X_Y_Z, update release date,
-         update "What's New?" to point to `/blog/YYYY/MM/DD/sqlalchemy-X.Y.Z-released/`, i.e. the
-         slug from the blog post
     1. blogodev
     1. test at http://localhost:8080 - check download.html, sidebar on all pages, 
          CHANGES, "What's New?" links, blog posts
