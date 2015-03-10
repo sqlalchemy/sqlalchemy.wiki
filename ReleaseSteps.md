@@ -5,10 +5,7 @@ Assume version X.Y.Z
 1. website prep 
     1. cd to sqlalchemyorg tree
     1. create site/_posts/NNN. sqla X.Y.Z released.rst; git add
-    1. blogodev
-    1. test at http://localhost:8080 - check download.html, sidebar on all pages, 
-         CHANGES, "What's New?" links, blog posts
-    1. git commit -a
+    1. version status etc. is now dynamic, so need to release to pypi first.
 1. startup
     1. git clone -b rel_X_Y from dev/sqlalchemy to tmp/saXYZ
     1. cd tmp/saXYZ
@@ -38,7 +35,6 @@ Assume version X.Y.Z
 1. create tag
     1. cd tmp/saXYZ
     1. git tag rel_X_Y_Z
-1. Beta release - upload to bitbucket files
 1. prod release - send to pypi
     1. cd tmp/saXYZ
     1. python setup.py register
@@ -54,7 +50,11 @@ Assume version X.Y.Z
     1. git mergeto <other forwards revs>
     1. git push --all
     1. git push --tags
-1. update site
+1. publish website
+    1. blogodev
+    1. test at http://localhost:8080 - check download.html, sidebar on all pages, 
+         CHANGES, "What's New?" links, blog posts
+    1. git commit -a
     1. cd into sqlalchemyorg tree; git push ln2; git push
     1. check sqlalchemy.org
     1. check docs.sqlalchemy.org, readthedocs should have the new version
