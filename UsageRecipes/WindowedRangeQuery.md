@@ -4,6 +4,7 @@ The goal is to select through a very large number of rows that's too large to fe
 
 
     #!python
+    import sqlalchemy
     from sqlalchemy import and_, func
     
     def column_windows(session, column, windowsize):
@@ -38,7 +39,7 @@ The goal is to select through a very large number of rows that's too large to fe
                     ).\
                     from_self(column)
         if windowsize > 1:
-            q = q.filter("rownum %% %d=1" % windowsize)
+            q = q.filter(sqlalchemy.text("rownum %% %d=1" % windowsize))
     
         intervals = [id for id, in q]
     
