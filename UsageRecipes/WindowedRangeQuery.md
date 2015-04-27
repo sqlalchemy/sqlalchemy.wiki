@@ -148,3 +148,54 @@ Here's an example of the kind of SQL this emits:
     
     ...
     
+## Non Window Function Version
+
+Don't have window functions on the target database?  Here's an approach that uses LIMIT in conjunction with tracking the last fetched primary key:
+
+```
+#!python
+
+
+def _yield_limit(qry, pk_attr, maxrq=100):
+    """specialized windowed query generator (using LIMIT/OFFSET)
+
+    This recipe is to select through a large number of rows thats too
+    large to fetch at once. The technique depends on the primary key
+    of the FROM clause being an integer value, and selects items
+    surrounded with LIMIT/OFFSET"""
+
+    firstid = None
+    while True:
+        q = qry
+        if firstid is not None:
+            q = qry.filter(pk_attr > firstid)
+        rec = None
+        for rec in q.order_by(pk_attr).limit(maxrq):
+            yield rec
+        if rec is None:
+            break
+        firstid = pk_attr.__get__(rec, pk_attr) if rec else None
+
+if __name__ == '__main__':
+    from sqlalchemy import create_engine, Column, Integer
+    from sqlalchemy.orm import Session
+    from sqlalchemy.ext.declarative import declarative_base
+
+    Base = declarative_base()
+
+    class A(Base):
+        __tablename__ = 'a'
+
+        id = Column(Integer, primary_key=True)
+
+    e = create_engine("sqlite://", echo=True)
+    Base.metadata.create_all(e)
+
+    sess = Session(e)
+
+    sess.add_all([A() for i in range(2000)])
+
+    for rec in _yield_limit(sess.query(A), A.id):
+        print(rec.id, rec)
+
+```
