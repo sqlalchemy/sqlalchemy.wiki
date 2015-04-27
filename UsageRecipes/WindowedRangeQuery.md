@@ -162,7 +162,7 @@ def _yield_limit(qry, pk_attr, maxrq=100):
     This recipe is to select through a large number of rows thats too
     large to fetch at once. The technique depends on the primary key
     of the FROM clause being an integer value, and selects items
-    surrounded with LIMIT/OFFSET"""
+    using LIMIT."""
 
     firstid = None
     while True:
