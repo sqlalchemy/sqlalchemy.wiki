@@ -125,7 +125,8 @@ off of similar features.
     
             # or, apply "_shardid_" to the "schema", so you get
             # "select * from myshard.b"
-            # __table_args__ = {'schema': '_shardid_'}
+            # __tablename__ = "b"
+            # __table_args__ = {"schema": "_shardid_"}
 
             id = Column(Integer, primary_key=True)
             data = Column(String)
