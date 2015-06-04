@@ -123,6 +123,10 @@ off of similar features.
         class B(Base):
             __tablename__ = "b__shardid_"
     
+            # or, apply "_shardid_" to the "schema", so you get
+            # "select * from myshard.b"
+            # __table_args__ = {'schema': '_shardid_'}
+
             id = Column(Integer, primary_key=True)
             data = Column(String)
     
