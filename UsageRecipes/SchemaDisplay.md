@@ -58,8 +58,6 @@ This produces: [schema.png](SchemaDisplay/schema.png)
 ## Files:
 
 * [sqlalchemy_schemadisplay.py](SchemaDisplay/sqlalchemy_schemadisplay.py)
-* [sqlalchemy_schemadisplay2.py](SchemaDisplay/sqlalchemy_schemadisplay2.py)
-* [sqlalchemy_schemadisplay3.py](SchemaDisplay/sqlalchemy_schemadisplay3.py)
 
 
 ## Todo
