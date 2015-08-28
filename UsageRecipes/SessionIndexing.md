@@ -12,6 +12,7 @@ In constrast to this recipe, it is of course vastly simpler just to use the Sess
     import collections
     from sqlalchemy import event
     from sqlalchemy.orm import Session
+    from sqlalchemy.orm import mapper
     
     class Index(object):
         """An in-memory 'index' of objects in sessions.
@@ -32,6 +33,10 @@ In constrast to this recipe, it is of course vastly simpler just to use the Sess
             #                )
             self._by_session = weakref.WeakKeyDictionary()
     
+            @event.listens_for(mapper, "load")
+            def object_loaded(instance, ctx):
+                self._index_object(ctx.session, instance)
+
             @event.listens_for(Session, "after_attach")
             def index_object(session, instance):
                 self._index_object(session, instance)
