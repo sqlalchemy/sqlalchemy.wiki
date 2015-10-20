@@ -32,6 +32,7 @@ A variety of techniques to use with SQLAlchemy.
     * [A "case-insensitive-string" type illustrating filtered comparison operators](UsageRecipes/StringComparisonFilter)
     * [Symmetric encryption/encoding using either a @hybrid property, or a TypeDecorator](UsageRecipes/SymmetricEncryption)
     * [Database-side password crypt() using hybrid properties](UsageRecipes/DatabaseCrypt)
+    * [Mark mapped columns as "not updatable" or "not insertable"](UsageRecipes/UpdatableInsertable)
   * Versioning
     * [Separate Version Tables (SQLA distribution example)](http://www.sqlalchemy.org/docs/orm/examples.html#versioned-objects)
     * [Issue INSERT instead of UPDATE for changes to an entity](UsageRecipes/VersionedRows)
