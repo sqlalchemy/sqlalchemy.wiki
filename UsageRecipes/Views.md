@@ -81,5 +81,16 @@ This example illustrates one way of embedding CREATE VIEW / DROP VIEW into SQLAl
         assert set(
                 r[0:2] for r in engine.execute(select([stuff_view.c.data, stuff_view.c.moredata])).fetchall()
             ) == set([('oranges', 'foobar'), ('orange julius', 'foobar')])
+
+        # illustrate ORM usage
+        from sqlalchemy.orm import Session
+        from sqlalchemy.ext.declarative import declarative_base
+        Base = declarative_base(metadata=metadata)
+
+        class MyStuff(Base):
+            __table__ = stuff_view
+
+        s = Session(engine)
+        print s.query(MyStuff).all()
         
         metadata.drop_all()
