@@ -63,6 +63,10 @@ This produces: [schema.png](SchemaDisplay/schema.png)
 
 * https://pypi.python.org/pypi/sqlalchemy_schemadisplay
 
+## Further development on GitHub
+
+* https://github.com/fschulze/sqlalchemy_schemadisplay
+
 ## Todo
 
  * More output customization options
