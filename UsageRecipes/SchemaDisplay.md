@@ -59,6 +59,9 @@ This produces: [schema.png](SchemaDisplay/schema.png)
 
 * [sqlalchemy_schemadisplay.py](SchemaDisplay/sqlalchemy_schemadisplay.py)
 
+## As a python package
+
+* https://pypi.python.org/pypi/sqlalchemy_schemadisplay
 
 ## Todo
 
