@@ -42,6 +42,7 @@ A variety of techniques to use with SQLAlchemy.
     * [Load objects, "eagerly" load collections in a separate query](UsageRecipes/DisjointEagerLoading)
     * [relations that can all be filtered on a common Query option, e.g. on a temporal range or similar](UsageRecipes/GlobalFilter)
     * [Iterate through a very large set of rows a chunk at a time, in O(N) time, i.e. not using LIMIT/OFFSET](UsageRecipes/WindowedRangeQuery)
+    * [Allow the tuples returned by Query to be writable](UsageRecipes/WriteableTuple)
   * Session techniques
     * [How to efficiently delete "orphans" via a many-to-many relationship](UsageRecipes/ManyToManyOrphan)
     * [A recipe for ensuring the memory/database uniqueness of an object based on an attribute value](UsageRecipes/UniqueObject)
