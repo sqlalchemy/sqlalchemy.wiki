@@ -1,4 +1,6 @@
-=WriteableTuple=
+WriteableTuple
+==============
+
 
 The tuples returned by the `Query` object act like Python named tuples, and do not accept additional attributes.  This contract was broken before version 1.0.5 and some people were assigning attributes.
 
