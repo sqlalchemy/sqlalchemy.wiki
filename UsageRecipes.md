@@ -60,6 +60,7 @@ A variety of techniques to use with SQLAlchemy.
     * [Profiling queries](UsageRecipes/Profiling)
   * SQL Constructs
     * [Use window functions (ROW_NUMBER() OVER) for all LIMIT / OFFSET](UsageRecipes/WindowFunctionsByDefault)
+    * [Add SQL comments to arbitrary elements of a SQL statement](UsageRecipes/CompiledComments)
     * [SELECT...INTO](UsageRecipes/SelectInto)
     * [render a Postgresql VALUES expression (i.e. constant table)](UsageRecipes/PGValues)
     * [render a specific index of a Postgresql ARRAY expression](UsageRecipes/PGArrayIndex)
@@ -88,5 +89,3 @@ A variety of techniques to use with SQLAlchemy.
    * [Using SQLAlchemy with py2exe and py2app](UsageRecipes/Py2exePy2app)
    * [A class that uses WITH RECURSIVE to generate hierarchical structures](UsageRecipes/PgsqlRecursive)
    * [A QueuePool variant that evicts recycled connections soon after they expire](UsageRecipes/EvictingQueuePool)
-
-
