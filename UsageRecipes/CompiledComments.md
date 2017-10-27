@@ -1,6 +1,4 @@
-================
-CompiledComments
-================
+# CompiledComments
 
 Adds a `.comment()` method to all clause elements, such that SQL comments can be added to individual elements.
 
