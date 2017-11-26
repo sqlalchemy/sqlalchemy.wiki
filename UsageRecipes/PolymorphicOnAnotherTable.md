@@ -56,3 +56,62 @@ This is supported directly by applying a `column_property()` as the target of `p
     sess = Session(e)
     for a in sess.query(A):
         print a.data, a.type
+
+ALTERNATE METHOD ONE:   Populate mapper.polymorphic_map up front with all the polymorphic identities:
+
+    #!python
+
+    # ...
+
+    class A(Base):
+        __tablename__ = 'a'
+
+        id = Column(Integer, primary_key=True)
+        data = Column(String)
+        type_id = Column(ForeignKey('atype.id'))
+        type = relationship(AType)
+
+        __mapper_args__ = {
+            "polymorphic_on": type_id,
+            "polymorphic_identity": "a"
+        }
+
+
+    # ... make sure AType is populated
+
+    A.__mapper__.polymorphic_map.update(
+        (key, A.__mapper__.polymorphic_map[value])
+        for (key, value) in sess.query(AType.id, AType.name)
+    )
+
+
+ALTERNATE METHOD TWO:   Try to use a Query event to add a JOIN.  This recipe needs LOTS OF WORK to be generalized:
+
+    #!python
+
+    # ...
+
+    class A(Base):
+        __tablename__ = 'a'
+
+        id = Column(Integer, primary_key=True)
+        data = Column(String)
+        type_id = Column(ForeignKey('atype.id'))
+        type_name = column_property(AType.name)
+        type = relationship(AType)
+
+        __mapper_args__ = {
+            "polymorphic_on": type_name,
+            "polymorphic_identity": "a"
+        }
+
+
+    from sqlalchemy import event
+    from sqlalchemy.orm.query import Query
+
+    @event.listens_for(Query, "before_compile", retval=True)
+    def setup_query_for_poly(query):
+        entities = set(d['entity'] for d in query.column_descriptions)
+        if A in entities:
+            query = query.join(AType)
+        return query
