@@ -1,5 +1,7 @@
 ## Global Query Filter
 
+**NOTE**:  unfortunately this recipe is not working completely  within the 1.0, 1.1 and 1.2 series.   will be fixed with issue #4128.
+
 The problem is to load all objects using some external filter criterion.   In this example, every class in the model has a `timestamp` attribute, and we'd like to load multiple objects whose timestamps are all within a given date range.
 
 Starting with imports and a model like:
