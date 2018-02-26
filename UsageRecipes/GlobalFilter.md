@@ -2,7 +2,7 @@
 
 -----------------------
 
-**NOTE**:  unfortunately this recipe was broken as of version 1.0.  It is working again as of SQLAlchemy 1.2.5 with issue #4128, however note you must use `.populate_existing()` in order to refresh the options associated with an existing object to new ones.
+**NOTE**:  unfortunately this recipe was broken as of version 1.0.  It is working again as of SQLAlchemy 1.2.5 with issue #4128, however note you must use `.populate_existing()` when querying for objects that are already present in the identity map in order for the options to be replaced with new ones.
 
 -----------------------
 
