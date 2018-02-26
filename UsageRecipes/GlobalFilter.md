@@ -2,7 +2,7 @@
 
 -----------------------
 
-**NOTE**:  unfortunately this recipe is not working completely  within the 1.0, 1.1 and 1.2 series.   will be fixed with issue #4128.
+**NOTE**:  unfortunately this recipe was broken as of version 1.0.  It is working again as of SQLAlchemy 1.2.5 with issue #4128, however note you must use `.populate_existing()` in order to refresh the options associated with an existing object to new ones.
 
 -----------------------
 
@@ -141,15 +141,14 @@ This doesn't yet address the "lazyload" case, and we'd like to simplify what we'
                 query._criterion = query._criterion & filter_crit
 
 
-Usage now is through the option:
+Usage now is through the option; note that in order to ensure the option is overwritten onto an existing `Parent` object that is already in the identity map, we must use the `.populate_existing()` method::
 
 
     #!python
     
-    session.expire_all()  # for a clean test
-    
     # try it with lazyload
     parents = session.query(Parent).\
+            populate_existing()\.
             options(
                 TemporalOption(
                     datetime.datetime(2009, 10, 16, 12, 00, 00), 
@@ -164,6 +163,7 @@ Usage now is through the option:
     
     # try it with eager load 
     parents = session.query(Parent).\
+            populate_existing().\
             options(
                 TemporalOption(
                     datetime.datetime(2009, 10, 16, 12, 00, 00), 
@@ -180,6 +180,7 @@ Usage now is through the option:
     
     # try some filtering
     parents = session.query(Parent).\
+            populate_existing().\
             options(
                 TemporalOption(
                     datetime.datetime(2009, 10, 15, 11, 00, 00), 
@@ -205,14 +206,4 @@ The option we've set up is "sticky" for the lifetime of `p1`, `p2`.  Expiring th
     session.expire(parents[0])
     assert parents[0].temporal_children == [c1, c2]
 
-
-There's no public API at the moment to clear out these options.   For new criterion, you need to start again with a new `Parent` instance:
-
-
-    #!python
-    session.expunge(p1)
-    p1 = session.query(Parent).options(TemporalOption(
-            datetime.datetime(2009, 10, 15, 12, 00, 00), 
-            datetime.datetime(2009, 10, 21, 12, 00, 00)
-    )).filter(Parent.id==p1.id).first()
-    assert p1.temporal_children == [c1, c2, c3]
+Currently, the `.populate_existing()` method is the only public API that can clear these options; although for experimental access you can manipulate `instance_state(p1).load_options` to get at the `MapperOption` objects.
