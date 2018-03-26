@@ -20,55 +20,77 @@ However, SQLAlchemy has a comprehensive event API today, so we can produce a rec
     
     Base = declarative_base()
     
-    def _expire_prop_on_col(cls, prop, colkey):
-        @event.listens_for(getattr(cls, colkey), "set")
-        def expire(target, value, oldvalue, initiator):
-            sess = object_session(target)
-    
-            if sess is not None and inspect(target).persistent:
-                # optional behavior #1 - expire the "User.articles"
-                # collection on the existing "user" object
-                if prop.back_populates and prop.key in target.__dict__:
-                    sess.expire(getattr(target, prop.key), [prop.back_populates])
-    
-                # behavior #2 - expire Article.user
-                sess.expire(target, [prop.key])
-    
-                # optional behavior #3 - "trick" the ORM by actually
-                # setting the value ahead of time, then emitting a load
-                # for the attribute so that the *new* Article.user
-                # is loaded.  Then, expire User.articles on *that*.
-                # Other techniques here including looking in the identity
-                # map for "value", if this is a simple many-to-one get.
-                if prop.back_populates:
-                    target.__dict__[colkey] = value
-                    new = getattr(target, prop.key)
-                    if new is not None:
-                        sess.expire(new, [prop.back_populates])
-            else:
-                # no Session yet.  add a memo and then call again
-                # when we get one
-                _emit_on_pending[target] = (expire, value)
+    def expire_for_fk_change(target, fk_value, relationship_prop, column_attr):
+        """Expire relationship attributes when a many-to-one column changes."""
 
-    # track objects that were modified while they were 
-    # transient
+        sess = object_session(target)
+
+        if sess is not None:
+            # optional behavior #1 - expire the "User.articles"
+            # collection on the existing "user" object
+            if relationship_prop.back_populates and \
+                    relationship_prop.key in target.__dict__:
+                obj = getattr(target, relationship_prop.key)
+                if inspect(obj).persistent:
+                    sess.expire(obj, [relationship_prop.back_populates])
+
+            # behavior #2 - expire Article.user
+            if inspect(target).persistent:
+                sess.expire(target, [relationship_prop.key])
+
+            # optional behavior #3 - "trick" the ORM by actually
+            # setting the value ahead of time, then emitting a load
+            # for the attribute so that the *new* Article.user
+            # is loaded.  Then, expire User.articles on *that*.
+            # Other techniques here including looking in the identity
+            # map for "value", if this is a simple many-to-one get.
+            if relationship_prop.back_populates:
+                target.__dict__[column_attr] = fk_value
+                new = getattr(target, relationship_prop.key)
+                if new is not None:
+                    sess.expire(new, [relationship_prop.back_populates])
+        else:
+            # no Session yet, do it later
+            _emit_on_pending[target] = (fk_value, relationship_prop, column_attr)
+
+
     _emit_on_pending = weakref.WeakKeyDictionary()
 
-    @event.listens_for(Session, "transient_to_pending")
+
+    @event.listens_for(Session, "pending_to_persistent")
     def _pending_callables(session, obj):
-        fn, value = _emit_on_pending.pop(obj, (None, None))
-        if fn is not None:
-            fn(obj, value, None, None)
-    
-    
-    
+        """Expire relationships when a new object w/ a foreign key becomes persistent"""
+        args = _emit_on_pending.pop(obj, None)
+        if args is not None:
+            expire_for_fk_change(obj, *args)
+
+
+    @event.listens_for(Session, "persistent_to_deleted")
+    def _persistent_to_deleted(session, obj):
+        """Expire relationships when an object w/ a foreign key becomes deleted"""
+        mapper = inspect(obj).mapper
+        for prop in mapper.relationships:
+            if prop.direction is MANYTOONE:
+                for col in prop.local_columns:
+                    colkey = mapper.get_property_by_column(col).key
+                    expire_for_fk_change(obj, None, prop, colkey)
+
+
     @event.listens_for(Base, "mapper_configured", propagate=True)
     def mapper_configured(mapper, cls):
+        """set up per-attribute event listeners"""
         for prop in mapper.relationships:
             if prop.direction is MANYTOONE:
                 for col in prop.local_columns:
                     colkey = mapper.get_property_by_column(col).key
                     _expire_prop_on_col(cls, prop, colkey)
+
+
+    def _expire_prop_on_col(cls, prop, colkey):
+        @event.listens_for(getattr(cls, colkey), "set")
+        def expire(target, value, oldvalue, initiator):
+           """Expire relationships when the foreign key attribute on an object changes"""
+            expire_for_fk_change(target, value, prop, colkey)
     
     if __name__ == '__main__':
         from sqlalchemy.orm import object_session, Session, relationship
