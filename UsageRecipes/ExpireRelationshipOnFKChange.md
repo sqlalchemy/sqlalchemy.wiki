@@ -8,6 +8,8 @@ However, SQLAlchemy has a comprehensive event API today, so we can produce a rec
 
 
     #!python
+
+    import weakref
     
     from sqlalchemy.orm import object_session
     from sqlalchemy import event
@@ -43,6 +45,20 @@ However, SQLAlchemy has a comprehensive event API today, so we can produce a rec
                     new = getattr(target, prop.key)
                     if new is not None:
                         sess.expire(new, [prop.back_populates])
+            else:
+                # no Session yet.  add a memo and then call again
+                # when we get one
+                _emit_on_pending[target] = (expire, value)
+
+    # track objects that were modified while they were 
+    # transient
+    _emit_on_pending = weakref.WeakKeyDictionary()
+
+    @event.listens_for(Session, "transient_to_pending")
+    def _pending_callables(session, obj):
+        fn, value = _emit_on_pending.pop(obj, (None, None))
+        if fn is not None:
+            fn(obj, value, None, None)
     
     
     
