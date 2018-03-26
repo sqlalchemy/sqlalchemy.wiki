@@ -11,6 +11,7 @@ However, SQLAlchemy has a comprehensive event API today, so we can produce a rec
     
     from sqlalchemy.orm import object_session
     from sqlalchemy import event
+    from sqlalchemy import inspect
     
     from sqlalchemy.orm.interfaces import MANYTOONE
     from sqlalchemy.ext.declarative import declarative_base
@@ -22,7 +23,7 @@ However, SQLAlchemy has a comprehensive event API today, so we can produce a rec
         def expire(target, value, oldvalue, initiator):
             sess = object_session(target)
     
-            if sess is not None:
+            if sess is not None and inspect(target).persistent:
                 # optional behavior #1 - expire the "User.articles"
                 # collection on the existing "user" object
                 if prop.back_populates and prop.key in target.__dict__:
@@ -105,4 +106,3 @@ However, SQLAlchemy has a comprehensive event API today, so we can produce a rec
     
         assert article not in user2.articles
         assert article in user1.articles
-    
