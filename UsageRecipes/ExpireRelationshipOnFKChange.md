@@ -10,16 +10,18 @@ However, SQLAlchemy has a comprehensive event API today, so we can produce a rec
     #!python
 
     import weakref
-    
+
     from sqlalchemy.orm import object_session
+    from sqlalchemy.orm import Session
     from sqlalchemy import event
     from sqlalchemy import inspect
-    
-    from sqlalchemy.orm.interfaces import MANYTOONE
+
+    from sqlalchemy.orm import interfaces
     from sqlalchemy.ext.declarative import declarative_base
-    
+
     Base = declarative_base()
-    
+
+
     def expire_for_fk_change(target, fk_value, relationship_prop, column_attr):
         """Expire relationship attributes when a many-to-one column changes."""
 
@@ -70,77 +72,100 @@ However, SQLAlchemy has a comprehensive event API today, so we can produce a rec
         """Expire relationships when an object w/ a foreign key becomes deleted"""
         mapper = inspect(obj).mapper
         for prop in mapper.relationships:
-            if prop.direction is MANYTOONE:
+            if prop.direction is interfaces.MANYTOONE:
                 for col in prop.local_columns:
                     colkey = mapper.get_property_by_column(col).key
                     expire_for_fk_change(obj, None, prop, colkey)
 
 
-    @event.listens_for(Base, "mapper_configured", propagate=True)
-    def mapper_configured(mapper, cls):
-        """set up per-attribute event listeners"""
-        for prop in mapper.relationships:
-            if prop.direction is MANYTOONE:
-                for col in prop.local_columns:
-                    colkey = mapper.get_property_by_column(col).key
-                    _expire_prop_on_col(cls, prop, colkey)
+    @event.listens_for(Base, "attribute_instrument", propagate=True)
+    def _listen_for_changes(cls, key, inst):
+        mapper = inspect(cls)
+        if key not in mapper.relationships:
+            return
+        prop = inst.property
+
+        if prop.direction is interfaces.MANYTOONE:
+            for col in prop.local_columns:
+                colkey = mapper.get_property_by_column(col).key
+                _expire_prop_on_col(cls, prop, colkey)
+        elif prop.direction is interfaces.ONETOMANY:
+            remote_mapper = prop.mapper
+            # the collection *has* to have a MANYTOONE backref so we
+            # can look up the parent.  so here we make one if it doesn't
+            # have it already, as is the case in this example
+            if not prop.back_populates:
+                name = "_%s_backref" % prop.key
+                backref_prop = relationship(
+                    prop.parent, back_populates=prop.key)
+
+                remote_mapper.add_property(name, backref_prop)
+                prop.back_populates = name
 
 
     def _expire_prop_on_col(cls, prop, colkey):
         @event.listens_for(getattr(cls, colkey), "set")
         def expire(target, value, oldvalue, initiator):
            """Expire relationships when the foreign key attribute on an object changes"""
-            expire_for_fk_change(target, value, prop, colkey)
-    
+           expire_for_fk_change(target, value, prop, colkey)
+
     if __name__ == '__main__':
-        from sqlalchemy.orm import object_session, Session, relationship
+        from sqlalchemy.orm import Session, relationship
         from sqlalchemy import create_engine, Column, Integer, ForeignKey
-    
+
         class User(Base):
             __tablename__ = 'user'
             id = Column(Integer, primary_key=True)
-    
+
         class Article(Base):
             __tablename__ = 'article'
             id = Column(Integer, primary_key=True)
             content = Column(Integer)
-    
+
             user_id = Column(Integer, ForeignKey(User.id))
             user = relationship("User", backref="articles")
-    
+
         e = create_engine("sqlite://", echo=True)
-    
+
         Base.metadata.create_all(e)
-    
+
         DBSession = Session(e)
-    
+
         user1 = User(id=23)
         user2 = User(id=42)
         DBSession.add(user2)
         DBSession.add(user1)
-    
+
         article = Article()
         article.user_id = user1.id
         DBSession.add(article)
-    
+
         DBSession.flush()
         assert article.user.id == 23
         assert article.user_id == 23
-    
+
         article.user_id = 42
-    
+
         DBSession.flush()
         assert article.user.id == 42
         assert article.user_id == 42
-    
+
         DBSession.commit()
         assert article.user.id == 42
         assert article.user_id == 42
-    
+
         assert article in user2.articles
         assert article not in user1.articles
-    
+
         article.user_id = 23
-    
+
         assert article not in user2.articles
         assert article in user1.articles
+
+        article2 = Article(user_id=42)
+        assert article2 not in user2.articles
+
+        DBSession.add(article2)
+        DBSession.flush()
+
+        assert article2 in user2.articles
