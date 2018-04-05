@@ -53,7 +53,11 @@ However, SQLAlchemy has a comprehensive event API today, so we can produce a rec
                     sess.expire(new, [relationship_prop.back_populates])
         else:
             # no Session yet, do it later
-            _emit_on_pending[target] = (fk_value, relationship_prop, column_attr)
+            if target not in _emit_on_pending:
+                _emit_on_pending[target] = l = []
+            else:
+                l = _emit_on_pending[target]
+            l.append((fk_value, relationship_prop, column_attr))
 
 
     _emit_on_pending = weakref.WeakKeyDictionary()
@@ -62,8 +66,8 @@ However, SQLAlchemy has a comprehensive event API today, so we can produce a rec
     @event.listens_for(Session, "pending_to_persistent")
     def _pending_callables(session, obj):
         """Expire relationships when a new object w/ a foreign key becomes persistent"""
-        args = _emit_on_pending.pop(obj, None)
-        if args is not None:
+        arg_set = _emit_on_pending.pop(obj, None)
+        for args in arg_set:
             expire_for_fk_change(obj, *args)
 
 
