@@ -66,7 +66,7 @@ However, SQLAlchemy has a comprehensive event API today, so we can produce a rec
     @event.listens_for(Session, "pending_to_persistent")
     def _pending_callables(session, obj):
         """Expire relationships when a new object w/ a foreign key becomes persistent"""
-        arg_set = _emit_on_pending.pop(obj, None)
+        arg_set = _emit_on_pending.pop(obj, ())
         for args in arg_set:
             expire_for_fk_change(obj, *args)
 
