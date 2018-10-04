@@ -21,6 +21,13 @@ This sample illustrates how to implement Postgresql's EXPLAIN and EXPLAIN ANALYZ
         if element.analyze:
             text += "ANALYZE "
         text += compiler.process(element.statement, **kw)
+
+        # allow EXPLAIN for INSERT/UPDATE/DELETE, turn off 
+        # compiler flags that would otherwise start treating this
+        # like INSERT/UPDATE/DELETE (gets confused with RETURNING
+        # or autocloses cursor which we don't want)
+        compiler.isinsert = compiler.isupdate = compiler.isdelete = False
+
         return text
         
     if __name__ == '__main__':
@@ -44,4 +51,4 @@ This sample illustrates how to implement Postgresql's EXPLAIN and EXPLAIN ANALYZ
         
         print sess.execute(explain(q)).fetchall()
     
-        print sess.execute(explain("SELECT * FROM foo")).fetchall()    
+        print sess.execute(explain("SELECT * FROM foo")).fetchall()
