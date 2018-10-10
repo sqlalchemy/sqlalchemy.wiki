@@ -20,7 +20,9 @@ This example illustrates one way of embedding CREATE VIEW / DROP VIEW into SQLAl
         
     @compiler.compiles(CreateView)
     def compile(element, compiler, **kw):
-        return "CREATE VIEW %s AS %s" % (element.name, compiler.sql_compiler.process(element.selectable)) 
+        return "CREATE VIEW %s AS %s" % (
+            element.name, 
+            compiler.sql_compiler.process(element.selectable, literal_binds=True)) 
     
     @compiler.compiles(DropView)
     def compile(element, compiler, **kw):
