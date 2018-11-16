@@ -1,130 +1,134 @@
 ## Pre-Filtering Query
 
-This illustrates how to subclass query and provide a pre-fabricated WHERE clause that is applied to all queries.  It uses the `enable_assertions()` method available in 0.5.6 and above to bypass the `Query` object's usual checks (see below for a pre-0.5.6 version).
+Illustrates how to augment Query so that it will apply a pre-defined criteria
+to all SELECT statements.
 
-For a more flexible version of this recipe which applies the criterion to child objects as well, see [UsageRecipes/GlobalFilter](GlobalFilter).
+This recipe is updated as of November 2018 to use the before_compile query event.
 
+See also [UsageRecipes/GlobalFilter](GlobalFilter).
 
-    #!python
-    
+    from sqlalchemy import event
     from sqlalchemy.orm.query import Query
-    
-    class LimitingQuery(Query):
-    
-        def get(self, ident):
-            # override get() so that the flag is always checked in the 
-            # DB as opposed to pulling from the identity map. - this is optional.
-            return Query.get(self.populate_existing(), ident)
-    
-        def __iter__(self):
-            return Query.__iter__(self.private())
-    
-        def from_self(self, *ent):
-            # override from_self() to automatically apply
-            # the criterion too.   this works with count() and
-            # others.
-            return Query.from_self(self.private(), *ent)
-    
-        def private(self):
-            mzero = self._mapper_zero()
-            if mzero is not None:
-                crit = mzero.class_.public == True
-    
-                return self.enable_assertions(False).filter(crit)
-            else:
-                return self
-    
-    
+    from sqlalchemy import Column, Boolean
+
+
+    @event.listens_for(Query, "before_compile", retval=True)
+    def before_compile(query):
+        """A query compilation rule that will add limiting criteria for every
+        subclass of HasPrivate"""
+
+        if query._execution_options.get("include_private", False):
+            return query
+
+        for ent in query.column_descriptions:
+            if isinstance(ent['type'], type) and \
+                    issubclass(ent['type'], HasPrivate):
+                query = query.enable_assertions(False).filter(
+                    ent['entity'].public == True)
+
+        return query
+
+
+    class HasPrivate(object):
+        """Mixin that identifies a class as having private entities"""
+
+        public = Column(Boolean, nullable=False)
+
+
+    # the recipe has a few holes in it, unfortunately, including that as given,
+    # it doesn't impact the JOIN added by joined eager loading.   As a guard
+    # against this and other potential scenarios, we can check every object as
+    # its loaded and refuse to continue if there's a problem
+    @event.listens_for(HasPrivate, "load", propagate=True)
+    def load(obj, context):
+        if not obj.public and not \
+                context.query._execution_options.get("include_private", False):
+            raise TypeError(
+                "private object %s was loaded, did you use "
+                "joined eager loading?" % obj)
+
     if __name__ == '__main__':
-    
-        from sqlalchemy import *
-        from sqlalchemy.orm import *
+
+        from sqlalchemy import Integer, Column, String, ForeignKey, Boolean
+        from sqlalchemy import create_engine
+        from sqlalchemy.orm import relationship, sessionmaker
         from sqlalchemy.ext.declarative import declarative_base
-        
+
         Base = declarative_base()
-    
-        class User(Base):
+
+        class User(HasPrivate, Base):
             __tablename__ = 'user'
-    
+
             id = Column(Integer, primary_key=True)
             name = Column(String)
-            public = Column(Boolean, nullable=False)
-            addresses = relation("Address", backref="user")
-    
-            def __eq__(self, other):
-                assert isinstance(other, User) and other.name == self.name and other.public == self.public
-    
-        class Address(Base):
+            addresses = relationship("Address", back_populates="user")
+
+        class Address(HasPrivate, Base):
             __tablename__ = 'address'
-    
+
             id = Column(Integer, primary_key=True)
             email = Column(String)
             user_id = Column(Integer, ForeignKey('user.id'))
-            public = Column(Boolean, nullable=False)
-    
-            def __eq__(self, other):
-                assert isinstance(other, Address) and other.email == self.email and other.public == self.public
-    
-    
+
+            user = relationship("User", back_populates="addresses")
+
         engine = create_engine('sqlite://', echo=True)
         Base.metadata.create_all(engine)
-    
-        Session = sessionmaker(bind=engine, query_cls=LimitingQuery)
-            
+
+        Session = sessionmaker(bind=engine)
+
         sess = Session()
-    
+
         sess.add_all([
-            User(name='u1', public=True, addresses=[Address(email='u1a1', public=True), Address(email='u1a2', public=True)]),
-            User(name='u2', public=True, addresses=[Address(email='u2a1', public=False), Address(email='u2a2', public=True)]),
-            User(name='u3', public=False, addresses=[Address(email='u3a1', public=False), Address(email='u3a2', public=False)]),
-            User(name='u4', public=False, addresses=[Address(email='u4a1', public=False), Address(email='u4a2', public=True)]),
-            User(name='u5', public=True, addresses=[Address(email='u5a1', public=True), Address(email='u5a2', public=False)])
+            User(name='u1', public=True,
+                 addresses=[
+                     Address(email='u1a1', public=True),
+                     Address(email='u1a2', public=True)]),
+            User(name='u2', public=True,
+                 addresses=[
+                     Address(email='u2a1', public=False),
+                     Address(email='u2a2', public=True)]),
+            User(name='u3', public=False,
+                 addresses=[
+                     Address(email='u3a1', public=False),
+                     Address(email='u3a2', public=False)]),
+            User(name='u4', public=False,
+                 addresses=[
+                     Address(email='u4a1', public=False),
+                     Address(email='u4a2', public=True)]),
+            User(name='u5', public=True,
+                 addresses=[
+                     Address(email='u5a1', public=True),
+                     Address(email='u5a2', public=False)])
         ])
-    
+
         sess.commit()
-    
-        entries = []
-        for ad in sess.query(Address):
-            assert ad.public
-            user = ad.user
-            if user:
-                assert user.public
-                entries.append((ad.email, user.name))
-            else:
-                entries.append((ad.email, "none"))
-        
-        assert entries == [(u'u1a1', u'u1'), (u'u1a2', u'u1'), (u'u2a2', u'u2'), (u'u4a2', 'none'), (u'u5a1', u'u5')]
-    
-        a1 = sess.query(Address).filter_by(email='u1a1').one()
-        a1.user.public = False
-        sess.commit()
-    
+
+        # now querying Address or User objects only gives us the public ones
+        for u1 in sess.query(User):
+            assert u1.public
+
+            # the addresses collection will also be "public only", which works
+            # for all relationship loaders **except** for joinedload()
+            for address in u1.addresses:
+                assert address.public
+
+        # count all public addresses
+        assert sess.query(Address).count() == 5
+
+        # count all addresses public and private
+        assert sess.query(Address).execution_options(include_private=True).\
+            count() == 10
+
+        # load an Address that is public, but its parent User is private
+        a1 = sess.query(Address).filter_by(email='u4a2').first()
+
+        # assuming the User isn't already in the Session, it returns None
         assert a1.user is None
-    
 
-
-When using versions previous to 0.5.6, this recipe can be used instead:
-
-
-    #!python
-    
-    from sqlalchemy.orm.query import Query, _generative
-    
-    class LimitingQuery(Query):
-        def get(self, ident):
-            # override get() so that the flag is always checked in the 
-            # DB as opposed to pulling from the identity map. - this is optional.
-            return Query.get(self.populate_existing(), ident)
-        
-        def __iter__(self):
-            return Query.__iter__(self.private())
-    
-        @_generative()
-        def private(self):
-            crit = (self._mapper_zero().class_.public == True)
-            
-            if self._criterion:
-                self._criterion &= crit
-            else:
-                self._criterion = crit
-    
+        # however, if that user is present in the session, then a many-to-one
+        # does a simple get() and it will be present
+        sess.expire(a1, ['user'])
+        u1 = sess.query(User).filter_by(name='u4').\
+            execution_options(include_private=True).first()
+        assert a1.user is u1
