@@ -8,21 +8,12 @@ A variety of techniques to use with SQLAlchemy.
   * Schema Techniques
     * [View objects, including query and DDL capability](UsageRecipes/Views)
     * [Drop all foreign key constraints explicitly, then all tables.  Foolproof.](UsageRecipes/DropEverything)
-    * [Use schema attachment events to automate schema naming and construction conventions](UsageRecipes/NamingConventions)
-  * ORM Configuration
-    * [Map with declarative, autoload the tables from the database *after* the configuration is otherwise complete](UsageRecipes/DeclarativeReflection)
-    * [Reflect a whole database, generate classes and include relationships for all the foreign keys](UsageRecipes/AutoRelationships)
-    * [Map an attribute to a SQL function, on both input and output](UsageRecipes/FunctionAttribute)
-    * [A userland version of Session.mapper](UsageRecipes/SessionAwareMapper)
     * [Create a data getter method, auto-map a column to it via a decorator](UsageRecipes/QuickHybrid)
     * [Multiple Primary Mappers per Class (a.k.a how to do entity_name using SQLAlchemy 0.5 and above)](UsageRecipes/EntityName)
-    * [Define multi-column indexes in declarative mixins](UsageRecipes/MultiKeyIndexesInMixins)
     * [eagerload-capable relationship to the "last"/"first" item etc](UsageRecipes/RelationshipToLatest)
     * [Load polymorphically with polymorphic identity stored elsewhere](UsageRecipes/PolymorphicOnAnotherTable)
-    * ["Bake" the statement used by a certain Query so that it uses the compilation cache.](UsageRecipes/BakedQuery)
     * [How to map to PostgreSQL INHERITS partitions](UsageRecipes/PostgreSQLInheritance)
     * [How to use CASE for polymorphic_on to produce more flexible polymorphic loading schemes](UsageRecipes/CaseBasedPolymorphicOn)
-    * [Iterate through the properties of a mapper in the order in which the attributes were *created* (not applied to a class)](UsageRecipes/IteratePropsInCreationOrder)
   * Validation / Types
     * [Validate column-based attributes based on the type of column.](UsageRecipes/ValidateOnType)
     * [Set up attribute validation/coercion events with all values of a certain type, typically a customized type](UsageRecipes/ValidateAllOccurrencesOfType)
