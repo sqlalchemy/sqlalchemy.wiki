@@ -1,9 +1,18 @@
 ## Pre-Filtering Query
 
 Illustrates how to augment Query so that it will apply a pre-defined criteria
-to all SELECT statements.
+to all SELECT statements.    The event that applies the criteria can also respond to options applied to the query via the query.execution_options() method.
 
 This recipe is updated as of November 2018 to use the before_compile query event.
+
+Caveats:
+
+* The recipe currently does not work when using a bulk update or delete from 
+  the Query, e.g. the query.update() or query.delete() methods
+
+* The recipe does not work with joined eager loading.   The recipe includes
+  an on-load test to ensure that no objects were loaded with the wrong flag
+  in the event that joined eager loading was used.
 
 See also [UsageRecipes/GlobalFilter](GlobalFilter).
 
