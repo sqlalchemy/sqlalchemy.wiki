@@ -1,6 +1,21 @@
 ## DropEverything
 
-The `Inspector` object can be used to get lists of schema objects from the database.  Here, we pre-gather all named constraints and table names, and drop everything.   This is better than using `metadata.reflect(); metadata.drop_all()` as it handles cyclical constraints between tables.
+The simplest way to drop all tables in a database is to use `metadata.reflect()`, `metadata.drop_all()`.  In modern versions of SQLAlchemy, this works in all cases, including that it will drop foreign key contraints between tables that are mutually dependent on each other:
+
+
+```
+#!python
+
+from sqlalchemy import MetaData
+m = MetaData()
+m.reflect(e)
+
+m.drop_all(e)
+
+```
+
+
+For more customizable approaches, the `Inspector` object can be used to get lists of schema objects from the database.  Here, we pre-gather all named constraints and table names, and drop each object individually.
 
 
     #!python
@@ -52,5 +67,3 @@ The `Inspector` object can be used to get lists of schema objects from the datab
         conn.execute(DropTable(table))
     
     trans.commit()
-    
-    
