@@ -19,7 +19,6 @@ A variety of techniques to use with SQLAlchemy.
     * [Define multi-column indexes in declarative mixins](UsageRecipes/MultiKeyIndexesInMixins)
     * [eagerload-capable relationship to the "last"/"first" item etc](UsageRecipes/RelationshipToLatest)
     * [Use declarative classes with concrete inheritance including an abstract concrete base + polymorphic union](UsageRecipes/DeclarativeAbstractConcreteBase)
-    * [Build a relationship between two differently typed columns (such as string->int)](UsageRecipes/RelationshipOnCast)
     * [Load polymorphically with polymorphic identity stored elsewhere](UsageRecipes/PolymorphicOnAnotherTable)
     * ["Bake" the statement used by a certain Query so that it uses the compilation cache.](UsageRecipes/BakedQuery)
     * [How to map to PostgreSQL INHERITS partitions](UsageRecipes/PostgreSQLInheritance)
