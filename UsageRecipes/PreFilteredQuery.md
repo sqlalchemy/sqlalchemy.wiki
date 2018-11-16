@@ -1,21 +1,32 @@
 ## Pre-Filtering Query
 
 Illustrates how to augment Query so that it will apply a pre-defined criteria
-to all SELECT statements.    The event that applies the criteria can also respond to options applied to the query via the query.execution_options() method.
+to all SELECT statements.    The event that applies the criteria can also respond to options applied to the query via the query.execution_options() method, as well as from using custom `MapperOption` objects.
 
-This recipe is updated as of November 2018 to use the before_compile query event.
+This recipe is updated as of November 2018 to use the before_compile query event, and to also merge the "global filter" example into the same techniques here.
 
 Caveats:
 
+* The recipe as given does not work with joined eager loading -use 
+  the "selectinload" loader strategy instead, which is much more efficient
+  for collections in any case.   The recipe
+  includes an on-load test to ensure that no objects were loaded with the 
+  wrong flag in the event that joined eager loading was used.  
+
 * The recipe currently does not work when using a bulk update or delete from 
-  the Query, e.g. the query.update() or query.delete() methods
+  the Query, e.g. the query.update() or query.delete() methods.   A new event
+  hook would need to be provided in SQLAlchemy for this to be 
+  straightforward. 
 
-* The recipe does not work with joined eager loading.   The recipe includes
-  an on-load test to ensure that no objects were loaded with the wrong flag
-  in the event that joined eager loading was used.
+* For the above two caveats, there are ways to make them work, which would 
+  likely involve using a before_cursor_execute() event to alter the SQL
+  statement right before compilation.  However this technique is complicated
+  and is out of scope for introductory examples here, including that it is
+  more likely to require compatibility changes across major SQLAlchemy 
+  releases.
 
-See also [UsageRecipes/GlobalFilter](GlobalFilter).
 
+Example One - the "public" flag.   Only load rows that have a simple flag "public=True".   A simple execution_option() can be used to load all rows.
 
 ```
 #!python
@@ -162,4 +173,151 @@ if __name__ == '__main__':
     u1 = sess.query(User).filter_by(name='u4').\
         execution_options(include_private=True).first()
     assert a1.user is u1
+```
+
+Example Two - temporal range.   A custom `MapperOption` can be added to the query that specifies some custom criteria that should be applied to selected entities in the query.  This was previously the "GlobalFilter" example, here simplified to use the same `before_compile()` event as above.
+
+
+```
+#!python
+
+from sqlalchemy import event
+from sqlalchemy import inspect
+from sqlalchemy.orm.query import Query
+from sqlalchemy.orm.interfaces import MapperOption
+from sqlalchemy import Column, DateTime
+import datetime
+
+
+@event.listens_for(Query, "before_compile", retval=True)
+def before_compile(query):
+    """A query compilation rule that will add limiting criteria for every
+    when the TemporalOption is used"""
+
+    for opt in query._with_options:
+        if isinstance(opt, TemporalOption):
+            lower, upper = opt.range_lower, opt.range_upper
+
+            # tell Query to definitely repopulate everything.
+            # this also clears "sticky" MapperOption objects that may
+            # be associated with existing objects
+            query = query.populate_existing()
+
+            break
+    else:
+        # no criteria located, do nothing
+        return query
+
+    for ent in query.column_descriptions:
+        entity = ent['entity']
+        if entity is None:
+            continue
+        insp = inspect(ent['entity'])
+        mapper = getattr(insp, 'mapper', None)
+        if mapper and issubclass(mapper.class_, HasTemporal):
+            query = query.enable_assertions(False).filter(
+                ent['entity'].timestamp.between(lower, upper))
+
+    return query
+
+
+class HasTemporal(object):
+    """Mixin that identifies a class as having a timestamp column"""
+
+    timestamp = Column(
+        DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+
+class TemporalOption(MapperOption):
+    """A MapperOption that specifes a range of dates to apply to a query."""
+    propagate_to_loaders = True
+
+    def __init__(self, range_lower, range_upper):
+        self.range_lower = range_lower
+        self.range_upper = range_upper
+
+
+if __name__ == '__main__':
+
+    from sqlalchemy import Integer, Column, ForeignKey
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import relationship, sessionmaker, selectinload
+    from sqlalchemy.ext.declarative import declarative_base
+
+    Base = declarative_base()
+
+    class Parent(HasTemporal, Base):
+        __tablename__ = 'parent'
+        id = Column(Integer, primary_key=True)
+        children = relationship("Child")
+
+    class Child(HasTemporal, Base):
+        __tablename__ = 'child'
+        id = Column(Integer, primary_key=True)
+        parent_id = Column(Integer, ForeignKey('parent.id'), nullable=False)
+
+    engine = create_engine('sqlite://', echo=True)
+    Base.metadata.create_all(engine)
+
+    Session = sessionmaker(bind=engine)
+
+    sess = Session()
+
+    c1, c2, c3, c4, c5 = [
+        Child(timestamp=datetime.datetime(2009, 10, 15, 12, 00, 00)),
+        Child(timestamp=datetime.datetime(2009, 10, 17, 12, 00, 00)),
+        Child(timestamp=datetime.datetime(2009, 10, 20, 12, 00, 00)),
+        Child(timestamp=datetime.datetime(2009, 10, 12, 12, 00, 00)),
+        Child(timestamp=datetime.datetime(2009, 10, 17, 12, 00, 00)),
+    ]
+
+    p1 = Parent(
+        timestamp=datetime.datetime(2009, 10, 15, 12, 00, 00),
+        children=[c1, c2, c3]
+    )
+    p2 = Parent(
+        timestamp=datetime.datetime(2009, 10, 17, 12, 00, 00),
+        children=[c4, c5]
+    )
+
+    sess.add_all([p1, p2])
+    sess.commit()
+
+    parents = sess.query(Parent).\
+        options(
+            TemporalOption(
+                datetime.datetime(2009, 10, 16, 12, 00, 00),
+                datetime.datetime(2009, 10, 18, 12, 00, 00))
+    ).all()
+
+    assert parents[0] == p2
+    assert parents[0].children == [c5]
+
+    sess.expire_all()
+
+    # try it with eager load
+    parents = sess.query(Parent).\
+        options(
+            TemporalOption(
+                datetime.datetime(2009, 10, 16, 12, 00, 00),
+                datetime.datetime(2009, 10, 18, 12, 00, 00))
+    ).options(selectinload(Parent.children)).all()
+
+    assert parents[0] == p2
+    assert parents[0].children == [c5]
+
+    sess.expire_all()
+
+    parents = sess.query(Parent).\
+        options(
+            TemporalOption(
+                datetime.datetime(2009, 10, 15, 11, 00, 00),
+                datetime.datetime(2009, 10, 18, 12, 00, 00))
+    ).\
+        join(Parent.children).filter(Child.id == 2).\
+        all()
+
+    assert parents[0] == p1
+    assert parents[0].children == [c1, c2]
+
 ```
