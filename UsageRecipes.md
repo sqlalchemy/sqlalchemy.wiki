@@ -9,7 +9,6 @@ A variety of techniques to use with SQLAlchemy.
     * [View objects, including query and DDL capability](UsageRecipes/Views)
     * [Drop all foreign key constraints explicitly, then all tables.  Foolproof.](UsageRecipes/DropEverything)
     * [Use schema attachment events to automate schema naming and construction conventions](UsageRecipes/NamingConventions)
-    * [Find all tables that depend on another table](UsageRecipes/DependentTables)
   * ORM Configuration
     * [Map with declarative, autoload the tables from the database *after* the configuration is otherwise complete](UsageRecipes/DeclarativeReflection)
     * [Reflect a whole database, generate classes and include relationships for all the foreign keys](UsageRecipes/AutoRelationships)
