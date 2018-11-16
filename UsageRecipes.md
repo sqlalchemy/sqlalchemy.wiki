@@ -8,6 +8,7 @@ A variety of techniques to use with SQLAlchemy.
   * Schema Techniques
     * [View objects, including query and DDL capability](UsageRecipes/Views)
     * [Drop all foreign key constraints explicitly, then all tables.  Foolproof.](UsageRecipes/DropEverything)
+  * ORM Configuration
     * [Create a data getter method, auto-map a column to it via a decorator](UsageRecipes/QuickHybrid)
     * [Multiple Primary Mappers per Class (a.k.a how to do entity_name using SQLAlchemy 0.5 and above)](UsageRecipes/EntityName)
     * [eagerload-capable relationship to the "last"/"first" item etc](UsageRecipes/RelationshipToLatest)
