@@ -38,9 +38,7 @@ A variety of techniques to use with SQLAlchemy.
     * [Issue INSERT instead of UPDATE for changes to an entity](UsageRecipes/VersionedRows)
     * [Store key/values vertically, versioning all changes](UsageRecipes/VersionedMap)
   * ORM Querying
-    * [A Query that filters everything on a "deleted" (or similar) column](UsageRecipes/PreFilteredQuery)
-    * [Load objects, "eagerly" load collections in a separate query](UsageRecipes/DisjointEagerLoading)
-    * [relations that can all be filtered on a common Query option, e.g. on a temporal range or similar](UsageRecipes/GlobalFilter)
+    * [Apply filtering criteria to all Query objects, such as a "public" column, a timestamp range, or similar](UsageRecipes/FilteredQuery)
     * [Iterate through a very large set of rows a chunk at a time, in O(N) time, i.e. not using LIMIT/OFFSET](UsageRecipes/WindowedRangeQuery)
     * [Allow the tuples returned by Query to be writable](UsageRecipes/WriteableTuple)
   * Session techniques
