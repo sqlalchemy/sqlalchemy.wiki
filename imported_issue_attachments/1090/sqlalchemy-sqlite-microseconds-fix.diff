@@ -1,0 +1,22 @@
+Index: lib/sqlalchemy/databases/sqlite.py
+===================================================================
+--- lib/sqlalchemy/databases/sqlite.py	(revision 4875)
++++ lib/sqlalchemy/databases/sqlite.py	(working copy)
+@@ -50,7 +50,7 @@
+                 return value
+             elif value is not None:
+                 if self.__microsecond__ and getattr(value, 'microsecond', None) is not None:
+-                    return value.strftime(self.__format__ + "." + str(value.microsecond))
++                    return value.strftime(self.__format__ + ('.%06d' % value.microsecond))
+                 else:
+                     return value.strftime(self.__format__)
+             else:
+@@ -62,7 +62,7 @@
+             return None
+         try:
+             (value, microsecond) = value.split('.')
+-            microsecond = int(microsecond)
++            microsecond = int((microsecond + '000000')[0:6])
+         except ValueError:
+             microsecond = 0
+         return time.strptime(value, self.__format__)[0:6] + (microsecond,)
