@@ -1,0 +1,165 @@
+Index: test/sql/test_types.py
+===================================================================
+--- test/sql/test_types.py	(revision 6533)
++++ test/sql/test_types.py	(working copy)
+@@ -55,7 +55,22 @@
+                 else:
+                     assert False, "%r matches none of %r for dialect %s" % (compiled, expected, dialect.name)
+             
+-
++class TypeAffinityTest(TestBase):
++    def test_type_affinity(self):
++        for t1, t2, comp in [
++            (Integer(), SmallInteger(), True),
++            (Integer(), String(), False),
++            (Integer(), Integer(), True),
++            (Text(), String(), True),
++            (Text(), Unicode(), True),
++            (Binary(), Integer(), False),
++            (Binary(), PickleType(), True),
++            (PickleType(), Binary(), True),
++            (PickleType(), PickleType(), True),
++        ]:
++            eq_(t1._compare_type_affinity(t2), comp, "%s %s" % (t1, t2))
++        
++    
+ class UserDefinedTest(TestBase):
+     """tests user-defined types."""
+ 
+Index: test/orm/test_lazy_relations.py
+===================================================================
+--- test/orm/test_lazy_relations.py	(revision 6533)
++++ test/orm/test_lazy_relations.py	(working copy)
+@@ -6,7 +6,8 @@
+ from sqlalchemy.orm import attributes
+ import sqlalchemy as sa
+ from sqlalchemy.test import testing
+-from sqlalchemy import Integer, String, ForeignKey
++from sqlalchemy import Integer, String, ForeignKey, SmallInteger
++from sqlalchemy.types import TypeDecorator
+ from sqlalchemy.test.schema import Table
+ from sqlalchemy.test.schema import Column
+ from sqlalchemy.orm import mapper, relation, create_session
+@@ -285,6 +286,55 @@
+             sa.orm.clear_mappers()
+ 
+     @testing.resolve_artifact_names
++    def test_uses_get_compatible_types(self):
++        """test the use_get optimization with compatible but non-identical types"""
++
++        class IntDecorator(TypeDecorator):
++            impl = Integer
++
++        class SmallintDecorator(TypeDecorator):
++            impl = SmallInteger
++        
++        class SomeDBInteger(sa.Integer):
++            pass
++            
++        for tt in [
++            Integer,
++            SmallInteger,
++            IntDecorator,
++            SmallintDecorator,
++            SomeDBInteger,
++        ]:
++            m = sa.MetaData()
++            users = Table('users', m, 
++                Column('id', Integer, primary_key=True, test_needs_autoincrement=True),
++                Column('name', String(30), nullable=False),
++            )
++            addresses = Table('addresses', m,
++                  Column('id', Integer, primary_key=True, test_needs_autoincrement=True),
++                  Column('user_id', tt, ForeignKey('users.id')),
++                  Column('email_address', String(50), nullable=False),
++            )
++
++            mapper(Address, addresses, properties = dict(
++                user = relation(mapper(User, users))
++            ))
++
++            sess = create_session(bind=testing.db)
++
++            # load address
++            a1 = sess.query(Address).filter_by(email_address="ed@wood.com").one()
++
++            # load user that is attached to the address
++            u1 = sess.query(User).get(8)
++
++            def go():
++                # lazy load of a1.user should get it from the session
++                assert a1.user is u1
++            self.assert_sql_count(testing.db, go, 0)
++            sa.orm.clear_mappers()
++
++    @testing.resolve_artifact_names
+     def test_many_to_one(self):
+         mapper(Address, addresses, properties = dict(
+             user = relation(mapper(User, users), lazy=True)
+Index: lib/sqlalchemy/types.py
+===================================================================
+--- lib/sqlalchemy/types.py	(revision 6533)
++++ lib/sqlalchemy/types.py	(working copy)
+@@ -37,7 +37,7 @@
+     import array
+ 
+ class AbstractType(Visitable):
+-
++    
+     def __init__(self, *args, **kwargs):
+         pass
+ 
+@@ -103,6 +103,19 @@
+ 
+         """
+         return op
++        
++    @util.memoized_property
++    def _type_affinity(self):
++        """Return a rudimental 'affinity' value expressing the general class of type."""
++        
++        for i, t in enumerate(self.__class__.__mro__):
++            if t is TypeEngine or t is UserDefinedType:
++                return self.__class__.__mro__[i - 1]
++        else:
++            return self.__class__
++        
++    def _compare_type_affinity(self, other):
++        return self._type_affinity == other._type_affinity
+ 
+     def __repr__(self):
+         return "%s(%s)" % (
+@@ -270,6 +283,10 @@
+         self._impl_dict[dialect] = tt
+         return tt
+ 
++    @util.memoized_property
++    def _type_affinity(self):
++        return self.impl._type_affinity
++
+     def type_engine(self, dialect):
+         impl = self.dialect_impl(dialect)
+         if not isinstance(impl, TypeDecorator):
+Index: lib/sqlalchemy/sql/expression.py
+===================================================================
+--- lib/sqlalchemy/sql/expression.py	(revision 6533)
++++ lib/sqlalchemy/sql/expression.py	(working copy)
+@@ -2131,15 +2131,10 @@
+             return obj.type
+ 
+     def compare(self, other, **kw):
+-        """Compare this ``_BindParamClause`` to the given clause.
+-
+-        Since ``compare()`` is meant to compare statement syntax, this
+-        method returns True if the two ``_BindParamClauses`` have just
+-        the same type.
+-
+-        """
++        """Compare this ``_BindParamClause`` to the given clause."""
++        
+         return isinstance(other, _BindParamClause) and \
+-                    other.type.__class__ == self.type.__class__ and \
++                    self.type._compare_type_affinity(other.type) and \
+                     self.value == other.value
+ 
+     def __getstate__(self):
