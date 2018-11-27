@@ -1,0 +1,88 @@
+diff -r ea4bd6b54789 lib/sqlalchemy/dialects/mssql/base.py
+--- a/lib/sqlalchemy/dialects/mssql/base.py	Fri Jun 08 15:56:58 2012 -0400
++++ b/lib/sqlalchemy/dialects/mssql/base.py	Sun Jun 10 12:27:35 2012 -0400
+@@ -830,6 +830,10 @@
+             return super(MSSQLCompiler, self).visit_table(table, **kwargs)
+ 
+     def visit_alias(self, alias, **kwargs):
++        if (self.isupdate and not kwargs.get('mssql_update_from', False)
++                or self.isdelete) and not self.is_subquery():
++            return self.preparer.format_table(alias.original)
++
+         # translate for schema-qualified table aliases
+         kwargs['mssql_aliased'] = alias.original
+         return super(MSSQLCompiler, self).visit_alias(alias, **kwargs)
+@@ -951,6 +955,7 @@
+         well. Otherwise, it is optional. Here, we add it regardless.
+         
+         """
++        kw['mssql_update_from'] = True
+         return "FROM " + ', '.join(
+                     t._compiler_dispatch(self, asfrom=True,
+                                     fromhints=from_hints, **kw)
+diff -r ea4bd6b54789 lib/sqlalchemy/sql/compiler.py
+--- a/lib/sqlalchemy/sql/compiler.py	Fri Jun 08 15:56:58 2012 -0400
++++ b/lib/sqlalchemy/sql/compiler.py	Sun Jun 10 12:27:35 2012 -0400
+@@ -1116,7 +1116,7 @@
+         MySQL overrides this.
+ 
+         """
+-        return self.preparer.format_table(from_table)
++        return from_table._compiler_dispatch(self, asfrom=True, **kw)
+ 
+     def update_from_clause(self, update_stmt, 
+                                 from_table, extra_froms, 
+@@ -1423,7 +1423,8 @@
+         self.stack.append({'from': set([delete_stmt.table])})
+         self.isdelete = True
+ 
+-        text = "DELETE FROM " + self.preparer.format_table(delete_stmt.table)
++        text = "DELETE FROM "
++        text += delete_stmt.table._compiler_dispatch(self, asfrom=True)
+ 
+         if delete_stmt._hints:
+             dialect_hints = dict([
+@@ -1447,7 +1448,8 @@
+                                 delete_stmt, delete_stmt._returning)
+ 
+         if delete_stmt._whereclause is not None:
+-            text += " WHERE " + self.process(delete_stmt._whereclause)
++            text += " WHERE "
++            text += delete_stmt._whereclause._compiler_dispatch(self)
+ 
+         if self.returning and not self.returning_precedes_values:
+             text += " " + self.returning_clause(
+diff -r ea4bd6b54789 test/sql/test_compiler.py
+--- a/test/sql/test_compiler.py	Fri Jun 08 15:56:58 2012 -0400
++++ b/test/sql/test_compiler.py	Sun Jun 10 12:27:35 2012 -0400
+@@ -2866,6 +2866,17 @@
+             "WHERE mytable.myid = hoho(:hoho_1) AND mytable.name = :param_2 || "
+             "mytable.name || :param_3")
+ 
++    def test_aliased_update(self):
++        talias1 = table1.alias('t1')
++        self.assert_compile(
++                update(talias1, talias1.c.myid == 7),
++                "UPDATE mytable AS t1 SET name=:name WHERE t1.myid = :myid_1",
++                params = {table1.c.name:'fred'})
++        self.assert_compile(
++                update(talias1, table1.c.myid == 7),
++                "UPDATE mytable AS t1 SET name=:name FROM mytable WHERE mytable.myid = :myid_1",
++                params = {table1.c.name:'fred'})
++
+     def test_correlated_update(self):
+         # test against a straight text subquery
+         u = update(table1, values = {
+@@ -2948,6 +2959,12 @@
+                         "DELETE FROM mytable WHERE mytable.myid = :myid_1 "
+                         "AND mytable.name = :name_1")
+ 
++    def test_aliased_delete(self):
++        talias1 = table1.alias('t1')
++        self.assert_compile(
++                        delete(talias1).where(talias1.c.myid == 7),
++                        "DELETE FROM mytable AS t1 WHERE t1.myid = :myid_1")
++
+     def test_correlated_delete(self):
+         # test a non-correlated WHERE clause
+         s = select([table2.c.othername], table2.c.otherid == 7)
