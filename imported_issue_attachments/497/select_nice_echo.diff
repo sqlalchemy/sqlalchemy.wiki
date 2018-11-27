@@ -1,0 +1,89 @@
+Index: ansisql.py
+===================================================================
+--- ansisql.py	(revision 3275)
++++ ansisql.py	(working copy)
+@@ -380,6 +380,7 @@
+             return ".".join(func.packagenames + [func.name]) + (not func.group and " " or "") + self.process(func.clause_expr)
+ 
+     def visit_compound_select(self, cs, asfrom=False, parens=True, **kwargs):
++        tabbing = len(self.stack)*4*" "
+         stack_entry = {'select':cs}
+         
+         if asfrom:
+@@ -388,10 +389,10 @@
+             stack_entry['is_subquery'] = True
+         self.stack.append(stack_entry)
+         
+-        text = string.join([self.process(c, asfrom=asfrom, parens=False) for c in cs.selects], " " + cs.keyword + " ")
++        text = string.join([self.process(c, asfrom=asfrom, parens=False) for c in cs.selects], " " + "\n"+tabbing + cs.keyword + "\n")
+         group_by = self.process(cs._group_by_clause, asfrom=asfrom)
+         if group_by:
+-            text += " GROUP BY " + group_by
++            text += "\n"+tabbing+"GROUP BY " + group_by
+ 
+         text += self.order_by_clause(cs)            
+         text += (cs._limit or cs._offset) and self.limit_clause(cs) or ""
+@@ -399,7 +400,7 @@
+         self.stack.pop(-1)
+         
+         if asfrom and parens:
+-            return "(" + text + ")"
++            return "(\n" + text + "\n"+tabbing[:-4]+")"
+         else:
+             return text
+ 
+@@ -519,6 +520,7 @@
+             return None
+ 
+     def visit_select(self, select, asfrom=False, parens=True, **kwargs):
++        tabbing = len(self.stack)*4*" "
+ 
+         stack_entry = {'select':select}
+         
+@@ -567,7 +569,7 @@
+             
+         collist = string.join(inner_columns.difference(util.Set([None])), ', ')
+ 
+-        text = " ".join(["SELECT"] + [self.process(x) for x in select._prefixes]) + " "
++        text = " ".join([tabbing+"SELECT"] + [self.process(x) for x in select._prefixes]) + " "
+         text += self.get_select_precolumns(select)
+         text += collist
+ 
+@@ -585,7 +587,7 @@
+                     whereclause = w
+ 
+         if froms:
+-            text += " \nFROM "
++            text += "\n"+tabbing+"FROM "
+             text += string.join(from_strings, ', ')
+         else:
+             text += self.default_from()
+@@ -593,16 +595,16 @@
+         if whereclause is not None:
+             t = self.process(whereclause)
+             if t:
+-                text += " \nWHERE " + t
++                text += "\n"+tabbing+"WHERE " + t
+ 
+         group_by = self.process(select._group_by_clause)
+         if group_by:
+-            text += " GROUP BY " + group_by
++            text += "\n"+tabbing+"GROUP BY " + group_by
+ 
+         if select._having is not None:
+             t = self.process(select._having)
+             if t:
+-                text += " \nHAVING " + t
++                text += "\n"+tabbing+"HAVING " + t
+         
+         text += self.order_by_clause(select)
+         text += (select._limit or select._offset) and self.limit_clause(select) or ""
+@@ -611,7 +613,7 @@
+         self.stack.pop(-1)
+ 
+         if asfrom and parens:
+-            return "(" + text + ")"
++            return "(\n" + text + "\n"+tabbing[:-4]+")"
+         else:
+             return text
+ 
