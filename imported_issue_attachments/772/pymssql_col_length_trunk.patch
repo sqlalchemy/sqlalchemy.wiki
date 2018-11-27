@@ -1,0 +1,12 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 3429)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -662,6 +662,7 @@
+ 
+ class MSSQLDialect_pymssql(MSSQLDialect):
+     supports_sane_rowcount = False
++    max_identifier_length = 30
+ 
+     def import_dbapi(cls):
+         import pymssql as module

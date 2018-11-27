@@ -1,0 +1,15 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 3429)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -646,7 +646,10 @@
+     def is_disconnect(self, e):
+         return isinstance(e, self.dbapi.DatabaseError) and "Error 10054" in str(e)
+ 
++    def max_identifier_length(self):
++        return 30
+ 
++
+ ##    This code is leftover from the initial implementation, for reference
+ ##    def do_begin(self, connection):
+ ##        """implementations might want to put logic here for turning autocommit on/off, etc."""
