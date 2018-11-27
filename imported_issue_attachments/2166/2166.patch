@@ -1,0 +1,297 @@
+diff -r e32024b48e14 -r 0aae7303fd7e lib/sqlalchemy/dialects/mysql/base.py
+--- a/lib/sqlalchemy/dialects/mysql/base.py	Sat Nov 19 23:28:01 2011 -0500
++++ b/lib/sqlalchemy/dialects/mysql/base.py	Mon Nov 21 22:10:49 2011 -0500
+@@ -1180,6 +1180,9 @@
+ 
+ class MySQLCompiler(compiler.SQLCompiler):
+ 
++    render_table_with_column_in_update_from = True
++    """Overridden from base SQLCompiler value"""
++
+     extract_map = compiler.SQLCompiler.extract_map.copy()
+     extract_map.update ({
+         'milliseconds': 'millisecond',
+@@ -1315,25 +1318,20 @@
+             # No offset provided, so just use the limit
+             return ' \n LIMIT %s' % (self.process(sql.literal(limit)),)
+ 
+-    def visit_update(self, update_stmt):
+-        self.stack.append({'from': set([update_stmt.table])})
+-
+-        self.isupdate = True
+-        colparams = self._get_colparams(update_stmt)
+-
+-        text = "UPDATE " + self.preparer.format_table(update_stmt.table) + \
+-                " SET " + ', '.join(["%s=%s" % (self.preparer.format_column(c[0]), c[1]) for c in colparams])
+-
+-        if update_stmt._whereclause is not None:
+-            text += " WHERE " + self.process(update_stmt._whereclause)
+-
++    def update_limit_clause(self, update_stmt):
+         limit = update_stmt.kwargs.get('%s_limit' % self.dialect.name, None)
+         if limit:
+-            text += " LIMIT %s" % limit
+-
+-        self.stack.pop(-1)
+-
+-        return text
++            return "LIMIT %s" % limit
++        else:
++            return None
++
++    def update_tables_clause(self, update_stmt, from_table, extra_froms, **kw):
++        return ', '.join(t._compiler_dispatch(self, asfrom=True, **kw) 
++                    for t in [from_table] + list(extra_froms))
++
++    def update_from_clause(self, update_stmt, from_table, extra_froms, **kw):
++        return None
++
+ 
+ # ug.  "InnoDB needs indexes on foreign keys and referenced keys [...].
+ #       Starting with MySQL 4.1.2, these indexes are created automatically.
+diff -r e32024b48e14 -r 0aae7303fd7e lib/sqlalchemy/sql/compiler.py
+--- a/lib/sqlalchemy/sql/compiler.py	Sat Nov 19 23:28:01 2011 -0500
++++ b/lib/sqlalchemy/sql/compiler.py	Mon Nov 21 22:10:49 2011 -0500
+@@ -177,26 +177,36 @@
+ 
+     compound_keywords = COMPOUND_KEYWORDS
+ 
+-    # class-level defaults which can be set at the instance
+-    # level to define if this Compiled instance represents
+-    # INSERT/UPDATE/DELETE
+     isdelete = isinsert = isupdate = False
++    """class-level defaults which can be set at the instance
++    level to define if this Compiled instance represents
++    INSERT/UPDATE/DELETE
++    """
+ 
+-    # holds the "returning" collection of columns if
+-    # the statement is CRUD and defines returning columns
+-    # either implicitly or explicitly
+     returning = None
++    """holds the "returning" collection of columns if
++    the statement is CRUD and defines returning columns
++    either implicitly or explicitly
++    """
+ 
+-    # set to True classwide to generate RETURNING
+-    # clauses before the VALUES or WHERE clause (i.e. MSSQL)
+     returning_precedes_values = False
++    """set to True classwide to generate RETURNING
++    clauses before the VALUES or WHERE clause (i.e. MSSQL)
++    """
+ 
+-    # SQL 92 doesn't allow bind parameters to be used
+-    # in the columns clause of a SELECT, nor does it allow
+-    # ambiguous expressions like "? = ?".  A compiler
+-    # subclass can set this flag to False if the target
+-    # driver/DB enforces this
++    render_table_with_column_in_update_from = False
++    """set to True classwide to indicate the SET clause
++    in a multi-table UPDATE statement should qualify
++    columns with the table name (i.e. MySQL only)
++    """
++
+     ansi_bind_rules = False
++    """SQL 92 doesn't allow bind parameters to be used
++    in the columns clause of a SELECT, nor does it allow
++    ambiguous expressions like "? = ?".  A compiler
++    subclass can set this flag to False if the target
++    driver/DB enforces this
++    """
+ 
+     def __init__(self, dialect, statement, column_keys=None, 
+                     inline=False, **kwargs):
+@@ -985,15 +995,58 @@
+ 
+         return text
+ 
+-    def visit_update(self, update_stmt):
++    def update_limit_clause(self, update_stmt):
++        """Provide a hook for MySQL to add LIMIT to the UPDATE"""
++        return None
++
++    def update_tables_clause(self, update_stmt, from_table, 
++                                            extra_froms, **kw):
++        """Provide a hook to override the initial table clause
++        in an UPDATE statement.
++        
++        MySQL overrides this.
++
++        """
++        return self.preparer.format_table(from_table)
++
++    def update_from_clause(self, update_stmt, from_table, extra_froms, **kw):
++        """Provide a hook to override the generation of an 
++        UPDATE..FROM clause.
++        
++        MySQL overrides this.
++
++        """
++        return "FROM " + ', '.join(
++                    t._compiler_dispatch(self, asfrom=True, **kw) 
++                    for t in extra_froms)
++
++    def visit_update(self, update_stmt, **kw):
+         self.stack.append({'from': set([update_stmt.table])})
+ 
+         self.isupdate = True
+-        colparams = self._get_colparams(update_stmt)
+ 
+-        text = "UPDATE " + self.preparer.format_table(update_stmt.table)
++        if update_stmt._whereclause is not None:
++            extra_froms = set(update_stmt._whereclause._from_objects).\
++                            difference([update_stmt.table])
++        else:
++            extra_froms = None
+ 
+-        text += ' SET ' + \
++        colparams = self._get_colparams(update_stmt, extra_froms)
++
++        text = "UPDATE " + self.update_tables_clause(
++                                        update_stmt, 
++                                        update_stmt.table, 
++                                        extra_froms, **kw)
++
++        if extra_froms and self.render_table_with_column_in_update_from:
++            text += ' SET ' + \
++                    ', '.join(
++                            self.visit_column(c[0]) + 
++                            '=' + c[1]
++                          for c in colparams
++                    )
++        else:
++            text += ' SET ' + \
+                 ', '.join(
+                         self.preparer.quote(c[0].name, c[0].quote) + 
+                         '=' + c[1]
+@@ -1006,9 +1059,21 @@
+                 text += " " + self.returning_clause(
+                                     update_stmt, update_stmt._returning)
+ 
++        if extra_froms:
++            extra_from_text = self.update_from_clause(
++                                        update_stmt, 
++                                        update_stmt.table, 
++                                        extra_froms, **kw)
++            if extra_from_text:
++                text += " " + extra_from_text
++
+         if update_stmt._whereclause is not None:
+             text += " WHERE " + self.process(update_stmt._whereclause)
+ 
++        limit_clause = self.update_limit_clause(update_stmt)
++        if limit_clause:
++            text += " " + limit_clause
++
+         if self.returning and not self.returning_precedes_values:
+             text += " " + self.returning_clause(
+                                     update_stmt, update_stmt._returning)
+@@ -1024,7 +1089,7 @@
+         return bindparam._compiler_dispatch(self)
+ 
+ 
+-    def _get_colparams(self, stmt):
++    def _get_colparams(self, stmt, extra_tables=None):
+         """create a set of tuples representing column/string pairs for use
+         in an INSERT or UPDATE statement.
+ 
+@@ -1064,6 +1129,7 @@
+             for k, v in stmt.parameters.iteritems():
+                 parameters.setdefault(sql._column_as_key(k), v)
+ 
++
+         # create a list of column assignment clauses as tuples
+         values = []
+ 
+@@ -1077,11 +1143,31 @@
+ 
+         postfetch_lastrowid = need_pks and self.dialect.postfetch_lastrowid
+ 
++        check_columns = {}
++        if extra_tables and stmt.parameters:
++            for t in extra_tables:
++                for c in t.c:
++                    if c in stmt.parameters:
++                        check_columns[c.key] = c
++
++            for c in check_columns.values():
++                value = stmt.parameters[c]
++                if sql._is_literal(value):
++                    value = self._create_crud_bind_param(
++                                    c, value, required=value is required)
++                elif c.primary_key and implicit_returning:
++                    self.returning.append(c)
++                    value = self.process(value.self_group())
++                else:
++                    self.postfetch.append(c)
++                    value = self.process(value.self_group())
++                values.append((c, value))
++
+         # iterating through columns at the top to maintain ordering.
+         # otherwise we might iterate through individual sets of 
+         # "defaults", "primary key cols", etc.
+         for c in stmt.table.columns:
+-            if c.key in parameters:
++            if c.key in parameters and c.key not in check_columns:
+                 value = parameters[c.key]
+                 if sql._is_literal(value):
+                     value = self._create_crud_bind_param(
+@@ -1100,7 +1186,7 @@
+                     (
+                         implicit_returning or 
+                         not postfetch_lastrowid or 
+-                        c is not stmt.table._autoincrement_column
++                        c is not t._autoincrement_column
+                     ):
+ 
+                     if implicit_returning:
+@@ -1127,7 +1213,7 @@
+                             self.returning.append(c)
+                     else:
+                         if c.default is not None or \
+-                            c is stmt.table._autoincrement_column and (
++                            c is t._autoincrement_column and (
+                                 self.dialect.supports_sequences or
+                                 self.dialect.preexecute_autoincrement_sequences
+                             ):
+diff -r e32024b48e14 -r 0aae7303fd7e test/lib/requires.py
+--- a/test/lib/requires.py	Sat Nov 19 23:28:01 2011 -0500
++++ b/test/lib/requires.py	Mon Nov 21 22:10:49 2011 -0500
+@@ -124,6 +124,14 @@
+         no_support('oracle', 'Raises "ORA-01799: a column may not be outer-joined to a subquery"')
+     )
+ 
++def update_from(fn):
++    """Target must support UPDATE..FROM syntax"""
++    return _chain_decorators_on(
++        fn,
++        only_on(('postgresql', 'mssql', 'mysql'), 
++            "Backend does not support UPDATE..FROM")
++    )
++
+ def savepoints(fn):
+     """Target database must support savepoints."""
+     return _chain_decorators_on(
+diff -r e32024b48e14 -r 0aae7303fd7e test/sql/test_compiler.py
+--- a/test/sql/test_compiler.py	Sat Nov 19 23:28:01 2011 -0500
++++ b/test/sql/test_compiler.py	Mon Nov 21 22:10:49 2011 -0500
+@@ -2663,6 +2663,18 @@
+                 "(SELECT myothertable.othername FROM myothertable "
+                 "WHERE myothertable.otherid = mytable.myid)")
+ 
++        # test correlated FROM implicit in WHERE and SET clauses
++        u = table1.update().values(name=table2.c.othername)\
++                  .where(table2.c.otherid == table1.c.myid)
++        self.assert_compile(u,
++                "UPDATE mytable SET name=myothertable.othername "
++                "FROM myothertable WHERE myothertable.otherid = mytable.myid")
++        u = table1.update().values(name='foo')\
++                  .where(table2.c.otherid == table1.c.myid)
++        self.assert_compile(u,
++                "UPDATE mytable SET name=:name "
++                "FROM myothertable WHERE myothertable.otherid = mytable.myid")
++
+     def test_delete(self):
+         self.assert_compile(
+                         delete(table1, table1.c.myid == 7), 
