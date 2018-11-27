@@ -1,0 +1,122 @@
+diff -r d31d3caef38a -r 8bf74fba56c8 lib/sqlalchemy/orm/descriptor_props.py
+--- a/lib/sqlalchemy/orm/descriptor_props.py	Sun Aug 07 01:38:18 2011 -0400
++++ b/lib/sqlalchemy/orm/descriptor_props.py	Sun Aug 07 04:36:01 2011 -0700
+@@ -80,6 +80,8 @@
+         self.active_history = kwargs.get('active_history', False)
+         self.deferred = kwargs.get('deferred', False)
+         self.group = kwargs.get('group', None)
++        self.comparator_factory = kwargs.pop('comparator_factory',
++                                            self.__class__.Comparator)
+         util.set_creation_order(self)
+         self._create_descriptor()
+ 
+@@ -258,7 +260,7 @@
+             )
+ 
+     def _comparator_factory(self, mapper):
+-        return CompositeProperty.Comparator(self)
++        return self.comparator_factory(self)
+ 
+     class Comparator(PropComparator):
+         def __init__(self, prop, adapter=None):
+diff -r d31d3caef38a -r 8bf74fba56c8 test/orm/test_composites.py
+--- a/test/orm/test_composites.py	Sun Aug 07 01:38:18 2011 -0400
++++ b/test/orm/test_composites.py	Sun Aug 07 04:36:01 2011 -0700
+@@ -5,7 +5,7 @@
+     util, select
+ from test.lib.schema import Table, Column
+ from sqlalchemy.orm import mapper, relationship, backref, \
+-    class_mapper,  \
++    class_mapper, CompositeProperty, \
+     validates, aliased
+ from sqlalchemy.orm import attributes, \
+     composite, relationship, \
+@@ -621,4 +621,86 @@
+         m.add_property('start', sa.orm.composite(Point, 'x1', 'y1'))
+         m.add_property('end', sa.orm.composite(Point, 'x2', 'y2'))
+ 
+-        self._test_roundtrip()
+\ No newline at end of file
++        self._test_roundtrip()
++
++class ComparatorTest(fixtures.MappedTest):
++    @classmethod
++    def define_tables(cls, metadata):
++        Table('edge', metadata,
++            Column('id', Integer, primary_key=True, 
++                                test_needs_autoincrement=True),
++            Column('x1', Integer),
++            Column('y1', Integer),
++            Column('x2', Integer),
++            Column('y2', Integer),
++        )
++
++    @classmethod
++    def setup_mappers(cls):
++        class Point(cls.Comparable):
++            def __init__(self, x, y):
++                self.x = x
++                self.y = y
++            def __composite_values__(self):
++                return [self.x, self.y]
++            def __eq__(self, other):
++                return isinstance(other, Point) and \
++                        other.x == self.x and \
++                        other.y == self.y
++            def __ne__(self, other):
++                return not isinstance(other, Point) or \
++                    not self.__eq__(other)
++
++        class Edge(cls.Comparable):
++            def __eq__(self, other):
++                return isinstance(other, Edge) and \
++                       other.id == self.id
++
++    def test_default_comparator_factory(self):
++        edge, Point = (self.tables.edge, self.classes.Point)
++
++        start_prop = CompositeProperty(Point, edge.c.x1, edge.c.y1)
++        
++        assert start_prop.comparator_factory is CompositeProperty.Comparator
++
++    def test_custom_comparator_factory(self):
++        edge, Edge, Point = (self.tables.edge,
++                                self.classes.Edge,
++                                self.classes.Point)
++
++        class CustomComparator(sa.orm.CompositeProperty.Comparator):
++            def near(self, other, d):
++                clauses = self.__clause_element__().clauses
++                diff_x = clauses[0] - other.x
++                diff_y = clauses[1] - other.y
++                return diff_x * diff_x + diff_y * diff_y <= d * d
++
++        mapper(Edge, edge, properties={
++            'start': sa.orm.composite(Point, edge.c.x1, edge.c.y1, 
++                                      comparator_factory=CustomComparator),
++            'end': sa.orm.composite(Point, edge.c.x2, edge.c.y2)
++        })
++
++        edge_1, edge_2 = Edge(), Edge()
++        edge_1.start = Point(0, 0)
++        edge_1.end = Point(3, 5)
++        edge_2.start = Point(0, 1)
++        edge_2.end = Point(3, 5)
++
++        sess = Session()
++        sess.add_all([edge_1, edge_2])
++        sess.commit()
++
++        near_edges = sess.query(Edge).filter(
++            Edge.start.near(Point(1, 1), 1)
++        ).all()
++
++        assert edge_1 not in near_edges
++        assert edge_2 in near_edges
++
++        near_edges = sess.query(Edge).filter(
++            Edge.start.near(Point(0, 1), 1)
++        ).all()
++
++        assert edge_1 in near_edges and edge_2 in near_edges
++
