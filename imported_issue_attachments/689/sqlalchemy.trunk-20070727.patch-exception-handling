@@ -1,0 +1,119 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 3065)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -464,6 +464,8 @@
+             c.execute(statement, parameters)
+             self.context.rowcount = c.rowcount
+             c.DBPROP_COMMITPRESERVE = "Y"
++        except (KeyboardInterrupt, SystemExit):
++            raise
+         except Exception, e:
+             raise exceptions.SQLError(statement, parameters, e)
+ 
+Index: lib/sqlalchemy/pool.py
+===================================================================
+--- lib/sqlalchemy/pool.py	(revision 3065)
++++ lib/sqlalchemy/pool.py	(working copy)
+@@ -219,6 +219,7 @@
+             self.connection.close()
+         except Exception, e:
+             self.__pool.log("Connection %s threw an error on close: %s" % (repr(self.connection), str(e)))
++            raise
+ 
+     def __connect(self):
+         try:
+@@ -247,7 +248,7 @@
+         try:
+             self._connection_record = pool.get()
+             self.connection = self._connection_record.get_connection()
+-        except:
++        except Exception:
+             self.connection = None # helps with endless __getattr__ loops later on
+             self._connection_record = None
+             raise
+@@ -334,6 +335,7 @@
+             except Exception, e:
+                 if self._connection_record is not None:
+                     self._connection_record.invalidate(e=e)
++                raise
+         if self._connection_record is not None:
+             if self._pool.echo:
+                 self._pool.log("Connection %s being returned to pool" % repr(self.connection))
+@@ -359,6 +361,7 @@
+                 self.cursor.close()
+             except Exception, e:
+                 self.__parent._logger.warn("Error closing cursor: " + str(e))
++                raise
+ 
+     def __getattr__(self, key):
+         return getattr(self.cursor, key)
+Index: lib/sqlalchemy/engine/base.py
+===================================================================
+--- lib/sqlalchemy/engine/base.py	(revision 3065)
++++ lib/sqlalchemy/engine/base.py	(working copy)
+@@ -463,6 +463,8 @@
+             self.__engine.logger.info("BEGIN")
+             try:
+                 self.__engine.dialect.do_begin(self.connection)
++            except (KeyboardInterrupt, SystemExit):
++                raise
+             except Exception, e:
+                 raise exceptions.SQLError(None, None, e)
+ 
+@@ -471,6 +473,8 @@
+             self.__engine.logger.info("ROLLBACK")
+             try:
+                 self.__engine.dialect.do_rollback(self.connection)
++            except (KeyboardInterrupt, SystemExit):
++                raise
+             except Exception, e:
+                 raise exceptions.SQLError(None, None, e)
+             self.__connection.close_open_cursors()
+@@ -481,6 +485,8 @@
+             self.__engine.logger.info("COMMIT")
+             try:
+                 self.__engine.dialect.do_commit(self.connection)
++            except (KeyboardInterrupt, SystemExit):
++                raise
+             except Exception, e:
+                 raise exceptions.SQLError(None, None, e)
+         self.__transaction = None
+@@ -589,6 +595,8 @@
+                 context.parameters = {}
+         try:
+             context.dialect.do_execute(context.cursor, context.statement, context.parameters, context=context)
++        except (KeyboardInterrupt, SystemExit):
++            raise
+         except Exception, e:
+             if self.dialect.is_disconnect(e):
+                 self.__connection.invalidate(e=e)
+@@ -601,6 +609,8 @@
+     def _executemany(self, context):
+         try:
+             context.dialect.do_executemany(context.cursor, context.statement, context.parameters, context=context)
++        except (KeyboardInterrupt, SystemExit):
++            raise
+         except Exception, e:
+             if self.dialect.is_disconnect(e):
+                 self.__connection.invalidate(e=e)
+Index: lib/sqlalchemy/engine/strategies.py
+===================================================================
+--- lib/sqlalchemy/engine/strategies.py	(revision 3065)
++++ lib/sqlalchemy/engine/strategies.py	(working copy)
+@@ -72,6 +72,8 @@
+             def connect():
+                 try:
+                     return dbapi.connect(*cargs, **cparams)
++                except (KeyboardInterrupt, SystemExit):
++                    raise
+                 except Exception, e:
+                     raise exceptions.DBAPIError("Connection failed", e)
+             creator = kwargs.pop('creator', connect)
+@@ -195,4 +197,4 @@
+         def execute(self, object, *multiparams, **params):
+             raise NotImplementedError()
+ 
+-MockEngineStrategy()
+\ No newline at end of file
++MockEngineStrategy()
