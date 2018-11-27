@@ -1,0 +1,104 @@
+Index: test/engine/test_pool.py
+===================================================================
+--- test/engine/test_pool.py	(revision 6063)
++++ test/engine/test_pool.py	(working copy)
+@@ -404,6 +404,8 @@
+        else:
+            c1 = c5 = c6 = None
+        self.assert_(status(p) == (3,3,0,0))
++       
++       print "--------------"
+        c1 = p.connect()
+        c2 = p.connect()
+        self.assert_(status(p) == (3, 1, 0, 2), status(p))
+@@ -413,6 +415,16 @@
+            c2 = None
+        self.assert_(status(p) == (3, 2, 0, 1))
+ 
++       c1.close()
++       if useclose:
++           del c1
++           del c2
++           del c3
++           del c4
++           del c5
++           del c6
++       assert not pool._refs
++       
+    def test_timeout(self):
+        p = pool.QueuePool(creator = mock_dbapi.connect, pool_size = 3, max_overflow = 0, use_threadlocal = False, timeout=2)
+        c1 = p.connect()
+@@ -487,6 +499,7 @@
+            th.join()
+ 
+        self.assert_(max(peaks) <= max_overflow)
++       assert not pool._refs
+ 
+    def test_no_overflow(self):
+        self._test_overflow(40, 0)
+@@ -504,6 +517,7 @@
+        assert p.checkedout() == 1
+        c1 = None
+        assert p.checkedout() == 0
++       assert not pool._refs
+ 
+    def test_weakref_kaboom(self):
+        p = pool.QueuePool(creator = mock_dbapi.connect, pool_size = 3, max_overflow = -1, use_threadlocal = True)
+Index: lib/sqlalchemy/pool.py
+===================================================================
+--- lib/sqlalchemy/pool.py	(revision 6063)
++++ lib/sqlalchemy/pool.py	(working copy)
+@@ -269,8 +269,12 @@
+ 
+ 
+ def _finalize_fairy(connection, connection_record, pool, ref=None):
+-    if ref is not None and connection_record.backref is not ref:
+-        return
++    if connection_record:
++        if connection_record not in _refs:
++            return
++
++        _refs.remove(connection_record)
++
+     if connection is not None:
+         try:
+             if pool._reset_on_return:
+@@ -284,7 +288,7 @@
+             if isinstance(e, (SystemExit, KeyboardInterrupt)):
+                 raise
+     if connection_record is not None:
+-        connection_record.backref = None
++        connection_record.fairy = None
+         if pool._should_log_info:
+             pool.log("Connection %r being returned to pool" % connection)
+         if pool._on_checkin:
+@@ -292,6 +296,8 @@
+                 l.checkin(connection, connection_record)
+         pool.return_conn(connection_record)
+ 
++_refs = set()
++
+ class _ConnectionFairy(object):
+     """Proxies a DB-API connection and provides return-on-dereference support."""
+ 
+@@ -303,7 +309,8 @@
+         try:
+             rec = self._connection_record = pool.get()
+             conn = self.connection = self._connection_record.get_connection()
+-            self._connection_record.backref = weakref.ref(self, lambda ref:_finalize_fairy(conn, rec, pool, ref))
++            rec.fairy = weakref.ref(self, lambda ref:_finalize_fairy(conn, rec, pool, ref))
++            _refs.add(rec)
+         except:
+             self.connection = None # helps with endless __getattr__ loops later on
+             self._connection_record = None
+@@ -402,8 +409,9 @@
+         """
+ 
+         if self._connection_record is not None:
++            _refs.remove(self._connection_record)
++            self._connection_record.fairy = None
+             self._connection_record.connection = None
+-            self._connection_record.backref = None
+             self._pool.do_return_conn(self._connection_record)
+             self._detached_info = \
+               self._connection_record.info.copy()
