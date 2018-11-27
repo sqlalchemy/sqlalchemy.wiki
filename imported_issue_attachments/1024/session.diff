@@ -1,0 +1,14 @@
+Index: lib/sqlalchemy/orm/session.py
+===================================================================
+--- lib/sqlalchemy/orm/session.py	(revision 4642)
++++ lib/sqlalchemy/orm/session.py	(working copy)
+@@ -262,6 +271,9 @@
+     def rollback(self):
+         self._assert_is_open()
+         
++        if self._prepared:
++            self._rollback_impl()
++        
+         if self.session.transaction is not self:
+             for subtransaction in self.session.transaction._iterate_parents(upto=self):
+                 subtransaction.close()
