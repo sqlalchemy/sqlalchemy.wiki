@@ -1,0 +1,11 @@
+diff -r 813168d05065 lib/sqlalchemy/dialects/postgresql/base.py
+--- a/lib/sqlalchemy/dialects/postgresql/base.py	Thu Apr 26 11:59:50 2012 -0400
++++ b/lib/sqlalchemy/dialects/postgresql/base.py	Thu Apr 26 19:25:32 2012 +0000
+@@ -1625,7 +1625,6 @@
+                n.nspname as "schema"
+             FROM pg_catalog.pg_type t
+                LEFT JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+-               LEFT JOIN pg_catalog.pg_constraint r ON t.oid = r.contypid
+             WHERE t.typtype = 'd'
+         """
+ 
