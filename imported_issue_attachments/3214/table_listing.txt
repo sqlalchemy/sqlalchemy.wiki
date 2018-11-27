@@ -1,0 +1,35 @@
+mysql> select * from test.entity;
++----+--------------------------+-------+
+| id | name                     | type  |
++----+--------------------------+-------+
+|  1 | Litha Healthcare Grp Ltd | asset |
+|  2 | Redefine Properties Ltd  | asset |
+|  3 | Optimum Coal Hldgs Ltd   | asset |
+|  4 | Rgt Smart Market Int Ltd | asset |
+|  5 | The Foschini Grp Ltd     | asset |
++----+--------------------------+-------+
+5 rows in set (0.00 sec)
+
+mysql> select * from test.asset;
++-----------+------------+
+| entity_id | asset_type |
++-----------+------------+
+|         1 | listed     |
+|         2 | listed     |
+|         3 | listed     |
+|         4 | listed     |
+|         5 | listed     |
++-----------+------------+
+5 rows in set (0.00 sec)
+
+mysql> select * from test.listed;
++-----------------+--------+-------------+
+| asset_entity_id | ticker | asset_class |
++-----------------+--------+-------------+
+|               1 | LHG    | equity      |
+|               2 | RDF    | equity      |
+|               3 | OPT    | equity      |
+|               4 | RGT    | equity      |
+|               5 | TFG    | equity      |
++-----------------+--------+-------------+
+5 rows in set (0.00 sec)
