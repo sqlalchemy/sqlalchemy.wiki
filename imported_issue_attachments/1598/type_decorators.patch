@@ -1,0 +1,125 @@
+Index: types.py
+===================================================================
+--- types.py	(revision 6450)
++++ types.py	(working copy)
+@@ -277,39 +277,37 @@
+ 
+         return getattr(self.impl, key)
+ 
+-    def process_bind_param(self, value, dialect):
+-        raise NotImplementedError()
++    def decorator_bind_processor(self, dialect):
++        return None
+ 
+-    def process_result_value(self, value, dialect):
+-        raise NotImplementedError()
++    def decorator_result_processor(self, dialect):
++        return None
+ 
+     def bind_processor(self, dialect):
+-        if self.__class__.process_bind_param.func_code is not TypeDecorator.process_bind_param.func_code:
+-            process_param = self.process_bind_param
+-            impl_processor = self.impl.bind_processor(dialect)
++        process_param = self.decorator_bind_processor(dialect)
++        impl_processor = self.impl.bind_processor(dialect)
++        if process_param:
+             if impl_processor:
+                 def process(value):
+-                    return impl_processor(process_param(value, dialect))
++                    return impl_processor(process_param(value))
++                return process
+             else:
+-                def process(value):
+-                    return process_param(value, dialect)
+-            return process
++                return process_param
+         else:
+-            return self.impl.bind_processor(dialect)
++            return impl_processor
+ 
+     def result_processor(self, dialect):
+-        if self.__class__.process_result_value.func_code is not TypeDecorator.process_result_value.func_code:
+-            process_value = self.process_result_value
+-            impl_processor = self.impl.result_processor(dialect)
++        process_value = self.decorator_result_processor(dialect)
++        impl_processor = self.impl.result_processor(dialect)
++        if process_value:
+             if impl_processor:
+                 def process(value):
+-                    return process_value(impl_processor(value), dialect)
++                    return process_value(impl_processor(value))
++                return process
+             else:
+-                def process(value):
+-                    return process_value(value, dialect)
+-            return process
++                return process_value
+         else:
+-            return self.impl.result_processor(dialect)
++            return impl_processor
+ 
+     def copy(self):
+         instance = self.__class__.__new__(self.__class__)
+@@ -1022,18 +1020,22 @@
+         self.comparator = comparator
+         super(PickleType, self).__init__()
+ 
+-    def process_bind_param(self, value, dialect):
+-        if value is None:
+-            return None
++    def decorator_bind_processor(self, dialect):
+         dumps = self.pickler.dumps
+         protocol = self.protocol
+-        return dumps(value, protocol)
++        def process(value):
++            if value is None:
++                return None
++            return dumps(value, protocol)
++        return process
+ 
+-    def process_result_value(self, value, dialect):
+-        if value is None:
+-            return None
++    def decorator_result_processor(self, dialect):
+         loads = self.pickler.loads
+-        return loads(value)
++        def process(value):
++            if value is None:
++                return None
++            return loads(value)
++        return process
+ 
+     def copy_value(self, value):
+         if self.mutable:
+@@ -1072,17 +1074,22 @@
+     """
+ 
+     impl = DateTime
+-    epoch = dt.datetime.utcfromtimestamp(0)
+ 
+-    def process_bind_param(self, value, dialect):
+-        if value is None:
+-            return None
+-        return self.epoch + value
++    def decorator_bind_processor(self, dialect):
++        epoch = dt.datetime.utcfromtimestamp(0)
++        def process(value):
++            if value is None:
++                return None
++            return epoch + value
++        return process
+ 
+-    def process_result_value(self, value, dialect):
+-        if value is None:
+-            return None
+-        return value - self.epoch
++    def decorator_result_processor(self, dialect):
++        epoch = dt.datetime.utcfromtimestamp(0)
++        def process(value):
++            if value is None:
++                return None
++            return value - epoch
++        return process
+ 
+ class FLOAT(Float):
+     """The SQL FLOAT type."""
