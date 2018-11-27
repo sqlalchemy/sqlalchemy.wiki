@@ -1,0 +1,65 @@
+Index: test/sql/select.py
+===================================================================
+--- test/sql/select.py	(revision 1848)
++++ test/sql/select.py	(working copy)
+@@ -249,9 +249,12 @@
+         )
+     
+     def testforupdate(self):
+-        self.runtest(
+-            table1.select(table1.c.myid==7, for_update=True), "SELECT mytable.myid, mytable.name, mytable.description FROM mytable WHERE mytable.myid = :mytable_myid FOR UPDATE"
+-        )
++        self.runtest(table1.select(table1.c.myid==7, for_update=True), "SELECT mytable.myid, mytable.name, mytable.description FROM mytable WHERE mytable.myid = :mytable_myid FOR UPDATE")
++        
++        self.runtest(table1.select(table1.c.myid==7, for_update="nowait"), "SELECT mytable.myid, mytable.name, mytable.description FROM mytable WHERE mytable.myid = :mytable_myid FOR UPDATE")
++
++        self.runtest(table1.select(table1.c.myid==7, for_update="nowait"), "SELECT mytable.myid, mytable.name, mytable.description FROM mytable WHERE mytable.myid = :mytable_myid FOR UPDATE NOWAIT", dialect=oracle.dialect())
++   
+     def testalias(self):
+         # test the alias for a table1.  column names stay the same, table name "changes" to "foo".
+         self.runtest(
+Index: lib/sqlalchemy/databases/oracle.py
+===================================================================
+--- lib/sqlalchemy/databases/oracle.py	(revision 1848)
++++ lib/sqlalchemy/databases/oracle.py	(working copy)
+@@ -402,6 +402,10 @@
+     def limit_clause(self, select):
+         return ""
+ 
++    def for_update_clause(selt, select):
++        if select.for_update=="nowait":
++            return " NOWAIT"
++
+ class OracleSchemaGenerator(ansisql.ANSISchemaGenerator):
+     def get_column_specification(self, column, **kwargs):
+         colspec = self.preparer.format_column(column)
+Index: lib/sqlalchemy/ansisql.py
+===================================================================
+--- lib/sqlalchemy/ansisql.py	(revision 1848)
++++ lib/sqlalchemy/ansisql.py	(working copy)
+@@ -394,13 +394,10 @@
+             text += " ORDER BY " + order_by
+ 
+         text += self.visit_select_postclauses(select)
+- 
++
+         if select.for_update:
+-            text += " FOR UPDATE"
++            text += " FOR UPDATE" + self.for_update_clause(select) 
+ 
+-        if select.nowait:
+-            text += " NOWAIT"
+-            
+         if getattr(select, 'parens', False):
+             self.strings[select] = "(" + text + ")"
+         else:
+@@ -415,6 +412,9 @@
+         """ called when building a SELECT statement, position is after all other SELECT clauses. Most DB syntaxes put LIMIT/OFFSET here """
+         return (select.limit or select.offset) and self.limit_clause(select) or ""
+ 
++    def for_update_clause(self, select):
++        return ""
++
+     def limit_clause(self, select):
+         text = ""
+         if select.limit is not None:
