@@ -1,0 +1,110 @@
+Index: lib/sqlalchemy/__init__.py
+===================================================================
+--- lib/sqlalchemy/__init__.py	(revision 4948)
++++ lib/sqlalchemy/__init__.py	(working copy)
+@@ -22,6 +22,7 @@
+     DECIMAL,
+     Date,
+     DateTime,
++    Enum,
+     FLOAT,
+     Float,
+     INT,
+Index: lib/sqlalchemy/types.py
+===================================================================
+--- lib/sqlalchemy/types.py	(revision 4948)
++++ lib/sqlalchemy/types.py	(working copy)
+@@ -18,7 +18,7 @@
+             'String', 'Integer', 'SmallInteger','Smallinteger',
+             'Numeric', 'Float', 'DateTime', 'Date', 'Time', 'Binary',
+             'Boolean', 'Unicode', 'UnicodeText', 'PickleType', 'Interval',
+-            'type_map'
++            'Enum', 'type_map'
+             ]
+ 
+ import inspect
+@@ -623,6 +623,84 @@
+                 return None
+             return value - dt.datetime.utcfromtimestamp(0)
+ 
++class Enum(TypeDecorator):
++    """Type to be used in Column statements to store one of a set of values
++
++        If possible it uses native engine features to store enums
++        (now it's only MySQL Enum type), otherwise it falls back to
++        Text or Unicode storage, depending on the specified charset.
++
++        Arguments are:
++
++        enums
++          The range of valid values for this column.
++
++        strict
++          Defaults to False: ensure that a given value is in this ENUM's
++          range of permissible values when inserting or updating rows.
++          Note that MySQL will not raise a fatal error if you attempt to
++          store an out of range value- an alternate value will be stored
++          instead.  (See MySQL ENUM documentation.)
++
++        ascii
++          Defaults to False: short-hand for the ``latin1`` character set,
++          generates ASCII in schema.  For databases other than MySQL,
++          if ascii is set, a Text column will be used.
++
++        unicode
++          Defaults to False: short-hand for the ``ucs2`` character set,
++          generates UNICODE in schema.
++    """
++
++    impl = TypeEngine
++
++    def __init__(self, *enums, **kw):
++        super(Enum, self).__init__()
++        import sqlalchemy.databases.mysql as mysql
++        self.__supported = {mysql.MySQLDialect:mysql.MSEnum}
++        del mysql
++
++        if len(enums) == 0:
++            raise exc.InvalidRequestError("You must specify at least one value")
++
++        self.enums = enums
++        self.strict = kw.pop('strict', False)
++        self.ascii = kw.pop('ascii', False)
++        self.unicode = kw.pop('unicode', False)
++
++        self.__native_col = None
++
++    def load_dialect_impl(self, dialect):
++        if dialect.__class__ in self.__supported:
++            # We need to put quotes around our values for MSEnum
++            quoted_enums = []
++            for e in self.enums:
++                quoted_enums.append("'%s'" % e.encode("string_escape"))
++
++            if self.__native_col is None:
++                self.__native_col = self.__supported[dialect.__class__](
++                        *quoted_enums,
++                        **dict(strict=self.strict, ascii=self.ascii,
++                            unicode=self.unicode))
++            return self.__native_col
++        else:
++            length = max([len(v) for v in self.enums])
++            if self.ascii:
++                return dialect.type_descriptor(Text(length))
++            else:
++                return dialect.type_descriptor(Unicode(length))
++
++    def bind_processor(self, dialect):
++        if self.__native_col:
++            return self.__native_col.bind_processor(dialect)
++
++        def process(value):
++            if self.strict and value is not None and value not in self.enums:
++                raise exc.InvalidRequestError('"%s" not a valid value for '
++                                                'this enum' % value)
++            return value
++        return process
++
+ class FLOAT(Float):
+     """The SQL FLOAT type."""
+ 
