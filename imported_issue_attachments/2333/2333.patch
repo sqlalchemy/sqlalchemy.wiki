@@ -1,0 +1,171 @@
+diff -r e32024b48e14 lib/sqlalchemy/orm/query.py
+--- a/lib/sqlalchemy/orm/query.py	Sat Nov 19 23:28:01 2011 -0500
++++ b/lib/sqlalchemy/orm/query.py	Sun Nov 20 23:45:34 2011 -0500
+@@ -323,14 +323,6 @@
+                 )
+         return self._entity_zero()
+ 
+-    def _generate_mapper_zero(self):
+-        if not getattr(self._entities[0], 'primary_entity', False):
+-            raise sa_exc.InvalidRequestError(
+-                            "No primary mapper set up for this Query.")
+-        entity = self._entities[0]._clone()
+-        self._entities = [entity] + self._entities[1:]
+-        return entity
+-
+     def __all_equivs(self):
+         equivs = {}
+         for ent in self._mapper_entities:
+@@ -600,8 +592,14 @@
+             such as concrete table mappers.
+ 
+         """
+-        entity = self._generate_mapper_zero()
+-        entity.set_with_polymorphic(self, 
++
++        mapper = self._mapper_zero()
++        mappers, from_obj = mapper._with_polymorphic_args(
++                                                cls_or_mappers, selectable)
++        self._from_obj = (from_obj,)
++        self._entities = [e._clone() for e in self._entities]
++        for e in self._entities:
++            e.set_with_polymorphic(self, 
+                                         cls_or_mappers, 
+                                         selectable=selectable,
+                                         discriminator=discriminator)
+@@ -2884,6 +2882,19 @@
+ 
+     def set_with_polymorphic(self, query, cls_or_mappers, 
+                                 selectable, discriminator):
++        query._reset_polymorphic_adapter(self.mapper)
++#        if cls_or_mappers is None:
++#            query._reset_polymorphic_adapter(self.mapper)
++#            return
++        mappers, from_obj = self.mapper._with_polymorphic_args(
++                                                cls_or_mappers, selectable)
++        self._with_polymorphic = mappers
++        self._polymorphic_discriminator = discriminator
++ #       if not self.is_aliased_class:
++        self.selectable = None #from_obj
++        self.adapter = None
++        return
++
+         if cls_or_mappers is None:
+             query._reset_polymorphic_adapter(self.mapper)
+             return
+@@ -2898,6 +2909,7 @@
+         if not self.is_aliased_class:
+             self.selectable = from_obj
+             self.adapter = query._get_polymorphic_adapter(self, from_obj)
++            assert self.adapter is None
+ 
+     filter_fn = id
+ 
+@@ -3088,6 +3100,28 @@
+         else:
+             self.entity_zero = None
+ 
++    def set_with_polymorphic(self, query, cls_or_mappers, 
++                                selectable, discriminator):
++        self.selectable = None
++        self.froms = ()
++        return
++
++        if cls_or_mappers is None:
++            query._reset_polymorphic_adapter(self.mapper)
++            return
++
++        mappers, from_obj = self.mapper._with_polymorphic_args(
++                                                cls_or_mappers, selectable)
++#        self._with_polymorphic = mappers
++#        self._polymorphic_discriminator = discriminator
++
++        # TODO: do the wrapped thing here too so that 
++        # with_polymorphic() can be applied to aliases
++        if not self.is_aliased_class:
++            self.selectable = from_obj
++            self.adapter = query._get_polymorphic_adapter(self, from_obj)
++        self.froms = (from_obj,)
++
+     @property
+     def entity_zero_or_selectable(self):
+         if self.entity_zero:
+@@ -3115,6 +3149,8 @@
+         if 'selectable' not in self.__dict__: 
+             self.selectable = from_obj
+         self.froms.add(from_obj)
++        self.mapper = mapper
++        self.is_aliased_class = is_aliased_class
+ 
+     def corresponds_to(self, entity):
+         if self.entity_zero is None:
+diff -r e32024b48e14 test/orm/inheritance/test_query.py
+--- a/test/orm/inheritance/test_query.py	Sat Nov 19 23:28:01 2011 -0500
++++ b/test/orm/inheritance/test_query.py	Sun Nov 20 23:45:34 2011 -0500
+@@ -508,6 +508,66 @@
+                 eq_(sess.query(Person).with_polymorphic(Person).all(), emps_without_relationships)
+             self.assert_sql_count(testing.db, go, 6)
+ 
++        def test_with_polymorphic_columns(self):
++            sess = create_session()
++
++            emps_without_relationships = [
++                ('dilbert',),
++                ('wally',),
++                ('pointy haired boss',),
++                ('dogbert',),
++                ('vlad',),
++            ]
++
++            def go():
++                eq_(
++                    sess.query(Person.name).with_polymorphic(Engineer).\
++                                filter(Engineer.primary_language=='java').all(), 
++                    emps_without_relationships[0:1]
++                )
++            self.assert_sql_count(testing.db, go, 1)
++
++            def go():
++                eq_(
++                    sess.query(Person.name, Person.person_id).with_polymorphic(Engineer).\
++                                filter(Engineer.primary_language=='java').all(), 
++                    emps_without_relationships[0:1]
++                )
++            self.assert_sql_count(testing.db, go, 1)
++
++            def go():
++                eq_(sess.query(Person.name).with_polymorphic('*').all(), 
++                    emps_without_relationships
++                )
++            self.assert_sql_count(testing.db, go, 1)
++
++            def go():
++                eq_(sess.query(Person.name).with_polymorphic(Engineer).all(), 
++                    emps_without_relationships)
++            self.assert_sql_count(testing.db, go, 1)
++
++            def go():
++                eq_(sess.query(Person.name).
++                    with_polymorphic(Engineer, 
++                    people.outerjoin(engineers)).all(), 
++                    emps_without_relationships)
++            self.assert_sql_count(testing.db, go, 1)
++
++            def go():
++                eq_(sess.query(Person.name).
++                    with_polymorphic(Engineer, 
++                    people.outerjoin(engineers)).
++                    filter(Engineer.primary_language=='java').all(), 
++                    emps_without_relationships[0:1])
++            self.assert_sql_count(testing.db, go, 1)
++
++            def go():
++                # limit the polymorphic join down to just "Person", overriding select_table
++                eq_(sess.query(Person.name).with_polymorphic(Person).all(), 
++                    emps_without_relationships)
++            self.assert_sql_count(testing.db, go, 1)
++
++
+         def test_relationship_to_polymorphic(self):
+             assert_result = [
+                 Company(name="MegaCorp, Inc.", employees=[
