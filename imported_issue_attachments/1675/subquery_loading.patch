@@ -1,0 +1,215 @@
+Index: test/orm/test_subquery_relations.py
+===================================================================
+--- test/orm/test_subquery_relations.py	(revision 0)
++++ test/orm/test_subquery_relations.py	(revision 0)
+@@ -0,0 +1,53 @@
++from sqlalchemy.test.testing import eq_, is_, is_not_
++from sqlalchemy.test import testing
++from sqlalchemy.orm import backref, subqueryload, subqueryload_all
++from sqlalchemy.orm import mapper, relation, create_session, lazyload, aliased
++from sqlalchemy.test.testing import eq_, assert_raises
++from sqlalchemy.test.assertsql import CompiledSQL
++from test.orm import _base, _fixtures
++
++class EagerTest(_fixtures.FixtureTest, testing.AssertsCompiledSQL):
++    run_inserts = 'once'
++    run_deletes = None
++
++    @testing.resolve_artifact_names
++    def test_basic(self):
++        mapper(User, users, properties={
++            'addresses':relation(mapper(Address, addresses), order_by=Address.id)
++        })
++        sess = create_session()
++        
++        q = sess.query(User).options(subqueryload(User.addresses))
++        
++        def go():
++            
++            eq_(
++                    [User(id=7, addresses=[Address(id=1, email_address='jack@bean.com')])],
++                    q.filter(User.id==7).all()
++            )
++        
++        self.assert_sql_count(testing.db, go, 2)
++        
++        def go(): 
++            eq_(
++                self.static.user_address_result, 
++                q.order_by(User.id).all()
++            )
++        self.assert_sql_count(testing.db, go, 2)
++
++
++    # TODO: all the tests in test_eager_relations
++    
++    # TODO: ensure state stuff works out OK, existing objects/collections
++    # don't get inappropriately whacked, etc.
++    
++    # TODO: subquery loading with eagerloads on those collections ???
++    
++    # TODO: eagerloading of child objects with subquery loading on those ???
++    
++    # TODO: lazy loads leading into subq loads ??
++    
++    # TODO: e.g. all kinds of path combos need to be tested
++    
++    # TODO: joined table inh !  
++    
+Index: lib/sqlalchemy/orm/__init__.py
+===================================================================
+--- lib/sqlalchemy/orm/__init__.py	(revision 6727)
++++ lib/sqlalchemy/orm/__init__.py	(working copy)
+@@ -95,6 +95,8 @@
+     'relation',
+     'scoped_session',
+     'sessionmaker',
++    'subqueryload',
++    'subqueryload_all',
+     'synonym',
+     'undefer',
+     'undefer_group',
+@@ -956,6 +958,12 @@
+     else:
+         return strategies.EagerLazyOption(keys, lazy=False, chained=True)
+ 
++def subqueryload(*keys):
++    return strategies.EagerLazyOption(keys, _strategy_cls=strategies.SubqueryLoader)
++
++def subqueryload_all(*keys):
++    return strategies.EagerLazyOption(keys, _strategy_cls=strategies.SubqueryLoader, chained=True)
++    
+ @sa_util.accepts_a_list_as_starargs(list_deprecation='deprecated')
+ def lazyload(*keys):
+     """Return a ``MapperOption`` that will convert the property of the given
+Index: lib/sqlalchemy/orm/strategies.py
+===================================================================
+--- lib/sqlalchemy/orm/strategies.py	(revision 6727)
++++ lib/sqlalchemy/orm/strategies.py	(working copy)
+@@ -17,6 +17,7 @@
+     )
+ from sqlalchemy.orm import session as sessionlib
+ from sqlalchemy.orm import util as mapperutil
++import itertools
+ 
+ def _register_attribute(strategy, mapper, useobject,
+         compare_function=None, 
+@@ -611,6 +612,75 @@
+             else:
+                 return None
+ 
++class SubqueryLoader(AbstractRelationLoader):
++    def init_class_attribute(self, mapper):
++        self.parent_property._get_strategy(LazyLoader).init_class_attribute(mapper)
++    
++    def setup_query(self, context, entity, path, adapter, 
++                                column_collection=None, parentmapper=None, **kwargs):
++
++        if not context.query._enable_eagerloads:
++            return
++
++        path = path + (self.key,)
++        
++        # TODO: shouldn't have to use getattr() to get at
++        # InstrumentedAttributes, or alternatively should not need to
++        # use InstrumentedAttributes with the Query at all (it should accept
++        # the MapperProperty objects as well).
++        
++        local_cols, remote_cols = zip(*self.parent_property.local_remote_pairs)
++
++        local_attr = [getattr(self.parent.class_, key)
++                            for key in 
++                                [self.parent._get_col_to_prop(c).key for c in local_cols]
++                    ]
++        
++        attr = getattr(self.parent.class_, self.key)
++        
++        # modify the query to just look for parent columns in the join condition
++        
++        # TODO.  secondary is not supported at all yet.
++        
++        # TODO: what happens to options() in the parent query ?  are they going
++        # to get in the way here ?
++        
++        q = context.query._clone()
++        q._set_entities(local_attr)
++        q = q.from_self(self.mapper).join(attr)
++        q = q.order_by(*remote_cols)
++        
++        if self.parent_property.order_by:
++            q = q.order_by(*self.parent_property.order_by)
++        
++        context.attributes[('subquery', path)] = q
++
++    def create_row_processor(self, context, path, mapper, row, adapter):
++        path = path + (self.key,)
++
++        local_cols, remote_cols = zip(*self.parent_property.local_remote_pairs)
++
++        local_attr = [self.parent._get_col_to_prop(c).key for c in local_cols]
++        remote_attr = [self.mapper._get_col_to_prop(c).key for c in remote_cols]
++
++        q = context.attributes[('subquery', path)]
++        
++        collections = dict((k, list(v)) for k, v in itertools.groupby(
++                          q, 
++                          lambda x:tuple([getattr(x, key) for key in remote_attr])
++                      ))
++
++        
++        def execute(state, dict_, row, isnew, **flags):
++            if isnew:
++                collection = collections.get(
++                    tuple([row[col] for col in local_cols]), 
++                    ()
++                )
++                state.get_impl(self.key).set_committed_value(state, dict_, collection)
++                
++        return (execute, None)
++        
+ class EagerLoader(AbstractRelationLoader):
+     """Strategize a relation() that loads within the process of the parent object being selected."""
+     
+@@ -841,14 +911,22 @@
+         else:
+             if self._should_log_debug:
+                 self.logger.debug("%s degrading to lazy loader" % self)
+-            return self.parent_property._get_strategy(LazyLoader).create_row_processor(context, path, mapper, row, adapter)
++            return self.parent_property._get_strategy(LazyLoader).\
++                                create_row_processor(context, path, mapper, row, adapter)
+ 
+ log.class_logger(EagerLoader)
+ 
+ class EagerLazyOption(StrategizedOption):
+ 
+-    def __init__(self, key, lazy=True, chained=False, mapper=None, propagate_to_loaders=True):
++    def __init__(self, key, 
++                    lazy=True, 
++                    chained=False, 
++                    mapper=None, 
++                    propagate_to_loaders=True,
++                    _strategy_cls=None):
+         super(EagerLazyOption, self).__init__(key, mapper)
++        
++        self.strategy_cls = _strategy_cls
+         self.lazy = lazy
+         self.chained = chained
+         self.propagate_to_loaders = propagate_to_loaders
+@@ -857,13 +935,15 @@
+         return not self.lazy and self.chained
+         
+     def get_strategy_class(self):
+-        if self.lazy:
++        if self.strategy_cls:
++            return self.strategy_cls
++        elif self.lazy:
+             return LazyLoader
+         elif self.lazy is False:
+             return EagerLoader
+         elif self.lazy is None:
+             return NoLoader
+-
++        
+ class EagerJoinOption(PropertyOption):
+     
+     def __init__(self, key, innerjoin, chained=False):
