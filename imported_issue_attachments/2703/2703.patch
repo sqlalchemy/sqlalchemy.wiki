@@ -1,0 +1,367 @@
+diff -r b16cc6af1002 -r 5d101daf33f5 lib/sqlalchemy/engine/base.py
+--- a/lib/sqlalchemy/engine/base.py	Sun Apr 14 19:33:06 2013 -0400
++++ b/lib/sqlalchemy/engine/base.py	Mon Apr 15 14:56:33 2013 -0400
+@@ -462,7 +462,6 @@
+             self.engine.dialect.do_begin(self.connection)
+         except Exception, e:
+             self._handle_dbapi_exception(e, None, None, None, None)
+-            raise
+ 
+     def _rollback_impl(self):
+         if self._has_events:
+@@ -476,7 +475,6 @@
+                 self.__transaction = None
+             except Exception, e:
+                 self._handle_dbapi_exception(e, None, None, None, None)
+-                raise
+         else:
+             self.__transaction = None
+ 
+@@ -491,7 +489,6 @@
+             self.__transaction = None
+         except Exception, e:
+             self._handle_dbapi_exception(e, None, None, None, None)
+-            raise
+ 
+     def _savepoint_impl(self, name=None):
+         if self._has_events:
+@@ -693,7 +690,6 @@
+                                 dialect, self, conn)
+         except Exception, e:
+             self._handle_dbapi_exception(e, None, None, None, None)
+-            raise
+ 
+         ret = ctx._exec_default(default, None)
+         if self.should_close_with_result:
+@@ -830,7 +826,6 @@
+             self._handle_dbapi_exception(e,
+                         str(statement), parameters,
+                         None, None)
+-            raise
+ 
+         if context.compiled:
+             context.pre_exec()
+@@ -877,7 +872,6 @@
+                                 parameters,
+                                 cursor,
+                                 context)
+-            raise
+ 
+         if self._has_events:
+             self.dispatch.after_cursor_execute(self, cursor,
+@@ -952,7 +946,6 @@
+                                 parameters,
+                                 cursor,
+                                 None)
+-            raise
+ 
+     def _safe_close_cursor(self, cursor):
+         """Close the given cursor, catching exceptions
+@@ -983,22 +976,21 @@
+                                     cursor,
+                                     context):
+ 
++        exc_info = sys.exc_info()
++
+         if not self._is_disconnect:
+             self._is_disconnect = isinstance(e, self.dialect.dbapi.Error) and \
+                 not self.closed and \
+                 self.dialect.is_disconnect(e, self.__connection, cursor)
+ 
+         if self._reentrant_error:
+-            # Py3K
+-            #raise exc.DBAPIError.instance(statement, parameters, e,
+-            #                               self.dialect.dbapi.Error) from e
+-            # Py2K
+-            raise exc.DBAPIError.instance(statement,
++            util.raise_from_cause(
++                        exc.DBAPIError.instance(statement,
+                                             parameters,
+                                             e,
+-                                            self.dialect.dbapi.Error), \
+-                                            None, sys.exc_info()[2]
+-            # end Py2K
++                                            self.dialect.dbapi.Error),
++                        exc_info
++                        )
+         self._reentrant_error = True
+         try:
+             # non-DBAPI error - if we already got a context,
+@@ -1021,26 +1013,18 @@
+                     self._safe_close_cursor(cursor)
+                 self._autorollback()
+ 
+-            if not should_wrap:
+-                return
++            if should_wrap:
++                util.raise_from_cause(
++                                    exc.DBAPIError.instance(
++                                        statement,
++                                        parameters,
++                                        e,
++                                        self.dialect.dbapi.Error,
++                                        connection_invalidated=self._is_disconnect),
++                                    exc_info
++                                )
+ 
+-            # Py3K
+-            #raise exc.DBAPIError.instance(
+-            #                        statement,
+-            #                        parameters,
+-            #                        e,
+-            #                        self.dialect.dbapi.Error,
+-            #                        connection_invalidated=self._is_disconnect) \
+-            #                        from e
+-            # Py2K
+-            raise exc.DBAPIError.instance(
+-                                    statement,
+-                                    parameters,
+-                                    e,
+-                                    self.dialect.dbapi.Error,
+-                                    connection_invalidated=self._is_disconnect), \
+-                                    None, sys.exc_info()[2]
+-            # end Py2K
++            util.reraise(*exc_info)
+ 
+         finally:
+             del self._reentrant_error
+@@ -1115,8 +1099,8 @@
+             trans.commit()
+             return ret
+         except:
+-            trans.rollback()
+-            raise
++            with util.safe_reraise():
++                trans.rollback()
+ 
+     def run_callable(self, callable_, *args, **kwargs):
+         """Given a callable object or function, execute it, passing
+@@ -1222,8 +1206,8 @@
+             try:
+                 self.commit()
+             except:
+-                self.rollback()
+-                raise
++                with util.safe_reraise():
++                    self.rollback()
+         else:
+             self.rollback()
+ 
+@@ -1548,8 +1532,8 @@
+         try:
+             trans = conn.begin()
+         except:
+-            conn.close()
+-            raise
++            with util.safe_reraise():
++                conn.close()
+         return Engine._trans_ctx(conn, trans, close_with_result)
+ 
+     def transaction(self, callable_, *args, **kwargs):
+diff -r b16cc6af1002 -r 5d101daf33f5 lib/sqlalchemy/engine/default.py
+--- a/lib/sqlalchemy/engine/default.py	Sun Apr 14 19:33:06 2013 -0400
++++ b/lib/sqlalchemy/engine/default.py	Mon Apr 15 14:56:33 2013 -0400
+@@ -737,7 +737,6 @@
+             except Exception, e:
+                 self.root_connection._handle_dbapi_exception(
+                                 e, None, None, None, self)
+-                raise
+         else:
+             inputsizes = {}
+             for key in self.compiled.bind_names.values():
+@@ -756,7 +755,6 @@
+             except Exception, e:
+                 self.root_connection._handle_dbapi_exception(
+                                 e, None, None, None, self)
+-                raise
+ 
+     def _exec_default(self, default, type_):
+         if default.is_sequence:
+diff -r b16cc6af1002 -r 5d101daf33f5 lib/sqlalchemy/engine/result.py
+--- a/lib/sqlalchemy/engine/result.py	Sun Apr 14 19:33:06 2013 -0400
++++ b/lib/sqlalchemy/engine/result.py	Mon Apr 15 14:56:33 2013 -0400
+@@ -443,7 +443,6 @@
+         except Exception, e:
+             self.connection._handle_dbapi_exception(
+                               e, None, None, self.cursor, self.context)
+-            raise
+ 
+     @property
+     def lastrowid(self):
+@@ -467,7 +466,6 @@
+             self.connection._handle_dbapi_exception(
+                                  e, None, None,
+                                  self._saved_cursor, self.context)
+-            raise
+ 
+     @property
+     def returns_rows(self):
+@@ -752,7 +750,6 @@
+             self.connection._handle_dbapi_exception(
+                                     e, None, None,
+                                     self.cursor, self.context)
+-            raise
+ 
+     def fetchmany(self, size=None):
+         """Fetch many rows, just like DB-API
+@@ -772,7 +769,6 @@
+             self.connection._handle_dbapi_exception(
+                                     e, None, None,
+                                     self.cursor, self.context)
+-            raise
+ 
+     def fetchone(self):
+         """Fetch one row, just like DB-API ``cursor.fetchone()``.
+@@ -792,7 +788,6 @@
+             self.connection._handle_dbapi_exception(
+                                     e, None, None,
+                                     self.cursor, self.context)
+-            raise
+ 
+     def first(self):
+         """Fetch the first row and then close the result set unconditionally.
+@@ -809,7 +804,6 @@
+             self.connection._handle_dbapi_exception(
+                                     e, None, None,
+                                     self.cursor, self.context)
+-            raise
+ 
+         try:
+             if row is not None:
+diff -r b16cc6af1002 -r 5d101daf33f5 lib/sqlalchemy/orm/session.py
+--- a/lib/sqlalchemy/orm/session.py	Sun Apr 14 19:33:06 2013 -0400
++++ b/lib/sqlalchemy/orm/session.py	Mon Apr 15 14:56:33 2013 -0400
+@@ -341,8 +341,8 @@
+                 for t in set(self._connections.values()):
+                     t[1].prepare()
+             except:
+-                self.rollback()
+-                raise
++                with util.safe_reraise():
++                    self.rollback()
+ 
+         self._state = PREPARED
+ 
+@@ -441,8 +441,8 @@
+             try:
+                 self.commit()
+             except:
+-                self.rollback()
+-                raise
++                with util.safe_reraise():
++                    self.rollback()
+         else:
+             self.rollback()
+ 
+@@ -1928,8 +1928,8 @@
+             transaction.commit()
+ 
+         except:
+-            transaction.rollback(_capture_exception=True)
+-            raise
++            with util.safe_reraise():
++                transaction.rollback(_capture_exception=True)
+ 
+     def is_modified(self, instance, include_collections=True,
+                             passive=True):
+diff -r b16cc6af1002 -r 5d101daf33f5 lib/sqlalchemy/util/__init__.py
+--- a/lib/sqlalchemy/util/__init__.py	Sun Apr 14 19:33:06 2013 -0400
++++ b/lib/sqlalchemy/util/__init__.py	Mon Apr 15 14:56:33 2013 -0400
+@@ -6,7 +6,8 @@
+ 
+ from .compat import callable, cmp, reduce,  \
+     threading, py3k, py3k_warning, jython, pypy, cpython, win32, set_types, \
+-    pickle, dottedgetter, parse_qsl, namedtuple, next, WeakSet
++    pickle, dottedgetter, parse_qsl, namedtuple, next, WeakSet, reraise, \
++    raise_from_cause
+ 
+ from ._collections import KeyedTuple, ImmutableContainer, immutabledict, \
+     Properties, OrderedProperties, ImmutableProperties, OrderedDict, \
+@@ -26,7 +27,7 @@
+     duck_type_collection, assert_arg_type, symbol, dictlike_iteritems,\
+     classproperty, set_creation_order, warn_exception, warn, NoneType,\
+     constructor_copy, methods_equivalent, chop_traceback, asint,\
+-    generic_repr, counter, PluginLoader, hybridmethod
++    generic_repr, counter, PluginLoader, hybridmethod, safe_reraise
+ 
+ from .deprecations import warn_deprecated, warn_pending_deprecation, \
+     deprecated, pending_deprecation
+diff -r b16cc6af1002 -r 5d101daf33f5 lib/sqlalchemy/util/compat.py
+--- a/lib/sqlalchemy/util/compat.py	Sun Apr 14 19:33:06 2013 -0400
++++ b/lib/sqlalchemy/util/compat.py	Mon Apr 15 14:56:33 2013 -0400
+@@ -140,3 +140,29 @@
+     def b(s):
+         return s
+ 
++
++if py3k:
++    def reraise(tp, value, tb=None, cause=None):
++        if value.__traceback__ is not tb:
++            raise value.with_traceback(tb)
++        if cause is not None:
++            value.__cause__ = cause
++        raise value
++
++    def raise_from_cause(exception, exc_info):
++        exc_type, exc_value, exc_tb = exc_info
++        reraise(type(exception), exception, cause=exc_value)
++else:
++    exec("""def reraise(tp, value, tb=None, cause=None):
++        raise tp, value, tb
++    """)
++
++    def raise_from_cause(exception, exc_info):
++        # not as nice as that of Py3K, but at least preserves
++        # the code line where the issue occurred
++        exc_type, exc_value, exc_tb = exc_info
++        reraise(type(exception), exception, tb=exc_tb)
++
++
++
++
+diff -r b16cc6af1002 -r 5d101daf33f5 lib/sqlalchemy/util/langhelpers.py
+--- a/lib/sqlalchemy/util/langhelpers.py	Sun Apr 14 19:33:06 2013 -0400
++++ b/lib/sqlalchemy/util/langhelpers.py	Mon Apr 15 14:56:33 2013 -0400
+@@ -20,6 +20,7 @@
+ from functools import update_wrapper
+ from .. import exc
+ import hashlib
++from . import compat
+ 
+ def md5_hex(x):
+     # Py3K
+@@ -28,6 +29,34 @@
+     m.update(x)
+     return m.hexdigest()
+ 
++class safe_reraise(object):
++    """Reraise an exception after invoking some
++    handler code.
++
++    Stores the existing exception info before
++    invoking so that it is maintained across a potential
++    coroutine context switch.
++
++    e.g.::
++
++        try:
++            sess.commit()
++        except:
++            with safe_reraise():
++                sess.rollback()
++
++    """
++
++    def __enter__(self):
++        self._exc_info = sys.exc_info()
++
++    def __exit__(self, type_, value, traceback):
++        if type_ is None:
++            exc_type, exc_value, exc_tb = self._exc_info
++            compat.reraise(exc_type, exc_value, exc_tb)
++        else:
++            compat.reraise(type_, value, traceback)
++
+ def decode_slice(slc):
+     """decode a slice object as sent to __getitem__.
+ 
