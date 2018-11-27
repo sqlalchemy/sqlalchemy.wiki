@@ -1,0 +1,205 @@
+diff -r d1c7b3df098a lib/sqlalchemy/cextension/resultproxy.c
+--- a/lib/sqlalchemy/cextension/resultproxy.c	Wed Jan 18 12:42:54 2012 -0500
++++ b/lib/sqlalchemy/cextension/resultproxy.c	Wed Jan 18 16:19:11 2012 -0500
+@@ -278,7 +278,7 @@
+                 return NULL;
+         }
+ 
+-        indexobject = PyTuple_GetItem(record, 1);
++        indexobject = PyTuple_GetItem(record, 2);
+         if (indexobject == NULL)
+             return NULL;
+ 
+diff -r d1c7b3df098a lib/sqlalchemy/engine/base.py
+--- a/lib/sqlalchemy/engine/base.py	Wed Jan 18 12:42:54 2012 -0500
++++ b/lib/sqlalchemy/engine/base.py	Wed Jan 18 16:19:11 2012 -0500
+@@ -2461,9 +2461,9 @@
+ 
+         def __getitem__(self, key):
+             try:
+-                processor, index = self._keymap[key]
++                processor, obj, index = self._keymap[key]
+             except KeyError:
+-                processor, index = self._parent._key_fallback(key)
++                processor, obj, index = self._parent._key_fallback(key)
+             except TypeError:
+                 if isinstance(key, slice):
+                     l = []
+@@ -2596,7 +2596,7 @@
+             processor = type_._cached_result_processor(dialect, coltype)
+ 
+             processors.append(processor)
+-            rec = (processor, i)
++            rec = (processor, obj, i)
+ 
+             # indexes as keys. This is only needed for the Python version of
+             # RowProxy (the C version uses a faster path for integer indexes).
+@@ -2608,7 +2608,7 @@
+                 # columns colliding by name is not a problem as long as the
+                 # user does not try to access them (ie use an index directly,
+                 # or the more precise ColumnElement)
+-                keymap[name.lower()] = (processor, None)
++                keymap[name.lower()] = (processor, obj, None)
+ 
+             if dialect.requires_name_normalize:
+                 colname = dialect.normalize_name(colname)
+@@ -2630,9 +2630,9 @@
+         row.
+ 
+         """
+-        rec = (processor, i) = self._keymap[origname.lower()]
++        rec = (processor, obj, i) = self._keymap[origname.lower()]
+         if self._keymap.setdefault(name, rec) is not rec:
+-            self._keymap[name] = (processor, None)
++            self._keymap[name] = (processor, obj, None)
+ 
+     def _key_fallback(self, key, raiseerr=True):
+         map = self._keymap
+@@ -2647,6 +2647,23 @@
+                 result = map[key._label.lower()]
+             elif hasattr(key, 'name') and key.name.lower() in map:
+                 result = map[key.name.lower()]
++
++                # search through the origin of this key
++                # to make sure this is not a conflict
++                if result[1] is not None:
++                    for obj in result[1]:
++                        # TODO: need to add a method to 
++                        # ColumnElement here that does this comparison,
++                        # rules need to be different for labels, etc.
++                        if (
++                            hasattr(obj, 'proxy_set') and \
++                            obj.proxy_set.intersection(key.proxy_set)
++                        ) or (
++                            isinstance(obj, expression._Label)
++                        ):
++                            break
++                    else:
++                        result = None
+         if result is None:
+             if raiseerr:
+                 raise exc.NoSuchColumnError(
+@@ -2668,7 +2685,7 @@
+         return {
+             '_pickled_keymap': dict(
+                 (key, index)
+-                for key, (processor, index) in self._keymap.iteritems()
++                for key, (processor, obj, index) in self._keymap.iteritems()
+                 if isinstance(key, (basestring, int))
+             ),
+             'keys': self.keys
+@@ -2680,7 +2697,9 @@
+         self._processors = [None for _ in xrange(len(state['keys']))]
+         self._keymap = keymap = {}
+         for key, index in state['_pickled_keymap'].iteritems():
+-            keymap[key] = (None, index)
++            # not preserving "obj" here, unfortunately our
++            # proxy comparison fails with the unpickle
++            keymap[key] = (None, None, index)
+         self.keys = state['keys']
+         self._echo = False
+ 
+@@ -3213,8 +3232,8 @@
+         # replace the all type processors by None processors.
+         metadata._processors = [None for _ in xrange(len(metadata.keys))]
+         keymap = {}
+-        for k, (func, index) in metadata._keymap.iteritems():
+-            keymap[k] = (None, index)
++        for k, (func, obj, index) in metadata._keymap.iteritems():
++            keymap[k] = (None, obj, index)
+         self._metadata._keymap = keymap
+ 
+     def fetchall(self):
+diff -r d1c7b3df098a test/engine/test_execute.py
+--- a/test/engine/test_execute.py	Wed Jan 18 12:42:54 2012 -0500
++++ b/test/engine/test_execute.py	Wed Jan 18 16:19:11 2012 -0500
+@@ -587,7 +587,7 @@
+                 return list.__getitem__(self.l, i)
+ 
+         proxy = RowProxy(object(), MyList(['value']), [None], {'key'
+-                         : (None, 0), 0: (None, 0)})
++                         : (None, None, 0), 0: (None, None, 0)})
+         eq_(list(proxy), ['value'])
+         eq_(proxy[0], 'value')
+         eq_(proxy['key'], 'value')
+@@ -640,7 +640,7 @@
+         from sqlalchemy.engine import RowProxy
+ 
+         row = RowProxy(object(), ['value'], [None], {'key'
+-                         : (None, 0), 0: (None, 0)})
++                         : (None, None, 0), 0: (None, None, 0)})
+         assert isinstance(row, collections.Sequence)
+ 
+     @testing.requires.cextensions
+diff -r d1c7b3df098a test/orm/inheritance/test_basic.py
+--- a/test/orm/inheritance/test_basic.py	Wed Jan 18 12:42:54 2012 -0500
++++ b/test/orm/inheritance/test_basic.py	Wed Jan 18 16:19:11 2012 -0500
+@@ -2063,3 +2063,35 @@
+             "NULL AS c4, t3.c5, 'c' AS q1 FROM t3"
+         )
+ 
++
++class NameConflictTest(fixtures.MappedTest):
++    @classmethod
++    def define_tables(cls, metadata):
++        content = Table('content', metadata,
++            Column('id', Integer, primary_key=True, 
++                    test_needs_autoincrement=True),
++            Column('type', String(30))
++        )
++        foo = Table('foo', metadata,
++            Column('id', Integer, ForeignKey('content.id'), 
++                        primary_key=True),
++            Column('content_type', String(30))
++        )
++
++    def test_name_conflict(self):
++        class Content(object):
++            pass
++        class Foo(Content):
++            pass
++        mapper(Content, self.tables.content, 
++                    polymorphic_on=self.tables.content.c.type)
++        mapper(Foo, self.tables.foo, inherits=Content, 
++                    polymorphic_identity='foo')
++        sess = create_session()
++        f = Foo()
++        f.content_type = u'bar'
++        sess.add(f)
++        sess.flush()
++        f_id = f.id
++        sess.expunge_all()
++        assert sess.query(Content).get(f_id).content_type == u'bar'
+diff -r d1c7b3df098a test/sql/test_query.py
+--- a/test/sql/test_query.py	Wed Jan 18 12:42:54 2012 -0500
++++ b/test/sql/test_query.py	Wed Jan 18 16:19:11 2012 -0500
+@@ -307,6 +307,20 @@
+         self.assert_(not (rp != equal))
+         self.assert_(not (equal != equal))
+ 
++    @testing.provide_metadata
++    def test_column_label_overlap_fallback(self):
++        content = Table('content', self.metadata,
++            Column('type', String(30)),
++        )
++        bar = Table('bar', self.metadata, 
++            Column('content_type', String(30))
++        )
++        self.metadata.create_all(testing.db)
++        testing.db.execute(content.insert().values(type="t1"))
++        row = testing.db.execute(content.select(use_labels=True)).first()
++        assert content.c.type in row
++        assert bar.c.content_type not in row
++
+     def test_pickled_rows(self):
+         users.insert().execute(
+             {'user_id':7, 'user_name':'jack'},
+@@ -336,7 +350,7 @@
+                 eq_(result[0][users.c.user_id], 7)
+                 eq_(result[0][users.c.user_name], 'jack')
+ 
+-                if use_labels:
++                if not pickle or use_labels:
+                     assert_raises(exc.NoSuchColumnError, lambda: result[0][addresses.c.user_id])
+                 else:
+                     # test with a different table.  name resolution is 
