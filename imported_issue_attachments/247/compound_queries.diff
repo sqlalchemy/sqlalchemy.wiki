@@ -1,0 +1,32 @@
+Index: lib/sqlalchemy/sql.py
+===================================================================
+--- lib/sqlalchemy/sql.py	(revision 1710)
++++ lib/sqlalchemy/sql.py	(working copy)
+@@ -10,7 +10,7 @@
+ import string, re, random, sets
+ types = __import__('types')
+ 
+-__all__ = ['text', 'table', 'column', 'func', 'select', 'update', 'insert', 'delete', 'join', 'and_', 'or_', 'not_', 'between_', 'case', 'cast', 'union', 'union_all', 'null', 'desc', 'asc', 'outerjoin', 'alias', 'subquery', 'literal', 'bindparam', 'exists']
++__all__ = ['text', 'table', 'column', 'func', 'select', 'update', 'insert', 'delete', 'join', 'and_', 'or_', 'not_', 'between_', 'case', 'cast', 'union', 'union_all', 'except_', 'except_all', 'intersect', 'intersect_all', 'null', 'desc', 'asc', 'outerjoin', 'alias', 'subquery', 'literal', 'bindparam', 'exists']
+ 
+ def desc(column):
+     """returns a descending ORDER BY clause element, e.g.:
+@@ -167,6 +167,18 @@
+ def union_all(*selects, **params):
+     return _compound_select('UNION ALL', *selects, **params)
+ 
++def except_(*selects, **params):
++    return _compound_select('EXCEPT', *selects, **params)
++
++def except_all(*selects, **params):
++    return _compound_select('EXCEPT ALL', *selects, **params)
++
++def intersect(*selects, **params):
++    return _compound_select('INTERSECT', *selects, **params)
++
++def intersect_all(*selects, **params):
++    return _compound_select('INTERSECT ALL', *selects, **params)
++
+ def alias(*args, **params):
+     return Alias(*args, **params)
+ 
