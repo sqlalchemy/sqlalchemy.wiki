@@ -1,0 +1,129 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 2102)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -390,7 +390,7 @@
+             c.name = c.name.upper()
+         return t
+ 
+-    def has_table(self, connection, tablename):
++    def has_table(self, connection, tablename, schema_name=None):
+         import sqlalchemy.databases.information_schema as ischema
+ 
+         current_schema = self.get_default_schema_name()
+Index: lib/sqlalchemy/databases/sqlite.py
+===================================================================
+--- lib/sqlalchemy/databases/sqlite.py	(revision 2102)
++++ lib/sqlalchemy/databases/sqlite.py	(working copy)
+@@ -169,7 +169,7 @@
+     def dbapi(self):
+         return sqlite
+         
+-    def has_table(self, connection, table_name):
++    def has_table(self, connection, table_name, schema_name=None):
+         cursor = connection.execute("PRAGMA table_info(" + table_name + ")", {})
+         row = cursor.fetchone()
+         
+Index: lib/sqlalchemy/databases/mysql.py
+===================================================================
+--- lib/sqlalchemy/databases/mysql.py	(revision 2102)
++++ lib/sqlalchemy/databases/mysql.py	(working copy)
+@@ -304,7 +304,7 @@
+     def dbapi(self):
+         return self.module
+ 
+-    def has_table(self, connection, table_name):
++    def has_table(self, connection, table_name, schema_name=None):
+         cursor = connection.execute("show table status like '" + table_name + "'")
+         return bool( not not cursor.rowcount )
+ 
+Index: lib/sqlalchemy/databases/oracle.py
+===================================================================
+--- lib/sqlalchemy/databases/oracle.py	(revision 2102)
++++ lib/sqlalchemy/databases/oracle.py	(working copy)
+@@ -190,7 +190,7 @@
+         return OracleDefaultRunner(engine, proxy)
+ 
+ 
+-    def has_table(self, connection, table_name):
++    def has_table(self, connection, table_name, schema_name=None):
+         cursor = connection.execute("""select table_name from all_tables where table_name=:name""", {'name':table_name.upper()})
+         return bool( cursor.fetchone() is not None )
+ 
+Index: lib/sqlalchemy/databases/firebird.py
+===================================================================
+--- lib/sqlalchemy/databases/firebird.py	(revision 2102)
++++ lib/sqlalchemy/databases/firebird.py	(working copy)
+@@ -143,7 +143,7 @@
+     def preparer(self):
+         return FBIdentifierPreparer(self)
+ 
+-    def has_table(self, connection, table_name):
++    def has_table(self, connection, table_name, schema_name=None):
+         tblqry = """\
+         SELECT count(*)
+         FROM RDB$RELATIONS R 
+Index: lib/sqlalchemy/databases/postgres.py
+===================================================================
+--- lib/sqlalchemy/databases/postgres.py	(revision 2102)
++++ lib/sqlalchemy/databases/postgres.py	(working copy)
+@@ -284,9 +284,11 @@
+     def dbapi(self):
+         return self.module
+ 
+-    def has_table(self, connection, table_name):
++    def has_table(self, connection, table_name, schema_name=None):
+         # TODO: why are we case folding here ?
+-        cursor = connection.execute("""select relname from pg_class where lower(relname) = %(name)s""", {'name':table_name.lower()})
++        if schema_name is None:
++            schema_name = self.get_default_schema_name(connection)
++        cursor = connection.execute("""select relname from pg_class, pg_namespace where pg_class.relnamespace = pg_namespace.oid and lower(pg_class.relname) = %(table_name)s and lower(pg_namespace.nspname) = %(schema_name)s""", {'table_name':table_name.lower(), 'schema_name':schema_name.lower()})
+         return bool( not not cursor.rowcount )
+ 
+     def has_sequence(self, connection, sequence_name):
+Index: lib/sqlalchemy/ansisql.py
+===================================================================
+--- lib/sqlalchemy/ansisql.py	(revision 2102)
++++ lib/sqlalchemy/ansisql.py	(working copy)
+@@ -632,7 +632,7 @@
+         raise NotImplementedError()
+     
+     def visit_metadata(self, metadata):
+-        collection = [t for t in metadata.table_iterator(reverse=False, tables=self.tables) if (not self.checkfirst or not self.dialect.has_table(self.connection, t.name))]
++        collection = [t for t in metadata.table_iterator(reverse=False, tables=self.tables) if (not self.checkfirst or not self.dialect.has_table(self.connection, t.name, t.schema))]
+         for table in collection:
+             table.accept_schema_visitor(self, traverse=False)
+         if self.supports_alter():
+@@ -758,7 +758,7 @@
+         self.dialect = self.engine.dialect
+ 
+     def visit_metadata(self, metadata):
+-        collection = [t for t in metadata.table_iterator(reverse=True, tables=self.tables) if (not self.checkfirst or  self.dialect.has_table(self.connection, t.name))]
++        collection = [t for t in metadata.table_iterator(reverse=True, tables=self.tables) if (not self.checkfirst or self.dialect.has_table(self.connection, t.name, t.schema))]
+         if self.supports_alter():
+             for alterable in self.find_alterables(collection):
+                 self.drop_foreignkey(alterable)
+Index: lib/sqlalchemy/engine/base.py
+===================================================================
+--- lib/sqlalchemy/engine/base.py	(revision 2102)
++++ lib/sqlalchemy/engine/base.py	(working copy)
+@@ -86,7 +86,7 @@
+     def reflecttable(self, connection, table):
+         """given an Connection and a Table object, reflects its columns and properties from the database."""
+         raise NotImplementedError()
+-    def has_table(self, connection, table_name):
++    def has_table(self, connection, table_name, schema_name):
+         raise NotImplementedError()
+     def has_sequence(self, connection, sequence_name):
+         raise NotImplementedError()
+@@ -506,8 +506,8 @@
+         finally:
+             if connection is None:
+                 conn.close()
+-    def has_table(self, table_name):
+-        return self.run_callable(lambda c: self.dialect.has_table(c, table_name))
++    def has_table(self, table_name, schema_name):
++        return self.run_callable(lambda c: self.dialect.has_table(c, table_name, schema_name))
+         
+     def raw_connection(self):
+         """returns a DBAPI connection."""
