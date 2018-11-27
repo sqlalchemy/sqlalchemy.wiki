@@ -1,0 +1,54 @@
+Index: util.py
+===================================================================
+--- util.py	(revision 2308)
++++ util.py	(working copy)
+@@ -230,21 +230,21 @@
+     def add(self, key):
+       if key not in self:
+           self._list.append(key)
+-      Set.add( self, key)
++      super( OrderedSet, self).add( key)
+ 
+     def remove( self, element):
+-      Set.remove( self, element)
++      super( OrderedSet, self).remove( element)
+       self._list.remove( element)
+ 
+     def discard( self, element):
+       try:
+-          Set.remove( self, element)
++          super( OrderedSet, self).remove( element)
+       except KeyError: pass
+       else:
+           self._list.remove( element)
+ 
+     def clear(self):
+-      Set.clear( self)
++      super( OrderedSet, self).clear()
+       self._list=[]
+ 
+     def __iter__(self): return iter(self._list)
+@@ -279,20 +279,20 @@
+     __ior__ = update
+ 
+     def intersection_update(self, other):
+-      Set.intersection_update( self, other)
++      super( OrderedSet, self).intersection_update( other)
+       self._list = [ a for a in self._list if a in other]
+       return self
+     __iand__ = intersection_update
+ 
+     def symmetric_difference_update(self, other):
+-      Set.symmetric_difference_update( self, other)
++      super( OrderedSet, self).symmetric_difference_update( other)
+       self._list =  [ a for a in self._list if a in self]
+       self._list += [ a for a in other._list if a in self]
+       return self
+     __ixor__ = symmetric_difference_update
+ 
+     def difference_update(self, other):
+-      Set.difference_update( self, other)
++      super( OrderedSet, self).difference_update( other)
+       self._list = [ a for a in self._list if a in self]
+       return self
+     __isub__ = difference_update
