@@ -1,0 +1,13 @@
+--- lib/sqlalchemy/databases/mssql.py.orig	2009-01-21 11:14:15.000000000 +0100
++++ lib/sqlalchemy/databases/mssql.py	2009-01-21 11:14:31.000000000 +0100
+@@ -308,10 +308,6 @@
+         else:
+             return None
+ 
+-    def result_processor(self, dialect):
+-        return None
+-
+-
+ class MSNumeric(sqltypes.Numeric):
+     def result_processor(self, dialect):
+         if self.asdecimal:
