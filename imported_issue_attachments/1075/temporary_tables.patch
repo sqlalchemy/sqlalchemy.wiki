@@ -1,0 +1,55 @@
+diff -ru SQLAlchemy-0.5.0beta1/lib/sqlalchemy/schema.py SQLAlchemy-0.5.0beta1.new/lib/sqlalchemy/schema.py
+--- SQLAlchemy-0.5.0beta1/lib/sqlalchemy/schema.py	2008-06-12 15:42:16.000000000 -0500
++++ SQLAlchemy-0.5.0beta1.new/lib/sqlalchemy/schema.py	2008-06-13 09:51:29.000000000 -0500
+@@ -176,6 +176,10 @@
+             been defined elsewhere in the application, else an exception is
+             raised.
+ 
++          prefixes
++            A list of strings to insert after CREATE in the CREATE TABLE
++            statement.  They will be separated by spaces.
++
+           useexisting
+             Defaults to False: indicates that if this Table was already
+             defined elsewhere in the application, disregard the rest of the
+@@ -224,6 +228,11 @@
+         if kwargs.get('info'):
+             self._info = kwargs.pop('info')
+ 
++        if kwargs.get('prefixes'):
++            self._prefixes = kwargs.pop('prefixes')
++        else:
++            self._prefixes = []
++
+         self.__extra_kwargs(**kwargs)
+ 
+         # load column definitions from the database if 'autoload' is defined
+diff -ru SQLAlchemy-0.5.0beta1/lib/sqlalchemy/sql/compiler.py SQLAlchemy-0.5.0beta1.new/lib/sqlalchemy/sql/compiler.py
+--- SQLAlchemy-0.5.0beta1/lib/sqlalchemy/sql/compiler.py	2008-06-12 15:42:14.000000000 -0500
++++ SQLAlchemy-0.5.0beta1.new/lib/sqlalchemy/sql/compiler.py	2008-06-13 09:45:24.000000000 -0500
+@@ -769,7 +769,7 @@
+             if column.default is not None:
+                 self.traverse_single(column.default)
+ 
+-        self.append("\nCREATE TABLE " + self.preparer.format_table(table) + " (")
++        self.append("\nCREATE " + " ".join(table._prefixes) + " TABLE " + self.preparer.format_table(table) + " (")
+ 
+         separator = "\n"
+ 
+diff -ru SQLAlchemy-0.5.0beta1/test/sql/defaults.py SQLAlchemy-0.5.0beta1.new/test/sql/defaults.py
+--- SQLAlchemy-0.5.0beta1/test/sql/defaults.py	2008-06-12 15:42:12.000000000 -0500
++++ SQLAlchemy-0.5.0beta1.new/test/sql/defaults.py	2008-06-13 10:01:22.000000000 -0500
+@@ -382,6 +382,13 @@
+         finally:
+             testing.db.execute("drop table speedy_users", None)
+ 
++    def test_prefixes(self):
++        meta = MetaData(testing.db)
++        tmp_t = Table("temporary_table", meta,
++            Column("col1", Integer),
++            prefixes = ["TEMPORARY"])
++        tmp_t.create()
++
+ 
+ class PKDefaultTest(_base.TablesTest):
+     __requires__ = ('subqueries',)
