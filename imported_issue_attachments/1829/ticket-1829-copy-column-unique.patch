@@ -1,0 +1,51 @@
+diff -r d560266f8af7 lib/sqlalchemy/schema.py
+--- a/lib/sqlalchemy/schema.py	Tue Jun 15 14:05:02 2010 -0400
++++ b/lib/sqlalchemy/schema.py	Tue Jun 15 21:36:38 2010 +0000
+@@ -849,6 +849,7 @@
+                 key = self.key, 
+                 primary_key = self.primary_key, 
+                 nullable = self.nullable, 
++                unique = self.unique, 
+                 quote=self.quote, 
+                 index=self.index, 
+                 autoincrement=self.autoincrement, 
+diff -r d560266f8af7 test/engine/test_metadata.py
+--- a/test/engine/test_metadata.py	Tue Jun 15 14:05:02 2010 -0400
++++ b/test/engine/test_metadata.py	Tue Jun 15 21:36:38 2010 +0000
+@@ -40,13 +40,14 @@
+     def test_uninitialized_column_copy(self):
+         for col in [
+             Column('foo', String(), nullable=False),
++            Column('baz', String(), unique=True),
+             Column(Integer(), primary_key=True),
+             Column('bar', Integer(), Sequence('foo_seq'), primary_key=True, key='bar'),
+             Column(Integer(), ForeignKey('bat.blah')),
+             Column('bar', Integer(), ForeignKey('bat.blah'), primary_key=True, key='bar'),
+         ]:
+             c2 = col.copy()
+-            for attr in ('name', 'type', 'nullable', 'primary_key', 'key'):
++            for attr in ('name', 'type', 'nullable', 'primary_key', 'key', 'unique'):
+                 eq_(getattr(col, attr), getattr(c2, attr))
+             eq_(len(col.foreign_keys), len(c2.foreign_keys))
+             if col.default:
+diff -r d560266f8af7 test/ext/test_declarative.py
+--- a/test/ext/test_declarative.py	Tue Jun 15 14:05:02 2010 -0400
++++ b/test/ext/test_declarative.py	Tue Jun 15 21:36:38 2010 +0000
+@@ -1898,6 +1898,17 @@
+         eq_(obj.id,1)
+         eq_(obj.name,'testing')
+         eq_(obj.foo(),'bar1')
++
++    def test_unique_column(self):
++        
++        class MyMixin(object):
++            id = Column(Integer, primary_key=True)
++            value = Column(String, unique=True)
++
++        class MyModel(Base, MyMixin):
++            __tablename__ = 'test'
++        
++        assert MyModel.__table__.c.value.unique
+         
+     def test_hierarchical_bases(self):
+ 
