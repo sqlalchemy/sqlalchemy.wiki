@@ -1,0 +1,38 @@
+diff -r 408388e5faf4 lib/sqlalchemy/sql/expression.py
+--- a/lib/sqlalchemy/sql/expression.py	Fri May 04 23:18:52 2012 -0400
++++ b/lib/sqlalchemy/sql/expression.py	Sat May 12 12:00:50 2012 +0000
+@@ -2186,7 +2186,7 @@
+         co.proxies = [self]
+         if selectable._is_clone_of is not None:
+             co._is_clone_of = \
+-                selectable._is_clone_of.columns[key]
++                selectable._is_clone_of.columns.get(key)
+         selectable._columns[key] = co
+         return co
+ 
+@@ -4152,7 +4152,7 @@
+         c.proxies = [self]
+         if selectable._is_clone_of is not None:
+             c._is_clone_of = \
+-                selectable._is_clone_of.columns[c.name]
++                selectable._is_clone_of.columns.get(c.name)
+ 
+         if attach:
+             selectable._columns[c.key] = c
+diff -r 408388e5faf4 test/sql/test_compiler.py
+--- a/test/sql/test_compiler.py	Fri May 04 23:18:52 2012 -0400
++++ b/test/sql/test_compiler.py	Sat May 12 12:00:50 2012 +0000
+@@ -2748,6 +2748,13 @@
+             and_, ("a",), ("b",)
+         )
+ 
++    def test_append_column_with_cloned_select(self):
++        sel = select([literal_column('1').label('a')])
++        cloned = sel._clone()
++        cloned._copy_internals()
++        cloned.append_column(literal_column('2').label('b'))
++        eq_(cloned.c.keys(), ['a', 'b'])
++
+ 
+ class CRUDTest(fixtures.TestBase, AssertsCompiledSQL):
+     __dialect__ = 'default'
