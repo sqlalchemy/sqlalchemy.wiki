@@ -1,0 +1,11 @@
+diff -r 4dabd8966dab lib/sqlalchemy/dialects/postgresql/base.py
+--- a/lib/sqlalchemy/dialects/postgresql/base.py	Wed Jun 13 18:21:42 2012 -0400
++++ b/lib/sqlalchemy/dialects/postgresql/base.py	Fri Jun 15 10:19:32 2012 +0000
+@@ -1588,7 +1588,6 @@
+                e.enumlabel as "label"
+             FROM pg_catalog.pg_type t
+                  LEFT JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+-                 LEFT JOIN pg_catalog.pg_constraint r ON t.oid = r.contypid
+                  LEFT JOIN pg_catalog.pg_enum e ON t.oid = e.enumtypid
+             WHERE t.typtype = 'e'
+             ORDER BY "name", e.oid -- e.oid gives us label order
