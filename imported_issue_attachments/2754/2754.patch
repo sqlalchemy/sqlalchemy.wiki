@@ -1,0 +1,116 @@
+diff --git a/lib/sqlalchemy/orm/descriptor_props.py b/lib/sqlalchemy/orm/descriptor_props.py
+index 86b445b..5d459d8 100644
+--- a/lib/sqlalchemy/orm/descriptor_props.py
++++ b/lib/sqlalchemy/orm/descriptor_props.py
+@@ -298,7 +298,7 @@ class CompositeProperty(DescriptorProperty):
+             )
+ 
+     def _comparator_factory(self, mapper):
+-        return self.comparator_factory(self)
++        return self.comparator_factory(self, mapper)
+ 
+     class Comparator(PropComparator):
+         """Produce boolean, comparison, and other operators for
+@@ -318,28 +318,30 @@ class CompositeProperty(DescriptorProperty):
+         :attr:`.TypeEngine.comparator_factory`
+ 
+         """
+-        def __init__(self, prop, adapter=None):
+-            self.prop = self.property = prop
+-            self.adapter = adapter
+ 
+         def __clause_element__(self):
+             if self.adapter:
+-                # TODO: test coverage for adapted composite comparison
+                 return expression.ClauseList(
+-                    *[self.adapter(x) for x in self.prop._comparable_elements])
++                    *[self.adapter(x.__clause_element__()) for x in
++                            self.prop._comparable_elements],
++                    group=False)
+             else:
+-                return expression.ClauseList(*self.prop._comparable_elements)
++                return expression.ClauseList(*self.prop._comparable_elements,
++                                                        group=False)
+ 
+         __hash__ = None
+ 
+         def __eq__(self, other):
++            clauses = self.__clause_element__().clauses
++            import pdb
++            pdb.set_trace()
+             if other is None:
+-                values = [None] * len(self.prop._comparable_elements)
++                values = [None] * len(clauses)
+             else:
+                 values = other.__composite_values__()
+             return sql.and_(
+                     *[a == b
+-                      for a, b in zip(self.prop._comparable_elements, values)]
++                      for a, b in zip(clauses, values)]
+                 )
+ 
+         def __ne__(self, other):
+diff --git a/test/orm/test_composites.py b/test/orm/test_composites.py
+index b6e5d81..2dc4996 100644
+--- a/test/orm/test_composites.py
++++ b/test/orm/test_composites.py
+@@ -184,6 +184,20 @@ class PointTest(fixtures.MappedTest):
+             []
+         )
+ 
++    def test_comparator_aliased(self):
++        Graph, Edge, Point = (self.classes.Graph,
++                                self.classes.Edge,
++                                self.classes.Point)
++
++        sess = self._fixture()
++
++        g = sess.query(Graph).first()
++        ea = aliased(Edge)
++        assert sess.query(ea).\
++                    filter(ea.start != Point(3, 4)).first() is \
++                    g.edges[1]
++
++
+     def test_get_history(self):
+         Edge = self.classes.Edge
+         Point = self.classes.Point
+@@ -681,7 +695,9 @@ class ConfigurationTest(fixtures.MappedTest):
+         })
+         self._test_roundtrip()
+ 
+-class ComparatorTest(fixtures.MappedTest):
++class ComparatorTest(fixtures.MappedTest, testing.AssertsCompiledSQL):
++    __dialect__ = 'default'
++
+     @classmethod
+     def define_tables(cls, metadata):
+         Table('edge', metadata,
+@@ -805,4 +821,27 @@ class ComparatorTest(fixtures.MappedTest):
+ 
+         assert edge_1 in near_edges and edge_2 in near_edges
+ 
++    def test_order_by(self):
++        self._fixture(False)
++        Edge = self.classes.Edge
++        s = Session()
++        self.assert_compile(
++            s.query(Edge).order_by(Edge.start, Edge.end),
++            "SELECT edge.id AS edge_id, edge.x1 AS edge_x1, "
++            "edge.y1 AS edge_y1, edge.x2 AS edge_x2, edge.y2 AS edge_y2 "
++            "FROM edge ORDER BY edge.x1, edge.y1, edge.x2, edge.y2"
++        )
+ 
++    def test_order_by_aliased(self):
++        self._fixture(False)
++        Edge = self.classes.Edge
++        s = Session()
++        ea = aliased(Edge)
++        self.assert_compile(
++            s.query(ea).order_by(ea.start, ea.end),
++            "SELECT edge_1.id AS edge_1_id, edge_1.x1 AS edge_1_x1, "
++            "edge_1.y1 AS edge_1_y1, edge_1.x2 AS edge_1_x2, "
++            "edge_1.y2 AS edge_1_y2 "
++            "FROM edge AS edge_1 ORDER BY edge_1.x1, edge_1.y1, "
++            "edge_1.x2, edge_1.y2"
++        )
