@@ -1,0 +1,25 @@
+Index: lib/sqlalchemy/dialects/mysql/mysqlconnector.py
+===================================================================
+--- lib/sqlalchemy/dialects/mysql/mysqlconnector.py	(revision 6622)
++++ lib/sqlalchemy/dialects/mysql/mysqlconnector.py	(working copy)
+@@ -66,11 +66,16 @@
+         return connection.connection.get_characterset_info()
+ 
+     def _extract_error_code(self, exception):
+-        m = re.compile(r"\(.*\)\s+(\d+)").search(str(exception))
+-        c = m.group(1)
+-        if c:
+-            return int(c)
+-        else:
+-            return None
++        try:
++            if exception.errno > -1:
++                return int(exception.errno)
++        except:
++            try:
++                return exception.orig.errno
++            except:
++                return None
++                
++        return None
++
