@@ -1,0 +1,94 @@
+diff -r 0d9a1a57caac lib/sqlalchemy/cextension/processors.c
+--- a/lib/sqlalchemy/cextension/processors.c	Thu Nov 18 20:12:24 2010 -0500
++++ b/lib/sqlalchemy/cextension/processors.c	Fri Nov 19 17:41:14 2010 -0500
+@@ -289,6 +289,7 @@
+             return NULL;
+ 
+         str = PyString_Format(self->format, args);
++        Py_DECREF(args);
+         if (str == NULL)
+             return NULL;
+ 
+@@ -300,6 +301,14 @@
+     }
+ }
+ 
++static void
++DecimalResultProcessor_dealloc(DecimalResultProcessor *self)
++{
++    Py_XDECREF(self->type);
++    Py_XDECREF(self->format);
++    self->ob_type->tp_free((PyObject*)self);
++}
++
+ static PyMethodDef DecimalResultProcessor_methods[] = {
+     {"process", (PyCFunction)DecimalResultProcessor_process, METH_O,
+      "The value processor itself."},
+@@ -312,7 +321,7 @@
+     "sqlalchemy.DecimalResultProcessor",        /* tp_name */
+     sizeof(DecimalResultProcessor),             /* tp_basicsize */
+     0,                                          /* tp_itemsize */
+-    0,                                          /* tp_dealloc */
++    (destructor)DecimalResultProcessor_dealloc, /* tp_dealloc */
+     0,                                          /* tp_print */
+     0,                                          /* tp_getattr */
+     0,                                          /* tp_setattr */
+diff -r 0d9a1a57caac test/aaa_profiling/test_memusage.py
+--- a/test/aaa_profiling/test_memusage.py	Thu Nov 18 20:12:24 2010 -0500
++++ b/test/aaa_profiling/test_memusage.py	Fri Nov 19 17:41:14 2010 -0500
+@@ -7,10 +7,11 @@
+ import operator
+ from sqlalchemy.test import testing, engines
+ from sqlalchemy import MetaData, Integer, String, ForeignKey, \
+-    PickleType, create_engine, Unicode
++    PickleType, create_engine, Unicode, Float
+ from sqlalchemy.test.schema import Table, Column
+ import sqlalchemy as sa
+ from sqlalchemy.sql import column
++from sqlalchemy.processors import to_decimal_processor_factory
+ from sqlalchemy.test.util import gc_collect
+ import gc
+ import weakref
+@@ -566,3 +567,42 @@
+             cast.compile(dialect=dialect)
+         go()
+         
++    def test_DecimalResultProcessor_processing(self):
++        metadata = MetaData(testing.db)
++
++        table1 = Table("mytable", metadata,
++            Column('col1', Integer, primary_key=True,
++                                    test_needs_autoincrement=True),
++            Column('col2', Float(asdecimal=True))
++            )
++
++        class Foo(object):
++            def __init__(self, col2):
++                self.col2 = col2
++
++        mapper(Foo, table1)
++        metadata.create_all()
++        
++        session = create_session()
++        session.begin()
++        session.add(Foo(1.1))
++        session.commit()
++        session.close()
++        del session
++
++        @profile_memory
++        def go():
++            session = create_session()
++            session.query(Foo).all()
++            session.rollback()
++            session.close()
++        try:
++            go()
++        finally:
++            metadata.drop_all()
++
++    def test_DecimalResultProcessor_dealloc(self):
++        @profile_memory
++        def go():
++            to_decimal_processor_factory({}, 10)
++        go()
