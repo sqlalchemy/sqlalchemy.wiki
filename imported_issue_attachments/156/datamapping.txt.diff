@@ -1,0 +1,13 @@
+Index: /sqlalchemy/doc/build/content/datamapping.txt
+===================================================================
+--- /sqlalchemy/doc/build/content/datamapping.txt	(revision 1275)
++++ /sqlalchemy/doc/build/content/datamapping.txt	(working copy)
+@@ -545,7 +545,7 @@
+         Column('user_id', Integer, primary_key = True),
+         Column('user_name', String(16), nullable = False),
+         Column('password', String(20), nullable = False),
+-        Column('preference_id', Integer, ForeignKey("prefs.pref_id"))
++        Column('preference_id', Integer, ForeignKey("user_prefs.pref_id"))
+     )
+     
+     # class definition for preferences
