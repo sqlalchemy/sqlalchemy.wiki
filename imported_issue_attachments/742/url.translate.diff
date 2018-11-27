@@ -1,0 +1,324 @@
+Index: engine/url.py
+===================================================================
+--- engine/url.py	(revision 3317)
++++ engine/url.py	(working copy)
+@@ -99,23 +99,22 @@
+             return dialect
+         raise ImportError('unknown database %r' % self.drivername) 
+   
+-    def translate_connect_args(self, names):
++    def translate_connect_args(self, **kwargs2translate):
+         """Translate this URL's attributes into a dictionary of connection arguments.
+ 
+-        Given a list of argument names corresponding to the URL
+-        attributes (`host`, `database`, `username`, `password`,
+-        `port`), will assemble the attribute values of this URL into
+-        the dictionary using the given names.
++        Assembles a dictionary from the available URL attributes - `host`, `database`,
++        `username`, `password`, `port` - using either the given replacement key in
++        respectively named kwarg, or its own name if not specified in kwargs,
++        ignoring any attributes for which empty replacement key is specified.
++        i.e. do specify only differently-named - or redundant - attributes.
+         """
+ 
+         a = {}
+         attribute_names = ['host', 'database', 'username', 'password', 'port']
+-        for n in names:
+-            sname = attribute_names.pop(0)
+-            if n is None:
+-                continue
+-            if getattr(self, sname, None):
+-                a[n] = getattr(self, sname)
++        for name in attribute_names:
++            n = kwargs2translate.get( name, name)
++            v = getattr( self, name, None)
++            if n and v: a[n] = v
+         return a
+ 
+ def make_url(name_or_url):
+@@ -156,10 +155,13 @@
+                 query = dict([(k.encode('ascii'), query[k]) for k in query])
+         else:
+             query = None
+-        opts = {'username':username,'password':password,'host':host,'port':port,'database':database, 'query':query}
+-        if opts['password'] is not None:
+-            opts['password'] = urllib.unquote_plus(opts['password'])
+-        return URL(name, **opts)
++
++        if password is not None:
++            password = urllib.unquote_plus( password )
++        return URL(name,
++                username= username, password= password, host= host, port= port,
++                database= database, query= query
++            )
+     else:
+         raise exceptions.ArgumentError("Could not parse rfc1738 URL from string '%s'" % name)
+ 
+Index: databases/mssql.py
+===================================================================
+--- databases/mssql.py	(revision 3317)
++++ databases/mssql.py	(working copy)
+@@ -423,7 +423,7 @@
+     dbapi = classmethod(dbapi)
+     
+     def create_connect_args(self, url):
+-        opts = url.translate_connect_args(['host', 'database', 'user', 'password', 'port'])
++        opts = url.translate_connect_args( username='user', )
+         opts.update(url.query)
+         if 'auto_identity_insert' in opts:
+             self.auto_identity_insert = bool(int(opts.pop('auto_identity_insert')))
+Index: databases/sqlite.py
+===================================================================
+--- databases/sqlite.py	(revision 3317)
++++ databases/sqlite.py	(working copy)
+@@ -16,20 +16,57 @@
+ 
+ SELECT_REGEXP = re.compile(r'\s*(?:SELECT|PRAGMA)', re.I | re.UNICODE)
+     
++def _issubclass( obj, klas):
++    'fail/fool-proof issubclass() - works with ANY argument'
++    from types import ClassType
++    return isinstance( obj, (type, ClassType)) and issubclass(obj, klas)
++
++class MetaDialectType( type):
++    def __new__( metacls, name, bases, dict_):
++
++        #find top-most abstract_type base
++        abstract_type = None
++        for b in bases:
++            #XXX is walk in depth needed? e.g. if allowed class SLint1( SLInteger)...
++            if issubclass( b, sqltypes.TypeEngine):
++                abstract_type = b
++                break
++        assert abstract_type, 'class %s: cannot find any abstract base type; do inherit from some sqlalchemy type' % name
++
++        try:
++            pragma = dict_['pragma']
++        except KeyError:
++            assert 0, 'class %s: cannot find any pragma sqltype; assign one' % name
++
++        if 'get_col_spec' not in dict_:
++            def get_col_spec(self): return self.pragma
++            dict_['get_col_spec'] = get_col_spec
++
++        klas = type.__new__( metacls, name, bases, dict_)
++        metacls.colspecs[ abstract_type] = klas
++        metacls.pragma_names[ pragma]=klas
++        return klas
++
++class SLMetaDialectType( MetaDialectType):
++    colspecs = {}
++    pragma_names = {}
++
+ class SLNumeric(sqltypes.Numeric):
++    __metaclass__ = SLMetaDialectType
++    pragma = 'NUMERIC'
+     def get_col_spec(self):
+-        if self.precision is None:
+-            return "NUMERIC"
+-        else:
+-            return "NUMERIC(%(precision)s, %(length)s)" % {'precision': self.precision, 'length' : self.length}
++        r = self.pragma
++        if self.precision is not None:
++            r += "(%(precision)s, %(length)s)" % self.__dict__
++        return r
+ 
+ class SLInteger(sqltypes.Integer):
+-    def get_col_spec(self):
+-        return "INTEGER"
++    __metaclass__ = SLMetaDialectType
++    pragma = 'INTEGER'
+ 
+ class SLSmallInteger(sqltypes.Smallinteger):
+-    def get_col_spec(self):
+-        return "SMALLINT"
++    __metaclass__ = SLMetaDialectType
++    pragma = 'SMALLINT'
+ 
+ class DateTimeMixin(object):
+     def bind_processor(self, dialect):
+@@ -56,8 +93,8 @@
+ class SLDateTime(DateTimeMixin,sqltypes.DateTime):
+     __format__ = "%Y-%m-%d %H:%M:%S"
+     
+-    def get_col_spec(self):
+-        return "TIMESTAMP"
++    __metaclass__ = SLMetaDialectType
++    pragma = 'TIMESTAMP'
+ 
+     def result_processor(self, dialect):
+         def process(value):
+@@ -68,8 +105,8 @@
+ class SLDate(DateTimeMixin, sqltypes.Date):
+     __format__ = "%Y-%m-%d"
+ 
+-    def get_col_spec(self):
+-        return "DATE"
++    __metaclass__ = SLMetaDialectType
++    pragma = 'DATE'
+ 
+     def result_processor(self, dialect):
+         def process(value):
+@@ -80,8 +117,8 @@
+ class SLTime(DateTimeMixin, sqltypes.Time):
+     __format__ = "%H:%M:%S"
+ 
+-    def get_col_spec(self):
+-        return "TIME"
++    __metaclass__ = SLMetaDialectType
++    pragma = 'TIME'
+ 
+     def result_processor(self, dialect):
+         def process(value):
+@@ -90,24 +127,28 @@
+         return process
+         
+ class SLText(sqltypes.TEXT):
+-    def get_col_spec(self):
+-        return "TEXT"
++    __metaclass__ = SLMetaDialectType
++    pragma = 'TEXT'
+ 
+ class SLString(sqltypes.String):
++    __metaclass__ = SLMetaDialectType
++    pragma = 'VARCHAR'
+     def get_col_spec(self):
+-        return "VARCHAR(%(length)s)" % {'length' : self.length}
++        return "VARCHAR(%(length)s)" % self.__dict__
+ 
+ class SLChar(sqltypes.CHAR):
++    __metaclass__ = SLMetaDialectType
++    pragma = 'CHAR'
+     def get_col_spec(self):
+-        return "CHAR(%(length)s)" % {'length' : self.length}
++        return "CHAR(%(length)s)" % self.__dict__
+ 
+ class SLBinary(sqltypes.Binary):
+-    def get_col_spec(self):
+-        return "BLOB"
++    __metaclass__ = SLMetaDialectType
++    pragma = 'BLOB'
+ 
+ class SLBoolean(sqltypes.Boolean):
+-    def get_col_spec(self):
+-        return "BOOLEAN"
++    __metaclass__ = SLMetaDialectType
++    pragma = 'BOOLEAN'
+ 
+     def bind_processor(self, dialect):
+         def process(value):
+@@ -123,35 +164,8 @@
+             return value and True or False
+         return process
+         
+-colspecs = {
+-    sqltypes.Integer : SLInteger,
+-    sqltypes.Smallinteger : SLSmallInteger,
+-    sqltypes.Numeric : SLNumeric,
+-    sqltypes.Float : SLNumeric,
+-    sqltypes.DateTime : SLDateTime,
+-    sqltypes.Date : SLDate,
+-    sqltypes.Time : SLTime,
+-    sqltypes.String : SLString,
+-    sqltypes.Binary : SLBinary,
+-    sqltypes.Boolean : SLBoolean,
+-    sqltypes.TEXT : SLText,
+-    sqltypes.CHAR: SLChar,
+-}
+-
+-pragma_names = {
+-    'INTEGER' : SLInteger,
+-    'INT' : SLInteger,
+-    'SMALLINT' : SLSmallInteger,
+-    'VARCHAR' : SLString,
+-    'CHAR' : SLChar,
+-    'TEXT' : SLText,
+-    'NUMERIC' : SLNumeric,
+-    'FLOAT' : SLNumeric,
+-    'TIMESTAMP' : SLDateTime,
+-    'DATETIME' : SLDateTime,
+-    'DATE' : SLDate,
+-    'BLOB' : SLBinary,
+-}
++colspecs = SLMetaDialectType.colspecs
++pragma_names = SLMetaDialectType.pragma_names
+ 
+ def descriptor():
+     return {'name':'sqlite',
+Index: databases/access.py
+===================================================================
+--- databases/access.py	(revision 3317)
++++ databases/access.py	(working copy)
+@@ -198,7 +198,7 @@
+     dbapi = classmethod(dbapi)
+ 
+     def create_connect_args(self, url):
+-        opts = url.translate_connect_args(['host', 'database', 'username', 'password', 'port'])
++        opts = url.translate_connect_args( username='user', )
+         connectors = ["Driver={Microsoft Access Driver (*.mdb)}"]
+         connectors.append("Dbq=%s" % opts["database"])
+         user = opts.get("user")
+@@ -272,8 +272,8 @@
+             
+         # A fresh DAO connection is opened for each reflection
+         # This is necessary, so we get the latest updates
+-        opts = connection.engine.url.translate_connect_args(['host', 'database', 'username', 'password', 'port'])
+-        dtbs = daoEngine.OpenDatabase(opts['database'])
++        db = connection.engine.url.database
++        dtbs = daoEngine.OpenDatabase( db)
+         
+         try:
+             for tbl in dtbs.TableDefs:
+@@ -339,8 +339,8 @@
+     def table_names(self, connection, schema):
+         # A fresh DAO connection is opened for each reflection
+         # This is necessary, so we get the latest updates
+-        opts = connection.engine.url.translate_connect_args(['host', 'database', 'username', 'password', 'port'])
+-        dtbs = daoEngine.OpenDatabase(opts['database'])
++        db = connection.engine.url.database
++        dtbs = daoEngine.OpenDatabase( db)
+ 
+         names = [t.Name for t in dtbs.TableDefs if t.Name[:4] != "MSys" and t.Name[:4] <> "~TMP"]
+         dtbs.Close()
+Index: databases/mysql.py
+===================================================================
+--- databases/mysql.py	(revision 3317)
++++ databases/mysql.py	(working copy)
+@@ -1340,7 +1340,7 @@
+     dbapi = classmethod(dbapi)
+     
+     def create_connect_args(self, url):
+-        opts = url.translate_connect_args(['host', 'db', 'user', 'passwd', 'port'])
++        opts = url.translate_connect_args( database='db', username='user', password='passwd', )
+         opts.update(url.query)
+ 
+         util.coerce_kw_type(opts, 'compress', bool)
+Index: databases/firebird.py
+===================================================================
+--- databases/firebird.py	(revision 3317)
++++ databases/firebird.py	(working copy)
+@@ -112,9 +112,9 @@
+     dbapi = classmethod(dbapi)
+     
+     def create_connect_args(self, url):
+-        opts = url.translate_connect_args(['host', 'database', 'user', 'password', 'port'])
++        opts = url.translate_connect_args( username='user', )
+         if opts.get('port'):
+-            opts['host'] = "%s/%s" % (opts['host'], opts['port'])
++            opts['host'] = "%(host)s/%(port)s" % opts
+             del opts['port']
+         opts.update(url.query)
+ 
+Index: databases/postgres.py
+===================================================================
+--- databases/postgres.py	(revision 3317)
++++ databases/postgres.py	(working copy)
+@@ -233,7 +233,7 @@
+     dbapi = classmethod(dbapi)
+     
+     def create_connect_args(self, url):
+-        opts = url.translate_connect_args(['host', 'database', 'user', 'password', 'port'])
++        opts = url.translate_connect_args( username='user', )
+         if 'port' in opts:
+             opts['port'] = int(opts['port'])
+         opts.update(url.query)
