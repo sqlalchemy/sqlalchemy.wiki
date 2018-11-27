@@ -1,0 +1,34 @@
+Index: test/sql/query.py
+===================================================================
+--- test/sql/query.py	(revision 2394)
++++ test/sql/query.py	(working copy)
+@@ -53,6 +53,16 @@
+         for row in r:
+             l.append(row)
+         self.assert_(len(l) == 3)
++
++    def testfetchmany(self):
++        self.users.insert().execute(user_id = 7, user_name = 'jack')
++        self.users.insert().execute(user_id = 8, user_name = 'ed')
++        self.users.insert().execute(user_id = 9, user_name = 'fred')
++        r = self.users.select().execute()
++        l = []
++        for row in r.fetchmany(size=2):
++            l.append(row)
++        self.assert_(len(l) == 2, "fetchmany(size=2) got %s rows" % len(l))
+    
+     def test_compiled_execute(self):
+         s = select([self.users], self.users.c.user_id==bindparam('id')).compile()
+Index: lib/sqlalchemy/engine/base.py
+===================================================================
+--- lib/sqlalchemy/engine/base.py	(revision 2394)
++++ lib/sqlalchemy/engine/base.py	(working copy)
+@@ -979,7 +979,7 @@
+         if size is None:
+             rows = self.cursor.fetchmany()
+         else:
+-            rows = self.cursor.fetchmany(size=size)
++            rows = self.cursor.fetchmany(size)
+         l = []
+         for row in rows:
+             l.append(RowProxy(self, row))
