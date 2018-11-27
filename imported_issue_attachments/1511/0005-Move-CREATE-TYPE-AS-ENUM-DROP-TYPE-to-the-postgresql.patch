@@ -1,0 +1,111 @@
+From 59d09128b0c5691e3d8074b6175bcfd7c4ac4a6e Mon Sep 17 00:00:00 2001
+From: Gabriel <g2p.code@gmail.com>
+Date: Mon, 31 Aug 2009 11:03:43 +0200
+Subject: [PATCH 5/5] Move CREATE TYPE AS ENUM / DROP TYPE to the postgresql ddl compiler.
+
+This is not in the default compiler due to lack of standardisation.
+---
+ lib/sqlalchemy/dialects/postgresql/base.py |   38 +++++++++++++++++++---------
+ lib/sqlalchemy/types.py                    |    4 +-
+ 2 files changed, 28 insertions(+), 14 deletions(-)
+
+diff --git a/lib/sqlalchemy/dialects/postgresql/base.py b/lib/sqlalchemy/dialects/postgresql/base.py
+index 7b1576c..07563e0 100644
+--- a/lib/sqlalchemy/dialects/postgresql/base.py
++++ b/lib/sqlalchemy/dialects/postgresql/base.py
+@@ -172,6 +172,17 @@ class ARRAY(sqltypes.MutableType, sqltypes.Concatenable, sqltypes.TypeEngine):
+         return process
+ PGArray = ARRAY
+ 
++
++class CreateEnumType(sa_schema._CreateDropBase):
++    """Represent a CREATE TYPE AS ENUM statement."""
++
++    __visit_name__ = "create_enum_type"
++
++class DropType(sa_schema._CreateDropBase):
++    """Represent a DROP TYPE statement."""
++
++    __visit_name__ = "drop_type"
++
+ class PGEnum(sqltypes.SchemaDefinedType):
+     """
+     Generic PostgreSQL enum type.
+@@ -229,24 +240,15 @@ class PGEnum(sqltypes.SchemaDefinedType):
+ 
+         return self.__name
+ 
+-    def quoted_name(self, dialect):
+-        return dialect.identifier_preparer.quote(self.name, False)
+-
+     @property
+     def values(self):
+         return self.__values
+ 
+     def create_statement(self, dialect):
+-        quoted_name = self.quoted_name(dialect)
+-        # XXX Crappy quoting, but how do I property quote a string literal?
+-        # DDL doesn't do it for us.
+-        statement = 'CREATE TYPE %s AS ENUM %r' % \
+-                (quoted_name, self.values)
+-        return sa_schema.DDL(statement)
++        return CreateEnumType(self)
+ 
+     def drop_statement(self, dialect):
+-        quoted_name = self.quoted_name(dialect)
+-        return sa_schema.DDL('DROP TYPE %s' % quoted_name)
++        return DropType(self)
+ 
+ colspecs = {
+     sqltypes.Interval:INTERVAL
+@@ -407,6 +409,18 @@ class PGDDLCompiler(compiler.DDLCompiler):
+             text += " WHERE " + inlined_clause
+         return text
+ 
++    def visit_create_enum_type(self, create):
++        quoted_name = self.preparer.quote(create.element.name, False)
++        # XXX Crappy quoting, but how do I property quote a string literal?
++        # The %r repr works thanks to type tests done in the PGEnum constructor.
++        statement = 'CREATE TYPE %s AS ENUM %r' % \
++                (quoted_name, create.element.values)
++        return statement
++
++    def visit_drop_type(self, drop):
++        quoted_name = self.preparer.quote(drop.element.name, False)
++        return 'DROP TYPE %s' % quoted_name
++
+ 
+ class PGDefaultRunner(base.DefaultRunner):
+     def __init__(self, context):
+@@ -498,7 +512,7 @@ class PGTypeCompiler(compiler.GenericTypeCompiler):
+         return self.process(type_.item_type) + '[]'
+ 
+     def visit_enum(self, type_):
+-        return type_.quoted_name(self.dialect)
++        return self.dialect.identifier_preparer.quote(type_.name, False)
+ 
+ 
+ class PGIdentifierPreparer(compiler.IdentifierPreparer):
+diff --git a/lib/sqlalchemy/types.py b/lib/sqlalchemy/types.py
+index be7e42a..d5e28ec 100644
+--- a/lib/sqlalchemy/types.py
++++ b/lib/sqlalchemy/types.py
+@@ -192,13 +192,13 @@ class SchemaDefinedType(TypeEngine):
+         super(SchemaDefinedType, self).__init__(**kw)
+ 
+     def create_statement(self, dialect):
+-        """The DDL statement (a sqlalchemy.schema.DDL) that creates this type.
++        """The DDL statement (a DDLElement) that creates this type.
+         """
+ 
+         raise NotImplementedError(create_statement.__name__)
+ 
+     def drop_statement(self, dialect):
+-        """The DDL statement (a sqlalchemy.schema.DDL) that drops this type.
++        """The DDL statement (a DDLElement) that drops this type.
+         """
+ 
+         raise NotImplementedError(drop_statement.__name__)
+-- 
+1.6.4.183.g04423
+

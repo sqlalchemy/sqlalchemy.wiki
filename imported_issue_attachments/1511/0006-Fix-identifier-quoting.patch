@@ -1,0 +1,43 @@
+From 726a1e026d83cbdf4ec0ab0bc3f5f68826d91cc5 Mon Sep 17 00:00:00 2001
+From: Gabriel <g2p.code@gmail.com>
+Date: Mon, 31 Aug 2009 11:35:11 +0200
+Subject: [PATCH 6/6] Fix identifier quoting
+
+---
+ lib/sqlalchemy/dialects/postgresql/base.py |    6 +++---
+ 1 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/lib/sqlalchemy/dialects/postgresql/base.py b/lib/sqlalchemy/dialects/postgresql/base.py
+index 07563e0..30d9ff6 100644
+--- a/lib/sqlalchemy/dialects/postgresql/base.py
++++ b/lib/sqlalchemy/dialects/postgresql/base.py
+@@ -410,7 +410,7 @@ class PGDDLCompiler(compiler.DDLCompiler):
+         return text
+ 
+     def visit_create_enum_type(self, create):
+-        quoted_name = self.preparer.quote(create.element.name, False)
++        quoted_name = self.preparer.quote(create.element.name, None)
+         # XXX Crappy quoting, but how do I property quote a string literal?
+         # The %r repr works thanks to type tests done in the PGEnum constructor.
+         statement = 'CREATE TYPE %s AS ENUM %r' % \
+@@ -418,7 +418,7 @@ class PGDDLCompiler(compiler.DDLCompiler):
+         return statement
+ 
+     def visit_drop_type(self, drop):
+-        quoted_name = self.preparer.quote(drop.element.name, False)
++        quoted_name = self.preparer.quote(drop.element.name, None)
+         return 'DROP TYPE %s' % quoted_name
+ 
+ 
+@@ -512,7 +512,7 @@ class PGTypeCompiler(compiler.GenericTypeCompiler):
+         return self.process(type_.item_type) + '[]'
+ 
+     def visit_enum(self, type_):
+-        return self.dialect.identifier_preparer.quote(type_.name, False)
++        return self.dialect.identifier_preparer.quote(type_.name, None)
+ 
+ 
+ class PGIdentifierPreparer(compiler.IdentifierPreparer):
+-- 
+1.6.4.2.236.gf324c
+

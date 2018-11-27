@@ -1,0 +1,27 @@
+From 85a70a78003d87553504bcf10da46d71e58a6da8 Mon Sep 17 00:00:00 2001
+From: Gabriel <g2p.code@gmail.com>
+Date: Tue, 1 Sep 2009 13:53:28 +0200
+Subject: [PATCH 11/14] Use execute_at
+
+---
+ lib/sqlalchemy/types.py |    4 ++--
+ 1 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/lib/sqlalchemy/types.py b/lib/sqlalchemy/types.py
+index 36f6f08..e05a476 100644
+--- a/lib/sqlalchemy/types.py
++++ b/lib/sqlalchemy/types.py
+@@ -212,8 +212,8 @@ class SchemaDefinedType(TypeEngine):
+             util.warn('Type %s already added to metadata %s' \
+                     % (self, metadata))
+             return
+-        metadata.append_ddl_listener('before-create', self.create_statement())
+-        metadata.append_ddl_listener('after-drop', self.drop_statement())
++        self.create_statement().execute_at('before-create', metadata)
++        self.drop_statement().execute_at('after-drop', metadata)
+         self.__metadatas[metadata] = True
+ 
+ class TypeDecorator(AbstractType):
+-- 
+1.6.4.2.236.gf324c
+

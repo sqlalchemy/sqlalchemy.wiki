@@ -1,0 +1,405 @@
+diff --git a/lib/sqlalchemy/dialects/postgresql/base.py b/lib/sqlalchemy/dialects/postgresql/base.py
+index 321601a..f791b15 100644
+--- a/lib/sqlalchemy/dialects/postgresql/base.py
++++ b/lib/sqlalchemy/dialects/postgresql/base.py
+@@ -172,6 +172,125 @@ class ARRAY(sqltypes.MutableType, sqltypes.Concatenable, sqltypes.TypeEngine):
+         return process
+ PGArray = ARRAY
+ 
++
++class CreateEnumType(sa_schema._CreateDropBase):
++    """Represent a CREATE TYPE AS ENUM statement."""
++
++    __visit_name__ = "create_enum_type"
++
++    def __init__(self, *args, **kw):
++        def on(event, schema_item, bind, **kw):
++            return not self.element.exists(bind)
++        super(CreateEnumType, self).__init__(*args, on=on, **kw)
++
++class DropType(sa_schema._CreateDropBase):
++    """Represent a DROP TYPE statement."""
++
++    __visit_name__ = "drop_type"
++
++    def __init__(self, *args, **kw):
++        def on(event, schema_item, bind, **kw):
++            return self.element.exists(bind)
++        super(DropType, self).__init__(*args, on=on, **kw)
++
++class PGEnum(sqltypes.SchemaDefinedType):
++    """
++    Generic PostgreSQL enum type.
++    """
++
++    # Not calling this class ENUM, ENUM is really a meta-type.
++
++    __visit_name__ = 'enum'
++
++    def __init__(self, name, values, schema_item=None, schema=None, **kw):
++        """Construct a PostgreSQL enum type.
++
++        PostgreSQL enum types are part of the database schema.
++        You must bind them to one or more schema items (MetaData most likely)
++        that outlive the tables with columns of this type.
++
++        Example:
++
++          widget_type = PGEnum('widget_type', ('acme', 'bhv', 'ccc'))
++          widget_type.add_to_schema_item(metadata)
++          table = Table('schemdeftable', metadata,
++              Column('id', postgresql.PGUuid, primary_key=True),
++              Column('widget_type', widget_type),
++              )
++
++        Arguments are:
++
++        :param values: The range of valid values for this ENUM.
++
++        :param schema_item: A schema item (MetaData or Table)
++        the type will be declared in.
++        You can add more by calling the add_to_schema_item method.
++
++        :param schema: Name of the SQL schema where the definition is.
++        """
++
++        # Checks so that escaping works as expected.
++        if not isinstance(values, tuple):
++            raise TypeError(values, tuple)
++        for value in values:
++            if not isinstance(value, str):
++                raise TypeError(value, str)
++        if not values: # empty
++            raise ValueError('Empty: ', values)
++
++        self.__name = name
++        self.__values = tuple(values)
++        self.__schema = schema
++        super(PGEnum, self).__init__(schema_item=schema_item, **kw)
++
++    @property
++    def name(self):
++        """
++        Non-qualified name of this enum type.
++
++        This is not quoted.
++        """
++
++        return self.__name
++
++    @property
++    def schema(self):
++        """
++        Name of the SQL schema this enum type is defined in.
++
++        This is not quoted.
++        """
++
++        return self.__schema
++
++    def quoted_name(self, preparer):
++        """
++        Qualified, quoted name of this enum type.
++        """
++
++        if self.schema is None:
++            return preparer.quote(self.name, None)
++        else:
++            return '%s.%s' % (
++                    preparer.quote_schema(self.schema, None),
++                    preparer.quote(self.name, None))
++
++    @property
++    def values(self):
++        return self.__values
++
++    @util.memoized_instancemethod
++    def create_statement(self):
++        return CreateEnumType(self)
++
++    @util.memoized_instancemethod
++    def drop_statement(self):
++        return DropType(self)
++
++    def exists(self, bind):
++        return bind.run_callable(lambda conn:
++                conn.dialect.has_type(conn, self.name, self.schema))
++
+ colspecs = {
+     sqltypes.Interval:INTERVAL
+ }
+@@ -331,6 +450,18 @@ class PGDDLCompiler(compiler.DDLCompiler):
+             text += " WHERE " + inlined_clause
+         return text
+ 
++    def visit_create_enum_type(self, create):
++        quoted_name = create.element.quoted_name(self.preparer)
++        # XXX Crappy quoting, but how do I property quote a string literal?
++        # The %r repr works thanks to type tests done in the PGEnum constructor.
++        statement = 'CREATE TYPE %s AS ENUM %r' % \
++                (quoted_name, create.element.values)
++        return statement
++
++    def visit_drop_type(self, drop):
++        quoted_name = drop.element.quoted_name(self.preparer)
++        return 'DROP TYPE %s' % quoted_name
++
+ 
+ class PGDefaultRunner(base.DefaultRunner):
+     def __init__(self, context):
+@@ -421,6 +552,9 @@ class PGTypeCompiler(compiler.GenericTypeCompiler):
+     def visit_ARRAY(self, type_):
+         return self.process(type_.item_type) + '[]'
+ 
++    def visit_enum(self, type_):
++        return type_.quoted_name(self.dialect.identifier_preparer)
++
+ 
+ class PGIdentifierPreparer(compiler.IdentifierPreparer):
+     def _unquote_identifier(self, value):
+@@ -552,6 +686,34 @@ class PGDialect(default.DefaultDialect):
+                     ))
+         return bool(cursor.fetchone())
+ 
++    def has_type(self, connection, type_name, schema=None):
++        bindparams = [
++            sql.bindparam('typname',
++                unicode(type_name), type_=sqltypes.Unicode),
++            sql.bindparam('nspname',
++                unicode(schema), type_=sqltypes.Unicode),
++            ]
++        if schema is not None:
++            query = """
++            SELECT EXISTS (
++                SELECT * FROM pg_catalog.pg_type t, pg_catalog.pg_namespace n
++                WHERE t.typnamespace = n.oid
++                AND t.typname = :typname
++                AND n.nspname = :nspname
++                )
++                """
++        else:
++            query = """
++            SELECT EXISTS (
++                SELECT * FROM pg_catalog.pg_type t
++                WHERE t.typname = :typname
++                AND pg_type_is_visible(t.oid)
++                )
++                """
++        cursor = connection.execute(sql.text(query, bindparams=bindparams))
++        (exists,) = cursor.fetchone()
++        return exists
++
+     def table_names(self, connection, schema):
+         result = connection.execute(
+             sql.text(u"""SELECT relname
+@@ -699,6 +861,7 @@ class PGDialect(default.DefaultDialect):
+         c = connection.execute(s, table_oid=table_oid)
+         rows = c.fetchall()
+         domains = self._load_domains(connection)
++        enums = self._load_enums(connection)
+         # format columns
+         columns = []
+         for name, format_type, default, notnull, attnum, table_oid in rows:
+@@ -747,6 +910,14 @@ class PGDialect(default.DefaultDialect):
+                             # It can, however, override the default value, but can't set it to null.
+                             default = domain['default']
+                         coltype = self.ischema_names[domain['attype']]
++                elif attype in enums:
++                    # We should look if the schema parameter has this type,
++                    # so that we can reuse a type if it is already defined.
++                    # That way, we can track if add_to_schema_item was called.
++                    enum = enums[attype]
++                    coltype = PGEnum
++                    kwargs['name'] = attype
++                    kwargs['values'] = tuple(enum['labels'])
+                 else:
+                     coltype = None
+             if coltype:
+@@ -907,3 +1078,42 @@ class PGDialect(default.DefaultDialect):
+ 
+         return domains
+ 
++    def _load_enums(self, connection):
++        ## Load data types for enums:
++        SQL_ENUMS = """
++            SELECT t.typname as "name",
++                   -- t.typdefault as "default", -- no enum defaults in 8.4 at least
++                   pg_catalog.pg_type_is_visible(t.oid) as "visible",
++                   n.nspname as "schema",
++                   e.enumlabel as "label"
++            FROM pg_catalog.pg_type t
++                 LEFT JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
++                 LEFT JOIN pg_catalog.pg_constraint r ON t.oid = r.contypid
++                 LEFT JOIN pg_catalog.pg_enum e ON t.oid = e.enumtypid
++            WHERE t.typtype = 'e'
++            ORDER BY "name", e.oid -- e.oid gives us label order
++        """
++
++        s = sql.text(SQL_ENUMS, typemap={'attname':sqltypes.Unicode})
++        c = connection.execute(s)
++
++        enums = {}
++        for enum in c.fetchall():
++            if enum['visible']:
++                # 'visible' just means whether or not the enum is in a
++                # schema that's on the search path -- or not overriden by
++                # a schema with higher presedence. If it's not visible,
++                # it will be prefixed with the schema-name when it's used.
++                name = enum['name']
++            else:
++                name = "%s.%s" % (enum['schema'], enum['name'])
++
++            if name in enums:
++                enums[name]['labels'].append(enum['label'])
++            else:
++                enums[name] = {
++                        'labels': [enum['label']],
++                        }
++
++        return enums
++
+diff --git a/lib/sqlalchemy/sql/compiler.py b/lib/sqlalchemy/sql/compiler.py
+index 78529ee..89c70ba 100644
+--- a/lib/sqlalchemy/sql/compiler.py
++++ b/lib/sqlalchemy/sql/compiler.py
+@@ -1245,7 +1245,7 @@ class GenericTypeCompiler(engine.TypeCompiler):
+         
+     def visit_user_defined(self, type_):
+         return type_.get_col_spec()
+-    
++
+ class IdentifierPreparer(object):
+     """Handle quoting and case-folding of identifiers based on options."""
+ 
+diff --git a/lib/sqlalchemy/types.py b/lib/sqlalchemy/types.py
+index 692e633..90a23f1 100644
+--- a/lib/sqlalchemy/types.py
++++ b/lib/sqlalchemy/types.py
+@@ -23,6 +23,7 @@ __all__ = [ 'TypeEngine', 'TypeDecorator', 'AbstractType', 'UserDefinedType',
+ 
+ import inspect
+ import datetime as dt
++import weakref
+ from decimal import Decimal as _python_Decimal
+ 
+ from sqlalchemy import exc
+@@ -174,7 +175,47 @@ class UserDefinedType(TypeEngine):
+ 
+     """
+     __visit_name__ = "user_defined"
+-    
++
++class SchemaDefinedType(TypeEngine):
++    """Base for types defined in the database schema.
++
++    This is useful for types that are created using the DDL, such as
++    PostgreSQL's enums, composite types, and custom types.
++
++    There are a few methods implementors should override, so that
++    the type can be created, dropped, and used in a table definition.
++    """
++
++    def __init__(self, schema_item=None, **kw):
++        self.__schema_items = weakref.WeakKeyDictionary()
++        if schema_item is not None:
++            self.add_to_schema_item(schema_item)
++        super(SchemaDefinedType, self).__init__(**kw)
++
++    def create_statement(self):
++        """The DDL statement (a DDLElement) that creates this type.
++        """
++
++        raise NotImplementedError(create_statement.__name__)
++
++    def drop_statement(self):
++        """The DDL statement (a DDLElement) that drops this type.
++        """
++
++        raise NotImplementedError(drop_statement.__name__)
++
++    def add_to_schema_item(self, schema_item):
++        """Add the type definition to this schema item, using the DDL.
++        """
++
++        if schema_item in self.__schema_items:
++            util.warn('Type %s already added to schema item %s' \
++                    % (self, schema_item))
++            return
++        self.create_statement().execute_at('before-create', schema_item)
++        self.drop_statement().execute_at('after-drop', schema_item)
++        self.__schema_items[schema_item] = True
++
+ class TypeDecorator(AbstractType):
+     """Allows the creation of types which add additional functionality
+     to an existing type.
+diff --git a/test/dialect/test_postgresql.py b/test/dialect/test_postgresql.py
+index e1c351a..d5a8d1d 100644
+--- a/test/dialect/test_postgresql.py
++++ b/test/dialect/test_postgresql.py
+@@ -1148,7 +1148,65 @@ class SpecialTypesTest(TestBase, ComparesTables):
+         t = Table('sometable', m, autoload=True)
+         
+         self.assert_tables_equal(table, t)
+-        
++
++
++class SchemaDefinedTypesTest(TestBase, ComparesTables, AssertsExecutionResults):
++    """test DDL and reflection of DDL-defined PG types """
++
++    __only_on__ = 'postgresql'
++
++    @classmethod
++    def setup_class(cls):
++        global metadata, table
++        metadata = MetaData(testing.db)
++
++        widget_type = postgresql.PGEnum('widget_type', ('acme', 'bhv', 'ccc'))
++        widget_type.add_to_schema_item(metadata)
++        qual_type = postgresql.PGEnum(
++                'qual_type',
++                ('possibly', 'definitely', 'maybe'),
++                schema='test_schema',
++                )
++        qual_type.add_to_schema_item(metadata)
++        table = Table('schemdeftable', metadata,
++            Column('id', postgresql.PGUuid, primary_key=True),
++            Column('widget_type', widget_type),
++            Column('qual_type', qual_type),
++            )
++
++        metadata.create_all()
++
++    def test_create_idempotent(self):
++        metadata.create_all()
++        metadata.create_all()
++
++    def test_drop_idempotent(self):
++        try:
++            metadata.drop_all()
++            metadata.drop_all()
++        finally:
++            metadata.create_all()
++
++    @classmethod
++    def teardown_class(cls):
++        metadata.drop_all()
++
++    def test_reflection(self):
++        m = MetaData(testing.db)
++        t = Table('schemdeftable', m, autoload=True)
++
++        self.assert_tables_equal(table, t)
++
++    def test_ops(self):
++        uuid = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11'
++        table.insert().values(
++                id=uuid,
++                widget_type='acme',
++                qual_type='definitely',
++                ).execute()
++        rows = table.select().execute().fetchall()
++        assert rows == [(uuid, 'acme', 'definitely')]
++
+ 
+ class MatchTest(TestBase, AssertsCompiledSQL):
+     __only_on__ = 'postgresql'

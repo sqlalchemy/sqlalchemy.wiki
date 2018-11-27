@@ -1,0 +1,58 @@
+From 03047bc0fabcbcb55061cdd332708042eabf55a0 Mon Sep 17 00:00:00 2001
+From: Gabriel <g2p.code@gmail.com>
+Date: Mon, 31 Aug 2009 10:05:56 +0200
+Subject: [PATCH 4/5] Get rid of exists_in_schema, there is no convenient place to call it.
+
+---
+ lib/sqlalchemy/types.py |   21 +++------------------
+ 1 files changed, 3 insertions(+), 18 deletions(-)
+
+diff --git a/lib/sqlalchemy/types.py b/lib/sqlalchemy/types.py
+index f86798b..be7e42a 100644
+--- a/lib/sqlalchemy/types.py
++++ b/lib/sqlalchemy/types.py
+@@ -73,16 +73,6 @@ class AbstractType(Visitable):
+         """
+         return False
+ 
+-    def exists_in_schema(self, metadata):
+-        """Return True if the type exists in this database schema.
+-
+-        Implementors shouldn't check the database for type existence,
+-        checking that the type instance is registered is sufficient.
+-
+-        :param metadata: A MetaData instance the type must be declared in.
+-        """
+-        return True
+-
+     def get_dbapi_type(self, dbapi):
+         """Return the corresponding type object from the underlying DB-API, if any.
+ 
+@@ -213,13 +203,6 @@ class SchemaDefinedType(TypeEngine):
+ 
+         raise NotImplementedError(drop_statement.__name__)
+ 
+-    def exists_in_schema(self, metadata):
+-        """Test whether the type is defined in this metadata's schema.
+-        """
+-
+-        # XXX Make sure to call this. Does a compiler have enough context?
+-        return metadata in self.__metadatas
+-
+     def __ddl_listener(self, event, metadata, bind, tables=None):
+         if event == 'before-create':
+             bind.execute(self.create_statement(bind.dialect))
+@@ -232,7 +215,9 @@ class SchemaDefinedType(TypeEngine):
+         """Add the type definition to this metadata's schema, using the DDL.
+         """
+ 
+-        if self.exists_in_schema(metadata):
++        if metadata in self.__metadatas:
++            util.warn('Type %s already added to metadata %s' \
++                    % (self, metadata))
+             return
+         metadata.append_ddl_listener('before-create', self.__ddl_listener)
+         metadata.append_ddl_listener('after-drop', self.__ddl_listener)
+-- 
+1.6.4.183.g04423
+

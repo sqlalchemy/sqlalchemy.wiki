@@ -1,0 +1,102 @@
+From 37b79961ac30c7e8d4cf774ecfc09974b15f0d05 Mon Sep 17 00:00:00 2001
+From: Gabriel <g2p.code@gmail.com>
+Date: Tue, 1 Sep 2009 13:33:08 +0200
+Subject: [PATCH 10/14] Check for type existence, let DDLElements listen directly.
+
+---
+ lib/sqlalchemy/dialects/postgresql/base.py |   29 ++++++++++++++++++++++++++++
+ lib/sqlalchemy/types.py                    |   12 +---------
+ 2 files changed, 31 insertions(+), 10 deletions(-)
+
+diff --git a/lib/sqlalchemy/dialects/postgresql/base.py b/lib/sqlalchemy/dialects/postgresql/base.py
+index 33716d2..79e18a5 100644
+--- a/lib/sqlalchemy/dialects/postgresql/base.py
++++ b/lib/sqlalchemy/dialects/postgresql/base.py
+@@ -178,11 +178,21 @@ class CreateEnumType(sa_schema._CreateDropBase):
+ 
+     __visit_name__ = "create_enum_type"
+ 
++    def __init__(self, *args, **kw):
++        def on(event, schema_item, bind, **kw):
++            return not self.element.exists(bind)
++        super(CreateEnumType, self).__init__(*args, on=on, **kw)
++
+ class DropType(sa_schema._CreateDropBase):
+     """Represent a DROP TYPE statement."""
+ 
+     __visit_name__ = "drop_type"
+ 
++    def __init__(self, *args, **kw):
++        def on(event, schema_item, bind, **kw):
++            return self.element.exists(bind)
++        super(DropType, self).__init__(*args, on=on, **kw)
++
+ class PGEnum(sqltypes.SchemaDefinedType):
+     """
+     Generic PostgreSQL enum type.
+@@ -250,6 +260,10 @@ class PGEnum(sqltypes.SchemaDefinedType):
+     def drop_statement(self):
+         return DropType(self)
+ 
++    def exists(self, bind):
++        return bind.run_callable(lambda conn:
++                conn.dialect.has_type(conn, self.name))
++
+ colspecs = {
+     sqltypes.Interval:INTERVAL
+ }
+@@ -645,6 +659,21 @@ class PGDialect(default.DefaultDialect):
+                     ))
+         return bool(cursor.fetchone())
+ 
++    def has_type(self, connection, type_name):
++        # XXX Would be nice to handle schemas here.
++        cursor = connection.execute(
++                """
++                SELECT EXISTS (
++                    SELECT * FROM pg_catalog.pg_type
++                    WHERE typname = %s
++                    AND pg_type_is_visible(oid)
++                    )
++                    """,
++                    type_name,
++                    )
++        (exists,) = cursor.fetchone()
++        return exists
++
+     def table_names(self, connection, schema):
+         result = connection.execute(
+             sql.text(u"""SELECT relname
+diff --git a/lib/sqlalchemy/types.py b/lib/sqlalchemy/types.py
+index d88b931..36f6f08 100644
+--- a/lib/sqlalchemy/types.py
++++ b/lib/sqlalchemy/types.py
+@@ -204,14 +204,6 @@ class SchemaDefinedType(TypeEngine):
+ 
+         raise NotImplementedError(drop_statement.__name__)
+ 
+-    def __ddl_listener(self, event, metadata, bind, tables=None):
+-        if event == 'before-create':
+-            bind.execute(self.create_statement())
+-        elif event == 'after-drop':
+-            bind.execute(self.drop_statement())
+-        else:
+-            assert False
+-
+     def add_to_schema(self, metadata):
+         """Add the type definition to this metadata's schema, using the DDL.
+         """
+@@ -220,8 +212,8 @@ class SchemaDefinedType(TypeEngine):
+             util.warn('Type %s already added to metadata %s' \
+                     % (self, metadata))
+             return
+-        metadata.append_ddl_listener('before-create', self.__ddl_listener)
+-        metadata.append_ddl_listener('after-drop', self.__ddl_listener)
++        metadata.append_ddl_listener('before-create', self.create_statement())
++        metadata.append_ddl_listener('after-drop', self.drop_statement())
+         self.__metadatas[metadata] = True
+ 
+ class TypeDecorator(AbstractType):
+-- 
+1.6.4.2.236.gf324c
+

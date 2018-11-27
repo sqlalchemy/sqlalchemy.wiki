@@ -1,0 +1,45 @@
+From b1f42e63fdf9ab7f72fb6aceec5405caa6a9e8c2 Mon Sep 17 00:00:00 2001
+From: Gabriel <g2p.code@gmail.com>
+Date: Tue, 1 Sep 2009 16:28:23 +0200
+Subject: [PATCH 13/14] Test for SQL schema support.
+
+---
+ test/dialect/test_postgresql.py |   10 +++++++++-
+ 1 files changed, 9 insertions(+), 1 deletions(-)
+
+diff --git a/test/dialect/test_postgresql.py b/test/dialect/test_postgresql.py
+index 9617705..d5a8d1d 100644
+--- a/test/dialect/test_postgresql.py
++++ b/test/dialect/test_postgresql.py
+@@ -1162,9 +1162,16 @@ class SchemaDefinedTypesTest(TestBase, ComparesTables, AssertsExecutionResults):
+ 
+         widget_type = postgresql.PGEnum('widget_type', ('acme', 'bhv', 'ccc'))
+         widget_type.add_to_schema_item(metadata)
++        qual_type = postgresql.PGEnum(
++                'qual_type',
++                ('possibly', 'definitely', 'maybe'),
++                schema='test_schema',
++                )
++        qual_type.add_to_schema_item(metadata)
+         table = Table('schemdeftable', metadata,
+             Column('id', postgresql.PGUuid, primary_key=True),
+             Column('widget_type', widget_type),
++            Column('qual_type', qual_type),
+             )
+ 
+         metadata.create_all()
+@@ -1195,9 +1202,10 @@ class SchemaDefinedTypesTest(TestBase, ComparesTables, AssertsExecutionResults):
+         table.insert().values(
+                 id=uuid,
+                 widget_type='acme',
++                qual_type='definitely',
+                 ).execute()
+         rows = table.select().execute().fetchall()
+-        assert rows == [(uuid, 'acme')]
++        assert rows == [(uuid, 'acme', 'definitely')]
+ 
+ 
+ class MatchTest(TestBase, AssertsCompiledSQL):
+-- 
+1.6.4.2.236.gf324c
+
