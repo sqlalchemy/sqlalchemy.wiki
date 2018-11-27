@@ -1,0 +1,22 @@
+Index: databases/oracle.py
+===================================================================
+--- databases/oracle.py	(revision 3275)
++++ databases/oracle.py	(working copy)
+@@ -401,7 +401,7 @@
+     def _normalize_name(self, name):
+         if name is None:
+             return None
+-        elif name.upper() == name and not self.identifier_preparer._requires_quotes(name.lower(), True):
++        elif name.upper() == name and not self.identifier_preparer._requires_quotes(name.lower()):
+             return name.lower()
+         else:
+             return name
+@@ -409,7 +409,7 @@
+     def _denormalize_name(self, name):
+         if name is None:
+             return None
+-        elif name.lower() == name and not self.identifier_preparer._requires_quotes(name.lower(), True):
++        elif name.lower() == name and not self.identifier_preparer._requires_quotes(name.lower()):
+             return name.upper()
+         else:
+             return name
