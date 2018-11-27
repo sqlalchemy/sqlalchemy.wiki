@@ -1,0 +1,315 @@
+Index: test/engine/reflection.py
+===================================================================
+--- test/engine/reflection.py	(revision 3927)
++++ test/engine/reflection.py	(working copy)
+@@ -788,5 +788,102 @@
+         self.assertEqual(testbase.db.dialect.has_sequence(testbase.db, 'user_id_seq'), False)
+ 
+ 
++# TODO: move this somewhere else.
++class DDLStatementTest(PersistTest):
++
++    def mock_engine(self):
++        buffer = []
++        def executor(sql, *a, **kw):
++            buffer.append(sql)
++        engine = create_engine(testbase.db.name + '://',
++                               strategy='mock', executor=executor)
++        assert not hasattr(engine, 'mock')
++        engine.mock = buffer
++        return engine
++
++    def test_create(self):
++        engine = self.mock_engine()
++        metadata = MetaData(engine)
++        users = Table('users', metadata,
++                      Column('user_id', Integer, primary_key=True),
++                      Column('user_name', String(40)),
++                      ddl('xyzzy')
++                      )
++        users.create()
++        assert 'xyzzy' in engine.mock
++        del engine.mock[:]
++        users.drop()
++        assert 'xyzzy' not in engine.mock
++
++    def test_drop(self):
++        engine = self.mock_engine()
++        metadata = MetaData(engine)
++        users = Table('users', metadata,
++                      Column('user_id', Integer, primary_key=True),
++                      Column('user_name', String(40)),
++                      ddl('xyzzy', when='drop')
++                      )
++        users.create()
++        assert 'xyzzy' not in engine.mock
++        del engine.mock[:]
++        users.drop()
++        assert 'xyzzy' in engine.mock
++
++    def test_multi_1(self):
++        engine = self.mock_engine()
++        metadata = MetaData(engine)
++        users = Table('users', metadata,
++                      Column('user_id', Integer, primary_key=True),
++                      Column('user_name', String(40)),
++                      ddl('xyzzy 1', when='create'),
++                      ddl('xyzzy 2', when='drop')
++                      )
++        users.create()
++        assert 'xyzzy 1' in engine.mock
++        assert 'xyzzy 2' not in engine.mock
++        del engine.mock[:]
++        users.drop()
++        assert 'xyzzy 1' not in engine.mock
++        assert 'xyzzy 2' in engine.mock
++
++    def test_multi_2(self):
++        engine = self.mock_engine()
++        metadata = MetaData(engine)
++        users = Table('users', metadata,
++                      Column('user_id', Integer, primary_key=True),
++                      Column('user_name', String(40)),
++                      ddl('xyzzy 1'),
++                      ddl('xyzzy 2', when='create'),
++                      ddl('xyzzy 3', when='drop'),
++                      ddl('xyzzy 4', when='drop')
++                      )
++        users.create()
++
++        assert ['xyzzy 1', 'xyzzy 2'] == [s for s in engine.mock
++                                          if s.startswith('xyzzy')]
++        del engine.mock[:]
++        users.drop() 
++        assert ['xyzzy 3', 'xyzzy 4'] == [s for s in engine.mock
++                                          if s.startswith('xyzzy')]
++
++    def test_filter(self):
++        engine = self.mock_engine()
++        engine.name = 'mock'
++        metadata = MetaData(engine)
++        users = Table('users', metadata,
++                      Column('user_id', Integer, primary_key=True),
++                      Column('user_name', String(40)),
++                      ddl('xyzzy 1', on=engine.name),
++                      ddl('xyzzy 2', on='bogus'),
++                      ddl('xyzzy 3', on=lambda x: False),
++                      ddl('xyzzy 4', on=lambda x: x.name != 'bogus'),
++                      )
++        users.create()
++        assert 'xyzzy 1' in engine.mock
++        assert 'xyzzy 2' not in engine.mock
++        assert 'xyzzy 3' not in engine.mock
++        assert 'xyzzy 4' in engine.mock
++
++
+ if __name__ == "__main__":
+     testbase.main()
+Index: lib/sqlalchemy/__init__.py
+===================================================================
+--- lib/sqlalchemy/__init__.py	(revision 3927)
++++ lib/sqlalchemy/__init__.py	(working copy)
+@@ -24,7 +24,7 @@
+     MetaData, ThreadLocalMetaData, Table, Column, ForeignKey, \
+     Sequence, Index, ForeignKeyConstraint, PrimaryKeyConstraint, \
+     CheckConstraint, UniqueConstraint, Constraint, \
+-    PassiveDefault, ColumnDefault
++    PassiveDefault, ColumnDefault, ddl
+ 
+ from sqlalchemy.engine import create_engine, engine_from_config
+ 
+Index: lib/sqlalchemy/schema.py
+===================================================================
+--- lib/sqlalchemy/schema.py	(revision 3927)
++++ lib/sqlalchemy/schema.py	(working copy)
+@@ -29,7 +29,7 @@
+            'ForeignKeyConstraint', 'PrimaryKeyConstraint', 'CheckConstraint',
+            'UniqueConstraint', 'DefaultGenerator', 'Constraint', 'MetaData',
+            'ThreadLocalMetaData', 'SchemaVisitor', 'PassiveDefault',
+-           'ColumnDefault']
++           'ColumnDefault', 'DDLStatement', 'ddl']
+ 
+ class SchemaItem(object):
+     """Base class for items that define a database schema."""
+@@ -203,6 +203,7 @@
+         self._columns = expression.ColumnCollection()
+         self.primary_key = PrimaryKeyConstraint()
+         self._foreign_keys = util.OrderedSet()
++        self.extra_ddl = util.OrderedSet()
+         self.quote = kwargs.pop('quote', False)
+         self.quote_schema = kwargs.pop('quote_schema', False)
+         if self.schema is not None:
+@@ -1373,3 +1374,130 @@
+     """Define the visiting for ``SchemaItem`` objects."""
+ 
+     __traverse_options__ = {'schema_visitor':True}
++
++
++class DDLStatement(object):
++    __visit_name__ = 'ddl_statement'
++
++    def __init__(self, statement, on=None, when=None, context=None):
++        if not isinstance(statement, basestring):
++            raise exceptions.ArgumentError(
++                "Expected a string or unicode SQL statement, got '%r'" %
++                statement)
++        if (on is not None and
++            (not isinstance(on, basestring) and not callable(on))):
++            raise exceptions.ArgumentError(
++                "Expected the name of a database dialect or a callable for "
++                "'on' criteria, got type '%s'." % type(on).__name__)
++        if when not in (None, 'create', 'drop'):
++            raise exceptions.ArgumentError(
++                "Expected None, create or drop for 'when' criteria, got '%r'" %
++                when)
++
++        self.statement = statement
++        self.on = on
++        self.when = when
++        self.parent = None
++        self.context = context or {}
++
++    def create(self, bind):
++        if not self._should_execute('create', bind):
++            return None
++        bind.execute(self.statement % self._prepare_context(bind))
++
++    def drop(self, bind):
++        if not self._should_execute('create', bind):
++            return None
++        bind.execute(self.statement % self._prepare_context(bind))
++
++    def get_executable(self, event, bind):
++        if not self._should_execute(event, bind):
++            return None
++        else:
++            return self.statement % self._prepare_context(bind)
++
++    def _should_execute(self, event, bind):
++        if event != self.when:
++            return False
++
++        if self.on is None:
++            return True
++        elif isinstance(self.on, basestring):
++            return self.on == bind.engine.name
++        else:
++            return self.on(bind.engine)
++
++    def _prepare_context(self, bind):
++        context = self.context.copy()
++        if isinstance(self.parent, Table):
++            preparer = bind.dialect.identifier_preparer
++            path = preparer.format_table_seq(self.parent)
++            if len(path) == 1:
++                table, schema = path[0], None
++            else:
++                table, schema = path[0], path[-1]
++
++            context.setdefault('table', table)
++            context.setdefault('schema', schema)
++        return context
++
++    def _set_parent(self, parent):
++        self.parent = parent
++        if isinstance(self.parent, Table):
++            parent.extra_ddl.add(self)
++
++    def __repr__(self):
++        kw = {'on': self.on, 'when': self.when}
++        kwargs = ', '.join(['%s=%r' % (k, v)
++                            for k, v in kw.items()
++                            if v is not None])
++        if kwargs:
++            kwargs = ', ' + kwargs
++        return '%s(%r%s)' % (type(self).__name__,
++                             self.statement, kwargs)
++
++def ddl(statement, on=None, when='create', context=None):
++    """Create literal DDL to be executed after tables are created or dropped.
++
++    Specifies literal SQL DDL to be executed by the database.  When one or
++    more ``ddl`` objects are included in a Table definition, they will be
++    executed when the table is created or dropped.
++
++    statement:
++      A string or unicode string to be executed.  When used in a Table
++      context, the following string substitions are available:
++
++        %(table)s  - the Table name, with any required quoting applied
++        %(schema)s - the schema name, with any required quoting applied
++
++      A literal '%' in a statement must be escaped as '%%'.
++
++    on:
++      Optional filtering criteria.  May be a string or a callable predicate.
++      If a string, it will be compared to the name of the executing database
++      dialect.  If a callable, it will be invoked with the engine as its
++      sole argument.  In either case, if the predicate is false the ddl
++      statement will not be executed.  Example:
++
++        ddl('something', on='postgres')
++        ddl('something else', on=lambda engine: ...)
++
++    when:
++      Defaults to 'create'.  Controls when this statement executes.  May
++      be either 'create' or 'drop'.
++
++    context:
++      Optional dictionary, defaults to None.  These values will be used for
++      additional string substitions on the DDL statment.
++
++    Example::
++      Table('mytable', metadata,
++            Column('somecol', String(32)),
++            ddl(r'''ALTER TABLE %(table)s
++                   'ADD SUPER SPECIAL INDEX %(table)s_ssi ON (somecol)''',
++                on='somedb'),
++            ddl('ALTER TABLE mytable SET somevendoroption TRUE',
++                on='someotherdb'))
++    """
++
++    return DDLStatement(statement, on, when)
+Index: lib/sqlalchemy/sql/compiler.py
+===================================================================
+--- lib/sqlalchemy/sql/compiler.py	(revision 3927)
++++ lib/sqlalchemy/sql/compiler.py	(working copy)
+@@ -782,6 +782,9 @@
+             for index in table.indexes:
+                 self.traverse_single(index)
+ 
++        for extra in getattr(table, 'extra_ddl', ()):
++            self.traverse_single(extra)
++
+     def post_create_table(self, table):
+         return ''
+ 
+@@ -867,6 +870,12 @@
+                        string.join([preparer.quote(c, c.name) for c in index.columns], ', ')))
+         self.execute()
+ 
++    def visit_ddl_statement(self, statement):
++        ddl = statement.get_executable('create', self.connection)
++        if ddl is not None:
++            self.append(ddl)
++            self.execute()
++
+ class SchemaDropper(DDLBase):
+     def __init__(self, dialect, connection, checkfirst=False, tables=None, **kwargs):
+         super(SchemaDropper, self).__init__(connection, **kwargs)
+@@ -901,6 +910,15 @@
+         self.append("\nDROP TABLE " + self.preparer.format_table(table))
+         self.execute()
+ 
++        for extra in getattr(table, 'extra_ddl', ()):
++            self.traverse_single(extra)
++
++    def visit_ddl_statement(self, statement):
++        ddl = statement.get_executable('drop', self.connection)
++        if ddl is not None:
++            self.append(ddl)
++            self.execute()
++
+ class IdentifierPreparer(object):
+     """Handle quoting and case-folding of identifiers based on options."""
+ 
