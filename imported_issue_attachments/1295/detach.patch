@@ -1,0 +1,83 @@
+Index: test/orm/query.py
+===================================================================
+--- test/orm/query.py	(revision 5731)
++++ test/orm/query.py	(working copy)
+@@ -1625,6 +1625,15 @@
+         self.assert_sql_count(testing.db, go, 1)
+         
+         
++class SelectDetachedTest(QueryTest):
++    def test_select_detached(self):
++        sess = create_session()
++        user = sess.query(User).detached().first()
++        assert not user in sess
++        for user in sess.query(User).detached():
++            assert not user in sess
++
++
+ class MixedEntitiesTest(QueryTest):
+ 
+     def test_values(self):
+Index: lib/sqlalchemy/orm/query.py
+===================================================================
+--- lib/sqlalchemy/orm/query.py	(revision 5731)
++++ lib/sqlalchemy/orm/query.py	(working copy)
+@@ -89,6 +89,7 @@
+         self._from_obj_alias = None
+         self.__currenttables = set()
+         self._set_entities(entities)
++        self._detach_instances = False
+ 
+     def _set_entities(self, entities, entity_wrapper=None):
+         if entity_wrapper is None:
+@@ -431,6 +432,13 @@
+         """
+         self._yield_per = count
+ 
++    @_generative()
++    def detached(self):
++        """Return a new ``Query`` which will produce detached instances.
++
++        """
++        self._detach_instances = True
++
+     def get(self, ident):
+         """Return an instance of the object based on the given identifier, or None if not found.
+ 
+@@ -2092,6 +2100,7 @@
+         self.query = query
+         self.session = query.session
+         self.populate_existing = query._populate_existing
++        self.detach_instances = query._detach_instances
+         self.version_check = query._version_check
+         self.refresh_state = query._refresh_state
+         self.primary_columns = []
+Index: lib/sqlalchemy/orm/mapper.py
+===================================================================
+--- lib/sqlalchemy/orm/mapper.py	(revision 5731)
++++ lib/sqlalchemy/orm/mapper.py	(working copy)
+@@ -1569,7 +1569,7 @@
+             else:
+                 identitykey = identity_key(row)
+ 
+-            if identitykey in session_identity_map:
++            if not context.detach_instances and identitykey in session_identity_map:
+                 instance = session_identity_map[identitykey]
+                 state = attributes.instance_state(instance)
+ 
+@@ -1629,10 +1629,11 @@
+                 state = attributes.instance_state(instance)
+                 state.key = identitykey
+ 
+-                # manually adding instance to session.  for a complete add,
+-                # session._finalize_loaded() must be called.
+-                state.session_id = context.session.hash_key
+-                session_identity_map.add(state)
++                if not context.detach_instances:
++                    # manually adding instance to session.  for a complete add,
++                    # session._finalize_loaded() must be called.
++                    state.session_id = context.session.hash_key
++                    session_identity_map.add(state)
+ 
+             if currentload or populate_existing:
+                 if isnew:
