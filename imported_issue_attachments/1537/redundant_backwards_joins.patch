@@ -1,0 +1,105 @@
+Index: test/orm/test_query.py
+===================================================================
+--- test/orm/test_query.py	(revision 6324)
++++ test/orm/test_query.py	(working copy)
+@@ -1214,6 +1214,13 @@
+         result = sess.query(ualias).join((oalias1, ualias.orders), (oalias2, ualias.orders)).\
+                 filter(or_(oalias1.user_id==9, oalias2.user_id==7)).all()
+         eq_(result, [User(id=7,name=u'jack'), User(id=9,name=u'fred')])
++
++    def test_overlapping_backwards_joins(self):
++        sess = create_session()
++
++        oalias1 = aliased(Order)
++        oalias2 = aliased(Order)
++        sess.query(User).join(oalias1.user).join(oalias2.user).all()
+     
+     def test_pure_expression_error(self):
+         sess = create_session()
+Index: lib/sqlalchemy/orm/query.py
+===================================================================
+--- lib/sqlalchemy/orm/query.py	(revision 6324)
++++ lib/sqlalchemy/orm/query.py	(working copy)
+@@ -977,7 +977,7 @@
+             aliased_entity = False
+             alias_criterion = False
+             left_entity = right_entity
+-            prop = of_type = right_entity = right_mapper = None
++            prop = of_type = right_entity = right_mapper = implicit_target = None
+ 
+             # distinguish between tuples, scalar args
+             if isinstance(arg1, tuple):
+@@ -1029,8 +1029,9 @@
+             elif not left_entity:
+                 left_entity = self._joinpoint_zero()
+ 
++            
+             if not clause and self._from_obj:
+-                mp, left_selectable, is_aliased_class = _entity_info(left_entity)
++                mp, left_selectable, left_is_aliased_class = _entity_info(left_entity)
+ 
+                 replace_clause_index, clause = sql_util.find_join_source(self._from_obj, left_selectable)
+                 if not clause:
+@@ -1041,7 +1042,7 @@
+                     if ent.corresponds_to(left_entity):
+                         clause = ent.selectable
+                         break
+-
++            
+             # TODO:
+             # this provides one kind of "backwards join"
+             # tested in test/orm/query.py.
+@@ -1050,7 +1051,8 @@
+             if not clause:
+                 if isinstance(onclause, interfaces.PropComparator):
+                     clause = onclause.__clause_element__()
+-
++                    implicit_target = clause
++                    
+             if not clause:
+                 raise sa_exc.InvalidRequestError("Could not find a FROM clause to join from")
+ 
+@@ -1063,7 +1065,7 @@
+             # start looking at the right side of the join
+ 
+             mp, right_selectable, is_aliased_class = _entity_info(right_entity)
+-
++                
+             if mp is not None and right_mapper is not None and not mp.common_parent(right_mapper):
+                 raise sa_exc.InvalidRequestError(
+                     "Join target %s does not correspond to the right side of join condition %s" % (right_entity, onclause)
+@@ -1072,6 +1074,9 @@
+             if not right_mapper and mp:
+                 right_mapper = mp
+ 
++            if not implicit_target:
++                implicit_target = right_selectable
++                
+             # determine if we need to wrap the right hand side in an alias.
+             # this occurs based on the create_aliases flag, or if the target
+             # is a selectable, Join, or polymorphically-loading mapper
+@@ -1102,8 +1107,12 @@
+                     # for joins across plain relation()s, try not to specify the
+                     # same joins twice.  the _currenttables collection tracks
+                     # what plain mapped tables we've joined to already.
+-
+-                    if prop.table in self._currenttables:
++                    
++                    assert right_selectable is prop.table
++                    if implicit_target in self._currenttables:
++                        #prop.table in self._currenttables:
++                        #import pdb
++                        #pdb.set_trace()
+                         if prop.secondary is not None and prop.secondary not in self._currenttables:
+                             # TODO: this check is not strong enough for different paths to the same endpoint which
+                             # does not use secondary tables
+@@ -1114,7 +1123,8 @@
+ 
+                     if prop.secondary:
+                         self._currenttables.add(prop.secondary)
+-                    self._currenttables.add(prop.table)
++                    #self._currenttables.add(prop.table)
++                    self._currenttables.add(implicit_target)
+ 
+                     if of_type:
+                         right_entity = of_type
