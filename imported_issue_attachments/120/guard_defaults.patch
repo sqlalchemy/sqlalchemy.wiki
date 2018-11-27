@@ -1,0 +1,14 @@
+Index: lib/sqlalchemy/engine.py
+===================================================================
+--- lib/sqlalchemy/engine.py	(revision 1355)
++++ lib/sqlalchemy/engine.py	(working copy)
+@@ -544,7 +544,8 @@
+                             self.context.lastrow_has_defaults = True
+                         newid = drunner.get_column_default(c)
+                         if newid is not None:
+-                            param[c.name] = newid
++                            if c.name in compiled.binds:
++                                param[c.name] = newid
+                             if c.primary_key:
+                                 last_inserted_ids.append(param[c.name])
+                         elif c.primary_key:
