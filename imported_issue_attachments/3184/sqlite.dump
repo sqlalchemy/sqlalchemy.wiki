@@ -1,0 +1,10 @@
+CREATE TABLE test_reflection (
+	id INTEGER NOT NULL, 
+	q VARCHAR(30), 
+	r VARCHAR(30), 
+	s VARCHAR(30), 
+	PRIMARY KEY (id), 
+	CONSTRAINT test_uc_1 UNIQUE (s)
+);
+CREATE INDEX test_i_1 ON test_reflection (q);
+CREATE UNIQUE INDEX test_ui_1 ON test_reflection (r);
