@@ -1,0 +1,25 @@
+diff -r cb3084f1a79d test/dialect/test_postgresql.py
+--- a/test/dialect/test_postgresql.py	Wed Sep 26 10:35:55 2012 -0400
++++ b/test/dialect/test_postgresql.py	Wed Sep 26 15:44:41 2012 +0000
+@@ -1337,6 +1337,21 @@
+         eq_(subject.primary_key.columns.keys(), [u'p2', u'p1'])
+ 
+     @testing.provide_metadata
++    @testing.fails_if(('postgresql', '<', (8, 4)),
++            "order-maintaining query uses unnest, not available in <8.4")
++    def test_reflected_primary_key_order(self):
++        meta1 = self.metadata
++        subject = Table('subject', meta1,
++                        Column('p1', Integer, primary_key=True),
++                        Column('p2', Integer, primary_key=True),
++                        PrimaryKeyConstraint('p2', 'p1')
++                        )
++        meta1.create_all()
++        meta2 = MetaData(testing.db)
++        subject = Table('subject', meta2, autoload=True)
++        eq_(subject.primary_key.columns.keys(), [u'p2', u'p1'])
++
++    @testing.provide_metadata
+     def test_pg_weirdchar_reflection(self):
+         meta1 = self.metadata
+         subject = Table('subject', meta1, Column('id$', Integer,
