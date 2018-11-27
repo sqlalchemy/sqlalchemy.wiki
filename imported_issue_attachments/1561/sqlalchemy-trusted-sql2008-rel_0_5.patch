@@ -1,0 +1,42 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 6386)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -42,7 +42,7 @@
+ * *mssql://mydsn* - connects using the specified DSN named ``mydsn``.
+   The connection string that is created will appear like::
+ 
+-    dsn=mydsn;TrustedConnection=Yes
++    dsn=mydsn;Trusted_Connection=Yes
+ 
+ * *mssql://user:pass@mydsn* - connects using the DSN named
+   ``mydsn`` passing in the ``UID`` and ``PWD`` information. The
+@@ -1451,7 +1451,7 @@
+                 connectors.append("UID=%s" % user)
+                 connectors.append("PWD=%s" % keys.pop('password', ''))
+             else:
+-                connectors.append("TrustedConnection=Yes")
++                connectors.append("Trusted_Connection=Yes")
+ 
+             # if set to 'Yes', the ODBC layer will try to automagically convert
+             # textual data from your database encoding to your client encoding
+Index: test/dialect/test_mssql.py
+===================================================================
+--- test/dialect/test_mssql.py	(revision 6386)
++++ test/dialect/test_mssql.py	(working copy)
+@@ -519,13 +519,13 @@
+         u = url.make_url('mssql://mydsn')
+         dialect = mssql.MSSQLDialect_pyodbc()
+         connection = dialect.create_connect_args(u)
+-        eq_([['dsn=mydsn;TrustedConnection=Yes'], {}], connection)
++        eq_([['dsn=mydsn;Trusted_Connection=Yes'], {}], connection)
+ 
+     def test_pyodbc_connect_old_style_dsn_trusted(self):
+         u = url.make_url('mssql:///?dsn=mydsn')
+         dialect = mssql.MSSQLDialect_pyodbc()
+         connection = dialect.create_connect_args(u)
+-        eq_([['dsn=mydsn;TrustedConnection=Yes'], {}], connection)
++        eq_([['dsn=mydsn;Trusted_Connection=Yes'], {}], connection)
+ 
+     def test_pyodbc_connect_dsn_non_trusted(self):
+         u = url.make_url('mssql://username:password@mydsn')
