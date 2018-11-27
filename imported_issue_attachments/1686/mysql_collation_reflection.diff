@@ -1,0 +1,13 @@
+Index: lib/sqlalchemy/databases/mysql.py
+===================================================================
+--- lib/sqlalchemy/databases/mysql.py	(Revision 6743)
++++ lib/sqlalchemy/databases/mysql.py	(Arbeitskopie)
+@@ -2416,7 +2416,7 @@
+             r'(?: +(?P<unsigned>UNSIGNED))?'
+             r'(?: +(?P<zerofill>ZEROFILL))?'
+             r'(?: +CHARACTER SET +(?P<charset>\w+))?'
+-            r'(?: +COLLATE +(P<collate>\w+))?'
++            r'(?: +COLLATE +(?P<collate>\w+))?'
+             r'(?: +(?P<notnull>NOT NULL))?'
+             r'(?: +DEFAULT +(?P<default>'
+               r'(?:NULL|\x27(?:\x27\x27|[^\x27])*\x27|\w+)'
