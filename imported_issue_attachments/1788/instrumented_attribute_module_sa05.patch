@@ -1,0 +1,55 @@
+# HG changeset patch
+# User Julian Scheid <julians37@gmail.com>
+# Date 1272881209 -43200
+# Branch rel_0_5
+# Node ID e954bf1cb58d805aaa0340c656439b03d4f53613
+# Parent  37e724f710bf9e944bed905a6c058dad8a771dbc
+ensure instrumented attributes have same __module__ as containing class
+
+diff -r 37e724f710bf -r e954bf1cb58d lib/sqlalchemy/orm/attributes.py
+--- a/lib/sqlalchemy/orm/attributes.py	Wed Mar 03 20:39:58 2010 +0000
++++ b/lib/sqlalchemy/orm/attributes.py	Mon May 03 22:06:49 2010 +1200
+@@ -1389,6 +1389,8 @@
+     else:
+         descriptor = InstrumentedAttribute(key, comparator=comparator, parententity=parententity)
+ 
++    descriptor.__module__ = class_.__module__
++
+     manager.instrument_attribute(key, descriptor)
+ 
+ def unregister_attribute(class_, key):
+diff -r 37e724f710bf -r e954bf1cb58d test/orm/test_attributes.py
+--- a/test/orm/test_attributes.py	Wed Mar 03 20:39:58 2010 +0000
++++ b/test/orm/test_attributes.py	Mon May 03 22:06:49 2010 +1200
+@@ -550,6 +550,31 @@
+         except sa_exc.ArgumentError, e:
+             assert False
+ 
++    def test_attribute_module(self):
++        class User(object):pass
++
++        attributes.register_class(User)
++        attributes.register_attribute(User, 'user_id', uselist=False, useobject=False)
++
++        self.assert_(User.user_id.__module__ == User.__module__)
++
++    def test_extended_attribute_module(self):
++        class DummyProp(object):
++            def __set__(s, obj, value):
++                pass
++            def __delete__(s, obj):
++                pass
++            def __get__(s, obj, owner):
++                pass
++
++        class User(object):pass
++
++        attributes.register_class(User)
++        attributes.register_attribute(User, 'user_id', uselist=False, useobject=False,
++                                      proxy_property=DummyProp())
++
++        self.assert_(User.user_id.__module__ == User.__module__)
++
+ class UtilTest(_base.ORMTest):
+     def test_helpers(self):
+         class Foo(object):
