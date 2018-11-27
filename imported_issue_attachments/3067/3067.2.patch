@@ -1,0 +1,138 @@
+diff --git a/lib/sqlalchemy/sql/compiler.py b/lib/sqlalchemy/sql/compiler.py
+index cd01ea5..fa8ed9d 100644
+--- a/lib/sqlalchemy/sql/compiler.py
++++ b/lib/sqlalchemy/sql/compiler.py
+@@ -2894,7 +2894,10 @@ class IdentifierPreparer(object):
+         return self.quote(name or savepoint.ident)
+ 
+     def format_constraint(self, constraint):
+-        return self.quote(constraint.name)
++        name = constraint.name
++        if isinstance(name, elements.conv):
++            name = name % name.params
++        return self.quote(name)
+ 
+     def format_table(self, table, use_schema=True, name=None):
+         """Prepare a quoted table and schema name."""
+diff --git a/lib/sqlalchemy/sql/elements.py b/lib/sqlalchemy/sql/elements.py
+index bf0ac3d..7160f04 100644
+--- a/lib/sqlalchemy/sql/elements.py
++++ b/lib/sqlalchemy/sql/elements.py
+@@ -3234,6 +3234,52 @@ class _anonymous_label(_truncated_label):
+             return self % map_
+ 
+ 
++class conv(_truncated_label):
++    """Mark a string indicating that a name has already been converted
++    by a naming convention.
++
++    This is a string subclass that indicates a name that should not be
++    subject to any further naming conventions.
++
++    E.g. when we create a :class:`.Constraint` using a naming convention
++    as follows::
++
++        m = MetaData(naming_convention={"ck": "ck_%(table_name)s_%(constraint_name)s"})
++        t = Table('t', m, Column('x', Integer),
++                        CheckConstraint('x > 5', name='x5'))
++
++    The name of the above constraint will be rendered as ``"ck_t_x5"``.  That is,
++    the existing name ``x5`` is used in the naming convention as the ``constraint_name``
++    token.
++
++    In some situations, such as in migration scripts, we may be rendering
++    the above :class:`.CheckConstraint` with a name that's already been
++    converted.  In order to make sure the name isn't double-modified, the
++    new name is applied using the :func:`.schema.conv` marker.  We can
++    use this explicitly as follows::
++
++
++        m = MetaData(naming_convention={"ck": "ck_%(table_name)s_%(constraint_name)s"})
++        t = Table('t', m, Column('x', Integer),
++                        CheckConstraint('x > 5', name=conv('ck_t_x5')))
++
++    Where above, the :func:`.schema.conv` marker indicates that the constraint
++    name here is final, and the name will render as ``"ck_t_x5"`` and not
++    ``"ck_t_ck_t_x5"``
++
++    .. versionadded:: 0.9.4
++
++    .. seealso::
++
++        :ref:`constraint_naming_conventions`
++
++    """
++    def __new__(cls, value, **kw):
++        params = kw.pop('params', None)
++        obj = super(conv, cls).__new__(cls, value, **kw)
++        obj.params = params
++        return obj
++
+ def _as_truncated(value):
+     """coerce the given value to :class:`._truncated_label`.
+ 
+diff --git a/lib/sqlalchemy/sql/naming.py b/lib/sqlalchemy/sql/naming.py
+index 34a72a0..f960a89 100644
+--- a/lib/sqlalchemy/sql/naming.py
++++ b/lib/sqlalchemy/sql/naming.py
+@@ -13,49 +13,10 @@ from .schema import Constraint, ForeignKeyConstraint, PrimaryKeyConstraint, \
+                 UniqueConstraint, CheckConstraint, Index, Table, Column
+ from .. import event, events
+ from .. import exc
+-from .elements import _truncated_label
++from .elements import conv
+ import re
+ 
+-class conv(_truncated_label):
+-    """Mark a string indicating that a name has already been converted
+-    by a naming convention.
+ 
+-    This is a string subclass that indicates a name that should not be
+-    subject to any further naming conventions.
+-
+-    E.g. when we create a :class:`.Constraint` using a naming convention
+-    as follows::
+-
+-        m = MetaData(naming_convention={"ck": "ck_%(table_name)s_%(constraint_name)s"})
+-        t = Table('t', m, Column('x', Integer),
+-                        CheckConstraint('x > 5', name='x5'))
+-
+-    The name of the above constraint will be rendered as ``"ck_t_x5"``.  That is,
+-    the existing name ``x5`` is used in the naming convention as the ``constraint_name``
+-    token.
+-
+-    In some situations, such as in migration scripts, we may be rendering
+-    the above :class:`.CheckConstraint` with a name that's already been
+-    converted.  In order to make sure the name isn't double-modified, the
+-    new name is applied using the :func:`.schema.conv` marker.  We can
+-    use this explicitly as follows::
+-
+-
+-        m = MetaData(naming_convention={"ck": "ck_%(table_name)s_%(constraint_name)s"})
+-        t = Table('t', m, Column('x', Integer),
+-                        CheckConstraint('x > 5', name=conv('ck_t_x5')))
+-
+-    Where above, the :func:`.schema.conv` marker indicates that the constraint
+-    name here is final, and the name will render as ``"ck_t_x5"`` and not
+-    ``"ck_t_ck_t_x5"``
+-
+-    .. versionadded:: 0.9.4
+-
+-    .. seealso::
+-
+-        :ref:`constraint_naming_conventions`
+-
+-    """
+ 
+ class ConventionDict(object):
+     def __init__(self, const, table, convention):
+@@ -160,7 +121,8 @@ def _constraint_name(const, table):
+         if convention is not None:
+             if const.name is None or "constraint_name" in convention:
+                 newname = conv(
+-                            convention % ConventionDict(const, table, metadata.naming_convention)
++                            convention,
++                            params=ConventionDict(const, table, metadata.naming_convention)
+                             )
+                 if const.name is None:
+                     const.name = newname
