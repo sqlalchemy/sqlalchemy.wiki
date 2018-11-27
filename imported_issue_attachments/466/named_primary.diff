@@ -1,0 +1,33 @@
+Index: test/sql/constraints.py
+===================================================================
+--- test/sql/constraints.py	(revision 2308)
++++ test/sql/constraints.py	(working copy)
+@@ -23,7 +23,7 @@
+             Column('stuff', String(30)),
+             Column('emp_id', Integer),
+             Column('emp_soc', String(40)),
+-            PrimaryKeyConstraint('id'),
++            PrimaryKeyConstraint('id',name='elements_primkey'),
+             ForeignKeyConstraint(['emp_id', 'emp_soc'], ['employees.id', 'employees.soc'])
+             )
+         metadata.create_all()
+Index: lib/sqlalchemy/databases/oracle.py
+===================================================================
+--- lib/sqlalchemy/databases/oracle.py	(revision 2308)
++++ lib/sqlalchemy/databases/oracle.py	(working copy)
+@@ -480,6 +480,16 @@
+             self.append("CREATE SEQUENCE %s" % self.preparer.format_sequence(sequence))
+             self.execute()
+ 
++    def visit_primary_key_constraint(self, constraint):
++        if len(constraint) == 0:
++            return
++        self.append(", \n\t")
++        if constraint.name is not None:
++            self.append("CONSTRAINT %s " % constraint.name)
++        self.append("PRIMARY KEY ")
++        self.append("(%s)" % (string.join([self.preparer.format_column(c) for c in constraint],', ')))
++     
+ class OracleSchemaDropper(ansisql.ANSISchemaDropper):
+     def visit_sequence(self, sequence):
+         if self.engine.dialect.has_sequence(self.connection, sequence.name):
