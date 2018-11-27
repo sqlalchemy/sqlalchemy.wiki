@@ -1,0 +1,33 @@
+Index: lib/sqlalchemy/engine.py
+===================================================================
+--- lib/sqlalchemy/engine.py	(revision 1343)
++++ lib/sqlalchemy/engine.py	(working copy)
+@@ -539,7 +539,17 @@
+                 last_inserted_ids = []
+                 need_lastrowid=False
+                 for c in compiled.statement.table.c:
+-                    if not param.has_key(c.name) or param[c.name] is None:
++                    # AFAICT: compiled.binds contains exactly those things
++                    # that need bound to positional or mapping parameters. Any
++                    # Function's or constants passed to compile are not. So we
++                    # dont add anything to params that is not listed in binds.
++                    # Don't have to do anything else special to preserve the
++                    # order. As long as order of param addition is preserved,
++                    # ommiting those that correspond to compiled in params
++                    # just works.
++                    paramnotset=not param.has_key(c.name) or param[c.name] is None
++                    if ((c.name in compiled.binds or c.primary_key) and 
++                        paramnotset):
+                         if isinstance(c.default, schema.PassiveDefault):
+                             self.context.lastrow_has_defaults = True
+                         newid = drunner.get_column_default(c)
+@@ -549,7 +559,8 @@
+                                 last_inserted_ids.append(param[c.name])
+                         elif c.primary_key:
+                             need_lastrowid = True
+-                    elif c.primary_key:
++                    elif c.primary_key and not paramnotset:
++                        # primary_key param was explicitly set.
+                         last_inserted_ids.append(param[c.name])
+                 if need_lastrowid:
+                     self.context.last_inserted_ids = None
