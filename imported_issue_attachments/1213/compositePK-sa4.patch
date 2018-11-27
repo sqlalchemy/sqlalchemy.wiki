@@ -1,0 +1,13 @@
+Index: lib/sqlalchemy/orm/mapper.py
+===================================================================
+--- lib/sqlalchemy/orm/mapper.py	(revision 5241)
++++ lib/sqlalchemy/orm/mapper.py	(working copy)
+@@ -1108,7 +1108,7 @@
+                                     params[col.key] = prop.get_col_value(col, added[0])
+                                 if col in pks:
+                                     if deleted:
+-                                        params[col._label] = deleted[0]
++                                        params[col._label] = prop.get_col_value(col, deleted[0])
+                                     else:
+                                         # row switch logic can reach us here
+                                         params[col._label] = added[0]
