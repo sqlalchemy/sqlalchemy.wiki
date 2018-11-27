@@ -1,0 +1,418 @@
+Index: test/orm/alltests.py
+===================================================================
+--- test/orm/alltests.py	(revision 1694)
++++ test/orm/alltests.py	(working copy)
+@@ -25,7 +25,8 @@
+         'orm.inheritance',
+         'orm.inheritance2',
+         'orm.inheritance3',
+-        'orm.polymorph'        
++        'orm.polymorph',
++        'orm.polymorph2'
+         )
+     alltests = unittest.TestSuite()
+     for name in modules_to_test:
+Index: lib/sqlalchemy/sql_util.py
+===================================================================
+--- lib/sqlalchemy/sql_util.py	(revision 1694)
++++ lib/sqlalchemy/sql_util.py	(working copy)
+@@ -50,11 +50,15 @@
+ 
+ class TableFinder(TableCollection, sql.ClauseVisitor):
+     """given a Clause, locates all the Tables within it into a list."""
+-    def __init__(self, table, check_columns=False):
++    def __init__(self, table, check_columns=False, polymorphic_identity=None):
+         TableCollection.__init__(self)
+         self.check_columns = check_columns
+         if table is not None:
+-            table.accept_visitor(self)
++            if polymorphic_identity is not None:
++                table.accept_visitor(self,
++                                     polymorphic_identity=polymorphic_identity)
++            else:
++                table.accept_visitor(self)
+     def visit_table(self, table):
+         self.tables.append(table)
+     def __len__(self):
+Index: lib/sqlalchemy/sql.py
+===================================================================
+--- lib/sqlalchemy/sql.py	(revision 1694)
++++ lib/sqlalchemy/sql.py	(working copy)
+@@ -424,7 +424,7 @@
+         identity comparison."""
+         return self is other
+         
+-    def accept_visitor(self, visitor):
++    def accept_visitor(self, visitor, **kwargs):
+         """accepts a ClauseVisitor and calls the appropriate visit_xxx method."""
+         raise NotImplementedError(repr(self))
+ 
+@@ -611,7 +611,7 @@
+ class Selectable(ClauseElement):
+     """represents a column list-holding object."""
+ 
+-    def accept_visitor(self, visitor):
++    def accept_visitor(self, visitor, **kwargs):
+         raise NotImplementedError(repr(self))
+     def is_selectable(self):
+         return True
+@@ -680,7 +680,7 @@
+         return []
+     def default_order_by(self):
+         return [self.oid_column]
+-    def accept_visitor(self, visitor): 
++    def accept_visitor(self, visitor, **kwargs): 
+         visitor.visit_fromclause(self)
+     def count(self, whereclause=None, **params):
+         if len(self.primary_key):
+@@ -768,7 +768,7 @@
+         self.value = value
+         self.shortname = shortname
+         self.type = sqltypes.to_instance(type)
+-    def accept_visitor(self, visitor):
++    def accept_visitor(self, visitor, **kwargs):
+         visitor.visit_bindparam(self)
+     def _get_from_objects(self):
+         return []
+@@ -790,7 +790,7 @@
+     """handles a type keyword in a SQL statement"""
+     def __init__(self, type):
+         self.type = type
+-    def accept_visitor(self, visitor):
++    def accept_visitor(self, visitor, **kwargs):
+         visitor.visit_typeclause(self)
+     def _get_from_objects(self): 
+         return []
+@@ -824,9 +824,9 @@
+             for b in bindparams:
+                 self.bindparams[b.key] = b
+     columns = property(lambda s:[])        
+-    def accept_visitor(self, visitor): 
++    def accept_visitor(self, visitor, **kwargs): 
+         for item in self.bindparams.values():
+-            item.accept_visitor(visitor)
++            item.accept_visitor(visitor, **kwargs)
+         visitor.visit_textclause(self)
+     def _get_from_objects(self):
+         return []
+@@ -836,7 +836,7 @@
+     null() function."""
+     def __init__(self):
+         self.type = sqltypes.NULLTYPE
+-    def accept_visitor(self, visitor):
++    def accept_visitor(self, visitor, **kwargs):
+         visitor.visit_null(self)
+     def _get_from_objects(self):
+         return []
+@@ -857,9 +857,9 @@
+         if _is_literal(clause):
+             clause = TextClause(str(clause))
+         self.clauses.append(clause)
+-    def accept_visitor(self, visitor):
++    def accept_visitor(self, visitor, **kwargs):
+         for c in self.clauses:
+-            c.accept_visitor(visitor)
++            c.accept_visitor(visitor, **kwargs)
+         visitor.visit_clauselist(self)
+     def _get_from_objects(self):
+         f = []
+@@ -892,9 +892,9 @@
+         if isinstance(clause, CompoundClause):
+             clause.parens = True
+         ClauseList.append(self, clause)
+-    def accept_visitor(self, visitor):
++    def accept_visitor(self, visitor, **kwargs):
+         for c in self.clauses:
+-            c.accept_visitor(visitor)
++            c.accept_visitor(visitor, **kwargs)
+         visitor.visit_compound(self)
+     def _get_from_objects(self):
+         f = []
+@@ -931,9 +931,9 @@
+     def copy_container(self):
+         clauses = [clause.copy_container() for clause in self.clauses]
+         return CalculatedClause(type=self.type, engine=self._engine, *clauses)
+-    def accept_visitor(self, visitor):
++    def accept_visitor(self, visitor, **kwargs):
+         for c in self.clauses:
+-            c.accept_visitor(visitor)
++            c.accept_visitor(visitor, **kwargs)
+         visitor.visit_calculatedclause(self)
+     def _bind_param(self, obj):
+         return BindParamClause(self.name, obj, type=self.type)
+@@ -967,9 +967,9 @@
+     def copy_container(self):
+         clauses = [clause.copy_container() for clause in self.clauses]
+         return Function(self.name, type=self.type, packagenames=self.packagenames, engine=self._engine, *clauses)
+-    def accept_visitor(self, visitor):
++    def accept_visitor(self, visitor, **kwargs):
+         for c in self.clauses:
+-            c.accept_visitor(visitor)
++            c.accept_visitor(visitor, **kwargs)
+         visitor.visit_function(self)
+ 
+ class Cast(ColumnElement):
+@@ -979,9 +979,9 @@
+         self.type = sqltypes.to_instance(totype)
+         self.clause = clause
+         self.typeclause = TypeClause(self.type)
+-    def accept_visitor(self, visitor):
+-        self.clause.accept_visitor(visitor)
+-        self.typeclause.accept_visitor(visitor)
++    def accept_visitor(self, visitor, **kwargs):
++        self.clause.accept_visitor(visitor, **kwargs)
++        self.typeclause.accept_visitor(visitor, **kwargs)
+         visitor.visit_cast(self)
+     def _get_from_objects(self):
+         return self.clause._get_from_objects()
+@@ -1014,9 +1014,9 @@
+         return BinaryClause(self.left.copy_container(), self.right.copy_container(), self.operator)
+     def _get_from_objects(self):
+         return self.left._get_from_objects() + self.right._get_from_objects()
+-    def accept_visitor(self, visitor):
+-        self.left.accept_visitor(visitor)
+-        self.right.accept_visitor(visitor)
++    def accept_visitor(self, visitor, **kwargs):
++        self.left.accept_visitor(visitor, **kwargs)
++        self.right.accept_visitor(visitor, **kwargs)
+         visitor.visit_binary(self)
+     def swap(self):
+         c = self.left
+@@ -1084,10 +1084,10 @@
+         return True
+     def select(self, whereclauses = None, **params):
+         return select([self.left, self.right], whereclauses, from_obj=[self], **params)
+-    def accept_visitor(self, visitor):
+-        self.left.accept_visitor(visitor)
+-        self.right.accept_visitor(visitor)
+-        self.onclause.accept_visitor(visitor)
++    def accept_visitor(self, visitor, **kwargs):
++        self.left.accept_visitor(visitor, **kwargs)
++        self.right.accept_visitor(visitor, **kwargs)
++        self.onclause.accept_visitor(visitor, **kwargs)
+         visitor.visit_join(self)
+ 
+     engine = property(lambda s:s.left.engine or s.right.engine)
+@@ -1143,8 +1143,8 @@
+         #return self.selectable._exportable_columns()
+         return self.selectable.columns
+ 
+-    def accept_visitor(self, visitor):
+-        self.selectable.accept_visitor(visitor)
++    def accept_visitor(self, visitor, **kwargs):
++        self.selectable.accept_visitor(visitor, **kwargs)
+         visitor.visit_alias(self)
+ 
+     def _get_from_objects(self):
+@@ -1167,8 +1167,8 @@
+     key = property(lambda s: s.name)
+     _label = property(lambda s: s.name)
+     orig_set = property(lambda s:s.obj.orig_set)
+-    def accept_visitor(self, visitor):
+-        self.obj.accept_visitor(visitor)
++    def accept_visitor(self, visitor, **kwargs):
++        self.obj.accept_visitor(visitor, **kwargs)
+         visitor.visit_label(self)
+     def _get_from_objects(self):
+         return self.obj._get_from_objects()
+@@ -1194,7 +1194,7 @@
+                 self.__label = self.name
+         return self.__label
+     _label = property(_get_label)
+-    def accept_visitor(self, visitor): 
++    def accept_visitor(self, visitor, **kwargs): 
+         visitor.visit_column(self)
+     def to_selectable(self, selectable):
+         """given a Selectable, returns this column's equivalent in that Selectable, if any.
+@@ -1267,7 +1267,7 @@
+         except AttributeError:
+             pass
+ 
+-    def accept_visitor(self, visitor):
++    def accept_visitor(self, visitor, **kwargs):
+         visitor.visit_table(self)
+     def _exportable_columns(self):
+         raise NotImplementedError()
+@@ -1367,11 +1367,11 @@
+         col.orig_set = colset
+         return col
+     
+-    def accept_visitor(self, visitor):
+-        self.order_by_clause.accept_visitor(visitor)
+-        self.group_by_clause.accept_visitor(visitor)
++    def accept_visitor(self, visitor, **kwargs):
++        self.order_by_clause.accept_visitor(visitor, **kwargs)
++        self.group_by_clause.accept_visitor(visitor, **kwargs)
+         for s in self.selects:
+-            s.accept_visitor(visitor)
++            s.accept_visitor(visitor, **kwargs)
+         visitor.visit_compound_select(self)
+     def _find_engine(self):
+         for s in self.selects:
+@@ -1517,19 +1517,19 @@
+         return [f for f in self._froms.values() if f is not self and (self._correlated is None or not self._correlated.has_key(f))]
+     froms = property(lambda s: s._get_froms())
+ 
+-    def accept_visitor(self, visitor):
++    def accept_visitor(self, visitor, **kwargs):
+         # TODO: add contextual visit_ methods
+         # visit_select_whereclause, visit_select_froms, visit_select_orderby, etc.
+         # which will allow the compiler to set contextual flags before traversing 
+         # into each thing.  
+         for f in self._get_froms():
+-            f.accept_visitor(visitor)
++            f.accept_visitor(visitor, **kwargs)
+         if self.whereclause is not None:
+-            self.whereclause.accept_visitor(visitor)
++            self.whereclause.accept_visitor(visitor, **kwargs)
+         if self.having is not None:
+-            self.having.accept_visitor(visitor)
+-        self.order_by_clause.accept_visitor(visitor)
+-        self.group_by_clause.accept_visitor(visitor)
++            self.having.accept_visitor(visitor, **kwargs)
++        self.order_by_clause.accept_visitor(visitor, **kwargs)
++        self.group_by_clause.accept_visitor(visitor, **kwargs)
+         visitor.visit_select(self)
+     
+     def union(self, other, **kwargs):
+@@ -1590,9 +1590,9 @@
+         self.select = None
+         self.parameters = self._process_colparams(values)
+         
+-    def accept_visitor(self, visitor):
++    def accept_visitor(self, visitor, **kwargs):
+         if self.select is not None:
+-            self.select.accept_visitor(visitor)
++            self.select.accept_visitor(visitor, **kwargs)
+ 
+         visitor.visit_insert(self)
+ 
+@@ -1602,9 +1602,9 @@
+         self.whereclause = whereclause
+         self.parameters = self._process_colparams(values)
+ 
+-    def accept_visitor(self, visitor):
++    def accept_visitor(self, visitor, **kwargs):
+         if self.whereclause is not None:
+-            self.whereclause.accept_visitor(visitor)
++            self.whereclause.accept_visitor(visitor, **kwargs)
+         visitor.visit_update(self)
+ 
+ class Delete(UpdateBase):
+@@ -1612,8 +1612,8 @@
+         self.table = table
+         self.whereclause = whereclause
+ 
+-    def accept_visitor(self, visitor):
++    def accept_visitor(self, visitor, **kwargs):
+         if self.whereclause is not None:
+-            self.whereclause.accept_visitor(visitor)
++            self.whereclause.accept_visitor(visitor, **kwargs)
+         visitor.visit_delete(self)
+ 
+Index: lib/sqlalchemy/orm/util.py
+===================================================================
+--- lib/sqlalchemy/orm/util.py	(revision 1694)
++++ lib/sqlalchemy/orm/util.py	(working copy)
+@@ -19,38 +19,56 @@
+         self.refresh_expire = "refresh-expire" in values or "all" in values
+     def __contains__(self, item):
+         return getattr(self, item.replace("-", "_"), False)
+-    
+ 
+-def polymorphic_union(table_map, typecolname, aliasname='p_union'):
+-    colnames = util.Set()
+-    colnamemaps = {}
+-    types = {}
+-    for key in table_map.keys():
+-        table = table_map[key]
++# A specialisation of CompoundSelect to ensure that we only update tables that
++# we actually retrieved data from.  Otherwise we create needless updates and
++# inserts which can actually break (depending on the foreign key constraints).
++class PolymorphicUnion(sql.CompoundSelect):
++    def __init__(self, table_map, typecolname):
++        self.table_map = table_map
++        
++        colnames = util.Set()
++        colnamemaps = {}
++        types = {}
++        for key in table_map.keys():
++            table = table_map[key]
++            
++            # mysql doesnt like selecting from a select; make it an alias of
++            # the select
++            if isinstance(table, sql.Select):
++                table = table.alias()
++                table_map[key] = table
+ 
+-        # mysql doesnt like selecting from a select; make it an alias of the select
+-        if isinstance(table, sql.Select):
+-            table = table.alias()
+-            table_map[key] = table
+-
+-        m = {}
+-        for c in table.c:
+-            colnames.add(c.name)
+-            m[c.name] = c
+-            types[c.name] = c.type
+-        colnamemaps[table] = m
++            m = {}
++            for c in table.c:
++                colnames.add(c.name)
++                m[c.name] = c
++                types[c.name] = c.type
++            colnamemaps[table] = m
+         
+-    def col(name, table):
+-        try:
+-            return colnamemaps[table][name]
+-        except KeyError:
+-            return sql.cast(sql.null(), types[name]).label(name)
++        def col(name, table):
++            try:
++                return colnamemaps[table][name]
++            except KeyError:
++                return sql.cast(sql.null(), types[name]).label(name)
+ 
+-    result = []
+-    for type, table in table_map.iteritems():
+-        if typecolname is not None:
+-            result.append(sql.select([col(name, table) for name in colnames] + [sql.column("'%s'" % type).label(typecolname)], from_obj=[table]))
++        result = []
++        for type, table in table_map.iteritems():
++            if typecolname is not None:
++                result.append(sql.select([col(name, table) for name in colnames]
++                                         + [sql.column("'%s'" % type).label(typecolname)],
++                                         from_obj=[table]))
++            else:
++                result.append(sql.select([col(name, table) for name in colnames],
++                                         from_obj=[table]))
++
++        sql.CompoundSelect.__init__(self, 'UNION ALL', *result)
++
++    def accept_visitor(self, visitor, polymorphic_identity=None, **kwargs):
++        if polymorphic_identity is not None:
++            self.table_map[polymorphic_identity].accept_visitor(visitor, **kwargs)
+         else:
+-            result.append(sql.select([col(name, table) for name in colnames], from_obj=[table]))
+-    return sql.union_all(*result).alias(aliasname)
+-    
+\ No newline at end of file
++            sql.CompoundSelect.accept_visitor(self, visitor)
++
++def polymorphic_union(table_map, typecolname, aliasname='p_union'):
++    return PolymorphicUnion(table_map, typecolname).alias(aliasname)
+Index: lib/sqlalchemy/orm/mapper.py
+===================================================================
+--- lib/sqlalchemy/orm/mapper.py	(revision 1694)
++++ lib/sqlalchemy/orm/mapper.py	(working copy)
+@@ -287,7 +287,8 @@
+ 
+         # locate all tables contained within the "table" passed in, which
+         # may be a join or other construct
+-        self.tables = sqlutil.TableFinder(self.mapped_table)
++        self.tables = sqlutil.TableFinder(self.mapped_table,
++                                          polymorphic_identity=self.polymorphic_identity)
+ 
+         # determine primary key columns, either passed in, or get them from our set of tables
+         self.pks_by_table = {}
