@@ -1,0 +1,139 @@
+Index: test/sql/query.py
+===================================================================
+--- test/sql/query.py	(revision 2436)
++++ test/sql/query.py	(working copy)
+@@ -362,6 +362,12 @@
+         finally:
+             shadowed.drop()
+ 
++    def test_subquery(self):
++        q = select([users.c.user_id], order_by=[users.c.user_id])
++        crit = q.primary_key == users.primary_key
++        testbase.db.execute(select(['*'], crit))
++        
++
+ class CompoundTest(PersistTest):
+     """test compound statements like UNION, INTERSECT, particularly their ability to nest on
+     different databases."""
+Index: lib/sqlalchemy/sql.py
+===================================================================
+--- lib/sqlalchemy/sql.py	(revision 2436)
++++ lib/sqlalchemy/sql.py	(working copy)
+@@ -2008,6 +2008,9 @@
+ class _SelectBaseMixin(object):
+     """Base class for ``Select`` and ``CompoundSelects``."""
+ 
++    order_by_clause = None
++    group_by_clause = None
++
+     def supports_execution(self):
+         return True
+ 
+@@ -2133,6 +2136,9 @@
+         # indicates if this select statement is a subquery inside another query
+         self.is_subquery = False
+ 
++        # indicates if this select statement is in the from clause of another query
++        self.is_selected_from = False
++
+         # indicates if this select statement is a subquery as a criterion
+         # inside of a WHERE clause
+         self.is_where = False
+@@ -2142,8 +2148,8 @@
+         self.__correlated = {}
+         self.__correlator = Select._CorrelatedVisitor(self, False)
+         self.__wherecorrelator = Select._CorrelatedVisitor(self, True)
++        self.__fromvisitor = Select._FromVisitor(self, False)
+ 
+-
+         if columns is not None:
+             for c in columns:
+                 self.append_column(c)
+@@ -2197,6 +2203,13 @@
+                 return
+             [select.correlate(x) for x in self.select._Select__froms]
+ 
++    class _FromVisitor(_CorrelatedVisitor):
++        def visit_select(self, select):
++            if select is self.select:
++                return
++            select.parens = True
++            select.is_selected_from = True
++
+     def append_column(self, column):
+         if _is_literal(column):
+             column = literal_column(str(column), table=self)
+@@ -2237,6 +2250,7 @@
+             
+     def _process_froms(self, elem, asfrom):
+         for f in elem._get_from_objects():
++            self.__fromvisitor.traverse(f)
+             self.__froms.add(f)
+         if asfrom:
+             self.__froms.add(elem)
+@@ -2299,7 +2313,8 @@
+         return (column_collections and list(self.columns) or []) + \
+             list(self.froms) + \
+             [x for x in (self.whereclause, self.having) if x is not None] + \
+-            [self.order_by_clause, self.group_by_clause]
++            (self.order_by_clause and [self.order_by_clause] or []) + \
++            (self.group_by_clause and [self.group_by_clause] or []) 
+ 
+     def accept_visitor(self, visitor):
+         visitor.visit_select(self)
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 2436)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -751,7 +751,7 @@
+         order_by = self.get_str(select.order_by_clause)
+ 
+         # MSSQL only allows ORDER BY in subqueries if there is a LIMIT
+-        if order_by and (not select.is_subquery or select.limit):
++        if order_by and (not (select.is_subquery or select.is_selected_from) or select.limit):
+             return " ORDER BY " + order_by
+         else:
+             return ""
+Index: lib/sqlalchemy/ansisql.py
+===================================================================
+--- lib/sqlalchemy/ansisql.py	(revision 2436)
++++ lib/sqlalchemy/ansisql.py	(working copy)
+@@ -330,9 +330,7 @@
+         group_by = self.get_str(cs.group_by_clause)
+         if group_by:
+             text += " GROUP BY " + group_by
+-        order_by = self.get_str(cs.order_by_clause)
+-        if order_by:
+-            text += " ORDER BY " + order_by
++        text += self.order_by_clause(cs)            
+         text += self.visit_select_postclauses(cs)
+         if cs.parens:
+             self.strings[cs] = "(" + text + ")"
+@@ -480,12 +478,8 @@
+             if t:
+                 text += " \nHAVING " + t
+ 
+-        order_by = self.get_str(select.order_by_clause)
+-        if order_by:
+-            text += " ORDER BY " + order_by
+-
++        text += self.order_by_clause(select)
+         text += self.visit_select_postclauses(select)
+-
+         text += self.for_update_clause(select)
+ 
+         if getattr(select, 'parens', False):
+@@ -507,6 +501,13 @@
+ 
+         return (select.limit or select.offset) and self.limit_clause(select) or ""
+ 
++    def order_by_clause(self, select):
++        order_by = self.get_str(select.order_by_clause)
++        if order_by:
++            return " ORDER BY " + order_by
++        else:
++            return ""
++
+     def for_update_clause(self, select):
+         if select.for_update:
+             return " FOR UPDATE"
