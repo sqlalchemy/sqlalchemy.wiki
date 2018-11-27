@@ -1,0 +1,579 @@
+diff -ur -x .svn -x '*~' upstream/lib/sqlalchemy/orm/session.py ticket214-3/lib/sqlalchemy/orm/session.py
+--- upstream/lib/sqlalchemy/orm/session.py	2007-02-26 13:35:49.000000000 +0100
++++ ticket214-3/lib/sqlalchemy/orm/session.py	2007-02-26 13:45:13.000000000 +0100
+@@ -272,74 +272,100 @@
+             if e is None:
+                 raise exceptions.InvalidRequestError("Could not locate any Engine bound to mapper '%s'" % str(mapper))
+             return e
++
+     def query(self, mapper_or_class, entity_name=None, **kwargs):
+-        """return a new Query object corresponding to this Session and the mapper, or the classes' primary mapper."""
++        """Return a new Query object corresponding to this Session and
++        the mapper, or the classes' primary mapper.
++        """
++
+         if isinstance(mapper_or_class, type):
+             return query.Query(_class_mapper(mapper_or_class, entity_name=entity_name), self, **kwargs)
+         else:
+             return query.Query(mapper_or_class, self, **kwargs)
++
+     def _sql(self):
+         class SQLProxy(object):
+             def __getattr__(self, key):
+                 def call(*args, **kwargs):
+                     kwargs[engine] = self.engine
+                     return getattr(sql, key)(*args, **kwargs)
+-                    
++
+     sql = property(_sql)
+-    
++
+     def flush(self, objects=None):
+-        """flush all the object modifications present in this session to the database.  
+-        
+-        'objects' is a list or tuple of objects specifically to be flushed; if None, all
+-        new and modified objects are flushed."""
++        """Flush all the object modifications present in this session
++        to the database.
++
++        `objects` is a list or tuple of objects specifically to be
++        flushed; if None, all new and modified objects are flushed.
++        """
++
+         self.uow.flush(self, objects)
+ 
+     def get(self, class_, ident, **kwargs):
+-        """return an instance of the object based on the given identifier, or None if not found.  
+-        
+-        The ident argument is a scalar or tuple of primary key column values in the order of the 
+-        table def's primary key columns.
+-        
+-        the entity_name keyword argument may also be specified which further qualifies the underlying
+-        Mapper used to perform the query."""
++        """Return an instance of the object based on the given
++        identifier, or None if not found.
++
++        The `ident` argument is a scalar or tuple of primary key
++        column values in the order of the table def's primary key
++        columns.
++
++        The `entity_name` keyword argument may also be specified which
++        further qualifies the underlying Mapper used to perform the
++        query.
++        """
++
+         entity_name = kwargs.get('entity_name', None)
+         return self.query(class_, entity_name=entity_name).get(ident)
+-        
++
+     def load(self, class_, ident, **kwargs):
+-        """return an instance of the object based on the given identifier. 
+-        
+-        If not found, raises an exception.  The method will *remove all pending changes* to the object
+-        already existing in the Session.  The ident argument is a scalar or tuple of
+-        primary key columns in the order of the table def's primary key columns.
+-        
+-        the entity_name keyword argument may also be specified which further qualifies the underlying
+-        Mapper used to perform the query."""
++        """Return an instance of the object based on the given
++        identifier.
++
++        If not found, raises an exception.  The method will **remove
++        all pending changes** to the object already existing in the
++        Session.  The `ident` argument is a scalar or tuple of primary
++        key columns in the order of the table def's primary key
++        columns.
++
++        The `entity_name` keyword argument may also be specified which
++        further qualifies the underlying Mapper used to perform the
++        query.
++        """
++
+         entity_name = kwargs.get('entity_name', None)
+         return self.query(class_, entity_name=entity_name).load(ident)
+ 
+     def refresh(self, obj):
+-        """reload the attributes for the given object from the database, clear any changes made."""
++        """Reload the attributes for the given object from the
++        database, clear any changes made.
++        """
++
+         self._validate_persistent(obj)
+         if self.query(obj.__class__)._get(obj._instance_key, reload=True) is None:
+             raise exceptions.InvalidRequestError("Could not refresh instance '%s'" % repr(obj))
+ 
+     def expire(self, obj):
+-        """mark the given object as expired.
+-        
+-        this will add an instrumentation to all mapped attributes on the instance such that when
+-        an attribute is next accessed, the session will reload all attributes on the instance
+-        from the database.
++        """Mark the given object as expired.
++
++        This will add an instrumentation to all mapped attributes on
++        the instance such that when an attribute is next accessed, the
++        session will reload all attributes on the instance from the
++        database.
+         """
++
+         for c in [obj] + list(_object_mapper(obj).cascade_iterator('refresh-expire', obj)):
+             self._expire_impl(c)
+-            
++
+     def _expire_impl(self, obj):
+         self._validate_persistent(obj)
++
+         def exp():
+             if self.query(obj.__class__)._get(obj._instance_key, reload=True) is None:
+                 raise exceptions.InvalidRequestError("Could not refresh instance '%s'" % repr(obj))
++
+         attribute_manager.trigger_history(obj, exp)
+-        
++
+     def is_expired(self, obj, unexpire=False):
+         """Return True if the given object has been marked as expired."""
+ 
+diff -ur -x .svn -x '*~' upstream/lib/sqlalchemy/orm/util.py ticket214-3/lib/sqlalchemy/orm/util.py
+--- upstream/lib/sqlalchemy/orm/util.py	2007-02-26 13:35:49.000000000 +0100
++++ ticket214-3/lib/sqlalchemy/orm/util.py	2007-02-26 13:47:05.000000000 +0100
+@@ -19,20 +19,24 @@
+         self.merge = "merge" in values or "all" in values
+         self.expunge = "expunge" in values or "all" in values
+         self.refresh_expire = "refresh-expire" in values or "all" in values
+-        
++
+         for x in values:
+             if x not in all_cascades:
+                 raise exceptions.ArgumentError("Invalid cascade option '%s'" % x)
+-                
++
+     def __contains__(self, item):
+         return getattr(self, item.replace("-", "_"), False)
++
+     def __repr__(self):
+         return "CascadeOptions(arg=%s)" % repr(",".join([x for x in ['delete', 'save_update', 'merge', 'expunge', 'delete_orphan', 'refresh-expire'] if getattr(self, x, False) is True]))
+ 
+ def polymorphic_union(table_map, typecolname, aliasname='p_union'):
+-    """create a UNION statement used by a polymorphic mapper.
+-    
+-    See the SQLAlchemy advanced mapping docs for an example of how this is used."""
++    """Create a ``UNION`` statement used by a polymorphic mapper.
++
++    See the SQLAlchemy advanced mapping docs for an example of how
++    this is used.
++    """
++
+     colnames = util.Set()
+     colnamemaps = {}
+     types = {}
+diff -ur -x .svn -x '*~' upstream/lib/sqlalchemy/sql.py ticket214-3/lib/sqlalchemy/sql.py
+--- upstream/lib/sqlalchemy/sql.py	2007-02-26 13:35:49.000000000 +0100
++++ ticket214-3/lib/sqlalchemy/sql.py	2007-02-26 14:07:05.000000000 +0100
+@@ -249,22 +249,29 @@
+     for c in cc.clauses:
+         c.parens = False
+     return cc
+-   
++
+ def cast(clause, totype, **kwargs):
+-    """ returns CAST function CAST(clause AS totype) 
+-        Use with a sqlalchemy.types.TypeEngine object, i.e
+-        cast(table.c.unit_price * table.c.qty, Numeric(10,4))
+-         or
+-        cast(table.c.timestamp, DATE)
++    """Return ``CAST`` function.
++
++    Equivalent of SQL ``CAST(clause AS totype)``.
++
++    Use with a ``sqlalchemy.types.TypeEngine`` object, i.e::
++
++      cast(table.c.unit_price * table.c.qty, Numeric(10,4))
++
++    or::
++
++      cast(table.c.timestamp, DATE)
+     """
++
+     return _Cast(clause, totype, **kwargs)
+ 
+ def extract(field, expr):
+-    """return extract(field FROM expr)"""
++    """Return ``extract(field FROM expr)``."""
++
+     expr = _BinaryClause(text(field), expr, "FROM")
+     return func.extract(expr)
+ 
+-    
+ def exists(*args, **kwargs):
+     return _Exists(*args, **kwargs)
+ 
+@@ -408,6 +415,7 @@
+         if name[-1] == '_':
+             name = name[0:-1]
+         return getattr(_FunctionGenerator(), name)
++
+ func = _FunctionGateway()
+ 
+ def _compound_clause(keyword, *clauses):
+@@ -422,7 +430,6 @@
+ def is_column(col):
+     return isinstance(col, ColumnElement)
+ 
+-
+ class AbstractDialect(object):
+     """Represent the behavior of a particular database.
+ 
+@@ -586,7 +593,6 @@
+ 
+         return self.execute(*multiparams, **params).scalar()
+ 
+-
+ class ClauseElement(object):
+     """Base class for elements of a programmatically constructed SQL
+     expression.
+@@ -665,7 +671,9 @@
+         else:
+             return None
+ 
+-    engine = property(lambda s: s._find_engine(), doc="Attempts to locate a Engine within this ClauseElement structure, or returns None if none found.")
++    engine = property(lambda s: s._find_engine(),
++                      doc="""Attempts to locate a Engine within this ClauseElement
++                      structure, or returns None if none found.""")
+ 
+     def execute(self, *multiparams, **params):
+         """Compile and execute this ``ClauseElement``."""
+@@ -891,17 +899,28 @@
+     """
+ 
+     primary_key = property(lambda self:getattr(self, '_primary_key', False),
+-                           doc="Primary key flag.  Indicates if this Column represents part or whole of a primary key.")
++                           doc="""Primary key flag.
++
++                           Indicates if this Column represents part or
++                           whole of a primary key.""")
++    
+     foreign_keys = property(lambda self:getattr(self, '_foreign_keys', []),
+-                            doc="Foreign key accessor.  Points to a list of ForeignKey objects which represents a Foreign Key placed on this column's ultimate ancestor.")
++                            doc="""Foreign key accessor.
++
++                            Points to a list of ForeignKey objects
++                            which represents a Foreign Key placed on
++                            this column's ultimate ancestor.""")
++
+     columns = property(lambda self:[self],
+-                       doc="Columns accessor which just returns self, to provide compatibility with Selectable objects.")
++                       doc="""Columns accessor which just returns self,
++                       to provide compatibility with Selectable objects.""")
+ 
+     def _one_fkey(self):
+         if len(self._foreign_keys):
+             return list(self._foreign_keys)[0]
+         else:
+             return None
++
+     foreign_key = property(_one_fkey)
+ 
+     def _get_orig_set(self):
+@@ -915,11 +934,19 @@
+         if len(s) == 0:
+             s.add(self)
+         self.__orig_set = s
++        
+     orig_set = property(_get_orig_set, _set_orig_set,
+-                        doc="A Set containing TableClause-bound, non-proxied ColumnElements for which this ColumnElement is a proxy.  In all cases except for a column proxied from a Union (i.e. CompoundSelect), this set will be just one element.")
++                        doc="""A Set containing TableClause-bound, non-proxied
++                        ColumnElements for which this ColumnElement is a proxy.
++
++                        In all cases except for a column proxied from
++                        a Union (i.e. CompoundSelect), this set will
++                        be just one element.""")
+ 
+     def shares_lineage(self, othercolumn):
+-        """Return True if the given ``ColumnElement`` has a common ancestor to this ``ColumnElement``."""
++        """Return True if the given ``ColumnElement`` has a common
++        ancestor to this ``ColumnElement``.
++        """
+ 
+         for c in self.orig_set:
+             if c in othercolumn.orig_set:
+@@ -1071,7 +1098,10 @@
+     c = property(lambda s:s._get_exported_attribute('_columns'))
+     primary_key = property(lambda s:s._get_exported_attribute('_primary_key'))
+     foreign_keys = property(lambda s:s._get_exported_attribute('_foreign_keys'))
+-    original_columns = property(lambda s:s._get_exported_attribute('_orig_cols'), doc="A dictionary mapping an original Table-bound column to a proxied column in this FromClause.")
++    original_columns = property(lambda s:s._get_exported_attribute('_orig_cols'),
++                                doc="""A dictionary mapping an original Table-bound
++                                column to a proxied column in this FromClause.""")
++    
+     oid_column = property(_get_oid_column)
+ 
+     def _export_columns(self):
+@@ -1212,65 +1242,87 @@
+         if typemap is not None:
+             for key in typemap.keys():
+                 typemap[key] = sqltypes.to_instance(typemap[key])
++
+         def repl(m):
+             self.bindparams[m.group(1)] = bindparam(m.group(1))
+             return ":%s" % m.group(1)
+-        # scan the string and search for bind parameter names, add them 
++        
++        # scan the string and search for bind parameter names, add them
+         # to the list of bindparams
+         self.text = re.compile(r'(?<!:):([\w_]+)', re.S).sub(repl, text)
+         if bindparams is not None:
+             for b in bindparams:
+                 self.bindparams[b.key] = b
+-    columns = property(lambda s:[])        
+-    def accept_visitor(self, visitor): 
++
++    columns = property(lambda s:[])
++
++    def accept_visitor(self, visitor):
+         for item in self.bindparams.values():
+             item.accept_visitor(visitor)
+         visitor.visit_textclause(self)
++
+     def _get_from_objects(self):
+         return []
++
+     def supports_execution(self):
+         return True
+-        
++
+ class _Null(ColumnElement):
+-    """represents the NULL keyword in a SQL statement. public contstructor is the
+-    null() function."""
++    """Represent the NULL keyword in a SQL statement.
++
++    Public constructor is the ``null()`` function.
++    """
++
+     def __init__(self):
+         self.type = sqltypes.NULLTYPE
++
+     def accept_visitor(self, visitor):
+         visitor.visit_null(self)
++
+     def _get_from_objects(self):
+         return []
+ 
+ class ClauseList(ClauseElement):
+-    """describes a list of clauses.  by default, is comma-separated, 
+-    such as a column listing."""
++    """Describe a list of clauses.
++
++    By default, is comma-separated, such as a column listing.
++    """
++
+     def __init__(self, *clauses, **kwargs):
+         self.clauses = []
+         for c in clauses:
+             if c is None: continue
+             self.append(c)
+         self.parens = kwargs.get('parens', False)
++
+     def __iter__(self):
+         return iter(self.clauses)
++
+     def copy_container(self):
+         clauses = [clause.copy_container() for clause in self.clauses]
+         return ClauseList(parens=self.parens, *clauses)
++
+     def append(self, clause):
+         if _is_literal(clause):
+             clause = _TextClause(str(clause))
+         self.clauses.append(clause)
++
+     def accept_visitor(self, visitor):
+         for c in self.clauses:
+             c.accept_visitor(visitor)
+         visitor.visit_clauselist(self)
++
+     def _get_from_objects(self):
+         f = []
+         for c in self.clauses:
+             f += c._get_from_objects()
+         return f
++
+     def compare(self, other):
+-        """compares this ClauseList to the given ClauseList, including
+-        a comparison of all the clause items."""
++        """Compare this ``ClauseList`` to the given ``ClauseList``,
++        including a comparison of all the clause items.
++        """
++
+         if isinstance(other, ClauseList) and len(self.clauses) == len(other.clauses):
+             for i in range(0, len(self.clauses)):
+                 if not self.clauses[i].compare(other.clauses[i]):
+@@ -1453,36 +1505,48 @@
+             self.left.parens = True
+         if isinstance(self.right, _BinaryClause) or hasattr(self.right, '_selectable'):
+             self.right.parens = True
++
+     def copy_container(self):
+         return self.__class__(self.left.copy_container(), self.right.copy_container(), self.operator)
++
+     def _get_from_objects(self):
+         return self.left._get_from_objects() + self.right._get_from_objects()
++
+     def accept_visitor(self, visitor):
+         self.left.accept_visitor(visitor)
+         self.right.accept_visitor(visitor)
+         visitor.visit_binary(self)
++
+     def swap(self):
+         c = self.left
+         self.left = self.right
+         self.right = c
++
+     def compare(self, other):
+-        """compares this _BinaryClause against the given _BinaryClause."""
++        """Compare this ``_BinaryClause`` against the given ``_BinaryClause``."""
++
+         return (
+-            isinstance(other, _BinaryClause) and self.operator == other.operator and 
++            isinstance(other, _BinaryClause) and self.operator == other.operator and
+             self.left.compare(other.left) and self.right.compare(other.right)
+         )
+ 
+ class _BinaryExpression(_BinaryClause, ColumnElement):
+-    """represents a binary expression, which can be in a WHERE criterion or in the column list 
+-    of a SELECT.  By adding "ColumnElement" to its inherited list, it becomes a Selectable
+-    unit which can be placed in the column list of a SELECT."""
++    """Represent a binary expression, which can be in a ``WHERE``
++    criterion or in the column list of a ``SELECT``.
++
++    By adding ``ColumnElement`` to its inherited list, it becomes a
++    ``Selectable`` unit which can be placed in the column list of a
++    ``SELECT``."""
++
+     pass
+ 
+ class _BooleanExpression(_BinaryExpression):
+-    """represents a boolean expression."""
++    """Represent a boolean expression."""
++
+     def __init__(self, *args, **kwargs):
+         self.negate = kwargs.pop('negate', None)
+         super(_BooleanExpression, self).__init__(*args, **kwargs)
++
+     def _negate(self):
+         if self.negate is not None:
+             return _BooleanExpression(self.left, self.right, self.negate, negate=self.operator, type=self.type)
+@@ -1494,9 +1558,10 @@
+         kwargs['correlate'] = True
+         s = select(*args, **kwargs)
+         _BooleanExpression.__init__(self, _TextClause("EXISTS"), s, None)
++
+     def _hide_froms(self):
+         return self._get_from_objects()
+-        
++
+ class Join(FromClause):
+     def __init__(self, left, right, onclause=None, isouter = False):
+         self.left = left._selectable()
+@@ -1885,7 +1950,11 @@
+     well as the ability to execute itself and return a result set.
+     """
+ 
+-    def __init__(self, columns=None, whereclause = None, from_obj = [], order_by = None, group_by=None, having=None, use_labels = False, distinct=False, for_update=False, engine=None, limit=None, offset=None, scalar=False, correlate=True):
++    def __init__(self, columns=None, whereclause=None, from_obj=[],
++                 order_by=None, group_by=None, having=None,
++                 use_labels=False, distinct=False, for_update=False,
++                 engine=None, limit=None, offset=None, scalar=False,
++                 correlate=True):
+         _SelectBaseMixin.__init__(self)
+         self.__froms = util.OrderedSet()
+         self.__hide_froms = util.Set([self])
+@@ -1921,7 +1990,6 @@
+         self.__correlator = Select._CorrelatedVisitor(self, False)
+         self.__wherecorrelator = Select._CorrelatedVisitor(self, True)
+ 
+-
+         if columns is not None:
+             for c in columns:
+                 self.append_column(c)
+@@ -1936,7 +2004,6 @@
+         for f in from_obj:
+             self.append_from(f)
+ 
+-
+         # whereclauses must be appended after the columns/FROM, since it affects
+         # the correlation of subqueries.  see test/sql/select.py SelectTest.testwheresubquery
+         if whereclause is not None:
+@@ -1944,7 +2011,6 @@
+         if having is not None:
+             self.append_having(having)
+ 
+-
+     class _CorrelatedVisitor(ClauseVisitor):
+         """Visit a clause, locate any ``Select`` clauses, and tell
+         them that they should correlate their ``FROM`` list to that of
+@@ -1960,9 +2026,11 @@
+             for s in cs.selects:
+                 s.parens = False
+ 
+-        def visit_column(self, c):pass
++        def visit_column(self, c):
++            pass
+ 
+-        def visit_table(self, c):pass
++        def visit_table(self, c):
++            pass
+ 
+         def visit_select(self, select):
+             if select is self.select:
+@@ -1983,34 +2051,37 @@
+         if self.is_scalar and not hasattr(self, 'type'):
+             self.type = column.type
+ 
+-        # if the column is a Select statement itself, 
++        # if the column is a Select statement itself,
+         # accept visitor
+         column.accept_visitor(self.__correlator)
+-        
++
+         # visit the FROM objects of the column looking for more Selects
+         for f in column._get_from_objects():
+             if f is not self:
+                 f.accept_visitor(self.__correlator)
+         self._process_froms(column, False)
++
+     def _make_proxy(self, selectable, name):
+         if self.is_scalar:
+             return self._raw_columns[0]._make_proxy(selectable, name)
+         else:
+             raise exceptions.InvalidRequestError("Not a scalar select statement")
++
+     def label(self, name):
+         if not self.is_scalar:
+             raise exceptions.InvalidRequestError("Not a scalar select statement")
+         else:
+             return label(name, self)
+-            
++
+     def _exportable_columns(self):
+         return self._raw_columns
++
+     def _proxy_column(self, column):
+         if self.use_labels:
+             return column._make_proxy(self, name=column._label)
+         else:
+             return column._make_proxy(self, name=column.name)
+-            
++
+     def _process_froms(self, elem, asfrom):
+         for f in elem._get_from_objects():
+             self.__froms.add(f)
+@@ -2069,7 +2140,9 @@
+         else:
+             return f
+ 
+-    froms = property(_calc_froms, doc="""A collection containing all elements of the FROM clause""")
++    froms = property(_calc_froms,
++                     doc="""A collection containing all elements
++                     of the ``FROM`` clause.""")
+ 
+     def accept_visitor(self, visitor):
+         for f in self.froms:
