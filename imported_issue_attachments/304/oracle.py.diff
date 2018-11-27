@@ -1,0 +1,80 @@
+--- oracle.py.orig	2006-09-05 09:32:34.000000000 -0700
++++ oracle.py	2006-09-18 22:11:53.000000000 -0700
+@@ -5,7 +5,7 @@
+ # the MIT License: http://www.opensource.org/licenses/mit-license.php
+ 
+ 
+-import sys, StringIO, string
++import sys, StringIO, string, datetime
+ 
+ import sqlalchemy.util as util
+ import sqlalchemy.sql as sql
+@@ -92,6 +92,13 @@
+     'CLOB' : OracleText
+ }
+ 
++if hasattr( cx_Oracle, 'TIMESTAMP' ):
++    class OracleTimestamp(sqltypes.DateTime):
++        def get_col_spec(self):
++            return "TIMESTAMP"
++    colspecs[sqltypes.TIMESTAMP] = OracleTimestamp
++    ischema_names['TIMESTAMP'] = OracleTimestamp
++
+ constraintSQL = """SELECT
+   ac.constraint_name,
+   ac.constraint_type,
+@@ -123,6 +130,7 @@
+ 
+ class OracleExecutionContext(default.DefaultExecutionContext):
+     pass
++
+     
+ class OracleDialect(ansisql.ANSIDialect):
+     def __init__(self, use_ansi=True, module=None, threaded=True, **kwargs):
+@@ -275,11 +283,45 @@
+     def do_executemany(self, c, statement, parameters, context=None):
+         rowcount = 0
+         for param in parameters:
+-            c.execute(statement, param)
++            self.__execute(c, statement, param)
+             rowcount += c.rowcount
+         if context is not None:
+             context._rowcount = rowcount
+ 
++    def do_execute( self, c, statement, parameters, **kwargs ):
++        self.__execute( c, statement, parameters )
++
++    def __execute( self, cursor, statement, parameters ):
++        print '----------------------------'
++        print statement
++        print '----------------------------'
++        print parameters
++        print '----------------------------'
++        if hasattr( cx_Oracle, 'TIMESTAMP' ):
++            tstype = cx_Oracle.TIMESTAMP
++            typemap = { int : cx_Oracle.NUMBER,
++                        long : cx_Oracle.NUMBER,
++                        float : cx_Oracle.NUMBER,
++                        str : cx_Oracle.STRING
++                        }
++            if type(parameters) is list or type(parameters) is tuple:
++                types = []
++                for p in parameters:
++                    if type(p) is datetime.datetime and p.microsecond != 0:
++                        types.append(tstype)
++                    else:
++                        types.append(typemap[type(p)])
++                cursor.setinputsizes( *types )
++            elif type(parameters) is dict:
++                types = {}
++                for k, p in parameters.iteritems():
++                    if type(p) is datetime.datetime and p.microsecond != 0:
++                        types[k] = tstype
++                    else:
++                        types[k] = typemap[type(p)]
++                cursor.setinputsizes( **types )
++        cursor.execute( statement, parameters )
++
+ class OracleCompiler(ansisql.ANSICompiler):
+     """oracle compiler modifies the lexical structure of Select statements to work under 
+     non-ANSI configured Oracle databases, if the use_ansi flag is False."""
