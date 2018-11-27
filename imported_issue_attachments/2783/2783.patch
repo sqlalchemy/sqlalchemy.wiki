@@ -1,0 +1,69 @@
+diff --git a/lib/sqlalchemy/sql/compiler.py b/lib/sqlalchemy/sql/compiler.py
+index a5f545d..b4d2e5f 100644
+--- a/lib/sqlalchemy/sql/compiler.py
++++ b/lib/sqlalchemy/sql/compiler.py
+@@ -961,12 +961,17 @@ class SQLCompiler(engine.Compiled):
+ 
+         self.ctes_by_name[cte_name] = cte
+ 
+-        if cte.cte_alias:
+-            if isinstance(cte.cte_alias, sql._truncated_label):
+-                cte_alias = self._truncated_identifier("alias", cte.cte_alias)
+-            else:
+-                cte_alias = cte.cte_alias
+-        if not cte.cte_alias and cte not in self.ctes:
++        if cte._cte_alias is not None:
++            orig_cte = cte._cte_alias
++            if orig_cte not in self.ctes:
++                self.visit_cte(orig_cte)
++            cte_alias_name = cte._cte_alias.name
++            if isinstance(cte_alias_name, sql._truncated_label):
++                cte_alias_name = self._truncated_identifier("alias", cte_alias_name)
++        else:
++            orig_cte = cte
++            cte_alias_name = None
++        if not cte_alias_name and cte not in self.ctes:
+             if cte.recursive:
+                 self.ctes_recursive = True
+             text = self.preparer.format_alias(cte, cte_name)
+@@ -989,9 +994,10 @@ class SQLCompiler(engine.Compiled):
+                                 self, asfrom=True, **kwargs
+                             )
+             self.ctes[cte] = text
++
+         if asfrom:
+-            if cte.cte_alias:
+-                text = self.preparer.format_alias(cte, cte_alias)
++            if cte_alias_name:
++                text = self.preparer.format_alias(cte, cte_alias_name)
+                 text += " AS " + cte_name
+             else:
+                 return self.preparer.format_alias(cte, cte_name)
+diff --git a/lib/sqlalchemy/sql/expression.py b/lib/sqlalchemy/sql/expression.py
+index 08ef20a..b00a739 100644
+--- a/lib/sqlalchemy/sql/expression.py
++++ b/lib/sqlalchemy/sql/expression.py
+@@ -4235,10 +4235,10 @@ class CTE(Alias):
+     def __init__(self, selectable,
+                         name=None,
+                         recursive=False,
+-                        cte_alias=False,
++                        _cte_alias=None,
+                         _restates=frozenset()):
+         self.recursive = recursive
+-        self.cte_alias = cte_alias
++        self._cte_alias = _cte_alias
+         self._restates = _restates
+         super(CTE, self).__init__(selectable, name=name)
+ 
+@@ -4247,8 +4247,8 @@ class CTE(Alias):
+             self.original,
+             name=name,
+             recursive=self.recursive,
+-            cte_alias=self.name
+-        )
++            _cte_alias=self,
++          )
+ 
+     def union(self, other):
+         return CTE(
