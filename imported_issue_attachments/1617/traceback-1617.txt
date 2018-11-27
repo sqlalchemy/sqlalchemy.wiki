@@ -1,0 +1,20 @@
+======================================================================
+ERROR: test.orm.test_query.FromSelfTest.test_multiple_with_column_entities
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/scott/.virtualenvs/pylons/lib/python2.6/site-packages/nose-0.10.4-py2.6.egg/nose/case.py", line 182, in runTest
+    self.test(*self.arg)
+  File "/Users/scott/local/sqlalchemy/test/orm/test_query.py", line 929, in test_multiple_with_column_entities
+    sess.query(User).from_self().join(User.addresses).add_entity(Address).group_by(Address.id).add_column(func.count()).from_self().all(),
+  File "/Users/scott/local/sqlalchemy/lib/sqlalchemy/orm/query.py", line 596, in from_self
+    q = self._from_selectable(fromclause)
+  File "<string>", line 1, in <lambda>
+  File "/Users/scott/local/sqlalchemy/lib/sqlalchemy/orm/query.py", line 52, in generate
+    fn(self, *args[1:], **kw)
+  File "/Users/scott/local/sqlalchemy/lib/sqlalchemy/orm/query.py", line 610, in _from_selectable
+    e.adapt_to_selectable(self, self._from_obj[0])
+  File "/Users/scott/local/sqlalchemy/lib/sqlalchemy/orm/query.py", line 2136, in adapt_to_selectable
+    _ColumnEntity(query, sel.corresponding_column(self.column))
+  File "/Users/scott/local/sqlalchemy/lib/sqlalchemy/orm/query.py", line 2099, in __init__
+    "SQL expression, column, or mapped entity expected - got '%r'" % column
+InvalidRequestError: SQL expression, column, or mapped entity expected - got 'None'

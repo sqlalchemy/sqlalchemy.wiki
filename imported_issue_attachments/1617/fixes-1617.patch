@@ -1,0 +1,17 @@
+diff --git a/lib/sqlalchemy/orm/query.py b/lib/sqlalchemy/orm/query.py
+index 1556db7..5912379 100644
+--- a/lib/sqlalchemy/orm/query.py
++++ b/lib/sqlalchemy/orm/query.py
+@@ -2133,7 +2133,11 @@ class _ColumnEntity(_QueryEntity):
+             self.entity_zero = None
+     
+     def adapt_to_selectable(self, query, sel):
+-        _ColumnEntity(query, sel.corresponding_column(self.column))
++        col = sel.corresponding_column(self.column)
++        if col is None:
++            query._entities.append(self)
++        else:
++            _ColumnEntity(query, col)
+         
+     def setup_entity(self, entity, mapper, adapter, from_obj, is_aliased_class, with_polymorphic):
+         self.selectable = from_obj
