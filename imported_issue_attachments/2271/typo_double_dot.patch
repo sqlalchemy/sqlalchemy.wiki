@@ -1,0 +1,12 @@
+diff -r 3876c9c0b9a4 lib/sqlalchemy/orm/session.py
+--- a/lib/sqlalchemy/orm/session.py	Mon Sep 05 19:12:12 2011 -0400
++++ b/lib/sqlalchemy/orm/session.py	Tue Sep 06 14:21:30 2011 +0400
+@@ -1511,7 +1511,7 @@
+         Writes out all pending object creations, deletions and modifications
+         to the database as INSERTs, DELETEs, UPDATEs, etc.  Operations are
+         automatically ordered by the Session's unit of work dependency
+-        solver..
++        solver.
+ 
+         Database operations will be issued in the current transactional
+         context and do not affect the state of the transaction, unless an
