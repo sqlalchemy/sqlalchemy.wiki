@@ -1,0 +1,38 @@
+Index: test/engine/reconnect.py
+===================================================================
+--- test/engine/reconnect.py	(revision 4840)
++++ test/engine/reconnect.py	(working copy)
+@@ -3,8 +3,8 @@
+ from testlib.sa import select, MetaData, Table, Column, Integer, String
+ import testlib.sa as tsa
+ from testlib import TestBase, testing, engines
++import gc
+ 
+-
+ class MockDisconnect(Exception):
+     pass
+ 
+@@ -95,6 +95,7 @@
+         assert id(db.pool) != pid
+ 
+         # ensure all connections closed (pool was recycled)
++        gc.collect()
+         assert len(dbapi.connections) == 0
+ 
+         conn =db.connect()
+@@ -114,6 +115,7 @@
+             pass
+ 
+         # assert was invalidated
++        gc.collect()
+         assert len(dbapi.connections) == 0
+         assert not conn.closed
+         assert conn.invalidated
+@@ -163,6 +165,7 @@
+         assert conn.invalidated
+ 
+         # ensure all connections closed (pool was recycled)
++        gc.collect()
+         assert len(dbapi.connections) == 0
+ 
+         # test reconnects
