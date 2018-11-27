@@ -1,0 +1,28 @@
+diff -r 5027136ee6e9 lib/sqlalchemy/sql/compiler.py
+--- a/lib/sqlalchemy/sql/compiler.py	Sun Aug 14 12:20:54 2011 -0400
++++ b/lib/sqlalchemy/sql/compiler.py	Sun Aug 14 19:31:17 2011 -0400
+@@ -445,7 +445,7 @@
+                     s for s in 
+                     (c._compiler_dispatch(self, **kwargs) 
+                     for c in clauselist.clauses)
+-                    if s is not None)
++                    if s)
+ 
+     def visit_case(self, clause, **kwargs):
+         x = "CASE "
+diff -r 5027136ee6e9 lib/sqlalchemy/sql/expression.py
+--- a/lib/sqlalchemy/sql/expression.py	Sun Aug 14 12:20:54 2011 -0400
++++ b/lib/sqlalchemy/sql/expression.py	Sun Aug 14 19:31:17 2011 -0400
+@@ -2903,6 +2903,12 @@
+     def _select_iterable(self):
+         return (self, )
+ 
++    def self_group(self, against=None):
++        if not self.clauses:
++            return self
++        else:
++            return super(BooleanClauseList, self).self_group(against=against)
++
+ class _Tuple(ClauseList, ColumnElement):
+ 
+     def __init__(self, *clauses, **kw):
