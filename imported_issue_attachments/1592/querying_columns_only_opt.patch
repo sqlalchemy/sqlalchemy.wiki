@@ -1,0 +1,86 @@
+Index: orm/query.py
+===================================================================
+--- orm/query.py	(revision 6475)
++++ orm/query.py	(working copy)
+@@ -1348,15 +1348,18 @@
+         custom_rows = single_entity and \
+                         'append_result' in self._entities[0].extension
+ 
+-        (process, labels) = \
++        (processes, labels) = \
+                     zip(*[
+-                        query_entity.row_processor(self, context, custom_rows)
++                        query_entity.row_processor(self, context,
++                                                   custom_rows)[:2]
+                         for query_entity in self._entities
+                     ])
+ 
+         if not single_entity:
+             labels = [l for l in labels if l]
+ 
++        only_columns = all(isinstance(entity, _ColumnEntity) for entity in self._entities)
++
+         while True:
+             context.progress = {}
+             context.partials = {}
+@@ -1371,12 +1374,23 @@
+             if custom_rows:
+                 rows = []
+                 for row in fetch:
+-                    process[0](row, rows)
++                    processes[0](row, rows)
+             elif single_entity:
+-                rows = [process[0](row, None) for row in fetch]
++                rows = [processes[0](row, None) for row in fetch]
++            elif only_columns:
++                namedtuple = util.NamedTuple
++                # assuming the labels are in the same order as the data in the
++                # rows. AFAIK, this is the case. And even if this is not, we
++                # could just sort the labels once out of this loop.
++
++                # this is the kind of things which would benefit from a custom
++                # ResultProxy._process_rows, because it's kinda silly to spend
++                # time creating a RowProxy then create a NamedTuple on top of
++                # it, when they have the same purpose at different levels.
++                rows = [namedtuple(labels, row) for row in fetch]
+             else:
+                 rows = [util.NamedTuple(labels, 
+-                        (proc(row, None) for proc in process))
++                        (proc(row, None) for proc in processes))
+                         for row in fetch]
+ 
+             if filter:
+@@ -2146,7 +2160,7 @@
+         def proc(row, result):
+             return row[column]
+ 
+-        return (proc, self._result_label)
++        return (proc, self._result_label, column)
+ 
+     def setup_context(self, query, context):
+         column = self._resolve_expr_against_query_aliases(query, self.column, context)
+Index: util.py
+===================================================================
+--- util.py	(revision 6475)
++++ util.py	(working copy)
+@@ -643,16 +643,18 @@
+     """
+ 
+     def __new__(cls, labels, vals):
+-        vals = list(vals)
+         t = tuple.__new__(cls, vals)
+-        t.__dict__ = dict(zip(labels, vals))
+         t._labels = labels
+         return t
+ 
+     def keys(self):
+         return self._labels
+ 
++    def __getattr__(self, key):
++        self.__dict__ = dict(zip(self._labels, self))
++        return object.__getattribute__(self, key)
+ 
++
+ class OrderedProperties(object):
+     """An object that maintains the order in which attributes are set upon it.
+ 

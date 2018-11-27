@@ -1,0 +1,203 @@
+Index: orm/session.py
+===================================================================
+--- orm/session.py	(revision 6447)
++++ orm/session.py	(working copy)
+@@ -10,6 +10,7 @@
+ from itertools import chain
+ import sqlalchemy.exceptions as sa_exc
+ from sqlalchemy import util, sql, engine, log
++from sqlalchemy import engine as sa_engine
+ from sqlalchemy.sql import util as sql_util, expression
+ from sqlalchemy.orm import (
+     SessionExtension, attributes, exc, query, unitofwork, util as mapperutil, state
+@@ -316,7 +317,8 @@
+                         "Session already has a Connection associated for the "
+                         "given Connection's Engine")
+             else:
+-                conn = bind.contextual_connect()
++                conn = bind.contextual_connect(
++                    resultproxy=sa_engine.FastDictResultProxy)
+ 
+         if self.session.twophase and self._parent is None:
+             transaction = conn.begin_twophase()
+Index: engine/base.py
+===================================================================
+--- engine/base.py	(revision 6447)
++++ engine/base.py	(working copy)
+@@ -22,6 +22,7 @@
+ import inspect, StringIO, sys, operator
+ from sqlalchemy import exc, schema, util, types, log
+ from sqlalchemy.sql import expression
++from itertools import izip
+ 
+ class Dialect(object):
+     """Define the behavior of a specific database and DB-API combination.
+@@ -671,7 +672,7 @@
+     """
+ 
+     def __init__(self, engine, connection=None, close_with_result=False,
+-                 _branch=False):
++                 _branch=False, resultproxy=None):
+         """Construct a new Connection.
+ 
+         Connection objects are typically constructed by an
+@@ -686,6 +687,7 @@
+         self.__savepoint_seq = 0
+         self.__branch = _branch
+         self.__invalid = False
++        self.__resultproxy = resultproxy
+ 
+     def _branch(self):
+         """Return a new Connection which references this Connection's
+@@ -1068,7 +1070,11 @@
+         if context.should_autocommit and not self.in_transaction():
+             self._commit_impl()
+             
+-        return context.get_result_proxy()._autoclose()
++        if self.__resultproxy:
++            resultproxy = self.__resultproxy(context)
++        else:
++            resultproxy = context.get_result_proxy()
++        return resultproxy._autoclose()
+         
+     def _handle_dbapi_exception(self, e, statement, parameters, cursor, context):
+         if getattr(self, '_reentrant_error', False):
+@@ -1495,7 +1501,7 @@
+         self.__colfuncs = parent._colfuncs
+         if self.__parent._echo:
+             self.__parent.context.engine.logger.debug("Row %r", row)
+-        
++
+     def close(self):
+         """Close the parent ResultProxy."""
+ 
+@@ -1540,7 +1546,7 @@
+         return self.__parent._has_key(self.__row, key)
+ 
+     def __getitem__(self, key):
+-        # the fallback and slices are only useful for __getitem__ anyway 
++        # the fallback and slices are only useful for __getitem__
+         try: 
+             return self.__colfuncs[key][0](self.__row) 
+         except KeyError: 
+@@ -1781,11 +1787,11 @@
+             # indexes as keys
+             colfuncs[i] = rec
+             
+-            # Column names as keys 
++            # column names as keys
+             if colfuncs.setdefault(name.lower(), rec) is not rec: 
+-                #XXX: why not raise directly? because several columns colliding 
+-                #by name is not a problem as long as the user don't use them (ie 
+-                #use the more precise ColumnElement 
++                # we do not raise directly because several columns colliding
++                # by name is not a problem as long as the user don't use them
++                # (ie if they use the more precise ColumnElement)
+                 colfuncs[name.lower()] = (self._ambiguous_processor(name), i, "ambiguous")
+             
+             # store the "origname" if we truncated (sqlite only)
+@@ -1797,6 +1803,8 @@
+                 colname = self.dialect.normalize_name(colname)
+                 
+             self.keys.append(colname)
++
++            # ColumnElements as keys
+             if obj:
+                 for o in obj:
+                     colfuncs[o] = rec
+@@ -2033,6 +2041,75 @@
+         else:
+             return None
+ 
++class FastDictResultProxy(ResultProxy):
++    def _init_metadata(self):
++        self._metadata = metadata = self._cursor_description()
++        if metadata is None:
++            return
++        
++        self._processor_tuples = processor_tuples = []
++        result_map = self.context.result_map
++        if not result_map:
++            return
++        dialect = self.dialect
++        encoding = dialect.description_encoding
++        for i, column in enumerate(metadata):
++            colname = column[0]
++            #XXX: all this stuff (colname decoding, tablename stripping
++            # and colname.lower()) should be precomputed in the metadata
++            # instead of doing it for each query. Yes, it is only significant 
++            # for very small queries, but for them it is more significant 
++            # than you might think. (1.36/1.32 = 1.03, ie 3% of *total*
++            # time!)
++            if encoding:
++                colname = colname.decode(encoding)
++
++            #XXX: is this still necessary with recent SA versions?
++            if '.' in colname:
++                # sqlite will in some circumstances prepend table name to
++                # colnames, so strip
++                colname = colname.split('.')[-1]
++
++            try:
++                name, obj, type_ = result_map[colname.lower()]
++            except KeyError:
++                continue
++
++            if obj:
++                if len(obj) == 3 and type(obj[1]) is schema.Column:
++                    key = obj[1]
++                else:
++                    key = obj[0]
++                processor = type_.dialect_impl(dialect) \
++                                 .result_processor(dialect)
++                processor_tuples.append((key, processor))
++
++    # necessary for fetchone and first
++    def _process_row(self, result, row):
++        processor_tuples = self._processor_tuples
++        return dict([(col, colfunc and colfunc(value) or value)
++                     for ((col, colfunc), value)
++                     in izip(processor_tuples, row)] + 
++                    # support for the row[0] of scalar()
++                    #TODO: this would be better to override scalar
++                    [(0, colfunc and colfunc(row[0]) or row[0])])
++
++    #TODO: also reimplement fetchmany
++    def fetchall(self):
++        """Fetch all rows, just like DB-API ``cursor.fetchall()``."""
++
++        processor_tuples = self._processor_tuples
++        try:
++            l = [dict([(col, colfunc and colfunc(value) or value)
++                       for ((col, colfunc), value)
++                       in izip(processor_tuples, row)])
++                 for row in self._fetchall_impl()]      
++            self.close()
++            return l
++        except Exception, e:
++            self.connection._handle_dbapi_exception(e, None, None, self.cursor, self.context)
++            raise
++
+ class BufferedRowResultProxy(ResultProxy):
+     """A ResultProxy with row buffering behavior.
+ 
+Index: engine/__init__.py
+===================================================================
+--- engine/__init__.py	(revision 6447)
++++ engine/__init__.py	(working copy)
+@@ -63,6 +63,7 @@
+     Dialect,
+     Engine,
+     ExecutionContext,
++    FastDictResultProxy,
+     NestedTransaction,
+     ResultProxy,
+     RootTransaction,
+@@ -85,6 +86,7 @@
+     'Dialect',
+     'Engine',
+     'ExecutionContext',
++    'FastDictResultProxy',
+     'NestedTransaction',
+     'ResultProxy',
+     'RootTransaction',

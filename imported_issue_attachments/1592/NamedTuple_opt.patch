@@ -1,0 +1,50 @@
+Index: lib/sqlalchemy/orm/query.py
+===================================================================
+--- lib/sqlalchemy/orm/query.py	(revision 6475)
++++ lib/sqlalchemy/orm/query.py	(working copy)
+@@ -1356,6 +1356,7 @@
+ 
+         if not single_entity:
+             labels = [l for l in labels if l]
++        row_class = util.namedtuple_factory(labels)
+ 
+         while True:
+             context.progress = {}
+@@ -1375,8 +1376,7 @@
+             elif single_entity:
+                 rows = [process[0](row, None) for row in fetch]
+             else:
+-                rows = [util.NamedTuple(labels, 
+-                        (proc(row, None) for proc in process))
++                rows = [row_class([proc(row, None) for proc in process])
+                         for row in fetch]
+ 
+             if filter:
+Index: lib/sqlalchemy/util.py
+===================================================================
+--- lib/sqlalchemy/util.py	(revision 6475)
++++ lib/sqlalchemy/util.py	(working copy)
+@@ -5,6 +5,8 @@
+ # the MIT License: http://www.opensource.org/licenses/mit-license.php
+ 
+ import inspect, itertools, operator, sys, warnings, weakref, gc
++from operator import itemgetter
++
+ # Py2K
+ import __builtin__
+ # end Py2K
+@@ -652,7 +654,14 @@
+     def keys(self):
+         return self._labels
+ 
++def namedtuple_factory(labels):
++    class SuperNamedTuple(tuple):
++        pass
++    for num, label in enumerate(labels):
++        setattr(SuperNamedTuple, label, property(itemgetter(num)))
+ 
++    return SuperNamedTuple
++
+ class OrderedProperties(object):
+     """An object that maintains the order in which attributes are set upon it.
+ 
