@@ -1,0 +1,14 @@
+Index: expression.py
+===================================================================
+--- expression.py	(revision 3773)
++++ expression.py	(working copy)
+@@ -1139,6 +1139,9 @@
+ 
+     def __truediv__(self, other):
+         return self.operate(operators.truediv, other)
++    
++    def op(self, operation):
++        return self.operate(lambda s, o: s.op(o), operation)
+ 
+ # precedence ordering for common operators.  if an operator is not
+ # present in this list, it will be parenthesized when grouped against
