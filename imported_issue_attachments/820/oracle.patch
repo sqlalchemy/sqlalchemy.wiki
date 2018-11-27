@@ -1,0 +1,16 @@
+diff -ruP sqlalchemy/sql/compiler.py sqlalchemy.orig/sql/compiler.py
+--- sqlalchemy/sql/compiler.py	Tue Oct 23 09:38:04 2007
++++ sqlalchemy.orig/sql/compiler.py	Wed Oct 17 12:55:53 2007
+@@ -1009,11 +1009,7 @@
+         return self.__generic_obj_format(constraint, constraint.name)
+ 
+     def format_index(self, index):
+-        _name = index.name
+-        maxlen = self.dialect.max_identifier_length
+-        if len(_name) > maxlen:
+-            _name = _name[:maxlen]
+-        return self.__generic_obj_format(index, _name)
++        return self.__generic_obj_format(index, index.name)
+ 
+     def format_table(self, table, use_schema=True, name=None):
+         """Prepare a quoted table and schema name."""

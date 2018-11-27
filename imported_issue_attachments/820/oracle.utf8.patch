@@ -1,0 +1,28 @@
+diff -ruP SQLAlchemy-0.3.11.orig/lib/sqlalchemy/ansisql.py SQLAlchemy-0.3.11/lib/sqlalchemy/ansisql.py
+--- SQLAlchemy-0.3.11.orig/lib/sqlalchemy/ansisql.py	Sun Oct 14 14:18:54 2007
++++ SQLAlchemy-0.3.11/lib/sqlalchemy/ansisql.py	Thu Oct 18 10:14:31 2007
+@@ -1064,7 +1064,11 @@
+         return self.__generic_obj_format(constraint, constraint.name)
+ 
+     def format_index(self, index):
+-        return self.__generic_obj_format(index, index.name)
++        _name = index.name
++        maxlen = self.dialect.max_identifier_length()
++        if len(_name) > maxlen:
++            _name = _name[:maxlen]
++        return self.__generic_obj_format(index, _name)
+ 
+     def format_table(self, table, use_schema=True, name=None):
+         """Prepare a quoted table and schema name."""
+diff -ruP SQLAlchemy-0.3.11.orig/lib/sqlalchemy/databases/oracle.py SQLAlchemy-0.3.11/lib/sqlalchemy/databases/oracle.py
+--- SQLAlchemy-0.3.11.orig/lib/sqlalchemy/databases/oracle.py	Sun Oct 14 14:18:53 2007
++++ SQLAlchemy-0.3.11/lib/sqlalchemy/databases/oracle.py	Thu Oct 18 10:35:08 2007
+@@ -201,7 +201,7 @@
+         return base.ResultProxy(self)
+ 
+ class OracleDialect(ansisql.ANSIDialect):
+-    def __init__(self, use_ansi=True, auto_setinputsizes=True, auto_convert_lobs=True, threaded=True, **kwargs):
++    def __init__(self, use_ansi=True, auto_setinputsizes=False, auto_convert_lobs=True, threaded=True, **kwargs):
+         ansisql.ANSIDialect.__init__(self, default_paramstyle='named', **kwargs)
+         self.use_ansi = use_ansi
+         self.threaded = threaded
