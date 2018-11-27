@@ -1,0 +1,28 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 2308)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -152,7 +152,10 @@
+     """NVARCHAR string, does unicode conversion if dialect.convert_encoding is true"""
+     impl = sqltypes.Unicode
+     def get_col_spec(self):
+-        return "NVARCHAR(%(length)s)" % {'length' : self.length}
++        if self.length:
++            return "NVARCHAR(%(length)s)" % {'length' : self.length}
++        else:
++            return "NTEXT"
+     if dbmodule and dbmodule.__name__ == 'adodbapi':
+         def convert_bind_param(self, value, dialect):
+             return value
+@@ -255,8 +258,9 @@
+                 if hasattr(c,'sequence'):
+                     self.HASIDENT = True
+                     if engine.dialect.auto_identity_insert:
+-                        if  isinstance(parameters, list) and parameters[0].has_key(c.name):
+-                            self.IINSERT = True
++                        if isinstance(parameters, list):
++                            if parameters[0].has_key(c.name):
++                                self.IINSERT = True
+                         elif parameters.has_key(c.name):
+                             self.IINSERT = True
+                     break
