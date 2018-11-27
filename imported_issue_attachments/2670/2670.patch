@@ -1,0 +1,122 @@
+diff -r 8f55bcc4c507 lib/sqlalchemy/ext/declarative/api.py
+--- a/lib/sqlalchemy/ext/declarative/api.py	Thu Apr 18 12:01:16 2013 -0400
++++ b/lib/sqlalchemy/ext/declarative/api.py	Thu Apr 18 13:21:11 2013 -0400
+@@ -16,7 +16,7 @@
+ 
+ from .base import _as_declarative, \
+                 _declarative_constructor,\
+-                _MapperConfig, _add_attribute
++                _MapperConfig, _add_attribute, _grab_immediate_mapped
+ 
+ 
+ def instrument_declarative(cls, registry, metadata):
+@@ -344,7 +344,13 @@
+             if mn is not None:
+                 mappers.append(mn)
+         pjoin = cls._create_polymorphic_union(mappers)
+-        cls.__mapper__ = m = mapper(cls, pjoin, polymorphic_on=pjoin.c.type)
++        our_stuff = _grab_immediate_mapped(cls, cls.__dict__)
++        #import pdb
++        #pdb.set_trace()
++        from sqlalchemy.orm.interfaces import MapperProperty
++        our_stuff = dict((k, v) for k, v in our_stuff.items() if isinstance(v, MapperProperty))
++        cls.__mapper__ = m = mapper(cls, pjoin, polymorphic_on=pjoin.c.type,
++                                properties=our_stuff)
+ 
+         for scls in cls.__subclasses__():
+             sm = _mapper_or_none(scls)
+diff -r 8f55bcc4c507 lib/sqlalchemy/ext/declarative/base.py
+--- a/lib/sqlalchemy/ext/declarative/base.py	Thu Apr 18 12:01:16 2013 -0400
++++ b/lib/sqlalchemy/ext/declarative/base.py	Thu Apr 18 13:21:11 2013 -0400
+@@ -136,40 +136,9 @@
+         table_args = None
+ 
+     clsregistry.add_class(classname, cls)
+-    our_stuff = util.OrderedDict()
+ 
+-    for k in list(dict_):
++    our_stuff = _grab_immediate_mapped(cls, dict_)
+ 
+-        # TODO: improve this ?  all dunders ?
+-        if k in ('__table__', '__tablename__', '__mapper_args__'):
+-            continue
+-
+-        value = dict_[k]
+-        if isinstance(value, declarative_props):
+-            value = getattr(cls, k)
+-
+-        if (isinstance(value, tuple) and len(value) == 1 and
+-            isinstance(value[0], (Column, MapperProperty))):
+-            util.warn("Ignoring declarative-like tuple value of attribute "
+-                      "%s: possibly a copy-and-paste error with a comma "
+-                      "left at the end of the line?" % k)
+-            continue
+-        if not isinstance(value, (Column, MapperProperty)):
+-            if not k.startswith('__'):
+-                dict_.pop(k)
+-                setattr(cls, k, value)
+-            continue
+-        if k == 'metadata':
+-            raise exc.InvalidRequestError(
+-                "Attribute name 'metadata' is reserved "
+-                "for the MetaData instance when using a "
+-                "declarative base class."
+-            )
+-        prop = clsregistry._deferred_relationship(cls, value)
+-        our_stuff[k] = prop
+-
+-    # set up attributes in the order they were created
+-    our_stuff.sort(key=lambda key: our_stuff[key]._creation_order)
+ 
+     # extract columns from the class dict
+     declared_columns = set()
+@@ -292,6 +261,49 @@
+         mt.map()
+ 
+ 
++def _grab_immediate_mapped(cls, dict_):
++    # TODO: fix imports here, declarative_props "global"
++    from .api import declared_attr
++
++    declarative_props = (declared_attr, util.classproperty)
++
++    our_stuff = util.OrderedDict()
++
++    for k in list(dict_):
++
++        # TODO: improve this ?  all dunders ?
++        if k in ('__table__', '__tablename__', '__mapper_args__'):
++            continue
++
++        value = dict_[k]
++        if isinstance(value, declarative_props):
++            value = getattr(cls, k)
++
++        if (isinstance(value, tuple) and len(value) == 1 and
++                isinstance(value[0], (Column, MapperProperty))):
++            util.warn("Ignoring declarative-like tuple value of attribute "
++                      "%s: possibly a copy-and-paste error with a comma "
++                      "left at the end of the line?" % k)
++            continue
++        if not isinstance(value, (Column, MapperProperty)):
++            if not k.startswith('__'):
++                dict_.pop(k)
++                setattr(cls, k, value)
++            continue
++        if k == 'metadata':
++            raise exc.InvalidRequestError(
++                "Attribute name 'metadata' is reserved "
++                "for the MetaData instance when using a "
++                "declarative base class."
++            )
++        prop = clsregistry._deferred_relationship(cls, value)
++        our_stuff[k] = prop
++
++    # set up attributes in the order they were created
++    our_stuff.sort(key=lambda key: our_stuff[key]._creation_order)
++
++    return our_stuff
++
+ class _MapperConfig(object):
+     configs = util.OrderedDict()
+     mapped_table = None
