@@ -1,0 +1,232 @@
+diff --git a/test/engine/test_execute.py b/test/engine/test_execute.py
+--- a/test/engine/test_execute.py
++++ b/test/engine/test_execute.py
+@@ -90,7 +90,7 @@
+ 
+     # some psycopg2 versions bomb this.
+     @testing.fails_on_everything_except('mysql+mysqldb', 'mysql+pymysql',
+-            'mysql+mysqlconnector', 'postgresql')
++            'mysql+mysqlconnector', 'postgresql', 'drizzle+mysqldb')
+     @testing.fails_on('postgresql+zxjdbc', 'sprintf not supported')
+     def test_raw_sprintf(self):
+         def go(conn):
+@@ -120,7 +120,7 @@
+                      'db-api flaky')
+     @testing.fails_on_everything_except('postgresql+psycopg2',
+             'postgresql+pypostgresql', 'mysql+mysqlconnector', 
+-            'mysql+pymysql')
++            'mysql+pymysql', 'drizzle+mysqldb')
+     def test_raw_python(self):
+         def go(conn):
+             conn.execute('insert into users (user_id, user_name) '
+diff --git a/test/engine/test_reflection.py b/test/engine/test_reflection.py
+--- a/test/engine/test_reflection.py
++++ b/test/engine/test_reflection.py
+@@ -1351,7 +1351,7 @@
+         assert "SomeTable" in m.tables
+ 
+     @testing.fails_if(testing.requires._has_mysql_fully_case_sensitive)
+-    @testing.fails_on_everything_except('sqlite', 'mysql', 'mssql')
++    @testing.fails_on_everything_except('sqlite', 'mysql', 'mssql', 'drizzle')
+     def test_reflect_case_insensitive(self):
+         m = MetaData()
+         t2 = Table("sOmEtAbLe", m, autoload=True, autoload_with=testing.db)
+diff --git a/test/lib/requires.py b/test/lib/requires.py
+--- a/test/lib/requires.py
++++ b/test/lib/requires.py
+@@ -41,6 +41,7 @@
+     """Target database must support VARCHAR with no length"""
+     return _chain_decorators_on(
+         fn,
++        no_support('drizzle', 'not supported by database'),
+         no_support('firebird', 'not supported by database'),
+         no_support('oracle', 'not supported by database'),
+         no_support('mysql', 'not supported by database'),
+@@ -201,7 +202,7 @@
+         )
+ 
+ def intersect(fn):
+-    """Target database must support INTERSECT or equivlaent."""
++    """Target database must support INTERSECT or equivalent."""
+     return _chain_decorators_on(
+         fn,
+         fails_on('firebird', 'no support for INTERSECT'),
+@@ -211,11 +212,12 @@
+     )
+ 
+ def except_(fn):
+-    """Target database must support EXCEPT or equivlaent (i.e. MINUS)."""
++    """Target database must support EXCEPT or equivalent (i.e. MINUS)."""
+     return _chain_decorators_on(
+         fn,
+         fails_on('firebird', 'no support for EXCEPT'),
+         fails_on('mysql', 'no support for EXCEPT'),
++        fails_on('drizzle', 'no support for EXCEPT'),
+         fails_on('sybase', 'no support for EXCEPT'),
+         fails_on('informix', 'no support for EXCEPT'),
+     )
+@@ -238,6 +240,7 @@
+     return _chain_decorators_on(
+         fn,
+         no_support('access', "'returning' not supported by database"),
++        no_support('drizzle', "'returning' not supported by database"),
+         no_support('sqlite', "'returning' not supported by database"),
+         no_support('mysql', "'returning' not supported by database"),
+         no_support('maxdb', "'returning' not supported by database"),
+@@ -311,7 +314,8 @@
+         return _chain_decorators_on(
+             fn,
+             fails_on_everything_except('mysql+mysqldb', 'mysql+oursql',
+-                                       'sqlite+pysqlite', 'mysql+pymysql'),
++                                       'sqlite+pysqlite', 'mysql+pymysql', 
++                                       'drizzle+mysqldb'),
+         )
+ 
+ def sane_multi_rowcount(fn):
+diff --git a/test/orm/test_cascade.py b/test/orm/test_cascade.py
+--- a/test/orm/test_cascade.py
++++ b/test/orm/test_cascade.py
+@@ -1807,6 +1807,8 @@
+                             )
+         })
+ 
++    @testing.fails_on('drizzle', "OperationalError 1747, 'Implicit cartesian "
++                      "join attempted.'")
+     def test_self_referential_delete(self):
+         Node = self.classes.Node
+         s = Session()
+diff --git a/test/orm/test_froms.py b/test/orm/test_froms.py
+--- a/test/orm/test_froms.py
++++ b/test/orm/test_froms.py
+@@ -1237,7 +1237,10 @@
+             eq_(results, [(User(name='jack'), 'jack')])
+         self.assert_sql_count(testing.db, go, 1)
+ 
+-    @testing.fails_on('postgresql+pg8000', "'type oid 705 not mapped to py type' (due to literal)")
++    @testing.fails_on('postgresql+pg8000', "'type oid 705 not mapped to py "
++                      "type' (due to literal)")
++    @testing.fails_on('drizzle', "OperationalError 1747, 'Implicit cartesian "
++                      "join attempted.'")
+     def test_self_referential(self):
+         Order = self.classes.Order
+ 
+diff --git a/test/orm/test_query.py b/test/orm/test_query.py
+--- a/test/orm/test_query.py
++++ b/test/orm/test_query.py
+@@ -1514,6 +1514,8 @@
+                 )
+         )
+ 
++    @testing.fails_on('drizzle', "OperationalError 1747, 'Implicit cartesian "
++                      "join attempted.'")
+     def test_multiple_entity(self):
+         User, Address = self.classes.User, self.classes.Address
+ 
+@@ -1524,6 +1526,9 @@
+         q = s.query(User, Address).join(User.addresses)
+         eq_(q.count(), 5)
+ 
++
++    @testing.fails_on('drizzle', "OperationalError 1747, 'Implicit cartesian "
++                      "join attempted.'")
+     def test_nested(self):
+         User, Address = self.classes.User, self.classes.Address
+ 
+@@ -1537,6 +1542,8 @@
+         q = s.query(User, Address).join(User.addresses).limit(100)
+         eq_(q.count(), 5)
+ 
++    @testing.fails_on('drizzle', "OperationalError 1747, 'Implicit cartesian "
++                      "join attempted.'")
+     def test_cols(self):
+         """test that column-based queries always nest."""
+ 
+diff --git a/test/orm/test_update_delete.py b/test/orm/test_update_delete.py
+--- a/test/orm/test_update_delete.py
++++ b/test/orm/test_update_delete.py
+@@ -136,6 +136,8 @@
+         eq_(sess.query(User).order_by(User.id).all(), [jack,jane])
+ 
+     @testing.fails_on('mysql', 'FIXME: unknown')
++    @testing.fails_on('drizzle', "OperationalError 1093, You can't specify "
++                      "target table 'users' for update in FROM clause")
+     def test_delete_invalid_evaluation(self):
+         User = self.classes.User
+ 
+diff --git a/test/sql/test_constraints.py b/test/sql/test_constraints.py
+--- a/test/sql/test_constraints.py
++++ b/test/sql/test_constraints.py
+@@ -65,6 +65,7 @@
+         metadata.create_all()
+ 
+     @testing.fails_on('mysql', 'FIXME: unknown')
++    @testing.fails_on('drizzle', 'FIXME: unknown')
+     def test_check_constraint(self):
+         foo = Table('foo', metadata,
+             Column('id', Integer, primary_key=True),
+diff --git a/test/sql/test_query.py b/test/sql/test_query.py
+--- a/test/sql/test_query.py
++++ b/test/sql/test_query.py
+@@ -186,7 +186,11 @@
+                 finally:
+                     table.drop(bind=engine)
+ 
+-    @testing.fails_on('sqlite', "sqlite autoincremnt doesn't work with composite pks")
++    @testing.fails_on('sqlite', 
++        "sqlite autoincrement doesn't work with composite pks")
++    @testing.fails_on('drizzle', 
++        "OperationalError 1075, 'Incorrect table definition; there can be "
++        "only one auto column and it must be defined as a key'")
+     def test_misordered_lastrow(self):
+         related = Table('related', metadata,
+             Column('id', Integer, primary_key=True),
+@@ -1275,6 +1279,8 @@
+         eq_(row.keyed1_a, "a1")
+         eq_(row.keyed1_c, "c1")
+ 
++    @testing.fails_on('drizzle', "OperationalError 1747, 'Implicit cartesian "
++                      "join attempted.'")
+     def test_keyed_accessor_composite_conflict_2(self):
+         keyed1 = self.tables.keyed1
+         keyed2 = self.tables.keyed2
+@@ -1304,6 +1310,8 @@
+             getattr, row, 'b'
+         )
+ 
++    @testing.fails_on('drizzle', 
++        "OperationalError 1747, 'Implicit cartesian join attempted'")
+     def test_keyed_accessor_composite_names_precedent(self):
+         keyed1 = self.tables.keyed1
+         keyed4 = self.tables.keyed4
+@@ -1314,6 +1322,8 @@
+         eq_(row.a, "a1")
+         eq_(row.c, "c1")
+ 
++    @testing.fails_on('drizzle', 
++        "OperationalError 1747, 'Implicit cartesian join attempted'")
+     def test_keyed_accessor_composite_keys_precedent(self):
+         keyed1 = self.tables.keyed1
+         keyed3 = self.tables.keyed3
+@@ -1339,6 +1349,8 @@
+         eq_(row.a, "a3")
+         eq_(row.d, "d3")
+ 
++    @testing.fails_on('drizzle', 
++        "OperationalError 1747, 'Implicit cartesian join attempted'")
+     def test_keyed_accessor_composite_labeled(self):
+         keyed1 = self.tables.keyed1
+         keyed2 = self.tables.keyed2
+diff --git a/test/sql/test_types.py b/test/sql/test_types.py
+--- a/test/sql/test_types.py
++++ b/test/sql/test_types.py
+@@ -981,7 +981,9 @@
+         )
+ 
+     @testing.fails_on('mysql', 
+-                    "the CHECK constraint doesn't raise an exception for unknown reason")
++        "the CHECK constraint doesn't raise an exception for unknown reason")
++    @testing.fails_on('drizzle', 
++        "the CHECK constraint doesn't raise an exception for unknown reason")
+     def test_non_native_constraint(self):
+         assert_raises(exc.DBAPIError, 
+             non_native_enum_table.insert().execute,

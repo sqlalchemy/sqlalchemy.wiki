@@ -1,0 +1,621 @@
+diff --git a/lib/sqlalchemy/dialects/drizzle/__init__.py b/lib/sqlalchemy/dialects/drizzle/__init__.py
+--- a/lib/sqlalchemy/dialects/drizzle/__init__.py
++++ b/lib/sqlalchemy/dialects/drizzle/__init__.py
+@@ -1,18 +1,22 @@
+ from sqlalchemy.dialects.drizzle import base, mysqldb
+ 
+-# default dialect
+ base.dialect = mysqldb.dialect
+ 
+ from sqlalchemy.dialects.drizzle.base import \
+-    BIGINT, BINARY, BLOB, BOOLEAN, CHAR, DATE, DATETIME, \
+-    DECIMAL, DOUBLE, ENUM, \
+-    FLOAT, INTEGER, \
+-    NUMERIC, REAL, TEXT, TIME, TIMESTAMP, \
+-    VARBINARY, VARCHAR, dialect
+-    
++    BIGINT, BINARY, BLOB, \
++    BOOLEAN, CHAR, DATE, \
++    DATETIME, DECIMAL, DOUBLE, \
++    ENUM, FLOAT, INTEGER, \
++    NUMERIC, REAL, TEXT, \
++    TIME, TIMESTAMP, VARBINARY, \
++    VARCHAR, dialect
++
+ __all__ = (
+-'BIGINT', 'BINARY', 'BLOB', 'BOOLEAN', 'CHAR', 'DATE', 'DATETIME', 'DECIMAL', 'DOUBLE',
+-'ENUM', 'FLOAT', 'INTEGER', 
+-'NUMERIC', 'SET', 'REAL', 'TEXT', 'TIME', 'TIMESTAMP',
+-'VARBINARY', 'VARCHAR', 'dialect'
++    'BIGINT', 'BINARY', 'BLOB',
++    'BOOLEAN', 'CHAR', 'DATE',
++    'DATETIME', 'DECIMAL', 'DOUBLE',
++    'ENUM', 'FLOAT', 'INTEGER',
++    'NUMERIC', 'REAL', 'TEXT',
++    'TIME', 'TIMESTAMP', 'VARBINARY',
++    'VARCHAR', 'dialect'
+ )
+diff --git a/lib/sqlalchemy/dialects/drizzle/base.py b/lib/sqlalchemy/dialects/drizzle/base.py
+--- a/lib/sqlalchemy/dialects/drizzle/base.py
++++ b/lib/sqlalchemy/dialects/drizzle/base.py
+@@ -5,134 +5,32 @@
+ # This module is part of SQLAlchemy and is released under
+ # the MIT License: http://www.opensource.org/licenses/mit-license.php
+ 
++
+ """Support for the Drizzle database.
+ 
+-Supported Versions and Features
+--------------------------------
++Drizzle is a variant of MySQL. Unlike MySQL, Drizzle's default storage engine
++is InnoDB (transactions, foreign-keys) rather than MyISAM. For more
++`Notable Differences <http://docs.drizzle.org/mysql_differences.html>`_, visit
++the `Drizzle Documentation <http://docs.drizzle.org/index.html>`_.
+ 
+-SQLAlchemy supports the Drizzle database starting with 2010.08.
+-with capabilities increasing with more modern servers.
+-
+-Most available DBAPI drivers are supported; see below.
+-
+-=====================================  ===============
+-Feature                                Minimum Version
+-=====================================  ===============
+-sqlalchemy.orm                         2010.08
+-Table Reflection                       2010.08
+-DDL Generation                         2010.08
+-utf8/Full Unicode Connections          2010.08
+-Transactions                           2010.08
+-Two-Phase Transactions                 2010.08
+-Nested Transactions                    2010.08
+-=====================================  ===============
+-
+-See the official Drizzle documentation for detailed information about features
+-supported in any given server release.
++The SQLAlchemy Drizzle dialect leans heavily on the MySQL dialect, so much of
++the :doc:`SQLAlchemy MySQL <mysql>` documentation is also relevant.
+ 
+ Connecting
+ ----------
+ 
+-See the API documentation on individual drivers for details on connecting.
+-
+-Connection Timeouts
+--------------------
+-
+-Drizzle features an automatic connection close behavior, for connections that
+-have been idle for eight hours or more.   To circumvent having this issue, use
+-the ``pool_recycle`` option which controls the maximum age of any connection::
+-
+-    engine = create_engine('drizzle+mysqldb://...', pool_recycle=3600)
+-
+-Storage Engines
+----------------
+-
+-Drizzle defaults to the ``InnoDB`` storage engine, which is transactional.
+-
+-Storage engines can be elected when creating tables in SQLAlchemy by supplying
+-a ``drizzle_engine='whatever'`` to the ``Table`` constructor.  Any Drizzle table
+-creation option can be specified in this syntax::
+-
+-  Table('mytable', metadata,
+-        Column('data', String(32)),
+-        drizzle_engine='InnoDB',
+-       )
+-
+-Keys
+-----
+-
+-Not all Drizzle storage engines support foreign keys.  For ``BlitzDB`` and
+-similar engines, the information loaded by table reflection will not include
+-foreign keys.  For these tables, you may supply a
+-:class:`~sqlalchemy.ForeignKeyConstraint` at reflection time::
+-
+-  Table('mytable', metadata,
+-        ForeignKeyConstraint(['other_id'], ['othertable.other_id']),
+-        autoload=True
+-       )
+-
+-When creating tables, SQLAlchemy will automatically set ``AUTO_INCREMENT`` on
+-an integer primary key column::
+-
+-  >>> t = Table('mytable', metadata,
+-  ...   Column('mytable_id', Integer, primary_key=True)
+-  ... )
+-  >>> t.create()
+-  CREATE TABLE mytable (
+-          id INTEGER NOT NULL AUTO_INCREMENT,
+-          PRIMARY KEY (id)
+-  )
+-
+-You can disable this behavior by supplying ``autoincrement=False`` to the
+-:class:`~sqlalchemy.Column`.  This flag can also be used to enable
+-auto-increment on a secondary column in a multi-column key for some storage
+-engines::
+-
+-  Table('mytable', metadata,
+-        Column('gid', Integer, primary_key=True, autoincrement=False),
+-        Column('id', Integer, primary_key=True)
+-       )
+-
+-Drizzle SQL Extensions
+-----------------------
+-
+-Many of the Drizzle SQL extensions are handled through SQLAlchemy's generic
+-function and operator support::
+-
+-  table.select(table.c.password==func.md5('plaintext'))
+-  table.select(table.c.username.op('regexp')('^[a-d]'))
+-
+-And of course any valid Drizzle statement can be executed as a string as well.
+-
+-Some limited direct support for Drizzle extensions to SQL is currently
+-available.
+-
+-* SELECT pragma::
+-
+-    select(..., prefixes=['HIGH_PRIORITY', 'SQL_SMALL_RESULT'])
+-
+-* UPDATE with LIMIT::
+-
+-    update(..., drizzle_limit=10)
++See the individual driver sections below for details on connecting.
+ 
+ """
+ 
+-import datetime, inspect, re, sys
++from sqlalchemy import exc
++from sqlalchemy import log
++from sqlalchemy import types as sqltypes
++from sqlalchemy.engine import reflection
++from sqlalchemy.dialects.mysql import base as mysql_dialect
++from sqlalchemy.types import DATE, DATETIME, BOOLEAN, TIME, \
++                             BLOB, BINARY, VARBINARY
+ 
+-from sqlalchemy import schema as sa_schema
+-from sqlalchemy import exc, log, sql, util
+-from sqlalchemy.sql import operators as sql_operators
+-from sqlalchemy.sql import functions as sql_functions
+-from sqlalchemy.sql import compiler
+-from array import array as _array
+-
+-from sqlalchemy.engine import reflection
+-from sqlalchemy.engine import base as engine_base, default
+-from sqlalchemy import types as sqltypes
+-from sqlalchemy.dialects.mysql import base as mysql_dialect
+-
+-from sqlalchemy.types import DATE, DATETIME, BOOLEAN, TIME, \
+-                                BLOB, BINARY, VARBINARY
+ 
+ class _NumericType(object):
+     """Base for Drizzle numeric types."""
+@@ -140,6 +38,7 @@
+     def __init__(self, **kw):
+         super(_NumericType, self).__init__(**kw)
+ 
++
+ class _FloatType(_NumericType, sqltypes.Float):
+     def __init__(self, precision=None, scale=None, asdecimal=True, **kw):
+         if isinstance(self, (REAL, DOUBLE)) and \
+@@ -147,23 +46,22 @@
+                 (precision is None and scale is not None) or
+                 (precision is not None and scale is None)
+             ):
+-           raise exc.ArgumentError(
+-               "You must specify both precision and scale or omit "
+-               "both altogether.")
++            raise exc.ArgumentError(
++                "You must specify both precision and scale or omit "
++                "both altogether.")
+ 
+-        super(_FloatType, self).__init__(precision=precision, asdecimal=asdecimal, **kw)
++        super(_FloatType, self).__init__(precision=precision,
++                                         asdecimal=asdecimal, **kw)
+         self.scale = scale
+ 
++
+ class _StringType(mysql_dialect._StringType):
+     """Base for Drizzle string types."""
+ 
+-    def __init__(self, collation=None,
+-                 binary=False,
+-                 **kw):
++    def __init__(self, collation=None, binary=False, **kw):
+         kw['national'] = False
+-        super(_StringType, self).__init__(collation=collation, 
+-                                        binary=binary, 
+-                                        **kw)
++        super(_StringType, self).__init__(collation=collation, binary=binary,
++                                          **kw)
+ 
+ 
+ class NUMERIC(_NumericType, sqltypes.NUMERIC):
+@@ -180,7 +78,9 @@
+         :param scale: The number of digits after the decimal point.
+ 
+         """
+-        super(NUMERIC, self).__init__(precision=precision, scale=scale, asdecimal=asdecimal, **kw)
++
++        super(NUMERIC, self).__init__(precision=precision, scale=scale,
++                                      asdecimal=asdecimal, **kw)
+ 
+ 
+ class DECIMAL(_NumericType, sqltypes.DECIMAL):
+@@ -215,9 +115,11 @@
+         :param scale: The number of digits after the decimal point.
+ 
+         """
++
+         super(DOUBLE, self).__init__(precision=precision, scale=scale,
+                                      asdecimal=asdecimal, **kw)
+ 
++
+ class REAL(_FloatType, sqltypes.REAL):
+     """Drizzle REAL type."""
+ 
+@@ -232,9 +134,11 @@
+         :param scale: The number of digits after the decimal point.
+ 
+         """
++
+         super(REAL, self).__init__(precision=precision, scale=scale,
+                                    asdecimal=asdecimal, **kw)
+ 
++
+ class FLOAT(_FloatType, sqltypes.FLOAT):
+     """Drizzle FLOAT type."""
+ 
+@@ -249,42 +153,46 @@
+         :param scale: The number of digits after the decimal point.
+ 
+         """
++
+         super(FLOAT, self).__init__(precision=precision, scale=scale,
+                                     asdecimal=asdecimal, **kw)
+ 
+     def bind_processor(self, dialect):
+         return None
+ 
++
+ class INTEGER(sqltypes.INTEGER):
+     """Drizzle INTEGER type."""
+ 
+     __visit_name__ = 'INTEGER'
+ 
+     def __init__(self, **kw):
+-        """Construct an INTEGER.
++        """Construct an INTEGER."""
+ 
+-        """
+         super(INTEGER, self).__init__(**kw)
+ 
++
+ class BIGINT(sqltypes.BIGINT):
+     """Drizzle BIGINTEGER type."""
+ 
+     __visit_name__ = 'BIGINT'
+ 
+     def __init__(self, **kw):
+-        """Construct a BIGINTEGER.
++        """Construct a BIGINTEGER."""
+ 
+-        """
+         super(BIGINT, self).__init__(**kw)
+ 
+ 
+ class _DrizzleTime(mysql_dialect._MSTime):
+     """Drizzle TIME type."""
+ 
++
+ class TIMESTAMP(sqltypes.TIMESTAMP):
+     """Drizzle TIMESTAMP type."""
++
+     __visit_name__ = 'TIMESTAMP'
+ 
++
+ class TEXT(_StringType, sqltypes.TEXT):
+     """Drizzle TEXT type, for text up to 2^16 characters."""
+ 
+@@ -306,8 +214,10 @@
+           only the collation of character data.
+ 
+         """
++
+         super(TEXT, self).__init__(length=length, **kw)
+ 
++
+ class VARCHAR(_StringType, sqltypes.VARCHAR):
+     """Drizzle VARCHAR type, for variable-length character data."""
+ 
+@@ -325,8 +235,10 @@
+           only the collation of character data.
+ 
+         """
++
+         super(VARCHAR, self).__init__(length=length, **kwargs)
+ 
++
+ class CHAR(_StringType, sqltypes.CHAR):
+     """Drizzle CHAR type, for fixed-length character data."""
+ 
+@@ -345,8 +257,10 @@
+           compatible with the national character set.
+ 
+         """
++
+         super(CHAR, self).__init__(length=length, **kwargs)
+ 
++
+ class ENUM(mysql_dialect.ENUM):
+     """Drizzle ENUM type."""
+ 
+@@ -363,8 +277,9 @@
+ 
+         :param strict: Defaults to False: ensure that a given value is in this
+           ENUM's range of permissible values when inserting or updating rows.
+-          Note that Drizzle will not raise a fatal error if you attempt to store
+-          an out of range value- an alternate value will be stored instead.
++          Note that Drizzle will not raise a fatal error if you attempt to
++          store an out of range value- an alternate value will be stored
++          instead.
+           (See Drizzle ENUM documentation.)
+ 
+         :param collation: Optional, a column-level collation for this string
+@@ -390,12 +305,15 @@
+           literals for you.  This is a transitional option.
+ 
+         """
++
+         super(ENUM, self).__init__(*enums, **kw)
+ 
++
+ class _DrizzleBoolean(sqltypes.Boolean):
+     def get_dbapi_type(self, dbapi):
+         return dbapi.NUMERIC
+ 
++
+ colspecs = {
+     sqltypes.Numeric: NUMERIC,
+     sqltypes.Float: FLOAT,
+@@ -404,6 +322,7 @@
+     sqltypes.Boolean: _DrizzleBoolean,
+ }
+ 
++
+ # All the types we have in Drizzle
+ ischema_names = {
+     'BIGINT': BIGINT,
+@@ -427,6 +346,7 @@
+     'VARCHAR': VARCHAR,
+ }
+ 
++
+ class DrizzleCompiler(mysql_dialect.MySQLCompiler):
+ 
+     def visit_typeclause(self, typeclause):
+@@ -439,7 +359,7 @@
+     def visit_cast(self, cast, **kwargs):
+         type_ = self.process(cast.typeclause)
+         if type_ is None:
+-             return self.process(cast.clause)
++            return self.process(cast.clause)
+ 
+         return 'CAST(%s AS %s)' % (self.process(cast.clause), type_)
+ 
+@@ -447,12 +367,13 @@
+ class DrizzleDDLCompiler(mysql_dialect.MySQLDDLCompiler):
+     pass
+ 
++
+ class DrizzleTypeCompiler(mysql_dialect.MySQLTypeCompiler):
+     def _extend_numeric(self, type_, spec):
+         return spec
+ 
+     def _extend_string(self, type_, defaults, spec):
+-        """Extend a string-type declaration with standard SQL 
++        """Extend a string-type declaration with standard SQL
+         COLLATE annotations and Drizzle specific extensions.
+ 
+         """
+@@ -492,11 +413,16 @@
+ class DrizzleExecutionContext(mysql_dialect.MySQLExecutionContext):
+     pass
+ 
++
+ class DrizzleIdentifierPreparer(mysql_dialect.MySQLIdentifierPreparer):
+     pass
+ 
++
+ class DrizzleDialect(mysql_dialect.MySQLDialect):
+-    """Details of the Drizzle dialect.  Not used directly in application code."""
++    """Details of the Drizzle dialect.
++
++    Not used directly in application code.
++    """
+ 
+     name = 'drizzle'
+ 
+@@ -505,7 +431,6 @@
+     supports_native_boolean = True
+     supports_views = False
+ 
+-
+     default_paramstyle = 'format'
+     colspecs = colspecs
+ 
+@@ -516,8 +441,8 @@
+     preparer = DrizzleIdentifierPreparer
+ 
+     def on_connect(self):
+-        """Force autocommit - Drizzle Bug#707842 doesn't set this
+-        properly"""
++        """Force autocommit - Drizzle Bug#707842 doesn't set this properly"""
++
+         def connect(conn):
+             conn.autocommit(False)
+         return connect
+@@ -535,6 +460,7 @@
+     @reflection.cache
+     def get_table_names(self, connection, schema=None, **kw):
+         """Return a Unicode SHOW TABLES from a given schema."""
++
+         if schema is not None:
+             current_schema = schema
+         else:
+@@ -554,8 +480,8 @@
+ 
+         Cached per-connection. This value can not change without a server
+         restart.
++        """
+ 
+-        """
+         return 0
+ 
+     def _detect_collations(self, connection):
+@@ -566,7 +492,9 @@
+ 
+         collations = {}
+         charset = self._connection_charset
+-        rs = connection.execute('SELECT CHARACTER_SET_NAME, COLLATION_NAME from data_dictionary.COLLATIONS')
++        rs = connection.execute(
++            'SELECT CHARACTER_SET_NAME, COLLATION_NAME FROM'
++            ' data_dictionary.COLLATIONS')
+         for row in self._compat_fetchall(rs, charset):
+             collations[row[0]] = row[1]
+         return collations
+@@ -575,8 +503,7 @@
+         """Detect and adjust for the ANSI_QUOTES sql mode."""
+ 
+         self._server_ansiquotes = False
+-
+         self._backslash_escapes = False
+ 
++
+ log.class_logger(DrizzleDialect)
+-
+diff --git a/lib/sqlalchemy/dialects/drizzle/mysqldb.py b/lib/sqlalchemy/dialects/drizzle/mysqldb.py
+--- a/lib/sqlalchemy/dialects/drizzle/mysqldb.py
++++ b/lib/sqlalchemy/dialects/drizzle/mysqldb.py
+@@ -1,11 +1,9 @@
+-"""Support for the Drizzle database via the Drizzle-python adapter.
++"""Support for the Drizzle database via the mysql-python adapter.
+ 
+-Drizzle-Python is available at:
++MySQL-Python is available at:
+ 
+     http://sourceforge.net/projects/mysql-python
+ 
+-At least version 1.2.1 or 1.2.2 should be used.
+-
+ Connecting
+ -----------
+ 
+@@ -13,37 +11,22 @@
+ 
+     drizzle+mysqldb://<user>:<password>@<host>[:<port>]/<dbname>
+ 
+-Unicode
+--------
+-
+-Drizzle accommodates Python ``unicode`` objects directly and 
+-uses the ``utf8`` encoding in all cases.
+-
+-Known Issues
+--------------
+-
+-Drizzle-python at least as of version 1.2.2 has a serious memory leak related
+-to unicode conversion, a feature which is disabled via ``use_unicode=0``.
+-The recommended connection form with SQLAlchemy is::
+-
+-    engine = create_engine('mysql://scott:tiger@localhost/test?charset=utf8&use_unicode=0', pool_recycle=3600)
+-
+-
+ """
+ 
+-from sqlalchemy.dialects.drizzle.base import (DrizzleDialect, 
+-                                DrizzleExecutionContext,
+-                                DrizzleCompiler, DrizzleIdentifierPreparer)
++from sqlalchemy.dialects.drizzle.base import (
++    DrizzleDialect,
++    DrizzleExecutionContext,
++    DrizzleCompiler,
++    DrizzleIdentifierPreparer)
+ from sqlalchemy.connectors.mysqldb import (
+-                        MySQLDBExecutionContext, 
+-                        MySQLDBCompiler, 
+-                        MySQLDBIdentifierPreparer, 
+-                        MySQLDBConnector
+-                    )
++    MySQLDBExecutionContext,
++    MySQLDBCompiler,
++    MySQLDBIdentifierPreparer,
++    MySQLDBConnector)
+ 
+-class DrizzleExecutionContext_mysqldb(
+-                        MySQLDBExecutionContext, 
+-                        DrizzleExecutionContext):
++
++class DrizzleExecutionContext_mysqldb(MySQLDBExecutionContext,
++                                      DrizzleExecutionContext):
+     pass
+ 
+ 
+@@ -51,11 +34,11 @@
+     pass
+ 
+ 
+-class DrizzleIdentifierPreparer_mysqldb(
+-                        MySQLDBIdentifierPreparer, 
+-                        DrizzleIdentifierPreparer):
++class DrizzleIdentifierPreparer_mysqldb(MySQLDBIdentifierPreparer,
++                                        DrizzleIdentifierPreparer):
+     pass
+ 
++
+ class DrizzleDialect_mysqldb(MySQLDBConnector, DrizzleDialect):
+     execution_ctx_cls = DrizzleExecutionContext_mysqldb
+     statement_compiler = DrizzleCompiler_mysqldb
+@@ -63,6 +46,7 @@
+ 
+     def _detect_charset(self, connection):
+         """Sniff out the character set in use for connection results."""
++
+         return 'utf8'
+ 
+ 
+diff --git a/lib/sqlalchemy/dialects/mysql/base.py b/lib/sqlalchemy/dialects/mysql/base.py
+--- a/lib/sqlalchemy/dialects/mysql/base.py
++++ b/lib/sqlalchemy/dialects/mysql/base.py
+@@ -344,9 +344,9 @@
+                 (precision is None and scale is not None) or
+                 (precision is not None and scale is None)
+             ):
+-           raise exc.ArgumentError(
+-               "You must specify both precision and scale or omit "
+-               "both altogether.")
++            raise exc.ArgumentError(
++                "You must specify both precision and scale or omit "
++                "both altogether.")
+ 
+         super(_FloatType, self).__init__(precision=precision, asdecimal=asdecimal, **kw)
+         self.scale = scale
+diff --git a/test/lib/requires.py b/test/lib/requires.py
+--- a/test/lib/requires.py
++++ b/test/lib/requires.py
+@@ -201,7 +201,7 @@
+         )
+ 
+ def intersect(fn):
+-    """Target database must support INTERSECT or equivlaent."""
++    """Target database must support INTERSECT or equivalent."""
+     return _chain_decorators_on(
+         fn,
+         fails_on('firebird', 'no support for INTERSECT'),
+@@ -211,7 +211,7 @@
+     )
+ 
+ def except_(fn):
+-    """Target database must support EXCEPT or equivlaent (i.e. MINUS)."""
++    """Target database must support EXCEPT or equivalent (i.e. MINUS)."""
+     return _chain_decorators_on(
+         fn,
+         fails_on('firebird', 'no support for EXCEPT'),
