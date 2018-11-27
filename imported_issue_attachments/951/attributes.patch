@@ -1,0 +1,13 @@
+Index: lib/sqlalchemy/orm/attributes.py
+===================================================================
+--- lib/sqlalchemy/orm/attributes.py	(revision 4096)
++++ lib/sqlalchemy/orm/attributes.py	(working copy)
+@@ -1149,7 +1149,7 @@
+     # if oldinit is already one of our 'init' methods, replace it
+     elif hasattr(oldinit, '_oldinit'):
+         init._oldinit = oldinit._oldinit
+-        class_.__init = init
++        class_.__init__ = init
+         oldinit = oldinit._oldinit
+         
+     if oldinit is not None:
