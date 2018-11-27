@@ -1,0 +1,465 @@
+diff -r 192d715a8da4 lib/sqlalchemy/orm/__init__.py
+--- a/lib/sqlalchemy/orm/__init__.py	Wed Dec 07 15:14:46 2011 -0500
++++ b/lib/sqlalchemy/orm/__init__.py	Thu Dec 08 18:17:04 2011 -0500
+@@ -903,19 +903,98 @@
+            A future SQLAlchemy release will provide a "detect" feature for
+            this flag.
+ 
+-        :param polymorphic_on: Used with mappers in an inheritance
+-           relationship, a :class:`.Column` which will identify the class/mapper
+-           combination to be used with a particular row. Requires the
+-           ``polymorphic_identity`` value to be set for all mappers in the
+-           inheritance hierarchy. The column specified by ``polymorphic_on``
+-           is usually a column that resides directly within the base mapper's
+-           mapped table; alternatively, it may be a column that is only
+-           present within the <selectable> portion of the ``with_polymorphic``
+-           argument.
++        :param polymorphic_on: Specifies the column, attribute, or 
++          SQL expression used to determine the target class for an 
++          incoming row, when inheriting classes are present.
++          
++          This value is commonly a :class:`.Column` object that's
++          present in the mapped :class:`.Table`::
++          
++            class Employee(Base):
++                __tablename__ = 'employee'
++                
++                id = Column(Integer, primary_key=True)
++                discriminator = Column(String(50))
++                
++                __mapper_args__ = {
++                    "polymorphic_on":discriminator,
++                    "polymorphic_identity":"employee"
++                }
++        
++          As of SQLAlchemy 0.7.4, it may also be specified
++          as a SQL expression, as in this example where we 
++          use the :func:`.case` construct to provide a conditional
++          approach::
+ 
+-        :param polymorphic_identity: A value which will be stored in the
+-           Column denoted by polymorphic_on, corresponding to the class
+-           identity of this mapper.
++            class Employee(Base):
++                __tablename__ = 'employee'
++                
++                id = Column(Integer, primary_key=True)
++                discriminator = Column(String(50))
++                
++                __mapper_args__ = {
++                    "polymorphic_on":case([
++                        (discriminator == "EN", "engineer"),
++                        (discriminator == "MA", "manager"),
++                    ], else_="employee"),
++                    "polymorphic_identity":"employee"
++                }
++        
++        It may also refer to any attribute configured
++        with :func:`.column_property`, or to the
++        string name of one::
++            
++            class Employee(Base):
++                __tablename__ = 'employee'
++                
++                id = Column(Integer, primary_key=True)
++                discriminator = Column(String(50))
++                employee_type = column_property(
++                    case([
++                        (discriminator == "EN", "engineer"),
++                        (discriminator == "MA", "manager"),
++                    ], else_="employee")
++                )
++                
++                __mapper_args__ = {
++                    "polymorphic_on":employee_type,
++                    "polymorphic_identity":"employee"
++                }
++            
++        When setting ``polymorphic_on`` to reference an
++        attribute or expression that's not present in the
++        locally mapped :class:`.Table`, but the value 
++        should be persisted to the database, the value of the
++        discriminator is not automatically set on new
++        instances; this must be handled by the user,
++        either through manual means or via event listeners.
++        A common approach to establishing such a listener
++        looks like::
++
++            from sqlalchemy import event
++            from sqlalchemy.orm import object_mapper
++            
++            @event.listens_for(Employee, "init", propagate=True)
++            def set_identity(instance, *arg, **kw):
++                mapper = object_mapper(instance)
++                instance.discriminator = mapper.polymorphic_identity
++        
++        Where above we assign the value of ``polymorphic_identity``
++        for the mapped class to the ``discriminator`` attribute,
++        thus persisting the value to the ``discriminator`` column
++        in the database.
++        
++        See also:
++        
++        :ref:`inheritance_toplevel`
++        
++        :param polymorphic_identity: Specifies the value which 
++          identifies this particular class as returned by the
++          column expression referred to by the ``polymorphic_on``
++          setting.  As rows are received, the value corresponding
++          to the ``polymorphic_on`` column expression is compared
++          to this value, indicating which subclass should 
++          be used for the newly reconstructed object.
+ 
+         :param properties: A dictionary mapping the string names of object
+            attributes to ``MapperProperty`` instances, which define the
+diff -r 192d715a8da4 lib/sqlalchemy/orm/mapper.py
+--- a/lib/sqlalchemy/orm/mapper.py	Wed Dec 07 15:14:46 2011 -0500
++++ b/lib/sqlalchemy/orm/mapper.py	Thu Dec 08 18:17:04 2011 -0500
+@@ -128,9 +128,7 @@
+         self.batch = batch
+         self.eager_defaults = eager_defaults
+         self.column_prefix = column_prefix
+-        self.polymorphic_on = expression._only_column_elements_or_none(
+-                                        polymorphic_on, 
+-                                        "polymorphic_on")
++        self.polymorphic_on = polymorphic_on
+         self._dependency_processors = []
+         self.validators = util.immutabledict()
+         self.passive_updates = passive_updates
+@@ -882,34 +880,67 @@
+         if self.polymorphic_on is not None:
+             setter = True
+ 
+-            if self.polymorphic_on not in self._columntoproperty:
++            if isinstance(self.polymorphic_on, basestring):
++                try:
++                    self.polymorphic_on = self._props[self.polymorphic_on]
++                except KeyError:
++                    raise sa_exc.ArgumentError(
++                                "Can't determine polymorphic_on "
++                                "value '%s' - no attribute is "
++                                "mapped to this name." % self.polymorphic_on)
++
++            if self.polymorphic_on in self._columntoproperty:
++                prop = self._columntoproperty[self.polymorphic_on]
++                polymorphic_key = prop.key
++                self.polymorphic_on = prop.columns[0]
++            elif isinstance(self.polymorphic_on, MapperProperty):
++                if not isinstance(self.polymorphic_on, properties.ColumnProperty):
++                    raise sa_exc.ArgumentError(
++                            "Only direct column-mapped "
++                            "property or SQL expression "
++                            "can be passed for polymorphic_on")
++                prop = self.polymorphic_on
++                self.polymorphic_on = prop.columns[0]
++                polymorphic_key = prop.key
++            elif not expression.is_column(self.polymorphic_on):
++                raise sa_exc.ArgumentError(
++                    "Only direct column-mapped "
++                    "property or SQL expression "
++                    "can be passed for polymorphic_on"
++                )
++            else:
+                 col = self.mapped_table.corresponding_column(self.polymorphic_on)
+                 if col is None:
+                     setter = False
+                     instrument = False
+                     col = self.polymorphic_on
+-                    if self.with_polymorphic is None \
+-                        or self.with_polymorphic[1].corresponding_column(col) \
+-                        is None:
+-                        raise sa_exc.InvalidRequestError("Could not map polymorphic_on column "
+-                                  "'%s' to the mapped table - polymorphic "
+-                                  "loads will not function properly"
+-                                  % col.description)
++                    if isinstance(col, schema.Column) and (
++                        self.with_polymorphic is  None or \
++                       self.with_polymorphic[1].corresponding_column(col) is None
++                        ):
++                        raise sa_exc.InvalidRequestError(
++                            "Could not map polymorphic_on column "
++                            "'%s' to the mapped table - polymorphic "
++                            "loads will not function properly"
++                                 % col.description)
+                 else:
+                     instrument = True
+ 
+-                if self._should_exclude(col.key, col.key, False, col):
+-                    raise sa_exc.InvalidRequestError(
++                key = getattr(col, 'key', None)
++                if key:
++                    if self._should_exclude(col.key, col.key, False, col):
++                        raise sa_exc.InvalidRequestError(
+                         "Cannot exclude or override the discriminator column %r" %
+                         col.key)
++                else:
++                    col = col.label(None)
++                    key = col.key
+ 
+                 self._configure_property(
+-                                col.key, 
++                                key, 
+                                 properties.ColumnProperty(col, _instrument=instrument),
+                                 init=init, setparent=True)
+-                polymorphic_key = col.key
+-            else:
+-                polymorphic_key = self._columntoproperty[self.polymorphic_on].key
++                polymorphic_key = key
+ 
+         if setter:
+             def _set_polymorphic_identity(state):
+@@ -1045,7 +1076,7 @@
+                                     prop.columns[0] is self.polymorphic_on)
+ 
+             self.columns[key] = col
+-            for col in prop.columns:
++            for col in prop.columns + prop._orig_columns:
+                 for col in col.proxy_set:
+                     self._columntoproperty[col] = prop
+ 
+diff -r 192d715a8da4 lib/sqlalchemy/orm/properties.py
+--- a/lib/sqlalchemy/orm/properties.py	Wed Dec 07 15:14:46 2011 -0500
++++ b/lib/sqlalchemy/orm/properties.py	Thu Dec 08 18:17:04 2011 -0500
+@@ -61,6 +61,7 @@
+         :param extension:
+ 
+         """
++        self._orig_columns = [expression._labeled(c) for c in columns]
+         self.columns = [expression._labeled(_orm_deannotate(c)) 
+                             for c in columns]
+         self.group = kwargs.pop('group', None)
+diff -r 192d715a8da4 test/orm/inheritance/test_basic.py
+--- a/test/orm/inheritance/test_basic.py	Wed Dec 07 15:14:46 2011 -0500
++++ b/test/orm/inheritance/test_basic.py	Thu Dec 08 18:17:04 2011 -0500
+@@ -1,7 +1,7 @@
+ import warnings
+ from test.lib.testing import eq_, assert_raises, assert_raises_message
+ from sqlalchemy import *
+-from sqlalchemy import exc as sa_exc, util
++from sqlalchemy import exc as sa_exc, util, event
+ from sqlalchemy.orm import *
+ from sqlalchemy.orm import exc as orm_exc, attributes
+ from test.lib.assertsql import AllOf, CompiledSQL
+@@ -86,52 +86,49 @@
+                 Column('y', String(10)), 
+                 Column('xid', ForeignKey('t1.id')))
+ 
++    @classmethod
++    def setup_classes(cls):
++        class Parent(cls.Comparable):
++            pass
++        class Child(Parent):
++            pass
++
+     def test_non_col_polymorphic_on(self):
+-        class InterfaceBase(object):
+-            pass
++        Parent = self.classes.Parent
++        t2 = self.tables.t2
++        assert_raises_message(
++            sa_exc.ArgumentError,
++            "Can't determine polymorphic_on "
++            "value 'im not a column' - no "
++            "attribute is mapped to this name.",
++            mapper,
++            Parent, t2, polymorphic_on="im not a column"
++        )
++
++    def test_polymorphic_on_non_expr_prop(self):
++        t2, t1 = self.tables.t2, self.tables.t1
++        Parent = self.classes.Parent
++
++        t1t2_join = select([t1.c.x], from_obj=[t1.join(t2)]).alias()
++        def go():
++            interface_m = mapper(Parent, t2,
++                                polymorphic_on=lambda:"hi",
++                                polymorphic_identity=0)
+ 
+         assert_raises_message(
+             sa_exc.ArgumentError,
+-            "Column-based expression object expected "
+-            "for argument 'polymorphic_on'; got: "
+-            "'im not a column', type",
+-            mapper,
+-            InterfaceBase, t2, polymorphic_on="im not a column"
++            "Only direct column-mapped property or "
++            "SQL expression can be passed for polymorphic_on",
++            go
+         )
+ 
+-    def test_bad_polymorphic_on(self):
++    def test_polymorphic_on_not_present_col(self):
+         t2, t1 = self.tables.t2, self.tables.t1
+-
+-        class InterfaceBase(object):
+-            pass
+-
++        Parent = self.classes.Parent
+         t1t2_join = select([t1.c.x], from_obj=[t1.join(t2)]).alias()
+         def go():
+-            interface_m = mapper(InterfaceBase, t2,
+-                                polymorphic_on=t1t2_join.c.x,
+-                                polymorphic_identity=0)
+-
+-        assert_raises_message(
+-            sa_exc.InvalidRequestError,
+-            "Could not map polymorphic_on column 'x' to the mapped table - "
+-            "polymorphic loads will not function properly",
+-            go
+-        )
+-        clear_mappers()
+-
+-        # if its in the with_polymorphic, then its OK
+-        interface_m = mapper(InterfaceBase, t2,
+-                                polymorphic_on=t1t2_join.c.x,
+-                                with_polymorphic=('*', t1t2_join),
+-                                polymorphic_identity=0)
+-        configure_mappers()
+-
+-        clear_mappers()
+-
+-        # if with_polymorphic, but its not present, not OK
+-        def go():
+             t1t2_join_2 = select([t1.c.q], from_obj=[t1.join(t2)]).alias()
+-            interface_m = mapper(InterfaceBase, t2,
++            interface_m = mapper(Parent, t2,
+                                 polymorphic_on=t1t2_join.c.x,
+                                 with_polymorphic=('*', t1t2_join_2),
+                                 polymorphic_identity=0)
+@@ -142,6 +139,136 @@
+             go
+         )
+ 
++    def test_polymorphic_on_only_in_with_poly(self):
++        t2, t1 = self.tables.t2, self.tables.t1
++        Parent = self.classes.Parent
++        t1t2_join = select([t1.c.x], from_obj=[t1.join(t2)]).alias()
++        # if its in the with_polymorphic, then its OK
++        mapper(Parent, t2,
++                                polymorphic_on=t1t2_join.c.x,
++                                with_polymorphic=('*', t1t2_join),
++                                polymorphic_identity=0)
++
++    def test_polymorpic_on_not_in_with_poly(self):
++        t2, t1 = self.tables.t2, self.tables.t1
++        Parent = self.classes.Parent
++
++        t1t2_join = select([t1.c.x], from_obj=[t1.join(t2)]).alias()
++
++        # if with_polymorphic, but its not present, not OK
++        def go():
++            t1t2_join_2 = select([t1.c.q], from_obj=[t1.join(t2)]).alias()
++            interface_m = mapper(Parent, t2,
++                                polymorphic_on=t1t2_join.c.x,
++                                with_polymorphic=('*', t1t2_join_2),
++                                polymorphic_identity=0)
++        assert_raises_message(
++            sa_exc.InvalidRequestError,
++            "Could not map polymorphic_on column 'x' "
++            "to the mapped table - "
++            "polymorphic loads will not function properly",
++            go
++        )
++
++    def test_polymorphic_on_expr_explicit_map(self):
++        t2, t1 = self.tables.t2, self.tables.t1
++        Parent, Child = self.classes.Parent, self.classes.Child
++        expr = case([
++            (t1.c.x=="p", "parent"),
++            (t1.c.x=="c", "child"),
++        ],else_ = t1.c.x)
++        mapper(Parent, t1, properties={
++            "discriminator":column_property(expr)
++        }, polymorphic_identity="parent",
++            polymorphic_on=expr)
++        mapper(Child, t2, inherits=Parent, 
++                polymorphic_identity="child")
++
++        self._roundtrip()
++
++    def test_polymorphic_on_expr_implicit_map(self):
++        t2, t1 = self.tables.t2, self.tables.t1
++        Parent, Child = self.classes.Parent, self.classes.Child
++        expr = case([
++            (t1.c.x=="p", "parent"),
++            (t1.c.x=="c", "child"),
++        ],else_ = t1.c.x).label("foo")
++        mapper(Parent, t1, polymorphic_identity="parent",
++            polymorphic_on=expr)
++        mapper(Child, t2, inherits=Parent, polymorphic_identity="child")
++
++        self._roundtrip()
++
++    def test_polymorphic_on_column_prop(self):
++        t2, t1 = self.tables.t2, self.tables.t1
++        Parent, Child = self.classes.Parent, self.classes.Child
++        expr = case([
++            (t1.c.x=="p", "parent"),
++            (t1.c.x=="c", "child"),
++        ],else_ = t1.c.x)
++        cprop = column_property(expr)
++        mapper(Parent, t1, properties={
++            "discriminator":cprop
++        }, polymorphic_identity="parent",
++            polymorphic_on=cprop)
++        mapper(Child, t2, inherits=Parent, 
++                polymorphic_identity="child")
++
++        self._roundtrip()
++
++    def test_polymorphic_on_column_str_prop(self):
++        t2, t1 = self.tables.t2, self.tables.t1
++        Parent, Child = self.classes.Parent, self.classes.Child
++        expr = case([
++            (t1.c.x=="p", "parent"),
++            (t1.c.x=="c", "child"),
++        ],else_ = t1.c.x)
++        cprop = column_property(expr)
++        mapper(Parent, t1, properties={
++            "discriminator":cprop
++        }, polymorphic_identity="parent",
++            polymorphic_on="discriminator")
++        mapper(Child, t2, inherits=Parent, 
++                polymorphic_identity="child")
++
++        self._roundtrip()
++
++    def test_polymorphic_on_synonym(self):
++        t2, t1 = self.tables.t2, self.tables.t1
++        Parent, Child = self.classes.Parent, self.classes.Child
++        cprop = column_property(t1.c.x)
++        assert_raises_message(
++            sa_exc.ArgumentError,
++            "Only direct column-mapped property or "
++            "SQL expression can be passed for polymorphic_on",
++            mapper, Parent, t1, properties={
++            "discriminator":cprop,
++            "discrim_syn":synonym(cprop)
++        }, polymorphic_identity="parent",
++            polymorphic_on="discrim_syn")
++
++    def _roundtrip(self, set_event=True):
++        Parent, Child = self.classes.Parent, self.classes.Child
++
++        if set_event:
++            @event.listens_for(Parent, "init", propagate=True)
++            def set_identity(instance, *arg, **kw):
++                instance.x = object_mapper(instance).polymorphic_identity
++
++        s = Session(testing.db)
++        s.add_all([
++            Parent(q="p1"),
++            Child(q="c1", y="c1"),
++            Parent(q="p2"),
++        ])
++        s.commit()
++        s.close()
++
++        eq_(
++            [type(t) for t in s.query(Parent).order_by(Parent.id)],
++            [Parent, Child, Parent]
++        )
++
+ 
+ class FalseDiscriminatorTest(fixtures.MappedTest):
+     @classmethod
