@@ -1,0 +1,125 @@
+diff --git a/lib/sqlalchemy/schema.py b/lib/sqlalchemy/schema.py
+index 94df675..9fcb64e 100644
+--- a/lib/sqlalchemy/schema.py
++++ b/lib/sqlalchemy/schema.py
+@@ -914,8 +914,6 @@ class Column(SchemaItem, expression.ColumnClause):
+                         "May not pass type_ positionally and as a keyword.")
+                 type_ = args.pop(0)
+ 
+-        no_type = type_ is None
+-
+         super(Column, self).__init__(name, None, type_)
+         self.key = kwargs.pop('key', name)
+         self.primary_key = kwargs.pop('primary_key', False)
+@@ -969,9 +967,6 @@ class Column(SchemaItem, expression.ColumnClause):
+                                             for_update=True))
+         self._init_items(*args)
+ 
+-        if not self.foreign_keys and no_type:
+-            raise exc.ArgumentError("'type' is required on Column objects "
+-                                        "which have no foreign keys.")
+         util.set_creation_order(self)
+ 
+         if 'info' in kwargs:
+diff --git a/lib/sqlalchemy/sql/compiler.py b/lib/sqlalchemy/sql/compiler.py
+index dd2a6e0..f1fe53b 100644
+--- a/lib/sqlalchemy/sql/compiler.py
++++ b/lib/sqlalchemy/sql/compiler.py
+@@ -2415,7 +2415,9 @@ class GenericTypeCompiler(engine.TypeCompiler):
+         return self.visit_VARCHAR(type_)
+ 
+     def visit_null(self, type_):
+-        raise NotImplementedError("Can't generate DDL for the null type")
++        raise exc.CompileError("Can't generate DDL for %r; "
++                            "did you forget to specify a "
++                            "type on this Column?" % type_)
+ 
+     def visit_type_decorator(self, type_):
+         return self.process(type_.type_engine(self.dialect))
+diff --git a/test/sql/test_metadata.py b/test/sql/test_metadata.py
+index 8f02807..70b13d4 100644
+--- a/test/sql/test_metadata.py
++++ b/test/sql/test_metadata.py
+@@ -1541,19 +1541,69 @@ class ColumnOptionsTest(fixtures.TestBase):
+         assert Column(String, default=g2).default is g2
+         assert Column(String, onupdate=g2).onupdate is g2
+ 
+-    def test_type_required(self):
+-        assert_raises(exc.ArgumentError, Column)
+-        assert_raises(exc.ArgumentError, Column, "foo")
+-        assert_raises(exc.ArgumentError, Column, default="foo")
+-        assert_raises(exc.ArgumentError, Column, Sequence("a"))
+-        assert_raises(exc.ArgumentError, Column, "foo", default="foo")
+-        assert_raises(exc.ArgumentError, Column, "foo", Sequence("a"))
+-        Column(ForeignKey('bar.id'))
+-        Column("foo", ForeignKey('bar.id'))
+-        Column(ForeignKey('bar.id'), default="foo")
+-        Column(ForeignKey('bar.id'), Sequence("a"))
+-        Column("foo", ForeignKey('bar.id'), default="foo")
+-        Column("foo", ForeignKey('bar.id'), Sequence("a"))
++    def _null_type_error(self, col):
++        t = Table('t', MetaData(), col)
++        assert_raises_message(
++            exc.CompileError,
++            r"\(in table 't', column 'foo'\): Can't generate DDL for NullType",
++            schema.CreateTable(t).compile
++        )
++
++    def _no_name_error(self, col):
++        assert_raises_message(
++            exc.ArgumentError,
++            "Column must be constructed with a non-blank name or "
++            "assign a non-blank .name",
++            Table, 't', MetaData(), col
++        )
++
++    def _no_error(self, col, resolve_fk=False):
++        m = MetaData()
++        b = Table('bar', m, Column('id', Integer))
++        t = Table('t', m, col)
++        if resolve_fk:
++            t.join(b) # cheating
++        schema.CreateTable(t).compile()
++
++    def test_argument_signatures(self):
++        self._no_name_error(Column())
++        self._null_type_error(Column("foo"))
++        self._no_name_error(Column(default="foo"))
++
++        self._no_name_error(Column(Sequence("a")))
++        self._null_type_error(Column("foo", default="foo"))
++
++        self._null_type_error(Column("foo", Sequence("a")))
++
++        self._no_name_error(Column(ForeignKey('bar.id')))
++
++        self._no_error(Column("foo", ForeignKey('bar.id')), True)
++
++        self._no_name_error(Column(ForeignKey('bar.id'), default="foo"))
++
++        self._no_name_error(Column(ForeignKey('bar.id'), Sequence("a")))
++        self._no_error(Column("foo", ForeignKey('bar.id'), default="foo"),
++                        True)
++        self._no_error(Column("foo", ForeignKey('bar.id'), Sequence("a")),
++                        True)
++
++    def test_type_ok_composite_fk(self):
++        metadata = MetaData()
++        a = Table('a', metadata,
++                  Column('key1', Integer, primary_key=True),
++                  Column('key2', String(40), primary_key=True))
++
++        b = Table('b', metadata,
++                  Column('a_key1', None),
++                  Column('a_key2', None),
++                  Column('id', Integer, primary_key=True),
++                  ForeignKeyConstraint(['a_key1', 'a_key2'],
++                                       ['a.key1', 'a.key2'])
++                  )
++        # cheating
++        b.join(a)
++        assert isinstance(b.c.a_key1.type, Integer)
++        assert isinstance(b.c.a_key2.type, String)
+ 
+     def test_column_info(self):
+ 
