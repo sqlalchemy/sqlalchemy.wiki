@@ -1,0 +1,13 @@
+Index: lib/sqlalchemy/schema.py
+===================================================================
+--- lib/sqlalchemy/schema.py	(revision 3317)
++++ lib/sqlalchemy/schema.py	(working copy)
+@@ -1352,7 +1352,7 @@
+         """Dispose any and all ``Engines`` to which this ``ThreadLocalMetaData`` has been connected."""
+ 
+         for e in self.__engines.values():
+-            if e.hasattr('dispose'):
++            if hasattr(e, 'dispose'):
+                 e.dispose()
+ 
+ 
