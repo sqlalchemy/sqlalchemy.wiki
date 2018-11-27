@@ -1,0 +1,20 @@
+Index: types.py
+===================================================================
+--- types.py	(revision 6554)
++++ types.py	(working copy)
+@@ -842,11 +842,15 @@
+                 else:
+                     return None
+         else:
++            # Py3K
++            #return None
++            # Py2K
+             def process(value):
+                 if value is not None:
+                     return str(value)
+                 else:
+                     return None
++            # end Py2K
+         return process
+ 
+     def adapt(self, impltype):
