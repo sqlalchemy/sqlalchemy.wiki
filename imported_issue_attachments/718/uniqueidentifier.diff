@@ -1,0 +1,23 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 3224)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -225,6 +225,10 @@
+ class MSTimeStamp(sqltypes.TIMESTAMP):
+     def get_col_spec(self):
+         return "TIMESTAMP"
++
++class MSUniqueIdentifier(sqltypes.Binary):
++    def get_col_spec(self):
++        return "UNIQUEIDENTIFIER"
+         
+ def descriptor():
+     return {'name':'mssql',
+@@ -363,6 +367,7 @@
+         'real' : MSFloat,
+         'image' : MSBinary,
+         'timestamp': MSTimeStamp,
++        'uniqueidentifier': MSUniqueIdentifier,
+     }
+ 
+     def __new__(cls, dbapi=None, *args, **kwargs):
