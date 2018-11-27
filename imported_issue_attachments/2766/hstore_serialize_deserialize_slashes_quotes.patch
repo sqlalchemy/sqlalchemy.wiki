@@ -1,0 +1,66 @@
+diff --git a/lib/sqlalchemy/dialects/postgresql/hstore.py b/lib/sqlalchemy/dialects/postgresql/hstore.py
+index d7368ff..c645e25 100644
+--- a/lib/sqlalchemy/dialects/postgresql/hstore.py
++++ b/lib/sqlalchemy/dialects/postgresql/hstore.py
+@@ -68,11 +68,11 @@ def _parse_hstore(hstore_str):
+     pair_match = HSTORE_PAIR_RE.match(hstore_str)
+ 
+     while pair_match is not None:
+-        key = pair_match.group('key')
++        key = pair_match.group('key').replace(r'\"', '"').replace("\\\\", "\\")
+         if pair_match.group('value_null'):
+             value = None
+         else:
+-            value = pair_match.group('value').replace(r'\"', '"')
++            value = pair_match.group('value').replace(r'\"', '"').replace("\\\\", "\\")
+         result[key] = value
+ 
+         pos += pair_match.end()
+@@ -98,7 +98,7 @@ def _serialize_hstore(val):
+         if position == 'value' and s is None:
+             return 'NULL'
+         elif isinstance(s, util.string_types):
+-            return '"%s"' % s.replace('"', r'\"')
++            return '"%s"' % s.replace("\\", "\\\\").replace('"', r'\"')
+         else:
+             raise ValueError("%r in %s position is not a string." %
+                              (s, position))
+diff --git a/test/dialect/test_postgresql.py b/test/dialect/test_postgresql.py
+index 46a7b31..d277e82 100644
+--- a/test/dialect/test_postgresql.py
++++ b/test/dialect/test_postgresql.py
+@@ -2948,6 +2948,16 @@ class HStoreTest(fixtures.TestBase):
+             '"key1"=>"value1", "key2"=>"value2"'
+         )
+ 
++    def test_bind_serialize_with_slashes_and_quotes(self):
++        from sqlalchemy.engine import default
++
++        dialect = default.DefaultDialect()
++        proc = self.test_table.c.hash.type._cached_bind_processor(dialect)
++        eq_(
++            proc({'\\"a': '\\"1'}),
++            '"\\\\\\"a"=>"\\\\\\"1"'
++        )
++
+     def test_parse_error(self):
+         from sqlalchemy.engine import default
+ 
+@@ -2974,6 +2984,17 @@ class HStoreTest(fixtures.TestBase):
+             {"key1": "value1", "key2": "value2"}
+         )
+ 
++    def test_result_deserialize_with_slashes_and_quotes(self):
++        from sqlalchemy.engine import default
++
++        dialect = default.DefaultDialect()
++        proc = self.test_table.c.hash.type._cached_result_processor(
++                    dialect, None)
++        eq_(
++            proc('"\\\\\\"a"=>"\\\\\\"1"'),
++            {'\\"a': '\\"1'}
++        )
++
+     def test_bind_serialize_psycopg2(self):
+         from sqlalchemy.dialects.postgresql import psycopg2
+ 
