@@ -1,0 +1,27 @@
+Index: lib/sqlalchemy/databases/oracle.py
+===================================================================
+--- lib/sqlalchemy/databases/oracle.py	(revision 3937)
++++ lib/sqlalchemy/databases/oracle.py	(working copy)
+@@ -119,7 +119,7 @@
+     def get_col_spec(self):
+         return "CHAR(%(length)s)" % {'length' : self.length}
+ 
+-class OracleBinary(sqltypes.Binary):
++class OracleBinary(sqltypes.BLOB):
+     def get_dbapi_type(self, dbapi):
+         return dbapi.BLOB
+ 
+@@ -168,11 +168,12 @@
+     sqltypes.DateTime : OracleDateTime,
+     sqltypes.Date : OracleDate,
+     sqltypes.String : OracleString,
+-    sqltypes.Binary : OracleBinary,
++    sqltypes.Binary : OracleRaw,
+     sqltypes.Boolean : OracleBoolean,
+     sqltypes.TEXT : OracleText,
+     sqltypes.TIMESTAMP : OracleTimestamp,
+     sqltypes.CHAR: OracleChar,
++    sqltypes.BLOB : OracleBinary,
+ }
+ 
+ ischema_names = {
