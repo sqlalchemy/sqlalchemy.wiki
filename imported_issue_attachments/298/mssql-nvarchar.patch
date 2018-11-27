@@ -1,0 +1,41 @@
+Index: types.py
+===================================================================
+--- types.py	(revision 2192)
++++ types.py	(working copy)
+@@ -81,8 +81,11 @@
+     def dialect_impl(self, dialect):
+         try:
+             return self.impl_dict[dialect]
+-        except:
+-            typedesc = dialect.type_descriptor(self.impl)
++        except KeyError:
++            try:
++                typedesc = dialect.type_descriptor(self)
++            except NoDbTypeError:
++                typedesc = dialect.type_descriptor(self.impl)
+             tt = self.copy()
+             if not isinstance(tt, self.__class__):
+                 raise exceptions.AssertionError("Type object %s does not properly implement the copy() method, it must return an object of type %s" % (self, self.__class__))
+@@ -139,7 +142,7 @@
+             pass
+     else:
+         # couldnt adapt...raise exception ?
+-        return typeobj
++        raise NoDbTypeError()
+     # if we adapted the given generic type to a database-specific type, 
+     # but it turns out the originally given "generic" type
+     # is actually a subclass of our resulting type, then we were already
+Index: exceptions.py
+===================================================================
+--- exceptions.py	(revision 2192)
++++ exceptions.py	(working copy)
+@@ -60,3 +60,8 @@
+     def __init__(self, message, orig):
+         SQLAlchemyError.__init__(self, "(%s) (%s) %s"% (message, orig.__class__.__name__, str(orig)))
+         self.orig = orig
++
++class NoDbTypeError(SQLAlchemyError):
++    """no database type is available for the sa type"""
++    pass
++    
+\ No newline at end of file

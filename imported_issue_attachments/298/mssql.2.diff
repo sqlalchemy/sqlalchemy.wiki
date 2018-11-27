@@ -1,0 +1,75 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 1858)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -138,9 +138,15 @@
+ class MSString(sqltypes.String):
+     def get_col_spec(self):
+         return "VARCHAR(%(length)s)" % {'length' : self.length}
++class MSUnicode(sqltypes.Unicode):
++    def get_col_spec(self):
++        return "NVARCHAR(%(length)s)" % {'length' : self.length}
+ class MSChar(sqltypes.CHAR):
+     def get_col_spec(self):
+         return "CHAR(%(length)s)" % {'length' : self.length}
++class MSNChar(sqltypes.NCHAR):
++    def get_col_spec(self):
++        return "NCHAR(%(length)s)" % {'length' : self.length}
+ class MSBinary(sqltypes.Binary):
+     def get_col_spec(self):
+         return "IMAGE"
+@@ -169,10 +175,12 @@
+     sqltypes.DateTime : MSDateTime,
+     sqltypes.Date : MSDate,
+     sqltypes.String : MSString,
++    sqltypes.Unicode : MSUnicode,
+     sqltypes.Binary : MSBinary,
+     sqltypes.Boolean : MSBoolean,
+     sqltypes.TEXT : MSText,
+     sqltypes.CHAR: MSChar,
++    sqltypes.NCHAR: MSNChar,
+ }
+ 
+ ischema_names = {
+@@ -180,7 +188,9 @@
+     'smallint' : MSSmallInteger,
+     'tinyint' : MSTinyInteger,
+     'varchar' : MSString,
++    'nvarchar' : MSUnicode,
+     'char' : MSChar,
++    'nchar' : MSNChar,
+     'text' : MSText,
+     'decimal' : MSNumeric,
+     'numeric' : MSNumeric,
+@@ -223,8 +233,8 @@
+                     break
+             if self.IINSERT:
+                 proxy("SET IDENTITY_INSERT %s ON" % compiled.statement.table.name)
+-	super(MSSQLExecutionContext, self).pre_exec(engine, proxy, compiled, parameters, **kwargs)
+-	
++        super(MSSQLExecutionContext, self).pre_exec(engine, proxy, compiled, parameters, **kwargs)
++
+     def post_exec(self, engine, proxy, compiled, parameters, **kwargs):
+         """ Turn off the INDENTITY_INSERT mode if it's been activated, and fetch recently inserted IDENTIFY values (works only for one column) """
+         if getattr(compiled, "isinsert", False):
+Index: lib/sqlalchemy/types.py
+===================================================================
+--- lib/sqlalchemy/types.py	(revision 1858)
++++ lib/sqlalchemy/types.py	(working copy)
+@@ -5,7 +5,7 @@
+ # the MIT License: http://www.opensource.org/licenses/mit-license.php
+ 
+ __all__ = [ 'TypeEngine', 'TypeDecorator', 'NullTypeEngine',
+-            'INT', 'CHAR', 'VARCHAR', 'TEXT', 'FLOAT', 'DECIMAL', 
++            'INT', 'CHAR', 'VARCHAR', 'NCHAR', 'TEXT', 'FLOAT', 'DECIMAL', 
+             'TIMESTAMP', 'DATETIME', 'CLOB', 'BLOB', 'BOOLEAN', 'String', 'Integer', 'Smallinteger',
+             'Numeric', 'Float', 'DateTime', 'Date', 'Time', 'Binary', 'Boolean', 'Unicode', 'PickleType', 'NULLTYPE',
+         'SMALLINT', 'DATE', 'TIME'
+@@ -242,6 +242,7 @@
+ class CLOB(String): pass
+ class VARCHAR(String): pass
+ class CHAR(String):pass
++class NCHAR(Unicode):pass
+ class BLOB(Binary): pass
+ class BOOLEAN(Boolean): pass
+ 

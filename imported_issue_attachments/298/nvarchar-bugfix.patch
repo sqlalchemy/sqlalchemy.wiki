@@ -1,0 +1,17 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 2335)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -348,10 +348,10 @@
+ 
+ 
+ class MSSQLDialect(ansisql.ANSIDialect):
+-    def __init__(self, module=None, auto_identity_insert=False, encoding=None, **params):
++    def __init__(self, module=None, auto_identity_insert=False, **params):
+         self.module = module or dbmodule or use_default()
+         self.auto_identity_insert = auto_identity_insert
+-        ansisql.ANSIDialect.__init__(self, encoding=encoding, **params)
++        ansisql.ANSIDialect.__init__(self, **params)
+         self.set_default_schema_name("dbo")
+         
+     def create_connect_args(self, url):
