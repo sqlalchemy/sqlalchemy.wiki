@@ -1,0 +1,27 @@
+diff -r fd0606593001 lib/sqlalchemy/types.py
+--- a/lib/sqlalchemy/types.py	Fri Jul 01 22:38:11 2011 -0400
++++ b/lib/sqlalchemy/types.py	Mon Jul 04 09:41:54 2011 +0200
+@@ -263,10 +263,19 @@
+                     "constructor %s is deprecated" % self.__class__)
+ 
+     def __repr__(self):
+-        return "%s(%s)" % (
+-            self.__class__.__name__,
+-            ", ".join("%s=%r" % (k, getattr(self, k, None))
+-                      for k in inspect.getargspec(self.__init__)[0][1:]))
++        def genargs():
++            (args, vargs, vkw, defaults) = inspect.getargspec(self.__init__)
++            # vargs used for Enum
++            if vargs is not None and hasattr(self, vargs):
++                yield ', '.join(repr(val) for val in getattr(self, vargs))
++            if len(args) == 1:
++                return
++            assert len(args) == len(defaults) + 1
++            for (arg, defval) in zip(args[1:], defaults):
++                val = getattr(self, arg, None)
++                if val != defval:
++                    yield '%s=%r' % (arg, val)
++        return "%s(%s)" % (self.__class__.__name__, ", ".join(genargs()))
+ 
+ 
+ class UserDefinedType(TypeEngine):
