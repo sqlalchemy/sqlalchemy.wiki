@@ -1,0 +1,193 @@
+diff -r e9f84aad8296 lib/sqlalchemy/dialects/mssql/base.py
+--- a/lib/sqlalchemy/dialects/mssql/base.py	Sat Mar 03 13:10:37 2012 -0500
++++ b/lib/sqlalchemy/dialects/mssql/base.py	Sun Mar 04 18:54:50 2012 -0500
+@@ -871,7 +871,7 @@
+                                         t, column)
+ 
+                 if result_map is not None:
+-                    result_map[column.name.lower()] = \
++                    result_map[self.dialect._ident_lower(column.name)] = \
+                                     (column.name, (column, ), 
+                                                     column.type)
+ 
+@@ -1323,6 +1323,7 @@
+             whereclause = columns.c.table_name==tablename
+         s = sql.select([columns], whereclause,
+                         order_by=[columns.c.ordinal_position])
++
+         c = connection.execute(s)
+         cols = []
+         while True:
+diff -r e9f84aad8296 lib/sqlalchemy/engine/base.py
+--- a/lib/sqlalchemy/engine/base.py	Sat Mar 03 13:10:37 2012 -0500
++++ b/lib/sqlalchemy/engine/base.py	Sun Mar 04 18:54:50 2012 -0500
+@@ -2700,6 +2700,13 @@
+     """Handle cursor.description, applying additional info from an execution
+     context."""
+ 
++    @util.memoized_property
++    def _ident_lower(self):
++        if self.case_sensitive:
++            return lambda value: value
++        else:
++            return lambda value: value.lower()
++
+     def __init__(self, parent, metadata):
+         self._processors = processors = []
+ 
+@@ -2712,6 +2719,7 @@
+         dialect = context.dialect
+         typemap = dialect.dbapi_type_map
+         translate_colname = dialect._translate_colname
++        self.case_sensitive = dialect.case_sensitive
+ 
+         # high precedence key values.
+         primary_keymap = {}
+@@ -2726,9 +2734,12 @@
+             if translate_colname:
+                 colname, untranslated = translate_colname(colname)
+ 
++            if dialect.requires_name_normalize:
++                colname = dialect.normalize_name(colname)
++
+             if context.result_map:
+                 try:
+-                    name, obj, type_ = context.result_map[colname.lower()]
++                    name, obj, type_ = context.result_map[self._ident_lower(colname)]
+                 except KeyError:
+                     name, obj, type_ = \
+                         colname, None, typemap.get(coltype, types.NULLTYPE)
+@@ -2746,17 +2757,15 @@
+             primary_keymap[i] = rec
+ 
+             # populate primary keymap, looking for conflicts.
+-            if primary_keymap.setdefault(name.lower(), rec) is not rec: 
++            if primary_keymap.setdefault(self._ident_lower(name), rec) is not rec: 
+                 # place a record that doesn't have the "index" - this
+                 # is interpreted later as an AmbiguousColumnError,
+                 # but only when actually accessed.   Columns 
+                 # colliding by name is not a problem if those names
+                 # aren't used; integer and ColumnElement access is always
+                 # unambiguous.
+-                primary_keymap[name.lower()] = (processor, obj, None)
+-
+-            if dialect.requires_name_normalize:
+-                colname = dialect.normalize_name(colname)
++                primary_keymap[self._ident_lower(name)] = (processor, obj, None)
++
+ 
+             self.keys.append(colname)
+             if obj:
+@@ -2785,7 +2794,7 @@
+         row.
+ 
+         """
+-        rec = (processor, obj, i) = self._keymap[origname.lower()]
++        rec = (processor, obj, i) = self._keymap[self._ident_lower(origname)]
+         if self._keymap.setdefault(name, rec) is not rec:
+             self._keymap[name] = (processor, obj, None)
+ 
+@@ -2793,17 +2802,17 @@
+         map = self._keymap
+         result = None
+         if isinstance(key, basestring):
+-            result = map.get(key.lower())
++            result = map.get(self._ident_lower(key))
+         # fallback for targeting a ColumnElement to a textual expression
+         # this is a rare use case which only occurs when matching text()
+         # or colummn('name') constructs to ColumnElements, or after a 
+         # pickle/unpickle roundtrip
+         elif isinstance(key, expression.ColumnElement):
+-            if key._label and key._label.lower() in map:
+-                result = map[key._label.lower()]
+-            elif hasattr(key, 'name') and key.name.lower() in map:
++            if key._label and self._ident_lower(key._label) in map:
++                result = map[self._ident_lower(key._label)]
++            elif hasattr(key, 'name') and self._ident_lower(key.name) in map:
+                 # match is only on name.
+-                result = map[key.name.lower()]
++                result = map[self._ident_lower(key.name)]
+             # search extra hard to make sure this 
+             # isn't a column/label name overlap.
+             # this check isn't currently available if the row
+@@ -2839,7 +2848,8 @@
+                 for key, (processor, obj, index) in self._keymap.iteritems()
+                 if isinstance(key, (basestring, int))
+             ),
+-            'keys': self.keys
++            'keys': self.keys,
++            "case_sensitive":self.case_sensitive,
+         }
+ 
+     def __setstate__(self, state):
+@@ -2852,6 +2862,7 @@
+             # proxy comparison fails with the unpickle
+             keymap[key] = (None, None, index)
+         self.keys = state['keys']
++        self.case_sensitive = state['case_sensitive']
+         self._echo = False
+ 
+ 
+diff -r e9f84aad8296 lib/sqlalchemy/engine/default.py
+--- a/lib/sqlalchemy/engine/default.py	Sat Mar 03 13:10:37 2012 -0500
++++ b/lib/sqlalchemy/engine/default.py	Sun Mar 04 18:54:50 2012 -0500
+@@ -105,6 +105,7 @@
+     def __init__(self, convert_unicode=False, assert_unicode=False,
+                  encoding='utf-8', paramstyle=None, dbapi=None,
+                  implicit_returning=None,
++                 case_sensitive=True,
+                  label_length=None, **kwargs):
+ 
+         if not getattr(self, 'ported_sqla_06', True):
+@@ -139,6 +140,12 @@
+         self.identifier_preparer = self.preparer(self)
+         self.type_compiler = self.type_compiler(self)
+ 
++        self.case_sensitive = case_sensitive
++        if case_sensitive:
++            self._ident_lower = lambda value: value
++        else:
++            self._ident_lower = lambda value: value.lower()
++
+         if label_length and label_length > self.max_identifier_length:
+             raise exc.ArgumentError(
+                     "Label length of %d is greater than this dialect's"
+diff -r e9f84aad8296 lib/sqlalchemy/sql/compiler.py
+--- a/lib/sqlalchemy/sql/compiler.py	Sat Mar 03 13:10:37 2012 -0500
++++ b/lib/sqlalchemy/sql/compiler.py	Sun Mar 04 18:54:50 2012 -0500
+@@ -365,7 +365,7 @@
+                 labelname = label.name
+ 
+             if result_map is not None:
+-                result_map[labelname.lower()] = (
++                result_map[self.dialect._ident_lower(labelname)] = (
+                         label.name, 
+                         (label, label.element, labelname, ) + 
+                             label._alt_names,
+@@ -393,7 +393,7 @@
+             name = self._truncated_identifier("colident", name)
+ 
+         if result_map is not None:
+-            result_map[name.lower()] = (orig_name, 
++            result_map[self.dialect._ident_lower(name)] = (orig_name, 
+                                         (column, name, column.key), 
+                                         column.type)
+ 
+@@ -441,7 +441,7 @@
+     def visit_textclause(self, textclause, **kwargs):
+         if textclause.typemap is not None:
+             for colname, type_ in textclause.typemap.iteritems():
+-                self.result_map[colname.lower()] = (colname, None, type_)
++                self.result_map[self.dialect._ident_lower(colname)] = (colname, None, type_)
+ 
+         def do_bindparam(m):
+             name = m.group(1)
+@@ -518,7 +518,7 @@
+ 
+     def visit_function(self, func, result_map=None, **kwargs):
+         if result_map is not None:
+-            result_map[func.name.lower()] = (func.name, None, func.type)
++            result_map[self.dialect._ident_lower(func.name)] = (func.name, None, func.type)
+ 
+         disp = getattr(self, "visit_%s_func" % func.name.lower(), None)
+         if disp:
