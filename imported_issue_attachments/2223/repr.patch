@@ -1,0 +1,20 @@
+diff --git a/lib/sqlalchemy/schema.py b/lib/sqlalchemy/schema.py
+--- a/lib/sqlalchemy/schema.py
++++ b/lib/sqlalchemy/schema.py
+@@ -1906,6 +1906,16 @@ class CheckConstraint(Constraint):
+         c.dispatch._update(self.dispatch)
+         return c
+ 
++    def __repr__(self):
++        kwargs = dict(name=self.name, initially=self.initially,
++            deferrable=self.deferrable)
++        kwargs = ", ".join("%s=%s" % (k, repr(v))
++            for (k, v) in kwargs.iteritems())
++        sqltext = str(self.sqltext)
++        return "%s(%s, %s)" % (self.__class__.__name__, repr(sqltext),
++            kwargs)
++
++
+ class ForeignKeyConstraint(Constraint):
+     """A table-level FOREIGN KEY constraint.
+ 
