@@ -1,0 +1,24 @@
+diff -r a8f7437005bf lib/sqlalchemy/ext/declarative.py
+--- a/lib/sqlalchemy/ext/declarative.py	Sat May 08 16:25:30 2010 -0400
++++ b/lib/sqlalchemy/ext/declarative.py	Mon May 10 00:03:20 2010 -0400
+@@ -659,18 +659,18 @@ def _as_declarative(cls, classname, dict
+                     if not tablename:
+                         tablename = cls.__tablename__
+                 elif name == '__table_args__':
+                     if not table_args:                        
+                         table_args = cls.__table_args__
+                         if base is not cls:
+                             inherited_table_args = True
+                 elif base is not cls:
+-                    if isinstance(obj, Column):
+-                        if obj.foreign_keys:
++                    if isinstance(obj, (Column, ColumnProperty)):
++                        if hasattr(obj, "foreign_keys") and obj.foreign_keys:
+                             raise exceptions.InvalidRequestError(
+                                 "Columns with foreign keys to other columns "
+                                 "are not allowed on declarative mixins at this time."
+                             )
+                         if name not in dict_:
+                             potential_columns[name]=column_copies[obj]=obj.copy()
+                     elif isinstance(obj, RelationshipProperty):
+                         raise exceptions.InvalidRequestError(
