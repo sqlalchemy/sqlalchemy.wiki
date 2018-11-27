@@ -1,0 +1,21 @@
+Index: lib/sqlalchemy/types.py
+===================================================================
+--- lib/sqlalchemy/types.py	(revision 1341)
++++ lib/sqlalchemy/types.py	(working copy)
+@@ -16,6 +16,7 @@
+     import cPickle as pickle
+ except:
+     import pickle
++from array import array
+ 
+ class TypeEngine(object):
+     def __init__(self, *args, **kwargs):
+@@ -160,6 +161,8 @@
+     def convert_bind_param(self, value, engine):
+         return engine.dbapi().Binary(value)
+     def convert_result_value(self, value, engine):
++        if isinstance(value, array):
++            return value.tostring()
+         return value
+     def get_constructor_args(self):
+         return {'length':self.length}
