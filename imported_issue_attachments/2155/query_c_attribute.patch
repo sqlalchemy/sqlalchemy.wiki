@@ -1,0 +1,269 @@
+diff -r 3251e3042eed lib/sqlalchemy/orm/query.py
+--- a/lib/sqlalchemy/orm/query.py	Thu Apr 28 12:33:30 2011 -0400
++++ b/lib/sqlalchemy/orm/query.py	Fri Apr 29 15:00:27 2011 -0400
+@@ -223,6 +223,42 @@
+                         return e
+         return replace
+ 
++    @property
++    def columns(self):
++        """Return the 'columns' collection (i.e. .c) from this :class:`Query` objects single FROM clause.
++        
++        This accessor is only valid for a :class:`Query` that has generated an
++        explicit FROM construct - as is the case when :class:`Query` has built
++        anonymous subqueries upon itself, such as when using
++        :meth:`~.Query.from_self` or :meth:`~.Query.union`.  It is used to apply 
++        additional criterion such as ORDER BY, WHERE or similar, for column constructs
++        that are otherwise "anonymous" inside the query.
++        
++        As with all ``.columns`` collections, it is commonly accessed via the ``.c`` attribute.
++
++        e.g.::
++        
++            from sqlalchemy.sql import column
++            
++            c1, c2 = column('c1'), column('c2')
++            q1 = Session.query(c1, c2).filter(c1 == 'dog')
++            q2 = Session.query(c1, c2).filter(c1 == 'cat')
++            q3 = q1.union(q2)
++            q3 = q3.order_by(q3.c.c1)
++
++        New as of 0.7b5.
++        
++        """
++        if not self._from_obj:
++            raise sa_exc.InvalidRequestError("This query has no explicit FROM construct.")
++
++        # TODO: some aliasing rules need to be 
++        # applied here to make this more intuitive
++        return self._from_obj[0].c
++
++    c = columns
++    """A synonym for :meth:`.Query.columns`."""
++
+     @_generative()
+     def _adapt_all_clauses(self):
+         self._disable_orm_filtering = True
+diff -r 3251e3042eed test/orm/test_froms.py
+--- a/test/orm/test_froms.py	Thu Apr 28 12:33:30 2011 -0400
++++ b/test/orm/test_froms.py	Fri Apr 29 15:00:27 2011 -0400
+@@ -302,6 +302,171 @@
+ 
+         )
+ 
++class ColumnAccessTest(QueryTest, AssertsCompiledSQL):
++    __dialect__ = 'default'
++
++    def test_no_from(self):
++        User = self.classes.User
++        sess = create_session()
++
++        q = sess.query(User)
++        assert_raises_message(
++            sa_exc.InvalidRequestError,
++            "This query has no explicit FROM construct.",
++            getattr, q, 'c'
++        )
++
++    def test_from_self(self):
++        User = self.classes.User
++        sess = create_session()
++
++        q = sess.query(User).from_self()
++        self.assert_compile(
++            # FAILS - wants "users_name"
++            q.filter(q.c.name=='ed'),
++            "SELECT anon_1.users_id AS anon_1_users_id, anon_1.users_name AS "
++            "anon_1_users_name FROM (SELECT users.id AS users_id, users.name "
++            "AS users_name FROM users) AS anon_1 WHERE anon_1.users_name = "
++            ":users_name_1"
++        )
++
++    def test_from_self_twice(self):
++        User = self.classes.User
++        sess = create_session()
++
++        q = sess.query(User).from_self(User.id, User.name).from_self()
++        self.assert_compile(
++            # FAILS - contains '%(25600208 anon)s_users_name'
++            q.filter(q.c.name=='ed'),
++            "SELECT anon_1.users_id AS anon_1_users_id, anon_1.users_name AS "
++            "anon_1_users_name FROM (SELECT users.id AS users_id, users.name "
++            "AS users_name FROM users) AS anon_1 WHERE anon_1.users_name = "
++            ":users_name_1"
++        )
++
++    def test_select_from(self):
++        User = self.classes.User
++        sess = create_session()
++
++        q = sess.query(User)
++        q = sess.query(User).select_from(q.statement)
++        self.assert_compile(
++            q.filter(q.c.name=='ed'),
++            "SELECT anon_1.id AS anon_1_id, anon_1.name AS anon_1_name "
++            "FROM (SELECT users.id AS id, users.name AS name FROM "
++            "users) AS anon_1 WHERE anon_1.name = :name_1"
++        )
++
++    def test_anonymous_expression(self):
++        from sqlalchemy.sql import column
++
++        sess = create_session()
++        c1, c2 = column('c1'), column('c2')
++        q1 = sess.query(c1, c2).filter(c1 == 'dog')
++        q2 = sess.query(c1, c2).filter(c1 == 'cat')
++        q3 = q1.union(q2)
++        self.assert_compile(
++            q3.order_by(q3.c.c1),
++            "SELECT anon_1.c1 AS anon_1_c1, anon_1.c2 "
++            "AS anon_1_c2 FROM (SELECT c1 AS c1, c2 AS c2 WHERE "
++            "c1 = :c1_1 UNION SELECT c1 AS c1, c2 AS c2 "
++            "WHERE c1 = :c1_2) AS anon_1 ORDER BY anon_1.c1"
++        )
++
++    def test_anonymous_expression_nested(self):
++        from sqlalchemy.sql import column
++
++        sess = create_session()
++        c1, c2 = column('c1'), column('c2')
++        q1 = sess.query(c1, c2).filter(c1 == 'dog')
++        q1 = q1.from_self().from_self()
++        self.assert_compile(
++            # FAILS - contains '%(24753680 anon)s_c1'
++            q1.order_by(q1.c.c1),
++            "asdf"
++        )
++
++    def test_anonymous_expression_direct(self):
++        from sqlalchemy.sql import column
++
++        sess = create_session()
++        c1, c2 = column('c1'), column('c2')
++        q1 = sess.query(c1, c2).filter(c1 == 'dog')
++        q2 = sess.query(c1, c2).filter(c1 == 'cat')
++        q3 = q1.union(q2)
++        self.assert_compile(
++            # FAILS - doesn't alias c1
++            q3.order_by(c1),
++            "SELECT anon_1.c1 AS anon_1_c1, anon_1.c2 "
++            "AS anon_1_c2 FROM (SELECT c1 AS c1, c2 AS c2 WHERE "
++            "c1 = :c1_1 UNION SELECT c1 AS c1, c2 AS c2 "
++            "WHERE c1 = :c1_2) AS anon_1 ORDER BY anon_1.c1"
++        )
++
++    def test_anonymous_expression_direct_disable_filtering(self):
++        from sqlalchemy.sql import column
++
++        sess = create_session()
++        c1, c2 = column('c1'), column('c2')
++        q1 = sess.query(c1, c2).filter(c1 == 'dog')
++        q2 = sess.query(c1, c2).filter(c1 == 'cat')
++        q3 = q1.union(q2)
++        self.assert_compile(
++            q3._adapt_all_clauses().order_by(c1),
++            "SELECT anon_1.c1 AS anon_1_c1, anon_1.c2 "
++            "AS anon_1_c2 FROM (SELECT c1 AS c1, c2 AS c2 WHERE "
++            "c1 = :c1_1 UNION SELECT c1 AS c1, c2 AS c2 "
++            "WHERE c1 = :c1_2) AS anon_1 ORDER BY anon_1.c1"
++        )
++
++    def test_table_anonymous_expression_nested_direct(self):
++        from sqlalchemy.sql import column, table
++
++        sess = create_session()
++        t1 = table('t1', column('c1'), column('c2'))
++        q1 = sess.query(t1.c.c1, t1.c.c2).filter(t1.c.c1 == 'dog')
++        q1 = q1.from_self().from_self()
++        self.assert_compile(
++            # FAILS - does plain t1.c1, doesn't alias
++            q1.order_by(t1.c.c1),
++            "SELECT anon_1.anon_2_t1_c1 AS anon_1_anon_2_t1_c1, anon_1.anon_2_t1_c2 "
++            "AS anon_1_anon_2_t1_c2 FROM (SELECT anon_2.t1_c1 AS anon_2_t1_c1, "
++            "anon_2.t1_c2 AS anon_2_t1_c2 FROM (SELECT t1.c1 AS t1_c1, t1.c2 "
++            "AS t1_c2 FROM t1 WHERE t1.c1 = :c1_1) AS anon_2) AS anon_1 ORDER BY "
++            "anon_1.anon_2_t1_c1"
++        )
++
++    def test_table_anonymous_expression_nested_direct_disable_filtering(self):
++        from sqlalchemy.sql import column, table
++
++        sess = create_session()
++        t1 = table('t1', column('c1'), column('c2'))
++        q1 = sess.query(t1.c.c1, t1.c.c2).filter(t1.c.c1 == 'dog')
++        q1 = q1.from_self().from_self()
++        self.assert_compile(
++            q1._adapt_all_clauses().order_by(t1.c.c1),
++            "SELECT anon_1.anon_2_t1_c1 AS anon_1_anon_2_t1_c1, anon_1.anon_2_t1_c2 "
++            "AS anon_1_anon_2_t1_c2 FROM (SELECT anon_2.t1_c1 AS anon_2_t1_c1, "
++            "anon_2.t1_c2 AS anon_2_t1_c2 FROM (SELECT t1.c1 AS t1_c1, t1.c2 "
++            "AS t1_c2 FROM t1 WHERE t1.c1 = :c1_1) AS anon_2) AS anon_1 ORDER BY "
++            "anon_1.anon_2_t1_c1"
++        )
++
++    def test_anonymous_labeled_expression(self):
++        from sqlalchemy.sql import column
++
++        sess = create_session()
++        c1, c2 = column('c1'), column('c2')
++        q1 = sess.query(c1.label('foo'), c2.label('bar')).filter(c1 == 'dog')
++        q2 = sess.query(c1.label('foo'), c2.label('bar')).filter(c1 == 'cat')
++        q3 = q1.union(q2)
++        self.assert_compile(
++            q3.order_by(q3.c.foo),
++            "SELECT anon_1.foo AS anon_1_foo, anon_1.bar AS anon_1_bar FROM "
++            "(SELECT c1 AS foo, c2 AS bar WHERE c1 = :c1_1 UNION SELECT "
++            "c1 AS foo, c2 AS bar WHERE c1 = :c1_2) AS anon_1 ORDER BY anon_1.foo"
++        )
++
+ class AddEntityEquivalenceTest(fixtures.MappedTest, AssertsCompiledSQL):
+     run_setup_mappers = 'once'
+ 
+diff -r 3251e3042eed test/orm/test_query.py
+--- a/test/orm/test_query.py	Thu Apr 28 12:33:30 2011 -0400
++++ b/test/orm/test_query.py	Fri Apr 29 15:00:27 2011 -0400
+@@ -1261,6 +1261,44 @@
+             use_default_dialect=True
+         )
+ 
++    def test_c_attribute(self):
++        User = self.classes.User
++
++        s = Session()
++
++        c1, c2 = column('c1'), column('c2')
++        q1 = s.query(User, c1.label('foo'), c1.label('bar'))
++        q2 = s.query(User, c1.label('foo'), c2.label('bar'))
++        q3 = q1.union(q2)
++
++        self.assert_compile(
++            q3.order_by(q3.c.users_name),
++            "SELECT anon_1.users_id AS anon_1_users_id, anon_1.users_name AS anon_1_users_name, "
++            "anon_1.foo AS anon_1_foo, anon_1.bar AS anon_1_bar FROM (SELECT users.id AS "
++            "users_id, users.name AS users_name, c1 AS foo, c1 AS bar FROM users "
++            "UNION SELECT users.id AS users_id, users.name AS users_name, c1 AS "
++            "foo, c2 AS bar FROM users) AS anon_1 ORDER BY anon_1.users_name"
++        )
++
++        self.assert_compile(
++            q3.order_by(User.name),
++            "SELECT anon_1.users_id AS anon_1_users_id, anon_1.users_name AS "
++            "anon_1_users_name, anon_1.foo AS anon_1_foo, anon_1.bar AS "
++            "anon_1_bar FROM (SELECT users.id AS users_id, users.name AS users_name, "
++            "c1 AS foo, c1 AS bar FROM users UNION SELECT users.id AS users_id, "
++            "users.name AS users_name, c1 AS foo, c2 AS bar FROM users) AS anon_1 "
++            "ORDER BY anon_1.users_name"
++        )
++
++        self.assert_compile(
++            q3.order_by(q3.c.foo),
++            "SELECT anon_1.users_id AS anon_1_users_id, anon_1.users_name AS "
++            "anon_1_users_name, anon_1.foo AS anon_1_foo, anon_1.bar AS anon_1_bar "
++            "FROM (SELECT users.id AS users_id, users.name AS users_name, c1 AS foo, "
++            "c1 AS bar FROM users UNION SELECT users.id AS users_id, users.name AS "
++            "users_name, c1 AS foo, c2 AS bar FROM users) AS anon_1 ORDER BY anon_1.foo"
++        )
++
+     def test_union_mapped_colnames_preserved_across_subquery(self):
+         User = self.classes.User
+ 
