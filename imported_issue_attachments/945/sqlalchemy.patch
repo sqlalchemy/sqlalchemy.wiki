@@ -1,0 +1,28 @@
+
+Property changes on: test/profiling
+___________________________________________________________________
+Name: svn:ignore
+   + *.pyc
+
+
+
+Property changes on: lib/sqlalchemy/sql
+___________________________________________________________________
+Name: svn:ignore
+   + *.pyc
+
+
+Index: lib/sqlalchemy/engine/base.py
+===================================================================
+--- lib/sqlalchemy/engine/base.py	(revision 4078)
++++ lib/sqlalchemy/engine/base.py	(working copy)
+@@ -1316,6 +1316,9 @@
+                 (other == tuple([self.__parent._get_col(self.__row, key)
+                                  for key in xrange(len(self.__row))])))
+ 
++    def __ne__(self, other):
++        return not self.__eq__(other)
++
+     def __repr__(self):
+         return repr(tuple(self))
+ 
