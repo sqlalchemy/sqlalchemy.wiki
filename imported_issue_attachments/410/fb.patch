@@ -1,0 +1,293 @@
+Wed Jan  3 22:33:12 CET 2007  lele@nautilus.homeip.net
+  * [Firebird] Preliminary support for FB dialect 1 and 3
+  The Firebird engine supports two slightly different "dialects", that
+  mostly impact on the available data types. This patch introduces a
+  "dialect" argument that may be specified in the connection URL and
+  defaults to 3.
+Wed Jan  3 22:24:26 CET 2007  lele@nautilus.homeip.net
+  * [Firebird] Marked some test as unsupported under Firebird
+Wed Jan  3 22:22:54 CET 2007  lele@nautilus.homeip.net
+  * [Firebird] Use an absolute path for the test database
+diff -rN -u old-tmp/lib/sqlalchemy/databases/firebird.py new-tmp/lib/sqlalchemy/databases/firebird.py
+--- old-tmp/lib/sqlalchemy/databases/firebird.py	2007-01-03 22:36:23.000000000 +0100
++++ new-tmp/lib/sqlalchemy/databases/firebird.py	2007-01-03 22:36:23.000000000 +0100
+@@ -49,11 +49,16 @@
+         return "TIMESTAMP"
+ 
+ 
+-class FBDate(sqltypes.DateTime):
++class FBDate(sqltypes.Date): # under dialect 1 this is an alias for FBDateTime
+     def get_col_spec(self):
+         return "DATE"
+ 
+ 
++class FBTime(sqltypes.Time): # only under dialect 3
++    def get_col_spec(self):
++        return "TIME"
++
++
+ class FBText(sqltypes.TEXT):
+     def get_col_spec(self):
+         return "BLOB SUB_TYPE 2"
+@@ -79,13 +84,29 @@
+         return "SMALLINT"
+ 
+ 
+-colspecs = {
++_satypes_to_fbd1types = {
++    sqltypes.Integer : FBInteger,
++    sqltypes.Smallinteger : FBSmallInteger,
++    sqltypes.Numeric : FBNumeric,
++    sqltypes.Float : FBNumeric,
++    sqltypes.DateTime : FBDateTime,
++    sqltypes.Date : FBDateTime,
++    sqltypes.String : FBString,
++    sqltypes.Binary : FBBinary,
++    sqltypes.Boolean : FBBoolean,
++    sqltypes.TEXT : FBText,
++    sqltypes.CHAR: FBChar,
++}
++
++
++_satypes_to_fbd3types = {
+     sqltypes.Integer : FBInteger,
+     sqltypes.Smallinteger : FBSmallInteger,
+     sqltypes.Numeric : FBNumeric,
+     sqltypes.Float : FBNumeric,
+     sqltypes.DateTime : FBDateTime,
+     sqltypes.Date : FBDate,
++    sqltypes.Time : FBTime,
+     sqltypes.String : FBString,
+     sqltypes.Binary : FBBinary,
+     sqltypes.Boolean : FBBoolean,
+@@ -94,6 +115,39 @@
+ }
+ 
+ 
++_fbd1types_to_satypes = {
++      'SHORT': lambda r: sqltypes.SmallInteger(),
++       'LONG': lambda r: sqltypes.Integer(),
++       'QUAD': lambda r: sqltypes.Float(),
++      'FLOAT': lambda r: sqltypes.Float(),
++       'DATE': lambda r: sqltypes.DateTime(),
++       'TEXT': lambda r: sqltypes.String(r['FLEN']),
++      'INT64': lambda r: sqltypes.Numeric(precision=r['FPREC'], length=r['FSCALE'] * -1),
++     'DOUBLE': lambda r: sqltypes.Float(),
++  'TIMESTAMP': lambda r: sqltypes.DateTime(),
++    'VARYING': lambda r: sqltypes.String(r['FLEN']),
++    'CSTRING': lambda r: sqltypes.Char(r['FLEN']),
++       'BLOB': lambda r: sqltypes.TEXT(),
++      }
++
++
++_fbd3types_to_satypes = {
++      'SHORT': lambda r: sqltypes.SmallInteger(),
++       'LONG': lambda r: sqltypes.Integer(),
++       'QUAD': lambda r: sqltypes.Float(),
++      'FLOAT': lambda r: sqltypes.Float(),
++       'DATE': lambda r: sqltypes.Date(),
++       'TIME': lambda r: sqltypes.Time(),
++       'TEXT': lambda r: sqltypes.String(r['FLEN']),
++      'INT64': lambda r: sqltypes.Numeric(precision=r['FPREC'], length=r['FSCALE'] * -1),
++     'DOUBLE': lambda r: sqltypes.Float(),
++  'TIMESTAMP': lambda r: sqltypes.DateTime(),
++    'VARYING': lambda r: sqltypes.String(r['FLEN']),
++    'CSTRING': lambda r: sqltypes.Char(r['FLEN']),
++       'BLOB': lambda r: sqltypes.TEXT(),
++      }
++
++
+ def descriptor():
+     return {'name':'firebird',
+     'description':'Firebird',
+@@ -139,6 +193,11 @@
+         # pop arguments that we took at the module level
+         opts.pop('type_conv', None)
+         opts.pop('concurrency_level', None)
++
++        opts.setdefault('dialect', 3)
++        if isinstance(opts['dialect'], types.StringTypes):
++            opts['dialect'] = int(opts['dialect'])
++
+         self.opts = opts
+ 
+         return ([], self.opts)
+@@ -147,7 +206,11 @@
+         return FBExecutionContext(self)
+ 
+     def type_descriptor(self, typeobj):
+-        return sqltypes.adapt_type(typeobj, colspecs)
++        if self.opts['dialect'] == 3:
++            sa2fb = _satypes_to_fbd3types
++        else:
++            sa2fb = _satypes_to_fbd1types
++        return sqltypes.adapt_type(typeobj, sa2fb)
+ 
+     def supports_sane_rowcount(self):
+         return True
+@@ -181,33 +244,19 @@
+             return False
+ 
+     def reflecttable(self, connection, table):
+-        #TODO: map these better
+-        column_func = {
+-            14 : lambda r: sqltypes.String(r['FLEN']), # TEXT
+-            7  : lambda r: sqltypes.Integer(), # SHORT
+-            8  : lambda r: sqltypes.Integer(), # LONG
+-            9  : lambda r: sqltypes.Float(), # QUAD
+-            10 : lambda r: sqltypes.Float(), # FLOAT
+-            27 : lambda r: sqltypes.Float(), # DOUBLE
+-            35 : lambda r: sqltypes.DateTime(), # TIMESTAMP
+-            37 : lambda r: sqltypes.String(r['FLEN']), # VARYING
+-            261: lambda r: sqltypes.TEXT(), # BLOB
+-            40 : lambda r: sqltypes.Char(r['FLEN']), # CSTRING
+-            12 : lambda r: sqltypes.Date(), # DATE
+-            13 : lambda r: sqltypes.Time(), # TIME
+-            16 : lambda r: sqltypes.Numeric(precision=r['FPREC'], length=r['FSCALE'] * -1)  #INT64
+-            }
+         tblqry = """
+         SELECT DISTINCT R.RDB$FIELD_NAME AS FNAME,
+                   R.RDB$NULL_FLAG AS NULL_FLAG,
+                   R.RDB$FIELD_POSITION,
+-                  F.RDB$FIELD_TYPE AS FTYPE,
+-                  F.RDB$FIELD_SUB_TYPE AS STYPE,
++                  T.RDB$TYPE_NAME AS FTYPE,
+                   F.RDB$FIELD_LENGTH AS FLEN,
+                   F.RDB$FIELD_PRECISION AS FPREC,
+                   F.RDB$FIELD_SCALE AS FSCALE
+         FROM RDB$RELATION_FIELDS R
+-             JOIN RDB$FIELDS F ON R.RDB$FIELD_SOURCE=F.RDB$FIELD_NAME
++             JOIN RDB$FIELDS F
++               ON R.RDB$FIELD_SOURCE=F.RDB$FIELD_NAME
++             JOIN RDB$TYPES T
++               ON T.RDB$TYPE=F.RDB$FIELD_TYPE AND T.RDB$FIELD_NAME='RDB$FIELD_TYPE'
+         WHERE F.RDB$SYSTEM_FLAG=0 and R.RDB$RELATION_NAME=?
+         ORDER BY R.RDB$FIELD_POSITION"""
+         keyqry = """
+@@ -251,6 +300,12 @@
+                 return lname
+             return name
+ 
++        # Pick up the right mapping for the current dialect
++        if connection.connection.connection.dialect == 3:
++            fb2sa = _fbd3types_to_satypes
++        else:
++            fb2sa = _fbd1types_to_satypes
++
+         c = connection.execute(tblqry, [table.name.upper()])
+         row = c.fetchone()
+         if not row:
+@@ -262,7 +317,7 @@
+ 
+             kw = {}
+             # get the data types and lengths
+-            args.append(column_func[row['FTYPE']](row))
++            args.append(fb2sa[row['FTYPE'].rstrip()](row))
+ 
+             # is it a primary key?
+             kw['primary_key'] = name in pkfields
+diff -rN -u old-tmp/test/engine/parseconnect.py new-tmp/test/engine/parseconnect.py
+--- old-tmp/test/engine/parseconnect.py	2007-01-03 22:36:23.000000000 +0100
++++ new-tmp/test/engine/parseconnect.py	2007-01-03 22:36:23.000000000 +0100
+@@ -136,6 +136,21 @@
+         except TypeError:
+             assert True
+ 
++    def testfbdialect(self):
++        dbapi = MockDBAPI()
++
++        e = create_engine('firebird://sysdba:masterkey@somehost/test.fdb?dialect=3', module=dbapi)
++        c = e.connect()
++        assert e.dialect.opts['dialect'] == 3
++
++        e = create_engine('firebird://sysdba:masterkey@somehost/test.fdb', module=dbapi)
++        c = e.connect()
++        assert e.dialect.opts['dialect'] == 3
++
++        e = create_engine('firebird://sysdba:masterkey@somehost/test.fdb?dialect=1', module=dbapi)
++        c = e.connect()
++        assert e.dialect.opts['dialect'] == 1
++
+ class MockDBAPI(object):
+     def __init__(self, **kwargs):
+         self.kwargs = kwargs
+@@ -158,4 +173,4 @@
+             
+ if __name__ == "__main__":
+     testbase.main()
+-        
+\ No newline at end of file
++        
+diff -rN -u old-tmp/test/sql/case_statement.py new-tmp/test/sql/case_statement.py
+--- old-tmp/test/sql/case_statement.py	2007-01-03 22:36:23.000000000 +0100
++++ new-tmp/test/sql/case_statement.py	2007-01-03 22:36:23.000000000 +0100
+@@ -21,7 +21,8 @@
+     	    {'pk':5, 'info':'pk_5_data'})
+     def tearDownAll(self):
+         info_table.drop()
+-    
++
++    @testbase.unsupported('firebird')
+     def testcase(self):
+         inner = select([case([[info_table.c.pk < 3, literal('lessthan3', type=String)],
+         	[info_table.c.pk >= 3, literal('gt3', type=String)]]).label('x'),
+diff -rN -u old-tmp/test/sql/query.py new-tmp/test/sql/query.py
+--- old-tmp/test/sql/query.py	2007-01-03 22:36:23.000000000 +0100
++++ new-tmp/test/sql/query.py	2007-01-03 22:36:23.000000000 +0100
+@@ -196,6 +196,7 @@
+         z = testbase.db.func.current_date().scalar()
+         assert x == y == z
+ 
++    @testbase.unsupported('firebird') 
+     def test_update_functions(self):
+         """test sending functions and SQL expressions to the VALUES and SET clauses of INSERT/UPDATE instances,
+         and that column-level defaults get overridden"""
+@@ -360,7 +361,7 @@
+         assert u.execute().fetchall() == [('aaa', 'aaa'), ('bbb', 'bbb'), ('bbb', 'ccc'), ('ccc', 'aaa')]
+         assert u.alias('bar').select().execute().fetchall() == [('aaa', 'aaa'), ('bbb', 'bbb'), ('bbb', 'ccc'), ('ccc', 'aaa')]
+         
+-    @testbase.unsupported('mysql')
++    @testbase.unsupported('mysql', 'firebird')
+     def test_intersect(self):
+         i = intersect(
+             select([t2.c.col3, t2.c.col4]),
+@@ -369,7 +370,7 @@
+         assert i.execute().fetchall() == [('aaa', 'bbb'), ('bbb', 'ccc'), ('ccc', 'aaa')]
+         assert i.alias('bar').select().execute().fetchall() == [('aaa', 'bbb'), ('bbb', 'ccc'), ('ccc', 'aaa')]
+ 
+-    @testbase.unsupported('mysql')
++    @testbase.unsupported('mysql', 'firebird')
+     def test_except_style1(self):
+         e = except_(union(
+             select([t1.c.col3, t1.c.col4]),
+@@ -378,7 +379,7 @@
+         parens=True), select([t2.c.col3, t2.c.col4]))
+         assert e.alias('bar').select().execute().fetchall() == [('aaa', 'aaa'), ('aaa', 'ccc'), ('bbb', 'aaa'), ('bbb', 'bbb'), ('ccc', 'bbb'), ('ccc', 'ccc')]
+ 
+-    @testbase.unsupported('mysql')
++    @testbase.unsupported('mysql', 'firebird')
+     def test_except_style2(self):
+         e = except_(union(
+             select([t1.c.col3, t1.c.col4]),
+@@ -388,7 +389,7 @@
+         assert e.execute().fetchall() == [('aaa', 'aaa'), ('aaa', 'ccc'), ('bbb', 'aaa'), ('bbb', 'bbb'), ('ccc', 'bbb'), ('ccc', 'ccc')]
+         assert e.alias('bar').select().execute().fetchall() == [('aaa', 'aaa'), ('aaa', 'ccc'), ('bbb', 'aaa'), ('bbb', 'bbb'), ('ccc', 'bbb'), ('ccc', 'ccc')]
+ 
+-    @testbase.unsupported('mysql')
++    @testbase.unsupported('mysql', 'firebird')
+     def test_composite(self):
+         u = intersect(
+             select([t2.c.col3, t2.c.col4]),
+diff -rN -u old-tmp/test/testbase.py new-tmp/test/testbase.py
+--- old-tmp/test/testbase.py	2007-01-03 22:36:23.000000000 +0100
++++ new-tmp/test/testbase.py	2007-01-03 22:36:23.000000000 +0100
+@@ -77,7 +77,7 @@
+         elif DBTYPE == 'mssql':
+             db_uri = 'mssql://scott:tiger@SQUAWK\\SQLEXPRESS/test'
+         elif DBTYPE == 'firebird':
+-            db_uri = 'firebird://sysdba:s@localhost/tmp/test.fdb'
++            db_uri = 'firebird://sysdba:s@localhost//tmp/test.fdb'
+ 
+     if not db_uri:
+         raise "Could not create engine.  specify --db <sqlite|sqlite_file|postgres|mysql|oracle|oracle8|mssql|firebird> to test runner."
+
