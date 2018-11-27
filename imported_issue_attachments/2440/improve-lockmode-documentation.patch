@@ -1,0 +1,58 @@
+diff -r fc2f63622e45 lib/sqlalchemy/orm/__init__.py
+--- a/lib/sqlalchemy/orm/__init__.py	Wed Mar 14 21:26:44 2012 -0700
++++ b/lib/sqlalchemy/orm/__init__.py	Fri Mar 16 10:40:43 2012 +0000
+@@ -390,12 +390,14 @@
+     :param innerjoin=False:
+       when ``True``, joined eager loads will use an inner join to join
+       against related tables instead of an outer join.  The purpose
+-      of this option is strictly one of performance, as inner joins
+-      generally perform better than outer joins.  This flag can
+-      be set to ``True`` when the relationship references an object
+-      via many-to-one using local foreign keys that are not nullable,
+-      or when the reference is one-to-one or a collection that is 
+-      guaranteed to have one or at least one entry.
++      of this option is generally one of performance, as inner joins
++      generally perform better than outer joins. Another reason can be
++      the use of ``with_lockmode``, which does not support outer joins.
++
++      This flag can be set to ``True`` when the relationship references an
++      object via many-to-one using local foreign keys that are not nullable,
++      or when the reference is one-to-one or a collection that is guaranteed
++      to have one or at least one entry.
+ 
+     :param join_depth:
+       when non-``None``, an integer value indicating how many levels
+@@ -1673,4 +1675,4 @@
+     return strategies.UndeferGroupOption(name)
+ 
+ from sqlalchemy import util as _sa_util
+-_sa_util.importlater.resolve_all()
+\ No newline at end of file
++_sa_util.importlater.resolve_all()
+diff -r fc2f63622e45 lib/sqlalchemy/orm/query.py
+--- a/lib/sqlalchemy/orm/query.py	Wed Mar 14 21:26:44 2012 -0700
++++ b/lib/sqlalchemy/orm/query.py	Fri Mar 16 10:40:43 2012 +0000
+@@ -1103,7 +1103,8 @@
+             ``FOR UPDATE`` (standard SQL, supported by most dialects)
+ 
+             ``'update_nowait'`` - passes ``for_update='nowait'``, which
+-            translates to ``FOR UPDATE NOWAIT`` (supported by Oracle)
++            translates to ``FOR UPDATE NOWAIT`` (supported by Oracle and
++            PostgreSQL 8.1 upwards)
+ 
+             ``'read'`` - passes ``for_update='read'``, which translates to
+             ``LOCK IN SHARE MODE`` (supported by MySQL).
+diff -r fc2f63622e45 lib/sqlalchemy/sql/expression.py
+--- a/lib/sqlalchemy/sql/expression.py	Wed Mar 14 21:26:44 2012 -0700
++++ b/lib/sqlalchemy/sql/expression.py	Fri Mar 16 10:40:43 2012 +0000
+@@ -247,8 +247,8 @@
+       resulting statement.  Certain database dialects also support
+       alternate values for this parameter, for example mysql
+       supports "read" which translates to ``LOCK IN SHARE MODE``,
+-      and oracle supports "nowait" which translates to ``FOR UPDATE
+-      NOWAIT``.
++      and oracle and postgresql support "nowait" which translates to
++      ``FOR UPDATE NOWAIT``.
+ 
+     :param group_by:
+       a list of :class:`.ClauseElement` objects which will comprise the
