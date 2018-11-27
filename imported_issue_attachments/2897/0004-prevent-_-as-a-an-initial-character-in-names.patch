@@ -1,0 +1,24 @@
+From fa013c58700f39a03cf65d6dd48d70723dbd66c8 Mon Sep 17 00:00:00 2001
+From: Treeve Jelbert <treeve@sourcemage.org>
+Date: Tue, 12 Mar 2013 21:58:29 +0100
+Subject: [PATCH 4/7] prevent "_" as a an initial character in names
+
+---
+ lib/sqlalchemy/dialects/firebird/base.py | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/lib/sqlalchemy/dialects/firebird/base.py b/lib/sqlalchemy/dialects/firebird/base.py
+index b148433..7abf574 100644
+--- a/lib/sqlalchemy/dialects/firebird/base.py
++++ b/lib/sqlalchemy/dialects/firebird/base.py
+@@ -368,6 +368,7 @@ class FBIdentifierPreparer(sql.compiler.IdentifierPreparer):
+     """Install Firebird specific reserved words."""
+ 
+     reserved_words = RESERVED_WORDS
++    illegal_initial_characters = set(xrange(0, 10)).union(["_", "$"])
+ 
+     def __init__(self, dialect):
+         super(FBIdentifierPreparer, self).__init__(dialect, omit_schema=True)
+-- 
+1.8.5.1
+
