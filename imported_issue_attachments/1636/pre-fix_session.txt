@@ -1,0 +1,53 @@
+Python 2.6.4 (r264:75706, Oct 27 2009, 06:25:13) 
+[GCC 4.4.1] on linux2
+Type "help", "copyright", "credits" or "license" for more information.
+>>> import sqlalchemy
+>>> sqlalchemy.__version__
+'0.6beta1'
+>>> from sqlalchemy import create_engine
+>>> engine = create_engine('postgresql+pg8000://demo:demo@localhost/test')
+>>> from sqlalchemy import Table, Column, Integer, String, MetaData, ForeignKey
+>>> metadata = MetaData()
+>>> users = Table('users', metadata,
+... Column('id', Integer, primary_key=True),
+... Column('name', String),
+... Column('fullname', String),
+... )
+>>> addresses = Table('addresses', metadata,
+... Column('id', Integer, primary_key=True),
+... Column('user_id', None, ForeignKey('users.id')),
+... Column('email_address', String, nullable=False)
+... )
+>>> metadata.create_all(engine) 
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "lib/python2.6/site-packages/SQLAlchemy-0.6beta1dev_r0-py2.6.egg/sqlalchemy/schema.py", line 1887, in create_all
+    bind.create(self, checkfirst=checkfirst, tables=tables)
+  File "lib/python2.6/site-packages/SQLAlchemy-0.6beta1dev_r0-py2.6.egg/sqlalchemy/engine/base.py", line 1350, in create
+    self._run_visitor(ddl.SchemaGenerator, entity, connection=connection, **kwargs)
+  File "lib/python2.6/site-packages/SQLAlchemy-0.6beta1dev_r0-py2.6.egg/sqlalchemy/engine/base.py", line 1377, in _run_visitor
+    conn = self.contextual_connect(close_with_result=False)
+  File "lib/python2.6/site-packages/SQLAlchemy-0.6beta1dev_r0-py2.6.egg/sqlalchemy/engine/base.py", line 1449, in contextual_connect
+    return self.Connection(self, self.pool.connect(), close_with_result=close_with_result, **kwargs)
+  File "lib/python2.6/site-packages/SQLAlchemy-0.6beta1dev_r0-py2.6.egg/sqlalchemy/pool.py", line 143, in connect
+    return _ConnectionFairy(self).checkout()
+  File "lib/python2.6/site-packages/SQLAlchemy-0.6beta1dev_r0-py2.6.egg/sqlalchemy/pool.py", line 313, in __init__
+    rec = self._connection_record = pool.get()
+  File "lib/python2.6/site-packages/SQLAlchemy-0.6beta1dev_r0-py2.6.egg/sqlalchemy/pool.py", line 162, in get
+    return self.do_get()
+  File "lib/python2.6/site-packages/SQLAlchemy-0.6beta1dev_r0-py2.6.egg/sqlalchemy/pool.py", line 660, in do_get
+    con = self.create_connection()
+  File "lib/python2.6/site-packages/SQLAlchemy-0.6beta1dev_r0-py2.6.egg/sqlalchemy/pool.py", line 123, in create_connection
+    return _ConnectionRecord(self)
+  File "lib/python2.6/site-packages/SQLAlchemy-0.6beta1dev_r0-py2.6.egg/sqlalchemy/pool.py", line 203, in __init__
+    l.first_connect(self.connection, self)
+  File "lib/python2.6/site-packages/SQLAlchemy-0.6beta1dev_r0-py2.6.egg/sqlalchemy/engine/strategies.py", line 136, in first_connect
+    dialect.initialize(c)
+  File "lib/python2.6/site-packages/SQLAlchemy-0.6beta1dev_r0-py2.6.egg/sqlalchemy/dialects/postgresql/base.py", line 554, in initialize
+    super(PGDialect, self).initialize(connection)
+  File "lib/python2.6/site-packages/SQLAlchemy-0.6beta1dev_r0-py2.6.egg/sqlalchemy/engine/default.py", line 113, in initialize
+    self.server_version_info = self._get_server_version_info(connection)
+  File "lib/python2.6/site-packages/SQLAlchemy-0.6beta1dev_r0-py2.6.egg/sqlalchemy/dialects/postgresql/base.py", line 699, in _get_server_version_info
+    raise AssertionError("Could not determine version from string '%s'" % v)
+AssertionError: Could not determine version from string 'PostgreSQL 8.5devel on x86_64-unknown-linux-gnu, compiled by GCC gcc (GCC) 4.4.2, 64-bit'
+>>> 
