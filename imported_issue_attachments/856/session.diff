@@ -1,0 +1,14 @@
+Index: orm/session.py
+===================================================================
+--- orm/session.py	(revision 3747)
++++ orm/session.py	(working copy)
+@@ -959,7 +959,8 @@
+     
+     def _save_impl(self, obj, **kwargs):
+         if hasattr(obj, '_instance_key'):
+-            raise exceptions.InvalidRequestError("Instance '%s' is already persistent" % mapperutil.instance_str(obj))
++            if obj._instance_key not in self.identity_map: 
++                raise exceptions.InvalidRequestError("Instance '%s' is already persistent" % mapperutil.instance_str(obj))
+         else:
+             # TODO: consolidate the steps here
+             attribute_manager.manage(obj)
