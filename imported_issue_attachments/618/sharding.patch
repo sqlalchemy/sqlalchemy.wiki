@@ -1,0 +1,412 @@
+Index: lib/sqlalchemy/orm/shard.py
+===================================================================
+--- lib/sqlalchemy/orm/shard.py	(revision 0)
++++ lib/sqlalchemy/orm/shard.py	(revision 0)
+@@ -0,0 +1,107 @@
++from sqlalchemy.orm.session import Session
++from sqlalchemy.orm import Query
++
++class ShardedSession(Session):
++    def __init__(self, shard_chooser, id_chooser, query_chooser, **kwargs):
++        """construct a ShardedSession.
++        
++            shard_chooser
++                a callable which, passed a Mapper and a mapped instance, returns a
++                shard ID.  this id may be based off of the attributes present within the
++                object, or on some round-robin scheme.  If the scheme is based on a
++                selection, it should set whatever state on the instance to mark it in
++                the future as participating in that shard
++            
++            id_chooser
++                a callable, passed a tuple of identity values, which should return
++                a list of shard ids where the ID might reside.  The databases will
++                be queried in the order of this listing
++                
++            query_chooser
++                for a given Query, returns the list of shard_ids where the query
++                should be issued.  Results from all shards returned will be 
++                combined together into a single listing.
++        
++        """
++        super(ShardedSession, self).__init__(**kwargs)
++        self.shard_chooser = shard_chooser
++        self.id_chooser = id_chooser
++        self.query_chooser = query_chooser
++        self.__binds = {}
++        self._mapper_flush_opts = {'connection_callable':self.connection}
++        self._query_cls = ShardedQuery
++        
++    def connection(self, mapper=None, instance=None, shard_id=None, **kwargs):
++        if shard_id is None:
++            shard_id = self.shard_chooser(instance)
++
++        if self.transaction is not None:
++            return self.transaction.connection(mapper, shard_id=shard_id)
++        else:
++            return self.get_bind(mapper, shard_id).contextual_connect(**kwargs)
++    
++    def get_bind(self, mapper, shard_id):
++        return self.__binds[(mapper, shard_id)]
++
++    def bind_mapper(self, mapper, bind, entity_name=None, shard_id=None):
++        if isinstance(mapper, type):
++            mapper = _class_mapper(mapper, entity_name=entity_name)
++
++        self.__binds[(mapper, shard_id)] = bind
++
++class ShardedQuery(Query):
++    def __init__(self, *args, **kwargs):
++        super(ShardedQuery, self).__init__(*args, **kwargs)
++        self.id_chooser = self.session.id_chooser
++        self.query_chooser = self.session.query_chooser
++        self._shard_id = None
++        
++    def _clone(self):
++        q = ShardedQuery.__new__(ShardedQuery)
++        q.__dict__ = self.__dict__.copy()
++        return q
++    
++    def set_shard(self, shard_id):
++        """return a new query, limited to a single shard ID.
++        
++        all subsequent operations with the returned query will 
++        be against the single shard regardless of other state.
++        """
++        
++        q = self._clone()
++        q._shard_id = shard_id
++        return q
++        
++    def _execute_and_instances(self, statement):
++        if self._shard_id is not None:
++            result = self.session.connection(mapper=self.mapper, shard_id=shard_id).execute(statement, params=self._params)
++            try:
++                return iter(self.instances(result))
++            finally:
++                result.close()
++        else:
++            partial = []
++            for shard_id in self.query_chooser(self):
++                result = self.session.connection(mapper=self.mapper, shard_id=shard_id).execute(statement, params=self._params)
++                try:
++                    partial = partial + list(self.instances(result))
++                finally:
++                    result.close()
++            # if some kind of in memory 'sorting' were done, this is where it would happen
++            return iter(partial)
++
++    def get(self, ident, **kwargs):
++        for shard_id in self.id_chooser(ident):
++            o = self.set_shard(shard_id).get(ident, **kwargs)
++            if o is not None:
++                return o
++        else:
++            return None
++    
++    def load(self, ident, **kwargs):
++        for shard_id in self.id_chooser(ident):
++            o = self.set_shard(shard_id).load(ident, raiseerr=False, **kwargs)
++            if o is not None:
++                return o
++        else:
++            raise exceptions.InvalidRequestError("No instance found for identity %s" % repr(ident))
+Index: lib/sqlalchemy/orm/query.py
+===================================================================
+--- lib/sqlalchemy/orm/query.py	(revision 3027)
++++ lib/sqlalchemy/orm/query.py	(working copy)
+@@ -81,7 +81,7 @@
+         key = self.mapper.identity_key_from_primary_key(ident)
+         return self._get(key, ident, **kwargs)
+ 
+-    def load(self, ident, **kwargs):
++    def load(self, ident, raiseerr=True, **kwargs):
+         """Return an instance of the object based on the given
+         identifier.
+ 
+@@ -97,7 +97,7 @@
+             return ret
+         key = self.mapper.identity_key_from_primary_key(ident)
+         instance = self._get(key, ident, reload=True, **kwargs)
+-        if instance is None:
++        if instance is None and raiseerr:
+             raise exceptions.InvalidRequestError("No instance found for identity %s" % repr(ident))
+         return instance
+         
+@@ -608,13 +608,15 @@
+         statement.use_labels = True
+         if self.session.autoflush:
+             self.session.flush()
++        return self._execute_and_instances(statement)
++    
++    def _execute_and_instances(self, statement):
+         result = self.session.execute(statement, params=self._params, mapper=self.mapper)
+         try:
+             return iter(self.instances(result))
+         finally:
+             result.close()
+ 
+-
+     def instances(self, cursor, *mappers_or_columns, **kwargs):
+         """Return a list of mapped instances corresponding to the rows
+         in a given *cursor* (i.e. ``ResultProxy``).
+Index: lib/sqlalchemy/orm/unitofwork.py
+===================================================================
+--- lib/sqlalchemy/orm/unitofwork.py	(revision 3026)
++++ lib/sqlalchemy/orm/unitofwork.py	(working copy)
+@@ -224,6 +224,7 @@
+     def __init__(self, uow, session):
+         self.uow = uow
+         self.session = session
++        self.mapper_flush_opts = session._mapper_flush_opts
+         
+         # stores tuples of mapper/dependent mapper pairs,
+         # representing a partial ordering fed into topological sort
+Index: lib/sqlalchemy/orm/session.py
+===================================================================
+--- lib/sqlalchemy/orm/session.py	(revision 3024)
++++ lib/sqlalchemy/orm/session.py	(working copy)
+@@ -28,10 +28,10 @@
+         self.autoflush = autoflush
+         self.nested = nested
+ 
+-    def connection(self, mapper_or_class, entity_name=None):
++    def connection(self, mapper_or_class, entity_name=None, **kwargs):
+         if isinstance(mapper_or_class, type):
+             mapper_or_class = _class_mapper(mapper_or_class, entity_name=entity_name)
+-        engine = self.session.get_bind(mapper_or_class)
++        engine = self.session.get_bind(mapper_or_class, **kwargs)
+         return self.get_or_add(engine)
+ 
+     def _begin(self, **kwargs):
+@@ -137,7 +137,7 @@
+         self.uow = unitofwork.UnitOfWork(weak_identity_map=weak_identity_map)
+ 
+         self.bind = bind
+-        self.binds = {}
++        self.__binds = {}
+         self.echo_uow = echo_uow
+         self.weak_identity_map = weak_identity_map
+         self.transaction = None
+@@ -145,6 +145,8 @@
+         self.autoflush = autoflush
+         self.transactional = transactional or autoflush
+         self.twophase = twophase
++        self._query_cls = query.Query
++        self._mapper_flush_opts = {}
+         if self.transactional:
+             self.begin()
+         _sessions[self.hash_key] = self
+@@ -185,7 +187,7 @@
+             self.transaction = self.transaction.commit()
+         if self.transaction is None and self.transactional:
+             self.begin()
+-        
++    
+     def connection(self, mapper=None, **kwargs):
+         """Return a ``Connection`` corresponding to this session's
+         transactional context, if any.
+@@ -263,7 +265,7 @@
+         if isinstance(mapper, type):
+             mapper = _class_mapper(mapper, entity_name=entity_name)
+ 
+-        self.binds[mapper] = bind
++        self.__binds[mapper] = bind
+ 
+     def bind_table(self, table, bind):
+         """Bind the given `table` to the given ``Engine`` or ``Connection``.
+@@ -272,7 +274,7 @@
+         given `bind`.
+         """
+ 
+-        self.binds[table] = bind
++        self.__binds[table] = bind
+ 
+     def get_bind(self, mapper):
+         """Return the ``Engine`` or ``Connection`` which is used to execute
+@@ -306,10 +308,10 @@
+                 return self.bind
+             else:
+                 raise exceptions.InvalidRequestError("This session is unbound to any Engine or Connection; specify a mapper to get_bind()")
+-        elif self.binds.has_key(mapper):
+-            return self.binds[mapper]
+-        elif self.binds.has_key(mapper.mapped_table):
+-            return self.binds[mapper.mapped_table]
++        elif self.__binds.has_key(mapper):
++            return self.__binds[mapper]
++        elif self.__binds.has_key(mapper.mapped_table):
++            return self.__binds[mapper.mapped_table]
+         elif self.bind is not None:
+             return self.bind
+         else:
+@@ -326,9 +328,9 @@
+         entity_name = kwargs.pop('entity_name', None)
+         
+         if isinstance(mapper_or_class, type):
+-            q = query.Query(_class_mapper(mapper_or_class, entity_name=entity_name), self, **kwargs)
++            q = self._query_cls(_class_mapper(mapper_or_class, entity_name=entity_name), self, **kwargs)
+         else:
+-            q = query.Query(mapper_or_class, self, **kwargs)
++            q = self._query_cls(mapper_or_class, self, **kwargs)
+             
+         for ent in addtl_entities:
+             q = q.add_entity(ent)
+Index: lib/sqlalchemy/orm/mapper.py
+===================================================================
+--- lib/sqlalchemy/orm/mapper.py	(revision 3026)
++++ lib/sqlalchemy/orm/mapper.py	(working copy)
+@@ -1095,10 +1095,15 @@
+                 self.save_obj([obj], uowtransaction, postupdate=postupdate, post_update_cols=post_update_cols, single=True)
+             return
+ 
+-        connection = uowtransaction.transaction.connection(self)
+-
++        if 'connection_callable' in uowtransaction.mapper_flush_opts:
++            connection_callable = uowtransaction.mapper_flush_opts['connection_callable']
++            tups = [(obj, connection_callable(self, obj)) for obj in objects]
++        else:
++            connection = uowtransaction.transaction.connection(self)
++            tups = [(obj, connection) for obj in objects]
++            
+         if not postupdate:
+-            for obj in objects:
++            for obj, connection in tups:
+                 if not has_identity(obj):
+                     for mapper in object_mapper(obj).iterate_to_root():
+                         mapper.extension.before_insert(mapper, connection, obj)
+@@ -1106,7 +1111,7 @@
+                     for mapper in object_mapper(obj).iterate_to_root():
+                         mapper.extension.before_update(mapper, connection, obj)
+ 
+-        for obj in objects:
++        for obj, connection in tups:
+             # detect if we have a "pending" instance (i.e. has no instance_key attached to it),
+             # and another instance with the same identity key already exists as persistent.  convert to an
+             # UPDATE if so.
+@@ -1137,7 +1142,7 @@
+             insert = []
+             update = []
+ 
+-            for obj in objects:
++            for obj, connection in tups:
+                 mapper = object_mapper(obj)
+                 if table not in mapper.tables or not mapper._has_pks(table):
+                     continue
+@@ -1215,9 +1220,9 @@
+                     if hasdata:
+                         # if none of the attributes changed, dont even
+                         # add the row to be updated.
+-                        update.append((obj, params, mapper))
++                        update.append((obj, params, mapper, connection))
+                 else:
+-                    insert.append((obj, params, mapper))
++                    insert.append((obj, params, mapper, connection))
+ 
+             if len(update):
+                 mapper = table_to_mapper[table]
+@@ -1237,11 +1242,11 @@
+                     return 0
+                 update.sort(comparator)
+                 for rec in update:
+-                    (obj, params, mapper) = rec
++                    (obj, params, mapper, connection) = rec
+                     c = connection.execute(statement, params)
+                     mapper._postfetch(connection, table, obj, c, c.last_updated_params())
+ 
+-                    updated_objects.add(obj)
++                    updated_objects.add((obj, connection))
+                     rows += c.rowcount
+ 
+                 if c.supports_sane_rowcount() and rows != len(update):
+@@ -1253,7 +1258,7 @@
+                     return cmp(a[0]._sa_insert_order, b[0]._sa_insert_order)
+                 insert.sort(comparator)
+                 for rec in insert:
+-                    (obj, params, mapper) = rec
++                    (obj, params, mapper, connection) = rec
+                     c = connection.execute(statement, params)
+                     primary_key = c.last_inserted_ids()
+                     if primary_key is not None:
+@@ -1275,12 +1280,12 @@
+                             mapper._synchronizer.execute(obj, obj)
+                     sync(mapper)
+ 
+-                    inserted_objects.add(obj)
++                    inserted_objects.add((obj, connection))
+         if not postupdate:
+-            for obj in inserted_objects:
++            for obj, connection in inserted_objects:
+                 for mapper in object_mapper(obj).iterate_to_root():
+                     mapper.extension.after_insert(mapper, connection, obj)
+-            for obj in updated_objects:
++            for obj, connection in updated_objects:
+                 for mapper in object_mapper(obj).iterate_to_root():
+                     mapper.extension.after_update(mapper, connection, obj)
+ 
+@@ -1320,9 +1325,14 @@
+         if self.__should_log_debug:
+             self.__log_debug("delete_obj() start")
+ 
+-        connection = uowtransaction.transaction.connection(self)
++        if 'connection_callable' in uowtransaction.mapper_flush_opts:
++            connection_callable = uowtransaction.mapper_flush_opts['connection_callable']
++            tups = [(obj, connection_callable(self, obj)) for obj in objects]
++        else:
++            connection = uowtransaction.transaction.connection(self)
++            tups = [(obj, connection) for obj in objects]
+ 
+-        for obj in objects:
++        for (obj, connection) in tups:
+             for mapper in object_mapper(obj).iterate_to_root():
+                 mapper.extension.before_delete(mapper, connection, obj)
+         
+@@ -1333,8 +1343,8 @@
+                 table_to_mapper.setdefault(t, mapper)
+ 
+         for table in sqlutil.TableCollection(list(table_to_mapper.keys())).sort(reverse=True):
+-            delete = []
+-            for obj in objects:
++            delete = {}
++            for (obj, connection) in tups:
+                 mapper = object_mapper(obj)
+                 if table not in mapper.tables or not mapper._has_pks(table):
+                     continue
+@@ -1343,13 +1353,13 @@
+                 if not hasattr(obj, '_instance_key'):
+                     continue
+                 else:
+-                    delete.append(params)
++                    delete.setdefault(connection, []).append(params)
+                 for col in mapper.pks_by_table[table]:
+                     params[col.key] = mapper.get_attr_by_column(obj, col)
+                 if mapper.version_id_col is not None:
+                     params[mapper.version_id_col.key] = mapper.get_attr_by_column(obj, mapper.version_id_col)
+-                deleted_objects.add(obj)
+-            if len(delete):
++                deleted_objects.add((obj, connection))
++            for connection, del_objects in delete.iteritems():
+                 mapper = table_to_mapper[table]
+                 def comparator(a, b):
+                     for col in mapper.pks_by_table[table]:
+@@ -1357,18 +1367,18 @@
+                         if x != 0:
+                             return x
+                     return 0
+-                delete.sort(comparator)
++                del_objects.sort(comparator)
+                 clause = sql.and_()
+                 for col in mapper.pks_by_table[table]:
+                     clause.clauses.append(col == sql.bindparam(col.key, type_=col.type, unique=True))
+                 if mapper.version_id_col is not None:
+                     clause.clauses.append(mapper.version_id_col == sql.bindparam(mapper.version_id_col.key, type_=mapper.version_id_col.type, unique=True))
+                 statement = table.delete(clause)
+-                c = connection.execute(statement, delete)
+-                if c.supports_sane_rowcount() and c.rowcount != len(delete):
++                c = connection.execute(statement, del_objects)
++                if c.supports_sane_rowcount() and c.rowcount != len(del_objects):
+                     raise exceptions.ConcurrentModificationError("Updated rowcount %d does not match number of objects updated %d" % (c.rowcount, len(delete)))
+ 
+-        for obj in deleted_objects:
++        for obj, connection in deleted_objects:
+             for mapper in object_mapper(obj).iterate_to_root():
+                 mapper.extension.after_delete(mapper, connection, obj)
+ 
