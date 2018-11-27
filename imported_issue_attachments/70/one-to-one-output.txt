@@ -1,0 +1,49 @@
+
+CREATE TABLE room(
+	id INTEGER NOT NULL PRIMARY KEY, 
+	number VARCHAR(20)
+)
+
+
+{}
+
+CREATE TABLE closet(
+	id INTEGER NOT NULL PRIMARY KEY, 
+	room_id INTEGER REFERENCES room(id), 
+	name VARCHAR(100)
+)
+
+
+{}
+INSERT INTO room (number) VALUES (?)
+['101']
+INSERT INTO closet (room_id, name) VALUES (?, ?)
+[None, 'hello']
+Traceback (most recent call last):
+  File "one-to-one.py", line 48, in ?
+    objectstore.commit()
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.1.0-py2.4.egg/sqlalchemy/mapping/objectstore.py", line 214, in commit
+    get_session().commit(*obj)
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.1.0-py2.4.egg/sqlalchemy/mapping/objectstore.py", line 142, in commit
+    self.uow.commit()
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.1.0-py2.4.egg/sqlalchemy/mapping/objectstore.py", line 431, in commit
+    commit_context.execute(echo=echo_commit)
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.1.0-py2.4.egg/sqlalchemy/mapping/objectstore.py", line 550, in execute
+    head.execute(self)
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.1.0-py2.4.egg/sqlalchemy/mapping/objectstore.py", line 713, in execute
+    dep.execute(trans, delete=True)
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.1.0-py2.4.egg/sqlalchemy/mapping/objectstore.py", line 636, in execute
+    self.processor.process_dependencies(self.targettask, [elem.obj for elem in self.targettask.todelete_elements() if elem.obj is not None], trans, delete = delete)
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.1.0-py2.4.egg/sqlalchemy/mapping/properties.py", line 459, in process_dependencies
+    uowcommit.register_object(child, postupdate=self.post_update)
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.1.0-py2.4.egg/sqlalchemy/mapping/objectstore.py", line 474, in register_object
+    mapper = object_mapper(obj)
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.1.0-py2.4.egg/sqlalchemy/mapping/objectstore.py", line 1024, in object_mapper
+    return sqlalchemy.mapperlib.object_mapper(obj)
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.1.0-py2.4.egg/sqlalchemy/mapping/mapper.py", line 900, in object_mapper
+    return class_mapper(object.__class__)
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.1.0-py2.4.egg/sqlalchemy/mapping/mapper.py", line 904, in class_mapper
+    return mapper_registry[class_]
+  File "/usr/lib/python2.4/weakref.py", line 219, in __getitem__
+    return self.data[ref(key)]
+KeyError: <weakref at 0x4019abe4; to 'type' at 0x8124760 (NoneType)>
