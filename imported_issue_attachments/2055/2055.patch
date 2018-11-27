@@ -1,0 +1,286 @@
+diff -r 42264275bcd0 lib/sqlalchemy/engine/ddl.py
+--- a/lib/sqlalchemy/engine/ddl.py	Sat Feb 12 22:29:36 2011 -0500
++++ b/lib/sqlalchemy/engine/ddl.py	Sun Feb 13 16:30:32 2011 -0500
+@@ -22,33 +22,58 @@
+         self.preparer = dialect.identifier_preparer
+         self.dialect = dialect
+ 
+-    def _can_create(self, table):
++    def _can_create_table(self, table):
+         self.dialect.validate_identifier(table.name)
+         if table.schema:
+             self.dialect.validate_identifier(table.schema)
+-        return not self.checkfirst or not self.dialect.has_table(self.connection, table.name, schema=table.schema)
++        return not self.checkfirst or \
++                not self.dialect.has_table(self.connection, 
++                                    table.name, schema=table.schema)
++
++    def _can_create_sequence(self, sequence):
++        return self.dialect.supports_sequences and \
++            (
++                (not self.dialect.sequences_optional or
++                 not sequence.optional) and
++                 (
++                 not self.checkfirst or
++                 not self.dialect.has_sequence(
++                            self.connection, 
++                            sequence.name, 
++                            schema=sequence.schema)
++                 )
++            )
+ 
+     def visit_metadata(self, metadata):
+         if self.tables:
+             tables = self.tables
+         else:
+             tables = metadata.tables.values()
+-        collection = [t for t in sql_util.sort_tables(tables) if self._can_create(t)]
++        collection = [t for t in sql_util.sort_tables(tables) 
++                        if self._can_create_table(t)]
++        seq_coll = [s for s in metadata._sequences 
++                        if s.column is None and self._can_create_sequence(s)]
+ 
+         metadata.dispatch.before_create(metadata, self.connection,
+-                                    tables=collection)
++                                    tables=collection,
++                                    checkfirst=self.checkfirst)
++
++        for seq in seq_coll:
++            self.traverse_single(seq, create_ok=True)
+ 
+         for table in collection:
+             self.traverse_single(table, create_ok=True)
+ 
+         metadata.dispatch.after_create(metadata, self.connection,
+-                                    tables=collection)
++                                    tables=collection,
++                                    checkfirst=self.checkfirst)
+ 
+     def visit_table(self, table, create_ok=False):
+-        if not create_ok and not self._can_create(table):
++        if not create_ok and not self._can_create_table(table):
+             return
+ 
+-        table.dispatch.before_create(table, self.connection)
++        table.dispatch.before_create(table, self.connection,
++                                        checkfirst=self.checkfirst)
+ 
+         for column in table.columns:
+             if column.default is not None:
+@@ -60,15 +85,13 @@
+             for index in table.indexes:
+                 self.traverse_single(index)
+ 
+-        table.dispatch.after_create(table, self.connection)
++        table.dispatch.after_create(table, self.connection,
++                                        checkfirst=self.checkfirst)
+ 
+-    def visit_sequence(self, sequence):
+-        if self.dialect.supports_sequences:
+-            if ((not self.dialect.sequences_optional or
+-                 not sequence.optional) and
+-                (not self.checkfirst or
+-                 not self.dialect.has_sequence(self.connection, sequence.name, schema=sequence.schema))):
+-                self.connection.execute(schema.CreateSequence(sequence))
++    def visit_sequence(self, sequence, create_ok=False):
++        if not create_ok and not self._can_create_sequence(sequence):
++            return 
++        self.connection.execute(schema.CreateSequence(sequence))
+ 
+     def visit_index(self, index):
+         self.connection.execute(schema.CreateIndex(index))
+@@ -87,31 +110,52 @@
+             tables = self.tables
+         else:
+             tables = metadata.tables.values()
+-        collection = [t for t in reversed(sql_util.sort_tables(tables)) if self._can_drop(t)]
++        collection = [t for t in reversed(sql_util.sort_tables(tables)) 
++                                if self._can_drop_table(t)]
++        seq_coll = [s for s in metadata._sequences 
++                                if s.column is None and self._can_drop_sequence(s)]
+ 
+         metadata.dispatch.before_drop(metadata, self.connection,
+-                                            tables=collection)
++                                            tables=collection,
++                                            checkfirst=self.checkfirst)
+ 
+         for table in collection:
+             self.traverse_single(table, drop_ok=True)
+ 
++        for seq in seq_coll:
++            self.traverse_single(seq, drop_ok=True)
++
+         metadata.dispatch.after_drop(metadata, self.connection,
+-                                            tables=collection)
++                                            tables=collection,
++                                            checkfirst=self.checkfirst)
+ 
+-    def _can_drop(self, table):
++    def _can_drop_table(self, table):
+         self.dialect.validate_identifier(table.name)
+         if table.schema:
+             self.dialect.validate_identifier(table.schema)
+-        return not self.checkfirst or self.dialect.has_table(self.connection, table.name, schema=table.schema)
++        return not self.checkfirst or self.dialect.has_table(self.connection, 
++                                            table.name, schema=table.schema)
++
++    def _can_drop_sequence(self, sequence):
++        return self.dialect.supports_sequences and \
++            ((not self.dialect.sequences_optional or
++                 not sequence.optional) and
++                (not self.checkfirst or
++                 self.dialect.has_sequence(
++                                self.connection, 
++                                sequence.name, 
++                                schema=sequence.schema))
++            )
+ 
+     def visit_index(self, index):
+         self.connection.execute(schema.DropIndex(index))
+ 
+     def visit_table(self, table, drop_ok=False):
+-        if not drop_ok and not self._can_drop(table):
++        if not drop_ok and not self._can_drop_table(table):
+             return
+ 
+-        table.dispatch.before_drop(table, self.connection)
++        table.dispatch.before_drop(table, self.connection,
++                                    checkfirst=self.checkfirst)
+ 
+         for column in table.columns:
+             if column.default is not None:
+@@ -119,12 +163,10 @@
+ 
+         self.connection.execute(schema.DropTable(table))
+ 
+-        table.dispatch.after_drop(table, self.connection)
++        table.dispatch.after_drop(table, self.connection,
++                                        checkfirst=self.checkfirst)
+ 
+-    def visit_sequence(self, sequence):
+-        if self.dialect.supports_sequences:
+-            if ((not self.dialect.sequences_optional or
+-                 not sequence.optional) and
+-                (not self.checkfirst or
+-                 self.dialect.has_sequence(self.connection, sequence.name, schema=sequence.schema))):
+-                self.connection.execute(schema.DropSequence(sequence))
++    def visit_sequence(self, sequence, drop_ok=False):
++        if not drop_ok and not self._can_drop_sequence(sequence):
++            return
++        self.connection.execute(schema.DropSequence(sequence))
+diff -r 42264275bcd0 lib/sqlalchemy/schema.py
+--- a/lib/sqlalchemy/schema.py	Sat Feb 12 22:29:36 2011 -0500
++++ b/lib/sqlalchemy/schema.py	Sun Feb 13 16:30:32 2011 -0500
+@@ -1219,6 +1219,7 @@
+ 
+     is_sequence = False
+     is_server_default = False
++    column = None
+ 
+     def __init__(self, for_update=False):
+         self.for_update = for_update
+@@ -1343,7 +1344,8 @@
+     is_sequence = True
+ 
+     def __init__(self, name, start=None, increment=None, schema=None,
+-                 optional=False, quote=None, metadata=None, for_update=False):
++                 optional=False, quote=None, metadata=None, 
++                 for_update=False):
+         super(Sequence, self).__init__(for_update=for_update)
+         self.name = name
+         self.start = start
+@@ -1352,6 +1354,8 @@
+         self.quote = quote
+         self.schema = schema
+         self.metadata = metadata
++        if metadata:
++            self._set_metadata(metadata)
+ 
+     @util.memoized_property
+     def is_callable(self):
+@@ -1372,7 +1376,11 @@
+         column._on_table_attach(self._set_table)
+ 
+     def _set_table(self, column, table):
+-        self.metadata = table.metadata
++        self._set_metadata(table.metadata)
++
++    def _set_metadata(self, metadata):
++        self.metadata = metadata
++        self.metadata._sequences.add(self)
+ 
+     @property
+     def bind(self):
+@@ -1939,6 +1947,7 @@
+         """
+         self.tables = util.immutabledict()
+         self._schemas = set()
++        self._sequences = set()
+         self.bind = bind
+         self.metadata = self
+         if reflect:
+@@ -2335,7 +2344,7 @@
+         self.target = target
+ 
+     @expression._generative
+-    def execute_if(self, dialect=None, callable_=None):
++    def execute_if(self, dialect=None, callable_=None, state=None):
+         """Return a callable that will execute this 
+         DDLElement conditionally.
+ 
+@@ -2375,10 +2384,22 @@
+               Optional keyword argument - a list of Table objects which are to
+               be created/ dropped within a MetaData.create_all() or drop_all()
+               method call.
+-
++              
++            :state:
++              Optional keyword argument - will be the ``state`` argument
++              passed to this function.
++
++            :checkfirst:
++             Keyword argument, will be True if the 'checkfirst' flag was
++             set during the call to ``create()``, ``create_all()``, 
++             ``drop()``, ``drop_all()``.
++             
+           If the callable returns a true value, the DDL statement will be
+           executed.
+ 
++        :param state: any value which will be passed to the callable_ 
++          as the ``state`` keyword argument.
++          
+         See also:
+ 
+             :class:`.DDLEvents`
+@@ -2388,6 +2409,7 @@
+         """
+         self.dialect = dialect
+         self.callable_ = callable_
++        self.state = state
+ 
+     def _should_execute(self, target, bind, **kw):
+         if self.on is not None and \
+@@ -2401,7 +2423,7 @@
+             if bind.engine.name not in self.dialect:
+                 return False
+         if self.callable_ is not None and \
+-            not self.callable_(self, target, bind, **kw):
++            not self.callable_(self, target, bind, state=self.state, **kw):
+             return False
+ 
+         return True
+diff -r 42264275bcd0 test/dialect/test_postgresql.py
+--- a/test/dialect/test_postgresql.py	Sat Feb 12 22:29:36 2011 -0500
++++ b/test/dialect/test_postgresql.py	Sun Feb 13 16:30:32 2011 -0500
+@@ -1285,8 +1285,10 @@
+ 
+     def test_checksfor_sequence(self):
+         meta1 = MetaData(testing.db)
++        seq = Sequence('fooseq')
+         t = Table('mytable', meta1, Column('col1', Integer,
+-                  Sequence('fooseq')))
++                  seq))
++        seq.drop()
+         try:
+             testing.db.execute('CREATE SEQUENCE fooseq')
+             t.create(checkfirst=True)
