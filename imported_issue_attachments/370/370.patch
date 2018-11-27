@@ -1,0 +1,149 @@
+Sat Jan  6 00:15:28 CET 2007  lele@nautilus.homeip.net
+  * [Firebird] Engine's rowcount is quirky, disabled supports_sane_rowcount()
+diff -rN -u old-370/lib/sqlalchemy/databases/firebird.py new-370/lib/sqlalchemy/databases/firebird.py
+--- old-370/lib/sqlalchemy/databases/firebird.py	2007-01-06 00:20:42.000000000 +0100
++++ new-370/lib/sqlalchemy/databases/firebird.py	2007-01-06 00:20:42.000000000 +0100
+@@ -105,11 +105,6 @@
+     ]}
+ 
+ 
+-class FBExecutionContext(default.DefaultExecutionContext):
+-    def supports_sane_rowcount(self):
+-        return True
+-
+-
+ class FBDialect(ansisql.ANSIDialect):
+     def __init__(self, module = None, **params):
+         global _initialized_kb
+@@ -143,14 +138,16 @@
+ 
+         return ([], self.opts)
+ 
+-    def create_execution_context(self):
+-        return FBExecutionContext(self)
+-
+     def type_descriptor(self, typeobj):
+         return sqltypes.adapt_type(typeobj, colspecs)
+ 
+     def supports_sane_rowcount(self):
+-        return True
++        # From http://kinterbasdb.sourceforge.net/dist_docs/usage.html
++        # under "Extensions and Caveats":
++        # Although KInterbasDB's Cursors implement this attribute, the
++        # database engine's own support for the determination of "rows
++        # affected"/"rows selected" is quirky.
++        return False
+ 
+     def compiler(self, statement, bindparams, **kwargs):
+         return FBCompiler(self, statement, bindparams, **kwargs)
+diff -rN -u old-370/test/sql/rowcount.py new-370/test/sql/rowcount.py
+--- old-370/test/sql/rowcount.py	2007-01-06 00:20:42.000000000 +0100
++++ new-370/test/sql/rowcount.py	2007-01-06 00:20:42.000000000 +0100
+@@ -1,8 +1,10 @@
+-from sqlalchemy import *
+ import testbase
++from sqlalchemy import *
++
+ 
+ class FoundRowsTest(testbase.AssertMixin):
+     """tests rowcount functionality"""
++
+     def setUpAll(self):
+         metadata = BoundMetaData(testbase.db)
+ 
+@@ -29,9 +31,10 @@
+ 
+         i = employees_table.insert()
+         i.execute(*[{'name':n, 'department':d} for n, d in data])
++
+     def tearDown(self):
+         employees_table.delete().execute()
+-        
++
+     def tearDownAll(self):
+         employees_table.drop()
+ 
+@@ -46,22 +49,77 @@
+         department = employees_table.c.department
+         r = employees_table.update(department=='C').execute(department='Z')
+         assert r.rowcount == 3
+-        
++
+     def test_update_rowcount2(self):
+         # WHERE matches 3, 0 rows changed
+         department = employees_table.c.department
+         r = employees_table.update(department=='C').execute(department='C')
+         assert r.rowcount == 3
+-        
++
+     def test_delete_rowcount(self):
+         # WHERE matches 3, 3 rows deleted
+         department = employees_table.c.department
+         r = employees_table.delete(department=='C').execute()
+         assert r.rowcount == 3
+ 
+-if __name__ == '__main__':
+-    testbase.main()
+-    
+ 
++class RowCountWithCascade(testbase.AssertMixin):
++    """Tests rowcount functionality with cascade clauses"""
+ 
++    def setUpAll(self):
++        md = BoundMetaData(testbase.db)
++
++        self.table1 = Table("table1", md,
++                            Column("id", Integer, Sequence("s_t1_id", optional=True), primary_key=True),
++                            Column("name", String(100), unique=True, nullable=False))
++        self.table1.create()
++
++        self.table2 = Table("table2", md,
++                            Column("id", Integer, Sequence("s_t2_id", optional=True), primary_key=True),
++                            Column("t1_id", Integer, nullable=False),
++                            Column("name", String(50), nullable=False),
++                            ForeignKeyConstraint(["t1_id"], ["table1.id"], ondelete="CASCADE", onupdate="CASCADE"))
++        self.table2.create()
++
++    def tearDownAll(self):
++        self.table2.drop()
++        self.table1.drop()
+ 
++    def testbasic(self):
++        session = create_session()
++
++        class T1(object):
++            pass
++
++        class T2(object):
++            pass
++
++        t1mapper = mapper(T1, self.table1)
++        t2mapper = mapper(T2, self.table2)
++        t1mapper.add_property("t2list", relation(T2, backref="t1", cascade="all, delete-orphan"))
++
++        t1obj = T1()
++        t1obj.name = "test"
++        session.save(t1obj)
++
++        session.flush()
++
++        t2obj = T2()
++        t2obj.name = "test2"
++        t2obj.t1_id = t1obj.id
++        t1obj.t2list.append(t2obj)
++        session.save(t2obj)
++
++        t2obj = T2()
++        t2obj.name = "test3"
++        t2obj.t1_id = t1obj.id
++        t1obj.t2list.append(t2obj)
++        session.save(t2obj)
++
++        session.flush()
++
++        session.delete(t1obj)
++        session.flush()
++
++if __name__ == '__main__':
++    testbase.main()
+
