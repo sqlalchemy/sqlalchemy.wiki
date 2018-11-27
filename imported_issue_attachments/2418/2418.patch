@@ -1,0 +1,54 @@
+diff -r 659e55828d2a lib/sqlalchemy/engine/reflection.py
+--- a/lib/sqlalchemy/engine/reflection.py	Mon Feb 27 11:14:46 2012 -0500
++++ b/lib/sqlalchemy/engine/reflection.py	Tue Feb 28 10:44:50 2012 -0500
+@@ -369,7 +369,7 @@
+         found_table = False
+         for col_d in self.get_columns(table_name, schema, **tblkw):
+             found_table = True
+-            table.dispatch.column_reflect(table, col_d)
++            table.dispatch.column_reflect(self, table, col_d)
+ 
+             name = col_d['name']
+             if include_columns and name not in include_columns:
+diff -r 659e55828d2a lib/sqlalchemy/events.py
+--- a/lib/sqlalchemy/events.py	Mon Feb 27 11:14:46 2012 -0500
++++ b/lib/sqlalchemy/events.py	Tue Feb 28 10:44:50 2012 -0500
+@@ -166,7 +166,7 @@
+         
+         """
+ 
+-    def column_reflect(self, table, column_info):
++    def column_reflect(self, inspector, table, column_info):
+         """Called for each unit of 'column info' retrieved when
+         a :class:`.Table` is being reflected.   
+         
+@@ -188,7 +188,7 @@
+             from sqlalchemy.schema import Table
+             from sqlalchemy import event
+ 
+-            def listen_for_reflect(table, column_info):
++            def listen_for_reflect(inspector, table, column_info):
+                 "receive a column_reflect event"
+                 # ...
+                 
+@@ -200,7 +200,7 @@
+         ...or with a specific :class:`.Table` instance using
+         the ``listeners`` argument::
+         
+-            def listen_for_reflect(table, column_info):
++            def listen_for_reflect(inspector, table, column_info):
+                 "receive a column_reflect event"
+                 # ...
+                 
+diff -r 659e55828d2a test/engine/test_reflection.py
+--- a/test/engine/test_reflection.py	Mon Feb 27 11:14:46 2012 -0500
++++ b/test/engine/test_reflection.py	Tue Feb 28 10:44:50 2012 -0500
+@@ -1648,7 +1648,7 @@
+         from sqlalchemy.schema import Table
+ 
+         m = MetaData(testing.db)
+-        def column_reflect(table, column_info):
++        def column_reflect(insp, table, column_info):
+             if column_info['name'] == col:
+                 column_info.update(update)
+ 
