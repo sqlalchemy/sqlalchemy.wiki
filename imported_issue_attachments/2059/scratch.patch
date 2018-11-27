@@ -1,0 +1,125 @@
+diff -r 714e0f46087c doc/build/core/events.rst
+--- a/doc/build/core/events.rst	Mon Feb 14 17:17:29 2011 -0500
++++ b/doc/build/core/events.rst	Wed Feb 16 17:12:10 2011 -0500
+@@ -19,7 +19,7 @@
+ Connection Events
+ -----------------------
+ 
+-.. autoclass:: sqlalchemy.events.EngineEvents
++.. autoclass:: sqlalchemy.events.ConnectionEvents
+     :members:
+ 
+ Schema Events
+diff -r 714e0f46087c lib/sqlalchemy/engine/base.py
+--- a/lib/sqlalchemy/engine/base.py	Mon Feb 14 17:17:29 2011 -0500
++++ b/lib/sqlalchemy/engine/base.py	Wed Feb 16 17:12:10 2011 -0500
+@@ -854,6 +854,9 @@
+         else:
+             self._execution_options = engine._execution_options
+ 
++    _has_events = False
++    dispatch = event.dispatcher(events.ConnectionEvents)
++
+     def _branch(self):
+         """Return a new Connection which references this Connection's
+         engine and connection; but does not have close_with_result enabled,
+@@ -1107,6 +1110,9 @@
+     def _begin_impl(self):
+         if self._echo:
+             self.engine.logger.info("BEGIN (implicit)")
++        if self._has_events:
++            self.dispatch.begin(self)
++
+         try:
+             self.engine.dialect.do_begin(self.connection)
+         except Exception, e:
+@@ -1784,8 +1790,6 @@
+             self.update_execution_options(**execution_options)
+ 
+ 
+-    dispatch = event.dispatcher(events.EngineEvents)
+-
+     def update_execution_options(self, **opt):
+         """update the execution_options dictionary of this :class:`Engine`.
+ 
+@@ -2072,10 +2076,10 @@
+                                                 context, 
+                                                 context.executemany)
+ 
+-        def _begin_impl(self):
+-            dispatch.begin(self)
+-            return super(EventListenerConnection, self).\
+-                        _begin_impl()
++        #def _begin_impl(self):
++        #    dispatch.begin(self)
++        #    return super(EventListenerConnection, self).\
++        #               _begin_impl()
+ 
+         def _rollback_impl(self):
+             dispatch.rollback(self)
+diff -r 714e0f46087c lib/sqlalchemy/events.py
+--- a/lib/sqlalchemy/events.py	Mon Feb 14 17:17:29 2011 -0500
++++ b/lib/sqlalchemy/events.py	Wed Feb 16 17:12:10 2011 -0500
+@@ -279,8 +279,8 @@
+ 
+         """
+ 
+-class EngineEvents(event.Events):
+-    """Available events for :class:`.Engine`.
++class ConnectionEvents(event.Events):
++    """Available events for :class:`.Connection`.
+ 
+     The methods here define the name of an event as well as the names of members that are passed to listener functions.
+ 
+@@ -308,12 +308,26 @@
+     @classmethod
+     def _listen(cls, target, identifier, fn, retval=False):
+         from sqlalchemy.engine.base import Connection, \
+-            _listener_connection_cls
+-        if target.Connection is Connection:
++            _listener_connection_cls, Engine
++
++        if isinstance(target, Connection):
++            target._has_events = True
++        elif isinstance(target, type):
++            if issubclass(target, Connection):
++            elif issubclass(target, Engine):
++            
++        else:
++            if issubclass(target, Engine):
++                target.Connection = _listener_connection_cls(
++                    Connection, 
++                )
++            target._has_events = True
++            target.dispatch._update(Engine.dispatch)
++        elif target.Connection is Connection:
+             target.Connection = _listener_connection_cls(
+                                         Connection, 
+                                         target.dispatch)
+-
++        target._has_events = True
+         if not retval:
+             if identifier == 'before_execute':
+                 orig_fn = fn
+diff -r 714e0f46087c test/engine/test_execute.py
+--- a/test/engine/test_execute.py	Mon Feb 14 17:17:29 2011 -0500
++++ b/test/engine/test_execute.py	Wed Feb 16 17:12:10 2011 -0500
+@@ -514,6 +514,9 @@
+         self._test_proxy(base.BufferedColumnResultProxy)
+ 
+ class EngineEventsTest(TestBase):
++    def tearDown(self):
++        Engine.dispatch._clear()
++        Connection.dispatch._clear()
+ 
+     def _assert_stmts(self, expected, received):
+         for stmt, params, posn in expected:
+@@ -648,8 +651,6 @@
+             canary, ['execute', 'cursor_execute']
+         )
+ 
+-
+-
+     def test_transactional(self):
+         canary = []
+         def tracker(name):
