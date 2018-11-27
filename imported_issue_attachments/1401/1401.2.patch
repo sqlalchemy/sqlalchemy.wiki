@@ -1,0 +1,245 @@
+diff -r e7f727ce2a9c lib/sqlalchemy/orm/properties.py
+--- a/lib/sqlalchemy/orm/properties.py	Wed Feb 01 12:09:47 2012 -0500
++++ b/lib/sqlalchemy/orm/properties.py	Wed Feb 01 18:42:33 2012 -0500
+@@ -14,7 +14,7 @@
+ from sqlalchemy import sql, util, log, exc as sa_exc
+ from sqlalchemy.sql.util import ClauseAdapter, criterion_as_pairs, \
+     join_condition, _shallow_annotate
+-from sqlalchemy.sql import operators, expression
++from sqlalchemy.sql import operators, expression, visitors
+ from sqlalchemy.orm import attributes, dependency, mapper, \
+     object_mapper, strategies, configure_mappers
+ from sqlalchemy.orm.util import CascadeOptions, _class_to_mapper, \
+@@ -1376,6 +1376,20 @@
+                             "argument to indicate which column lazy join "
+                             "condition should bind." % (col, self.mapper))
+ 
++        def clone(elem):
++            if set(['local', 'remote']).intersection(elem._annotations):
++                return None
++            elif elem in self.local_side:
++                return elem._annotate({'local':True})
++            elif elem in self.remote_side:
++                return elem._annotate({'remote':True})
++            else:
++                return None
++
++        self.primaryjoin = visitors.replacement_traverse(
++                                self.primaryjoin, {}, clone
++                            )
++
+     def _generate_backref(self):
+         if not self.is_primary():
+             return
+@@ -1539,12 +1553,12 @@
+                     secondary_aliasizer.traverse(secondaryjoin)
+             else:
+                 primary_aliasizer = ClauseAdapter(dest_selectable,
+-                        exclude=self.local_side,
++                        exclude_fn=lambda c: "local" in c._annotations,
+                         equivalents=self.mapper._equivalent_columns)
+                 if source_selectable is not None:
+                     primary_aliasizer.chain(
+                         ClauseAdapter(source_selectable,
+-                            exclude=self.remote_side,
++                            exclude_fn=lambda c: "remote" in c._annotations,
+                             equivalents=self.parent._equivalent_columns))
+                 secondary_aliasizer = None
+             primaryjoin = primary_aliasizer.traverse(primaryjoin)
+diff -r e7f727ce2a9c lib/sqlalchemy/sql/expression.py
+--- a/lib/sqlalchemy/sql/expression.py	Wed Feb 01 12:09:47 2012 -0500
++++ b/lib/sqlalchemy/sql/expression.py	Wed Feb 01 18:42:33 2012 -0500
+@@ -2138,7 +2138,7 @@
+         for oth in to_compare:
+             if use_proxies and self.shares_lineage(oth):
+                 return True
+-            elif oth is self:
++            elif hash(oth) == hash(self):
+                 return True
+         else:
+             return False
+diff -r e7f727ce2a9c lib/sqlalchemy/sql/util.py
+--- a/lib/sqlalchemy/sql/util.py	Wed Feb 01 12:09:47 2012 -0500
++++ b/lib/sqlalchemy/sql/util.py	Wed Feb 01 18:42:33 2012 -0500
+@@ -225,7 +225,8 @@
+ 
+     return visitors.cloned_traverse(crit, {}, {'binary':visit_binary})
+ 
+-def join_condition(a, b, ignore_nonexistent_tables=False, a_subset=None):
++def join_condition(a, b, ignore_nonexistent_tables=False, 
++                            a_subset=None):
+     """create a join condition between two tables or selectables.
+ 
+     e.g.::
+@@ -535,6 +536,10 @@
+                                 "'consider_as_foreign_keys' or "
+                                 "'consider_as_referenced_keys'")
+ 
++    def col_is(a, b):
++        #return a is b
++        return a.compare(b)
++
+     def visit_binary(binary):
+         if not any_operator and binary.operator is not operators.eq:
+             return
+@@ -544,20 +549,20 @@
+ 
+         if consider_as_foreign_keys:
+             if binary.left in consider_as_foreign_keys and \
+-                        (binary.right is binary.left or 
++                        (col_is(binary.right, binary.left) or 
+                         binary.right not in consider_as_foreign_keys):
+                 pairs.append((binary.right, binary.left))
+             elif binary.right in consider_as_foreign_keys and \
+-                        (binary.left is binary.right or 
++                        (col_is(binary.left, binary.right) or 
+                         binary.left not in consider_as_foreign_keys):
+                 pairs.append((binary.left, binary.right))
+         elif consider_as_referenced_keys:
+             if binary.left in consider_as_referenced_keys and \
+-                        (binary.right is binary.left or 
++                        (col_is(binary.right, binary.left) or 
+                         binary.right not in consider_as_referenced_keys):
+                 pairs.append((binary.left, binary.right))
+             elif binary.right in consider_as_referenced_keys and \
+-                        (binary.left is binary.right or 
++                        (col_is(binary.left, binary.right) or 
+                         binary.left not in consider_as_referenced_keys):
+                 pairs.append((binary.right, binary.left))
+         else:
+@@ -669,11 +674,16 @@
+       s.c.col1 == table2.c.col1
+ 
+     """
+-    def __init__(self, selectable, equivalents=None, include=None, exclude=None, adapt_on_names=False):
++    def __init__(self, selectable, equivalents=None, 
++                        include=None, exclude=None, 
++                        include_fn=None, exclude_fn=None, 
++                        adapt_on_names=False):
+         self.__traverse_options__ = {'stop_on':[selectable]}
+         self.selectable = selectable
+         self.include = include
+         self.exclude = exclude
++        self.include_fn = include_fn
++        self.exclude_fn = exclude_fn
+         self.equivalents = util.column_dict(equivalents or {})
+         self.adapt_on_names = adapt_on_names
+ 
+@@ -700,12 +710,21 @@
+         if not isinstance(col, expression.ColumnElement):
+             return None
+ 
+-        if self.include and col not in self.include:
++        if self.include_fn and not self.include_fn(col):
++            return None
++        elif self.exclude_fn and self.exclude_fn(col):
++            return None
++        elif self.include and col not in self.include:
+             return None
+         elif self.exclude and col in self.exclude:
+             return None
+ 
+-        return self._corresponding_column(col, True)
++        corr = self._corresponding_column(col, True)
++
++        # need to find a better solution to this
++        if col.compare(corr):
++            return None
++        return corr
+ 
+ class ColumnAdapter(ClauseAdapter):
+     """Extends ClauseAdapter with extra utility functions.
+diff -r e7f727ce2a9c test/orm/test_joins.py
+--- a/test/orm/test_joins.py	Wed Feb 01 12:09:47 2012 -0500
++++ b/test/orm/test_joins.py	Wed Feb 01 18:42:33 2012 -0500
+@@ -1700,21 +1700,29 @@
+         sess.flush()
+         sess.close()
+ 
+-    def test_join(self):
++    def test_join_1(self):
+         Node = self.classes.Node
+-
+         sess = create_session()
+ 
+         node = sess.query(Node).join('children', aliased=True).filter_by(data='n122').first()
+         assert node.data=='n12'
+ 
++    def test_join_2(self):
++        Node = self.classes.Node
++        sess = create_session()
+         ret = sess.query(Node.data).join(Node.children, aliased=True).filter_by(data='n122').all()
+         assert ret == [('n12',)]
+ 
+ 
++    def test_join_3(self):
++        Node = self.classes.Node
++        sess = create_session()
+         node = sess.query(Node).join('children', 'children', aliased=True).filter_by(data='n122').first()
+         assert node.data=='n1'
+ 
++    def test_join_4(self):
++        Node = self.classes.Node
++        sess = create_session()
+         node = sess.query(Node).filter_by(data='n122').join('parent', aliased=True).filter_by(data='n12').\
+             join('parent', aliased=True, from_joinpoint=True).filter_by(data='n1').first()
+         assert node.data == 'n122'
+diff -r e7f727ce2a9c test/orm/test_query.py
+--- a/test/orm/test_query.py	Wed Feb 01 12:09:47 2012 -0500
++++ b/test/orm/test_query.py	Wed Feb 01 18:42:33 2012 -0500
+@@ -622,6 +622,14 @@
+         self._test(Address.user == None, "addresses.user_id IS NULL")
+ 
+         self._test(Address.user != None, "addresses.user_id IS NOT NULL")
++    
++    def test_foo(self):
++        Node = self.classes.Node
++        nalias = aliased(Node)
++        self._test(
++            nalias.parent.has(Node.data=='some data'), 
++           "EXISTS (SELECT 1 FROM nodes WHERE nodes.id = nodes_1.parent_id AND nodes.data = :data_1)"
++        )
+ 
+     def test_selfref_relationship(self):
+         Node = self.classes.Node
+diff -r e7f727ce2a9c test/orm/test_relationships.py
+--- a/test/orm/test_relationships.py	Wed Feb 01 12:09:47 2012 -0500
++++ b/test/orm/test_relationships.py	Wed Feb 01 18:42:33 2012 -0500
+@@ -249,6 +249,8 @@
+ 
+     def _test(self):
+         Employee, Company = self.classes.Employee, self.classes.Company
++#        employee_t = self.tables.employee_t
++#        assert Employee.reports_to.property.local_remote_pairs == [(employee_t.c.reports_to_id, employee_t.c.emp_id), (employee_t.c.company_id, employee_t.c.company_id)]
+ 
+         sess = create_session()
+         c1 = Company()
+diff -r e7f727ce2a9c test/sql/test_selectable.py
+--- a/test/sql/test_selectable.py	Wed Feb 01 12:09:47 2012 -0500
++++ b/test/sql/test_selectable.py	Wed Feb 01 18:42:33 2012 -0500
+@@ -1000,6 +1000,25 @@
+             annot = obj._annotate({})
+             eq_(set([obj]), set([annot]))
+ 
++    def test_compare(self):
++        t = table('t', column('x'), column('y'))
++        x_a = t.c.x._annotate({})
++        assert t.c.x.compare(x_a)
++        assert x_a.compare(t.c.x)
++        assert not x_a.compare(t.c.y)
++        assert not t.c.y.compare(x_a)
++        assert (t.c.x == 5).compare(x_a == 5)
++        assert not (t.c.y == 5).compare(x_a == 5)
++
++        s = select([t])
++        x_p = s.c.x
++        assert not x_a.compare(x_p)
++        assert not t.c.x.compare(x_p)
++        x_p_a = x_p._annotate({})
++        assert x_p_a.compare(x_p)
++        assert x_p.compare(x_p_a)
++        assert not x_p_a.compare(x_a)
++
+     def test_custom_constructions(self):
+         from sqlalchemy.schema import Column
+         class MyColumn(Column):

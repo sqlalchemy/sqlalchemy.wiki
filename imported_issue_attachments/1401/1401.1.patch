@@ -1,0 +1,213 @@
+diff -r e7f727ce2a9c lib/sqlalchemy/orm/properties.py
+--- a/lib/sqlalchemy/orm/properties.py	Wed Feb 01 12:09:47 2012 -0500
++++ b/lib/sqlalchemy/orm/properties.py	Wed Feb 01 17:50:30 2012 -0500
+@@ -1030,7 +1030,8 @@
+             # general mapped table, which in the case of inheritance is
+             # a join.
+             return join_condition(mapper.mapped_table, table, 
+-                                        a_subset=mapper.local_table)
++                                        a_subset=mapper.local_table,
++                                        annotate=True)
+ 
+         try:
+             if self.secondary is not None:
+@@ -1539,12 +1540,12 @@
+                     secondary_aliasizer.traverse(secondaryjoin)
+             else:
+                 primary_aliasizer = ClauseAdapter(dest_selectable,
+-                        exclude=self.local_side,
++                        exclude_fn=lambda c: "local" in c._annotations,
+                         equivalents=self.mapper._equivalent_columns)
+                 if source_selectable is not None:
+                     primary_aliasizer.chain(
+                         ClauseAdapter(source_selectable,
+-                            exclude=self.remote_side,
++                            exclude_fn=lambda c: "remote" in c._annotations,
+                             equivalents=self.parent._equivalent_columns))
+                 secondary_aliasizer = None
+             primaryjoin = primary_aliasizer.traverse(primaryjoin)
+diff -r e7f727ce2a9c lib/sqlalchemy/sql/expression.py
+--- a/lib/sqlalchemy/sql/expression.py	Wed Feb 01 12:09:47 2012 -0500
++++ b/lib/sqlalchemy/sql/expression.py	Wed Feb 01 17:50:30 2012 -0500
+@@ -1597,7 +1597,7 @@
+         (see :class:`.ColumnElement`)
+ 
+         """
+-        return self is other
++        return bool(self == other)
+ 
+     def _copy_internals(self, clone=_clone, **kw):
+         """Reassign internal elements to be clones of themselves.
+@@ -2138,7 +2138,7 @@
+         for oth in to_compare:
+             if use_proxies and self.shares_lineage(oth):
+                 return True
+-            elif oth is self:
++            elif bool(oth == self):
+                 return True
+         else:
+             return False
+diff -r e7f727ce2a9c lib/sqlalchemy/sql/util.py
+--- a/lib/sqlalchemy/sql/util.py	Wed Feb 01 12:09:47 2012 -0500
++++ b/lib/sqlalchemy/sql/util.py	Wed Feb 01 17:50:30 2012 -0500
+@@ -225,7 +225,8 @@
+ 
+     return visitors.cloned_traverse(crit, {}, {'binary':visit_binary})
+ 
+-def join_condition(a, b, ignore_nonexistent_tables=False, a_subset=None):
++def join_condition(a, b, ignore_nonexistent_tables=False, 
++                            a_subset=None, annotate=False):
+     """create a join condition between two tables or selectables.
+ 
+     e.g.::
+@@ -251,6 +252,9 @@
+     This allows the "right side" of a join to be passed thereby
+     providing a "natural join".
+ 
++    :param annotate: apply 'local' and 'remote' annotations to 
++     the columns, relative to 'a' (local) and 'b' (remote)
++
+     """
+     crit = []
+     constraints = set()
+@@ -270,7 +274,10 @@
+                     continue
+ 
+             if col is not None:
+-                crit.append(col == fk.parent)
++                if annotate:
++                    crit.append(col._annotate({'local':True}) == fk.parent._annotate({'remote':True}))
++                else:
++                    crit.append(col == fk.parent)
+                 constraints.add(fk.constraint)
+         if left is not b:
+             for fk in sorted(
+@@ -287,7 +294,10 @@
+                         continue
+ 
+                 if col is not None:
+-                    crit.append(col == fk.parent)
++                    if annotate:
++                        crit.append(col._annotate({'remote':True}) == fk.parent._annotate({'local':True}))
++                    else:
++                        crit.append(col == fk.parent)
+                     constraints.add(fk.constraint)
+         if crit:
+             break
+@@ -535,6 +545,10 @@
+                                 "'consider_as_foreign_keys' or "
+                                 "'consider_as_referenced_keys'")
+ 
++    def col_is(a, b):
++        #return a is b
++        return a.compare(b)
++
+     def visit_binary(binary):
+         if not any_operator and binary.operator is not operators.eq:
+             return
+@@ -544,20 +558,20 @@
+ 
+         if consider_as_foreign_keys:
+             if binary.left in consider_as_foreign_keys and \
+-                        (binary.right is binary.left or 
++                        (col_is(binary.right, binary.left) or 
+                         binary.right not in consider_as_foreign_keys):
+                 pairs.append((binary.right, binary.left))
+             elif binary.right in consider_as_foreign_keys and \
+-                        (binary.left is binary.right or 
++                        (col_is(binary.left, binary.right) or 
+                         binary.left not in consider_as_foreign_keys):
+                 pairs.append((binary.left, binary.right))
+         elif consider_as_referenced_keys:
+             if binary.left in consider_as_referenced_keys and \
+-                        (binary.right is binary.left or 
++                        (col_is(binary.right, binary.left) or 
+                         binary.right not in consider_as_referenced_keys):
+                 pairs.append((binary.left, binary.right))
+             elif binary.right in consider_as_referenced_keys and \
+-                        (binary.left is binary.right or 
++                        (col_is(binary.left, binary.right) or 
+                         binary.left not in consider_as_referenced_keys):
+                 pairs.append((binary.right, binary.left))
+         else:
+@@ -669,11 +683,16 @@
+       s.c.col1 == table2.c.col1
+ 
+     """
+-    def __init__(self, selectable, equivalents=None, include=None, exclude=None, adapt_on_names=False):
++    def __init__(self, selectable, equivalents=None, 
++                        include=None, exclude=None, 
++                        include_fn=None, exclude_fn=None, 
++                        adapt_on_names=False):
+         self.__traverse_options__ = {'stop_on':[selectable]}
+         self.selectable = selectable
+         self.include = include
+         self.exclude = exclude
++        self.include_fn = include_fn
++        self.exclude_fn = exclude_fn
+         self.equivalents = util.column_dict(equivalents or {})
+         self.adapt_on_names = adapt_on_names
+ 
+@@ -700,12 +719,19 @@
+         if not isinstance(col, expression.ColumnElement):
+             return None
+ 
+-        if self.include and col not in self.include:
++        if self.include_fn and not self.include_fn(col):
++            return None
++        elif self.exclude_fn and self.exclude_fn(col):
++            return None
++        elif self.include and col not in self.include:
+             return None
+         elif self.exclude and col in self.exclude:
+             return None
+ 
+-        return self._corresponding_column(col, True)
++        corr = self._corresponding_column(col, True)
++        if col.compare(corr):
++            return None
++        return corr
+ 
+ class ColumnAdapter(ClauseAdapter):
+     """Extends ClauseAdapter with extra utility functions.
+diff -r e7f727ce2a9c test/orm/test_relationships.py
+--- a/test/orm/test_relationships.py	Wed Feb 01 12:09:47 2012 -0500
++++ b/test/orm/test_relationships.py	Wed Feb 01 17:50:30 2012 -0500
+@@ -249,6 +249,8 @@
+ 
+     def _test(self):
+         Employee, Company = self.classes.Employee, self.classes.Company
++#        employee_t = self.tables.employee_t
++#        assert Employee.reports_to.property.local_remote_pairs == [(employee_t.c.reports_to_id, employee_t.c.emp_id), (employee_t.c.company_id, employee_t.c.company_id)]
+ 
+         sess = create_session()
+         c1 = Company()
+diff -r e7f727ce2a9c test/sql/test_selectable.py
+--- a/test/sql/test_selectable.py	Wed Feb 01 12:09:47 2012 -0500
++++ b/test/sql/test_selectable.py	Wed Feb 01 17:50:30 2012 -0500
+@@ -1000,6 +1000,25 @@
+             annot = obj._annotate({})
+             eq_(set([obj]), set([annot]))
+ 
++    def test_compare(self):
++        t = table('t', column('x'), column('y'))
++        x_a = t.c.x._annotate({})
++        assert t.c.x.compare(x_a)
++        assert x_a.compare(t.c.x)
++        assert not x_a.compare(t.c.y)
++        assert not t.c.y.compare(x_a)
++        assert (t.c.x == 5).compare(x_a == 5)
++        assert not (t.c.y == 5).compare(x_a == 5)
++
++        s = select([t])
++        x_p = s.c.x
++        assert not x_a.compare(x_p)
++        assert not t.c.x.compare(x_p)
++        x_p_a = x_p._annotate({})
++        assert x_p_a.compare(x_p)
++        assert x_p.compare(x_p_a)
++        assert not x_p_a.compare(x_a)
++
+     def test_custom_constructions(self):
+         from sqlalchemy.schema import Column
+         class MyColumn(Column):
