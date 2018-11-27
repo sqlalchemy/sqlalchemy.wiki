@@ -1,0 +1,68 @@
+Index: lib/sqlalchemy/sql/compiler.py
+===================================================================
+--- lib/sqlalchemy/sql/compiler.py	(revision 5231)
++++ lib/sqlalchemy/sql/compiler.py	(working copy)
+@@ -238,7 +238,7 @@
+         # or ORDER BY clause of a select.  dialect-specific compilers
+         # can modify this behavior.
+         if within_columns_clause:
+-            labelname = self._truncated_identifier("colident", label.name)
++            labelname = self._truncated_identifier("labelident", label.name, compress=True)
+ 
+             if result_map is not None:
+                 result_map[labelname.lower()] = (label.name, (label, label.element, labelname), label.element.type)
+@@ -246,11 +246,22 @@
+             return " ".join([self.process(label.element), self.operator_string(operators.as_), self.preparer.format_label(label, labelname)])
+         else:
+             return self.process(label.element)
+-            
++    
++    def _column_proxies_a_select(self, col):
++        for c in col.proxy_set:
++            if isinstance(c.table, sql._SelectBaseMixin):
++                # and the Select will also have a label turned on
++                return True
++        return False
++        
+     def visit_column(self, column, result_map=None, **kwargs):
+-
++        
+         if not column.is_literal:
+-            name = self._truncated_identifier("colident", column.name)
++            
++            if self._column_proxies_a_select(column):
++                name = self._truncated_identifier("labelident", column.name, compress=True)
++            else:
++                name = self._truncated_identifier("colident", column.name)
+         else:
+             name = column.name
+ 
+@@ -398,18 +409,24 @@
+ 
+         return bind_name
+ 
+-    def _truncated_identifier(self, ident_class, name):
++    def _truncated_identifier(self, ident_class, name, compress=False):
+         if (ident_class, name) in self.generated_ids:
+             return self.generated_ids[(ident_class, name)]
+         
+         anonname = ANONYMOUS_LABEL.sub(self._process_anon, name)
+ 
+-        if len(anonname) > self.dialect.max_identifier_length:
++#        compress = False
++        if compress:
+             counter = self.generated_ids.get(ident_class, 1)
+-            truncname = anonname[0:self.dialect.max_identifier_length - 6] + "_" + hex(counter)[2:]
++            truncname = "_" + hex(counter)[2:]
+             self.generated_ids[ident_class] = counter + 1
+         else:
+-            truncname = anonname
++            if len(anonname) > self.dialect.max_identifier_length:
++                counter = self.generated_ids.get(ident_class, 1)
++                truncname = anonname[0:self.dialect.max_identifier_length - 6] + "_" + hex(counter)[2:]
++                self.generated_ids[ident_class] = counter + 1
++            else:
++                truncname = anonname
+         self.generated_ids[(ident_class, name)] = truncname
+         return truncname
+     
