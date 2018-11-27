@@ -1,0 +1,13 @@
+﻿108c108,109
+<   LOWER(rem.column_name) AS remote_column
+---
+>   LOWER(rem.column_name) AS remote_column,
+>   LOWER(rem.owner) AS remote_owner
+273c274
+<             (cons_name, cons_type, local_column, remote_table, remote_column) = row
+---
+>             (cons_name, cons_type, local_column, remote_table, remote_column, remote_owner) = row
+283c284
+<                 schema.Table(remote_table, table.metadata, autoload=True, autoload_with=connection)
+---
+>                 schema.Table(remote_table, table.metadata, autoload=True, autoload_with=connection, owner=remote_owner)
