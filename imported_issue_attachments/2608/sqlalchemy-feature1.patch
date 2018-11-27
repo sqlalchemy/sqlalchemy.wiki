@@ -1,0 +1,36 @@
+# HG changeset patch
+# User Bouke Haarsma <bouke@webatoom.nl>
+# Date 2012-11-15 16:23:44 +0100
+# Node ID ca9575e11906d2102bb86b19867a57a58913a977
+# Parent  (null)
+Use ANSI-like Nullable Unique on MS SQL 2008 and newer
+
+diff --git a/lib/sqlalchemy/dialects/mssql/base.py b/lib/sqlalchemy/dialects/mssql/base.py
+--- a/lib/sqlalchemy/dialects/mssql/base.py
++++ b/lib/sqlalchemy/dialects/mssql/base.py
+@@ -1091,6 +1091,25 @@
+                         drop.element.quote)
+             )
+ 
++    def post_create_table(self, table):
++        if self.dialect.server_version_info[0] < 10:
++            return super(MSDDLCompiler, self).post_create_table(table)
++        text = ""
++        for c in table._columns._all_cols:
++            if c.unique and c.nullable:
++                text += "; CREATE UNIQUE NONCLUSTERED INDEX "\
++                        "%s ON %s(%s) WHERE %s IS NOT NULL" %\
++                        ('%s_%s_ansi_unique_null' % (table.name, c.name),
++                         table.name, c.name, c.name)
++        return text
++
++    def visit_unique_constraint(self, constraint):
++        if self.dialect.server_version_info[0] >= 10:
++            c = list(constraint)
++            if len(c) == 1 and c[0].nullable:
++                return None
++        return super(MSDDLCompiler, self).visit_unique_constraint(constraint)
++
+ 
+ class MSIdentifierPreparer(compiler.IdentifierPreparer):
+     reserved_words = RESERVED_WORDS
