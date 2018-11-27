@@ -1,0 +1,366 @@
+** iODBC Trace file
+** Trace started on Wed Feb 11 11:23:52 2009
+** Driver Manager: 03.52.0406.1211
+
+
+[000000.000197]
+python          A003C720 ENTER SQLAllocHandle
+		SQLSMALLINT       1 (SQL_HANDLE_ENV)
+		SQLHANDLE         0x0 (SQL_NULL_HANDLE)
+		SQLHANDLE       * 0xd4c044
+
+[000000.000247]
+python          A003C720 EXIT  SQLAllocHandle with return code 0 (SQL_SUCCESS)
+		SQLSMALLINT       1 (SQL_HANDLE_ENV)
+		SQLHANDLE         0x0 (SQL_NULL_HANDLE)
+		SQLHANDLE       * 0xd4c044 (0x8ce560)
+
+[000000.000290]
+python          A003C720 ENTER SQLSetEnvAttr
+		SQLHENV           0x8ce560
+		SQLINTEGER        200 (SQL_ATTR_ODBC_VERSION)
+		SQLPOINTER        0x3
+		SQLINTEGER      * 4
+
+[000000.000349]
+python          A003C720 EXIT  SQLSetEnvAttr with return code 0 (SQL_SUCCESS)
+		SQLHENV           0x8ce560
+		SQLINTEGER        200 (SQL_ATTR_ODBC_VERSION)
+		SQLPOINTER        0x3
+		SQLINTEGER      * 4
+
+[000000.000401]
+python          A003C720 ENTER SQLAllocHandle
+		SQLSMALLINT       2 (SQL_HANDLE_DBC)
+		SQLHANDLE         0x8ce560
+		SQLHANDLE       * 0xbfffc1ac
+
+[000000.000444]
+python          A003C720 EXIT  SQLAllocHandle with return code 0 (SQL_SUCCESS)
+		SQLSMALLINT       2 (SQL_HANDLE_DBC)
+		SQLHANDLE         0x8ce560
+		SQLHANDLE       * 0xbfffc1ac (0x8cf740)
+
+[000000.000496]
+python          A003C720 ENTER SQLDriverConnectW
+		SQLHDBC           0x8cf740
+		SQLPOINTER        0x0
+		SQLWCHAR        * 0xbfffb5f4
+				  | DSN=DTV;UID=mdoar;PWD=********;DRIVER={T |
+				  | DS};TDS_Version=7.0                      |
+		SQLSMALLINT       -3 (SQL_NTS)
+		SQLWCHAR        * 0x0
+		SQLSMALLINT       0
+		SQLSMALLINT     * 0x0
+		SQLUSMALLINT      0 (SQL_DRIVER_NOPROMPT)
+
+[000000.096096]
+python          A003C720 EXIT  SQLDriverConnectW with return code 0 (SQL_SUCCESS)
+		SQLHDBC           0x8cf740
+		SQLPOINTER        0x0
+		SQLWCHAR        * 0xbfffb5f4
+		SQLSMALLINT       -3 (SQL_NTS)
+		SQLWCHAR        * 0x0
+		SQLSMALLINT       0
+		SQLSMALLINT     * 0x0
+		SQLUSMALLINT      0 (SQL_DRIVER_NOPROMPT)
+
+[000000.096214]
+python          A003C720 ENTER SQLSetConnectAttr
+		SQLHDBC           0x8cf740
+		SQLINTEGER        102 (SQL_ATTR_AUTOCOMMIT)
+		SQLPOINTER        0x0
+		SQLINTEGER      * -5 (SQL_IS_UINTEGER)
+
+[000000.135816]
+python          A003C720 EXIT  SQLSetConnectAttr with return code 0 (SQL_SUCCESS)
+		SQLHDBC           0x8cf740
+		SQLINTEGER        102 (SQL_ATTR_AUTOCOMMIT)
+		SQLPOINTER        0x0
+		SQLINTEGER      * -5 (SQL_IS_UINTEGER)
+
+[000000.135972]
+python          A003C720 ENTER SQLGetInfo
+		SQLHDBC           0x8cf740
+		SQLUSMALLINT      77 (SQL_DRIVER_ODBC_VER)
+		SQLPOINTER        0xbfffb570
+		SQLSMALLINT       20
+		SQLSMALLINT     * 0xbfffb58e
+
+[000000.136060]
+python          A003C720 EXIT  SQLGetInfo with return code 0 (SQL_SUCCESS)
+		SQLHDBC           0x8cf740
+		SQLUSMALLINT      77 (SQL_DRIVER_ODBC_VER)
+		SQLPOINTER        0xbfffb570
+				  | 03.00                                    |
+		SQLSMALLINT       20
+		SQLSMALLINT     * 0xbfffb58e (5)
+
+[000000.136119]
+python          A003C720 ENTER SQLGetInfo
+		SQLHDBC           0x8cf740
+		SQLUSMALLINT      10002 (SQL_DESCRIBE_PARAMETER)
+		SQLPOINTER        0xbfffb58c
+		SQLSMALLINT       2
+		SQLSMALLINT     * 0xbfffb58e
+
+[000000.136169]
+python          A003C720 EXIT  SQLGetInfo with return code 0 (SQL_SUCCESS)
+		SQLHDBC           0x8cf740
+		SQLUSMALLINT      10002 (SQL_DESCRIBE_PARAMETER)
+		SQLPOINTER        0xbfffb58c
+				  | N                                        |
+		SQLSMALLINT       2
+		SQLSMALLINT     * 0xbfffb58e (1)
+
+[000000.136226]
+python          A003C720 ENTER SQLAllocHandle
+		SQLSMALLINT       3 (SQL_HANDLE_STMT)
+		SQLHANDLE         0x8cf740
+		SQLHANDLE       * 0xbfffb588
+
+[000000.136293]
+python          A003C720 EXIT  SQLAllocHandle with return code 0 (SQL_SUCCESS)
+		SQLSMALLINT       3 (SQL_HANDLE_STMT)
+		SQLHANDLE         0x8cf740
+		SQLHANDLE       * 0xbfffb588 (0x8f7ba0)
+
+[000000.136340]
+python          A003C720 ENTER SQLGetTypeInfo
+		SQLHSTMT          0x8f7ba0
+		SQLSMALLINT       93 (SQL_TYPE_TIMESTAMP)
+
+[000000.197485]
+python          A003C720 EXIT  SQLGetTypeInfo with return code 0 (SQL_SUCCESS)
+		SQLHSTMT          0x8f7ba0
+		SQLSMALLINT       93 (SQL_TYPE_TIMESTAMP)
+
+[000000.197580]
+python          A003C720 ENTER SQLFetch
+		SQLHSTMT          0x8f7ba0
+
+[000000.197626]
+python          A003C720 EXIT  SQLFetch with return code 0 (SQL_SUCCESS)
+		SQLHSTMT          0x8f7ba0
+
+[000000.197660]
+python          A003C720 ENTER SQLGetData
+		SQLHSTMT          0x8f7ba0
+		SQLUSMALLINT      3
+		SQLSMALLINT       4 (SQL_C_LONG)
+		SQLPOINTER        0xbfffb584
+		SQLLEN            4
+		SQLLEN          * 0x0
+
+[000000.197739]
+python          A003C720 EXIT  SQLGetData with return code 0 (SQL_SUCCESS)
+		SQLHSTMT          0x8f7ba0
+		SQLUSMALLINT      3
+		SQLSMALLINT       4 (SQL_C_LONG)
+		SQLPOINTER        0xbfffb584
+				  | 23                                       |
+		SQLLEN            4
+		SQLLEN          * 0x0
+
+[000000.197803]
+python          A003C720 ENTER SQLFreeStmt
+		SQLHSTMT          0x8f7ba0
+		SQLUSMALLINT      0 (SQL_CLOSE)
+
+[000000.232328]
+python          A003C720 EXIT  SQLFreeStmt with return code 0 (SQL_SUCCESS)
+		SQLHSTMT          0x8f7ba0
+		SQLUSMALLINT      0 (SQL_CLOSE)
+
+[000000.232972]
+python          A003C720 ENTER SQLAllocHandle
+		SQLSMALLINT       3 (SQL_HANDLE_STMT)
+		SQLHANDLE         0x8cf740
+		SQLHANDLE       * 0xed86f4
+
+[000000.233057]
+python          A003C720 EXIT  SQLAllocHandle with return code 0 (SQL_SUCCESS)
+		SQLSMALLINT       3 (SQL_HANDLE_STMT)
+		SQLHANDLE         0x8cf740
+		SQLHANDLE       * 0xed86f4 (0x8fb3b0)
+
+[000000.233129]
+python          A003C720 ENTER SQLFreeStmt
+		SQLHSTMT          0x8fb3b0
+		SQLUSMALLINT      0 (SQL_CLOSE)
+
+[000000.233163]
+python          A003C720 EXIT  SQLFreeStmt with return code 0 (SQL_SUCCESS)
+		SQLHSTMT          0x8fb3b0
+		SQLUSMALLINT      0 (SQL_CLOSE)
+
+[000000.233196]
+python          A003C720 ENTER SQLExecDirect
+		SQLHSTMT          0x8fb3b0
+		SQLCHAR         * 0xc9cf84
+				  | SET IMPLICIT_TRANSACTIONS OFF            |
+		SQLINTEGER        -3 (SQL_NTS)
+
+[000000.266557]
+python          A003C720 EXIT  SQLExecDirect with return code 0 (SQL_SUCCESS)
+		SQLHSTMT          0x8fb3b0
+		SQLCHAR         * 0xc9cf84
+		SQLINTEGER        -3 (SQL_NTS)
+
+[000000.266672]
+python          A003C720 ENTER SQLRowCount
+		SQLHSTMT          0x8fb3b0
+		SQLLEN          * 0xbfffd348
+
+[000000.266741]
+python          A003C720 EXIT  SQLRowCount with return code 0 (SQL_SUCCESS)
+		SQLHSTMT          0x8fb3b0
+		SQLLEN          * 0xbfffd348 (-1)
+
+[000000.267133]
+python          A003C720 ENTER SQLNumResultCols
+		SQLHSTMT          0x8fb3b0
+		SQLSMALLINT     * 0xbfffd34e
+
+[000000.267166]
+python          A003C720 EXIT  SQLNumResultCols with return code 0 (SQL_SUCCESS)
+		SQLHSTMT          0x8fb3b0
+		SQLSMALLINT     * 0xbfffd34e (0)
+
+[000000.267211]
+python          A003C720 ENTER SQLFreeStmt
+		SQLHSTMT          0x8fb3b0
+		SQLUSMALLINT      0 (SQL_CLOSE)
+
+[000000.267245]
+python          A003C720 EXIT  SQLFreeStmt with return code 0 (SQL_SUCCESS)
+		SQLHSTMT          0x8fb3b0
+		SQLUSMALLINT      0 (SQL_CLOSE)
+
+[000000.267277]
+python          A003C720 ENTER SQLExecDirect
+		SQLHSTMT          0x8fb3b0
+		SQLCHAR         * 0xcc0b14
+				  | BEGIN TRANSACTION                        |
+		SQLINTEGER        -3 (SQL_NTS)
+
+[000000.304225]
+python          A003C720 EXIT  SQLExecDirect with return code 0 (SQL_SUCCESS)
+		SQLHSTMT          0x8fb3b0
+		SQLCHAR         * 0xcc0b14
+		SQLINTEGER        -3 (SQL_NTS)
+
+[000000.304332]
+python          A003C720 ENTER SQLRowCount
+		SQLHSTMT          0x8fb3b0
+		SQLLEN          * 0xbfffd348
+
+[000000.304363]
+python          A003C720 EXIT  SQLRowCount with return code 0 (SQL_SUCCESS)
+		SQLHSTMT          0x8fb3b0
+		SQLLEN          * 0xbfffd348 (-1)
+
+[000000.304396]
+python          A003C720 ENTER SQLNumResultCols
+		SQLHSTMT          0x8fb3b0
+		SQLSMALLINT     * 0xbfffd34e
+
+[000000.304427]
+python          A003C720 EXIT  SQLNumResultCols with return code 0 (SQL_SUCCESS)
+		SQLHSTMT          0x8fb3b0
+		SQLSMALLINT     * 0xbfffd34e (0)
+
+[000000.304469]
+python          A003C720 ENTER SQLFreeStmt
+		SQLHSTMT          0x8fb3b0
+		SQLUSMALLINT      0 (SQL_CLOSE)
+
+[000000.304502]
+python          A003C720 EXIT  SQLFreeStmt with return code 0 (SQL_SUCCESS)
+		SQLHSTMT          0x8fb3b0
+		SQLUSMALLINT      0 (SQL_CLOSE)
+
+[000000.304705]
+python          A003C720 ENTER SQLFreeHandle
+		SQLSMALLINT       3 (SQL_HANDLE_STMT)
+		SQLHSTMT          0x8fb3b0
+
+[000000.304743]
+python          A003C720 EXIT  SQLFreeHandle with return code 0 (SQL_SUCCESS)
+		SQLSMALLINT       3 (SQL_HANDLE_STMT)
+		SQLHSTMT          0x8fb3b0
+
+[000000.305769]
+python          A003C720 ENTER SQLAllocHandle
+		SQLSMALLINT       3 (SQL_HANDLE_STMT)
+		SQLHANDLE         0x8cf740
+		SQLHANDLE       * 0xed86f4
+
+[000000.305818]
+python          A003C720 EXIT  SQLAllocHandle with return code 0 (SQL_SUCCESS)
+		SQLSMALLINT       3 (SQL_HANDLE_STMT)
+		SQLHANDLE         0x8cf740
+		SQLHANDLE       * 0xed86f4 (0x8fb3b0)
+
+[000000.306322]
+python          A003C720 ENTER SQLFreeStmt
+		SQLHSTMT          0x8fb3b0
+		SQLUSMALLINT      0 (SQL_CLOSE)
+
+[000000.306360]
+python          A003C720 EXIT  SQLFreeStmt with return code 0 (SQL_SUCCESS)
+		SQLHSTMT          0x8fb3b0
+		SQLUSMALLINT      0 (SQL_CLOSE)
+
+[000000.306478]
+python          A003C720 ENTER SQLExecDirectW
+		SQLHSTMT          0x8fb3b0
+		SQLWCHAR        * 0x1903810
+				  |                                         |
+		SQLINTEGER        -3 (SQL_NTS)
+
+[000000.344153]
+python          A003C720 EXIT  SQLExecDirectW with return code 0 (SQL_SUCCESS)
+		SQLHSTMT          0x8fb3b0
+		SQLWCHAR        * 0x1903810
+		SQLINTEGER        -3 (SQL_NTS)
+
+[000000.344259]
+python          A003C720 ENTER SQLRowCount
+		SQLHSTMT          0x8fb3b0
+		SQLLEN          * 0xbfffd878
+
+[000000.344291]
+python          A003C720 EXIT  SQLRowCount with return code 0 (SQL_SUCCESS)
+		SQLHSTMT          0x8fb3b0
+		SQLLEN          * 0xbfffd878 (-1)
+
+[000000.344323]
+python          A003C720 ENTER SQLNumResultCols
+		SQLHSTMT          0x8fb3b0
+		SQLSMALLINT     * 0xbfffd87e
+
+[000000.344355]
+python          A003C720 EXIT  SQLNumResultCols with return code 0 (SQL_SUCCESS)
+		SQLHSTMT          0x8fb3b0
+		SQLSMALLINT     * 0xbfffd87e (0)
+
+[000000.344544]
+python          A003C720 ENTER SQLFreeStmt
+		SQLHSTMT          0x8fb3b0
+		SQLUSMALLINT      0 (SQL_CLOSE)
+
+[000000.344584]
+python          A003C720 EXIT  SQLFreeStmt with return code 0 (SQL_SUCCESS)
+		SQLHSTMT          0x8fb3b0
+		SQLUSMALLINT      0 (SQL_CLOSE)
+
+[000000.344618]
+python          A003C720 ENTER SQLFreeHandle
+		SQLSMALLINT       3 (SQL_HANDLE_STMT)
+		SQLHSTMT          0x8fb3b0
+
+[000000.344653]
+python          A003C720 EXIT  SQLFreeHandle with return code 0 (SQL_SUCCESS)
+		SQLSMALLINT       3 (SQL_HANDLE_STMT)
+		SQLHSTMT          0x8fb3b0
