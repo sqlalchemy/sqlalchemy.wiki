@@ -1,0 +1,19 @@
+diff -r d20d8469e218 lib/sqlalchemy/dialects/mssql/base.py
+--- a/lib/sqlalchemy/dialects/mssql/base.py	Tue Jul 12 19:34:25 2011 -0400
++++ b/lib/sqlalchemy/dialects/mssql/base.py	Fri Jul 15 17:28:58 2011 +0800
+@@ -754,13 +754,13 @@
+ 
+     def get_select_precolumns(self, select):
+         """ MS-SQL puts TOP, it's version of LIMIT here """
+-        if select._distinct or select._limit:
++        if select._distinct or select._limit is not None:
+             s = select._distinct and "DISTINCT " or ""
+ 
+             # ODBC drivers and possibly others
+             # don't support bind params in the SELECT clause on SQL Server.
+             # so have to use literal here.
+-            if select._limit:
++            if select._limit is not None:
+                 if not select._offset:
+                     s += "TOP %d " % select._limit
+             return s
