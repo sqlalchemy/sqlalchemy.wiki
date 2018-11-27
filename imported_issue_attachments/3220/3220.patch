@@ -1,0 +1,263 @@
+diff --git a/lib/sqlalchemy/dialects/oracle/base.py b/lib/sqlalchemy/dialects/oracle/base.py
+index 837a498..887b8ea 100644
+--- a/lib/sqlalchemy/dialects/oracle/base.py
++++ b/lib/sqlalchemy/dialects/oracle/base.py
+@@ -549,6 +549,9 @@ class OracleCompiler(compiler.SQLCompiler):
+     def visit_false(self, expr, **kw):
+         return '0'
+ 
++    def get_cte_preamble(self, recursive):
++        return "WITH"
++
+     def get_select_hint_text(self, byfroms):
+         return " ".join(
+             "/*+ %s */" % text for table, text in byfroms.items()
+@@ -619,22 +622,10 @@ class OracleCompiler(compiler.SQLCompiler):
+         return (self.dialect.identifier_preparer.format_sequence(seq) +
+                 ".nextval")
+ 
+-    def visit_alias(self, alias, asfrom=False, ashint=False, **kwargs):
+-        """Oracle doesn't like ``FROM table AS alias``.  Is the AS standard
+-        SQL??
+-        """
+-
+-        if asfrom or ashint:
+-            alias_name = isinstance(alias.name, expression._truncated_label) and \
+-                self._truncated_identifier("alias", alias.name) or alias.name
++    def get_render_as_alias_suffix(self, alias_name_text):
++        """Oracle doesn't like ``FROM table AS alias``"""
+ 
+-        if ashint:
+-            return alias_name
+-        elif asfrom:
+-            return self.process(alias.original, asfrom=asfrom, **kwargs) + \
+-                " " + self.preparer.format_alias(alias, alias_name)
+-        else:
+-            return self.process(alias.original, **kwargs)
++        return " " + alias_name_text
+ 
+     def returning_clause(self, stmt, returning_cols):
+         columns = []
+diff --git a/lib/sqlalchemy/sql/compiler.py b/lib/sqlalchemy/sql/compiler.py
+index 86f00d9..31d6838 100644
+--- a/lib/sqlalchemy/sql/compiler.py
++++ b/lib/sqlalchemy/sql/compiler.py
+@@ -1188,12 +1188,16 @@ class SQLCompiler(Compiled):
+                     self, asfrom=True, **kwargs
+                 )
+ 
++            if cte._suffixes:
++                text += " " + self._generate_prefixes(
++                    cte, cte._suffixes, **kwargs)
++
+             self.ctes[cte] = text
+ 
+         if asfrom:
+             if cte_alias_name:
+                 text = self.preparer.format_alias(cte, cte_alias_name)
+-                text += " AS " + cte_name
++                text += self.get_render_as_alias_suffix(cte_name)
+             else:
+                 return self.preparer.format_alias(cte, cte_name)
+             return text
+@@ -1212,8 +1216,8 @@ class SQLCompiler(Compiled):
+         elif asfrom:
+             ret = alias.original._compiler_dispatch(self,
+                                                     asfrom=True, **kwargs) + \
+-                " AS " + \
+-                self.preparer.format_alias(alias, alias_name)
++                self.get_render_as_alias_suffix(
++                    self.preparer.format_alias(alias, alias_name))
+ 
+             if fromhints and alias in fromhints:
+                 ret = self.format_from_hint_text(ret, alias,
+@@ -1223,6 +1227,9 @@ class SQLCompiler(Compiled):
+         else:
+             return alias.original._compiler_dispatch(self, **kwargs)
+ 
++    def get_render_as_alias_suffix(self, alias_name_text):
++        return " AS " + alias_name_text
++
+     def _add_to_result_map(self, keyname, name, objects, type_):
+         if not self.dialect.case_sensitive:
+             keyname = keyname.lower()
+diff --git a/lib/sqlalchemy/sql/selectable.py b/lib/sqlalchemy/sql/selectable.py
+index b4df87e..9dfd389 100644
+--- a/lib/sqlalchemy/sql/selectable.py
++++ b/lib/sqlalchemy/sql/selectable.py
+@@ -171,6 +171,79 @@ class Selectable(ClauseElement):
+         return self
+ 
+ 
++class HasPrefixes(object):
++    _prefixes = ()
++
++    @_generative
++    def prefix_with(self, *expr, **kw):
++        """Add one or more expressions following the statement keyword, i.e.
++        SELECT, INSERT, UPDATE, or DELETE. Generative.
++
++        This is used to support backend-specific prefix keywords such as those
++        provided by MySQL.
++
++        E.g.::
++
++            stmt = table.insert().prefix_with("LOW_PRIORITY", dialect="mysql")
++
++        Multiple prefixes can be specified by multiple calls
++        to :meth:`.prefix_with`.
++
++        :param \*expr: textual or :class:`.ClauseElement` construct which
++         will be rendered following the INSERT, UPDATE, or DELETE
++         keyword.
++        :param \**kw: A single keyword 'dialect' is accepted.  This is an
++         optional string dialect name which will
++         limit rendering of this prefix to only that dialect.
++
++        """
++        dialect = kw.pop('dialect', None)
++        if kw:
++            raise exc.ArgumentError("Unsupported argument(s): %s" %
++                                    ",".join(kw))
++        self._setup_prefixes(expr, dialect)
++
++    def _setup_prefixes(self, prefixes, dialect=None):
++        self._prefixes = self._prefixes + tuple(
++            [(_literal_as_text(p, warn=False), dialect) for p in prefixes])
++
++
++class HasSuffixes(object):
++    _suffixes = ()
++
++    @_generative
++    def suffix_with(self, *expr, **kw):
++        """Add one or more expressions following the statement as a whole.
++
++        This is used to support backend-specific suffix keywords on
++        certain constructs.
++
++        E.g.::
++
++            stmt = select([col1, col2]).cte().suffix_with(
++                "cycle empno set y_cycle to 1 default 0", dialect="oracle")
++
++        Multiple prefixes can be specified by multiple calls
++        to :meth:`.suffix_with`.
++
++        :param \*expr: textual or :class:`.ClauseElement` construct which
++         will be rendered following the target clause.
++        :param \**kw: A single keyword 'dialect' is accepted.  This is an
++         optional string dialect name which will
++         limit rendering of this suffix to only that dialect.
++
++        """
++        dialect = kw.pop('dialect', None)
++        if kw:
++            raise exc.ArgumentError("Unsupported argument(s): %s" %
++                                    ",".join(kw))
++        self._setup_suffixes(expr, dialect)
++
++    def _setup_suffixes(self, suffixes, dialect=None):
++        self._suffixes = self._suffixes + tuple(
++            [(_literal_as_text(p, warn=False), dialect) for p in suffixes])
++
++
+ class FromClause(Selectable):
+     """Represent an element that can be used within the ``FROM``
+     clause of a ``SELECT`` statement.
+@@ -1088,7 +1161,7 @@ class Alias(FromClause):
+         return self.element.bind
+ 
+ 
+-class CTE(Alias):
++class CTE(Generative, HasSuffixes, Alias):
+     """Represent a Common Table Expression.
+ 
+     The :class:`.CTE` object is obtained using the
+@@ -1104,10 +1177,13 @@ class CTE(Alias):
+                  name=None,
+                  recursive=False,
+                  _cte_alias=None,
+-                 _restates=frozenset()):
++                 _restates=frozenset(),
++                 _suffixes=None):
+         self.recursive = recursive
+         self._cte_alias = _cte_alias
+         self._restates = _restates
++        if _suffixes:
++            self._suffixes = _suffixes
+         super(CTE, self).__init__(selectable, name=name)
+ 
+     def alias(self, name=None, flat=False):
+@@ -1116,6 +1192,7 @@ class CTE(Alias):
+             name=name,
+             recursive=self.recursive,
+             _cte_alias=self,
++            _suffixes=self._suffixes
+         )
+ 
+     def union(self, other):
+@@ -1123,7 +1200,8 @@ class CTE(Alias):
+             self.original.union(other),
+             name=self.name,
+             recursive=self.recursive,
+-            _restates=self._restates.union([self])
++            _restates=self._restates.union([self]),
++            _suffixes=self._suffixes
+         )
+ 
+     def union_all(self, other):
+@@ -1131,7 +1209,8 @@ class CTE(Alias):
+             self.original.union_all(other),
+             name=self.name,
+             recursive=self.recursive,
+-            _restates=self._restates.union([self])
++            _restates=self._restates.union([self]),
++            _suffixes=self._suffixes
+         )
+ 
+ 
+@@ -2118,43 +2197,6 @@ class CompoundSelect(GenerativeSelect):
+     bind = property(bind, _set_bind)
+ 
+ 
+-class HasPrefixes(object):
+-    _prefixes = ()
+-
+-    @_generative
+-    def prefix_with(self, *expr, **kw):
+-        """Add one or more expressions following the statement keyword, i.e.
+-        SELECT, INSERT, UPDATE, or DELETE. Generative.
+-
+-        This is used to support backend-specific prefix keywords such as those
+-        provided by MySQL.
+-
+-        E.g.::
+-
+-            stmt = table.insert().prefix_with("LOW_PRIORITY", dialect="mysql")
+-
+-        Multiple prefixes can be specified by multiple calls
+-        to :meth:`.prefix_with`.
+-
+-        :param \*expr: textual or :class:`.ClauseElement` construct which
+-         will be rendered following the INSERT, UPDATE, or DELETE
+-         keyword.
+-        :param \**kw: A single keyword 'dialect' is accepted.  This is an
+-         optional string dialect name which will
+-         limit rendering of this prefix to only that dialect.
+-
+-        """
+-        dialect = kw.pop('dialect', None)
+-        if kw:
+-            raise exc.ArgumentError("Unsupported argument(s): %s" %
+-                                    ",".join(kw))
+-        self._setup_prefixes(expr, dialect)
+-
+-    def _setup_prefixes(self, prefixes, dialect=None):
+-        self._prefixes = self._prefixes + tuple(
+-            [(_literal_as_text(p, warn=False), dialect) for p in prefixes])
+-
+-
+ class Select(HasPrefixes, GenerativeSelect):
+     """Represents a ``SELECT`` statement.
+ 
