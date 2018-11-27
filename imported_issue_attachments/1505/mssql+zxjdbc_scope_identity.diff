@@ -1,0 +1,167 @@
+Index: test/orm/test_unitofwork.py
+===================================================================
+--- test/orm/test_unitofwork.py	(revision 6292)
++++ test/orm/test_unitofwork.py	(working copy)
+@@ -243,7 +243,8 @@
+     def teardown_class(cls):
+         super(UnicodeSchemaTest, cls).teardown_class()
+ 
+-    @testing.fails_on('mssql', 'pyodbc returns a non unicode encoding of the results description.')
++    @testing.fails_on('mssql+pyodbc',
++                      'pyodbc returns a non unicode encoding of the results description.')
+     @testing.resolve_artifact_names
+     def test_mapping(self):
+         class A(_base.ComparableEntity):
+@@ -280,7 +281,8 @@
+         assert new_a1.t2s[0].d == b1.d
+         session.expunge_all()
+ 
+-    @testing.fails_on('mssql', 'pyodbc returns a non unicode encoding of the results description.')
++    @testing.fails_on('mssql+pyodbc',
++                      'pyodbc returns a non unicode encoding of the results description.')
+     @testing.resolve_artifact_names
+     def test_inheritance_mapping(self):
+         class A(_base.ComparableEntity):
+Index: README.unittests
+===================================================================
+--- README.unittests	(revision 6292)
++++ README.unittests	(working copy)
+@@ -192,10 +192,15 @@
+ MSSQL: Tests that involve multiple connections require Snapshot Isolation
+ ability implented on the test database in order to prevent deadlocks that will
+ occur with record locking isolation. This feature is only available with
+-MSSQL 2005 and greater. For example::
++MSSQL 2005 and greater. You must enable snapshot isolation at the database level
++and set the default cursor isolation with two SQL commands ::
+ 
+     ALTER DATABASE MyDatabase
+     SET ALLOW_SNAPSHOT_ISOLATION ON
+     
+     ALTER DATABASE MyDatabase
+     SET READ_COMMITTED_SNAPSHOT ON
++
++MSSQL+zxJDBC: Trying to run the unit tests on Windows against SQL Server
++requires using a test.cfg configuration file as the cmd.exe shell won't properly
++pass the URL arguments into the nose test runner.
+Index: lib/sqlalchemy/test/requires.py
+===================================================================
+--- lib/sqlalchemy/test/requires.py	(revision 6292)
++++ lib/sqlalchemy/test/requires.py	(working copy)
+@@ -70,7 +70,9 @@
+     # ODBC as well.
+     return _chain_decorators_on(
+         fn,
+-        no_support('sqlite', 'no driver support')
++        no_support('sqlite', 'no driver support'),
++        exclude('mssql', '<', (9, 0, 0),
++                'SQL Server 2005+ is required for independent connections'),
+         )
+ 
+ def row_triggers(fn):
+Index: lib/sqlalchemy/dialects/mssql/base.py
+===================================================================
+--- lib/sqlalchemy/dialects/mssql/base.py	(revision 6292)
++++ lib/sqlalchemy/dialects/mssql/base.py	(working copy)
+@@ -866,7 +866,8 @@
+             self._result_proxy = base.FullyBufferedResultProxy(self)
+             
+         if self._enable_identity_insert:
+-            self.cursor.execute("SET IDENTITY_INSERT %s OFF" % self.dialect.identifier_preparer.format_table(self.compiled.statement.table))
++            table = self.dialect.identifier_preparer.format_table(self.compiled.statement.table)
++            self.cursor.execute("SET IDENTITY_INSERT %s OFF" % table)
+         
+     def get_lastrowid(self):
+         return self._lastrowid
+Index: lib/sqlalchemy/dialects/mssql/__init__.py
+===================================================================
+--- lib/sqlalchemy/dialects/mssql/__init__.py	(revision 6292)
++++ lib/sqlalchemy/dialects/mssql/__init__.py	(working copy)
+@@ -1,3 +1,3 @@
+-from sqlalchemy.dialects.mssql import base, pyodbc, adodbapi, pymssql
++from sqlalchemy.dialects.mssql import base, pyodbc, adodbapi, pymssql, zxjdbc
+ 
+-base.dialect = pyodbc.dialect
+\ No newline at end of file
++base.dialect = pyodbc.dialect
+Index: lib/sqlalchemy/dialects/mssql/zxjdbc.py
+===================================================================
+--- lib/sqlalchemy/dialects/mssql/zxjdbc.py	(revision 0)
++++ lib/sqlalchemy/dialects/mssql/zxjdbc.py	(revision 0)
+@@ -0,0 +1,77 @@
++"""Support for the Microsoft SQL Server database via the zxjdbc JDBC
++connector.
++
++JDBC Driver
++-----------
++
++Requires the jTDS driver, available from: http://jtds.sourceforge.net/
++
++Connecting
++----------
++
++URLs are of the standard form of
++``mssql+zxjdbc://user:pass@host:port/dbname[?key=value&key=value...]``.
++
++Additional arguments which may be specified either as query string
++arguments on the URL, or as keyword arguments to
++:func:`~sqlalchemy.create_engine()` will be passed as Connection
++properties to the underlying JDBC driver.
++
++"""
++from sqlalchemy.connectors.zxJDBC import ZxJDBCConnector
++from sqlalchemy.dialects.mssql.base import MSDialect, MSExecutionContext
++from sqlalchemy.engine import base
++
++Fetch = SQLException = zxJDBC = None
++
++class MS_zxjdbcExecutionContext(MSExecutionContext):
++
++    def pre_exec(self):
++        super(MS_zxjdbcExecutionContext, self).pre_exec()
++        if self._select_lastrowid and self.dialect.use_scope_identity:
++            # unfortunately scope_identity after the fact returns null
++            # in jTDS
++            self.statement = self.cursor.prepare(self.statement +
++                                                 '; SELECT scope_identity() AS lastrowid')
++
++    def post_exec(self):
++        if self._select_lastrowid and self.dialect.use_scope_identity:
++            try:
++                if self.statement.__statement__.getMoreResults():
++                    fetch = Fetch.newFetch(self.cursor.datahandler, self.cursor.dynamic)
++                    fetch.addWarningListener(self.cursor.cursor)
++                    fetch.add(self.statement.__statement__.getResultSet())
++                    row = fetch.fetchall()[0]
++                    fetch.close()
++                    self._lastrowid = int(row[0])
++            except SQLException, sqle:
++                msg = '%s [SQLCode: %d]' % (sqle.getMessage(), sqle.getErrorCode())
++                if sqle.getSQLState() is not None:
++                    msg += ' [SQLState: %s]' % sqle.getSQLState()
++                raise zxJDBC.Error(msg)
++
++        if (self.isinsert or self.isupdate or self.isdelete) and self.compiled.returning:
++            self._result_proxy = base.FullyBufferedResultProxy(self)
++
++        if self._enable_identity_insert:
++            table = self.dialect.identifier_preparer.format_table(self.compiled.statement.table)
++            self.cursor.execute("SET IDENTITY_INSERT %s OFF" % table)
++
++
++class MS_zxjdbc(ZxJDBCConnector, MSDialect):
++    jdbc_db_name = 'jtds:sqlserver'
++    jdbc_driver_name = 'net.sourceforge.jtds.jdbc.Driver'
++
++    execution_ctx_cls = MS_zxjdbcExecutionContext
++    max_identifier_length = 30
++
++    def __init__(self, *args, **kwargs):
++        super(MS_zxjdbc, self).__init__(*args, **kwargs)
++        global Fetch, SQLException, zxJDBC
++        from java.sql import SQLException
++        from com.ziclix.python.sql import Fetch, zxJDBC
++
++    def _get_server_version_info(self, connection):
++        return tuple(int(x) for x in connection.connection.dbversion.split('.'))
++
++dialect = MS_zxjdbc
