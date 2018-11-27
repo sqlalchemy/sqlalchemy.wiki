@@ -1,0 +1,174 @@
+diff -r 67d8f4e2fcb9 lib/sqlalchemy/orm/dependency.py
+--- a/lib/sqlalchemy/orm/dependency.py	Wed Nov 17 10:55:10 2010 -0500
++++ b/lib/sqlalchemy/orm/dependency.py	Wed Nov 17 16:13:28 2010 -0500
+@@ -405,7 +405,9 @@
+                 if should_null_fks:
+                     for child in history.unchanged:
+                         if child is not None:
+-                            uowcommit.register_object(child)
++                            uowcommit.register_object(child, 
++                                    operation="delete", prop=self.prop)
++
+         
+             
+     def presort_saves(self, uowcommit, states):
+@@ -422,15 +424,20 @@
+             if history:
+                 for child in history.added:
+                     if child is not None:
+-                        uowcommit.register_object(child, cancel_delete=True)
++                        uowcommit.register_object(child, cancel_delete=True, 
++                                                    operation="add", 
++                                                    prop=self.prop)
+ 
+                 children_added.update(history.added)
+ 
+                 for child in history.deleted:
+                     if not self.cascade.delete_orphan:
+-                        uowcommit.register_object(child, isdelete=False)
++                        uowcommit.register_object(child, isdelete=False, 
++                                                    operation='delete', 
++                                                    prop=self.prop)
+                     elif self.hasparent(child) is False:
+-                        uowcommit.register_object(child, isdelete=True)
++                        uowcommit.register_object(child, isdelete=True, 
++                                            operation="delete", prop=self.prop)
+                         for c, m in self.mapper.cascade_iterator(
+                                                     'delete', child):
+                             uowcommit.register_object(
+@@ -444,7 +451,9 @@
+                             uowcommit.register_object(
+                                         child, 
+                                         False, 
+-                                        self.passive_updates)
++                                        self.passive_updates,
++                                        operation="pk change",
++                                        prop=self.prop)
+         
+     def process_deletes(self, uowcommit, states):
+         # head object is being deleted, and we manage its list of 
+@@ -649,7 +658,8 @@
+                     for child in todelete:
+                         if child is None:
+                             continue
+-                        uowcommit.register_object(child, isdelete=True)
++                        uowcommit.register_object(child, isdelete=True, 
++                                        operation="delete", prop=self.prop)
+                         for c, m in self.mapper.cascade_iterator(
+                                                             'delete', child):
+                             uowcommit.register_object(
+@@ -657,7 +667,7 @@
+         
+     def presort_saves(self, uowcommit, states):
+         for state in states:
+-            uowcommit.register_object(state)
++            uowcommit.register_object(state, operation="add", prop=self.prop)
+             if self.cascade.delete_orphan:
+                 history = uowcommit.get_attribute_history(
+                                         state, 
+@@ -667,7 +677,9 @@
+                     ret = True
+                     for child in history.deleted:
+                         if self.hasparent(child) is False:
+-                            uowcommit.register_object(child, isdelete=True)
++                            uowcommit.register_object(child, isdelete=True, 
++                                        operation="delete", prop=self.prop)
++                                            
+                             for c, m in self.mapper.cascade_iterator(
+                                                             'delete', child):
+                                 uowcommit.register_object(
+@@ -699,7 +711,13 @@
+                                                         passive=True)
+             if history:
+                 for child in history.added:
+-                    self._synchronize(state, child, None, False, uowcommit)
++                    if child is not None and not uowcommit.session._contains_state(child):
++                        util.warn(
++                            "Child %s not in session, add "
++                            "operation along '%s' won't proceed" % 
++                            (mapperutil.state_str(child), self.prop))
++                    else:
++                        self._synchronize(state, child, None, False, uowcommit)
+                 
+                 if self.post_update:
+                     self._post_update(state, uowcommit, history.sum())
+@@ -914,7 +932,8 @@
+             if history:
+                 for child in history.deleted:
+                     if self.hasparent(child) is False:
+-                        uowcommit.register_object(child, isdelete=True)
++                        uowcommit.register_object(child, isdelete=True, 
++                                            operation="delete", prop=self.prop)
+                         for c, m in self.mapper.cascade_iterator(
+                                                     'delete', 
+                                                     child):
+@@ -937,10 +956,16 @@
+                                     passive=self.passive_deletes)
+             if history:
+                 for child in history.non_added():
++                    if child is not None and \
++                        not uowcommit.session._contains_state(child):
++                        util.warn(
++                            "Child %s not in session, add operation "
++                            "along '%s' won't proceed" % 
++                            (mapperutil.state_str(child), self.prop))
++                        continue
+                     if child is None or \
+                         (processed is not None and 
+-                            (state, child) in processed) or \
+-                        not uowcommit.session._contains_state(child):
++                            (state, child) in processed):
+                         continue
+                     associationrow = {}
+                     self._synchronize(
+@@ -973,6 +998,12 @@
+                                                 passive=not need_cascade_pks)
+             if history:
+                 for child in history.added:
++                    if child is not None and not uowcommit.session._contains_state(child):
++                        util.warn(
++                            "Child %s not in session, add operation "
++                            "along '%s' won't proceed" % 
++                            (mapperutil.state_str(child), self.prop))
++                        continue
+                     if child is None or \
+                             (processed is not None and 
+                                 (state, child) in processed):
+@@ -984,10 +1015,15 @@
+                                         False, uowcommit)
+                     secondary_insert.append(associationrow)
+                 for child in history.deleted:
++                    if child is not None and not uowcommit.session._contains_state(child):
++                        util.warn(
++                            "Instance %s not in session, delete operation "
++                            "along '%s' won't proceed" % 
++                            (mapperutil.state_str(child), self.prop))
++                        continue
+                     if child is None or \
+                             (processed is not None and 
+-                            (state, child) in processed) or \
+-                            not uowcommit.session._contains_state(child):
++                            (state, child) in processed):
+                         continue
+                     associationrow = {}
+                     self._synchronize(state, 
+diff -r 67d8f4e2fcb9 lib/sqlalchemy/orm/unitofwork.py
+--- a/lib/sqlalchemy/orm/unitofwork.py	Wed Nov 17 10:55:10 2010 -0500
++++ b/lib/sqlalchemy/orm/unitofwork.py	Wed Nov 17 16:13:28 2010 -0500
+@@ -176,9 +176,14 @@
+             self.presort_actions[key] = Preprocess(processor, fromparent)
+             
+     def register_object(self, state, isdelete=False, 
+-                            listonly=False, cancel_delete=False):
++                            listonly=False, cancel_delete=False,
++                            operation=None, prop=None):
+         if not self.session._contains_state(state):
+-            return
++            if operation is not None:
++                util.warn("Object %s not in session, %s operation "
++                            "along '%s' will not proceed" % 
++                            (mapperutil.state_str(state), operation, prop))
++
+ 
+         if state not in self.states:
+             mapper = _state_mapper(state)
