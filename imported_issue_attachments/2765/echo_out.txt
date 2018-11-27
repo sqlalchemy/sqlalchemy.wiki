@@ -1,0 +1,51 @@
+2013-06-24 13:26:23,253 INFO sqlalchemy.engine.base.Engine PRAGMA table_info("parent")
+2013-06-24 13:26:23,253 INFO sqlalchemy.engine.base.Engine ()
+2013-06-24 13:26:23,253 INFO sqlalchemy.engine.base.Engine PRAGMA table_info("child")
+2013-06-24 13:26:23,253 INFO sqlalchemy.engine.base.Engine ()
+2013-06-24 13:26:23,253 INFO sqlalchemy.engine.base.Engine 
+CREATE TABLE parent (
+	id INTEGER NOT NULL, 
+	name VARCHAR, 
+	PRIMARY KEY (id)
+)
+
+
+2013-06-24 13:26:23,253 INFO sqlalchemy.engine.base.Engine ()
+2013-06-24 13:26:23,253 INFO sqlalchemy.engine.base.Engine COMMIT
+2013-06-24 13:26:23,253 INFO sqlalchemy.engine.base.Engine 
+CREATE TABLE child (
+	id INTEGER NOT NULL, 
+	parent_id INTEGER NOT NULL, 
+	z FLOAT, 
+	PRIMARY KEY (id), 
+	CONSTRAINT child_uk UNIQUE (parent_id, z), 
+	FOREIGN KEY(parent_id) REFERENCES parent (id)
+)
+
+
+2013-06-24 13:26:23,253 INFO sqlalchemy.engine.base.Engine ()
+2013-06-24 13:26:23,253 INFO sqlalchemy.engine.base.Engine COMMIT
+2013-06-24 13:26:23,269 INFO sqlalchemy.engine.base.Engine BEGIN (implicit)
+2013-06-24 13:26:23,269 INFO sqlalchemy.engine.base.Engine INSERT INTO parent (name) VALUES (?)
+2013-06-24 13:26:23,269 INFO sqlalchemy.engine.base.Engine ('Datum',)
+2013-06-24 13:26:23,269 INFO sqlalchemy.engine.base.Engine INSERT INTO child (parent_id, z) VALUES (?, ?)
+2013-06-24 13:26:23,269 INFO sqlalchemy.engine.base.Engine (1, 2.5)
+2013-06-24 13:26:23,269 INFO sqlalchemy.engine.base.Engine INSERT INTO child (parent_id, z) VALUES (?, ?)
+2013-06-24 13:26:23,269 INFO sqlalchemy.engine.base.Engine (1, 3.5)
+2013-06-24 13:26:23,269 INFO sqlalchemy.engine.base.Engine INSERT INTO child (parent_id, z) VALUES (?, ?)
+2013-06-24 13:26:23,269 INFO sqlalchemy.engine.base.Engine (1, 5.5)
+2013-06-24 13:26:23,269 INFO sqlalchemy.engine.base.Engine COMMIT
+2013-06-24 13:26:23,269 INFO sqlalchemy.engine.base.Engine BEGIN (implicit)
+2013-06-24 13:26:23,269 INFO sqlalchemy.engine.base.Engine SELECT parent.id AS parent_id, parent.name AS parent_name 
+FROM parent 
+WHERE parent.id = ?
+2013-06-24 13:26:23,269 INFO sqlalchemy.engine.base.Engine (1,)
+2013-06-24 13:26:23,269 INFO sqlalchemy.engine.base.Engine SELECT child.id AS child_id, child.parent_id AS child_parent_id, child.z AS child_z 
+FROM child 
+WHERE ? = child.parent_id
+2013-06-24 13:26:23,269 INFO sqlalchemy.engine.base.Engine (1,)
+2013-06-24 13:26:23,269 INFO sqlalchemy.engine.base.Engine INSERT INTO child (parent_id, z) VALUES (?, ?)
+2013-06-24 13:26:23,269 INFO sqlalchemy.engine.base.Engine (1, 4.0)
+2013-06-24 13:26:23,269 INFO sqlalchemy.engine.base.Engine INSERT INTO child (parent_id, z) VALUES (?, ?)
+2013-06-24 13:26:23,269 INFO sqlalchemy.engine.base.Engine (1, 5.5)
+2013-06-24 13:26:23,269 INFO sqlalchemy.engine.base.Engine ROLLBACK
