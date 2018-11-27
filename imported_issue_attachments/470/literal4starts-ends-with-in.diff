@@ -1,0 +1,50 @@
+Index: .ss/sql.py
+===================================================================
+--- .ss/sql.py	(revision 2308)
++++ .ss/sql.py	(working copy)
+@@ -553,8 +553,15 @@
+             return self.__eq__(None)
+         elif len(other) == 1 and not hasattr(other[0], '_selectable'):
+             return self.__eq__(other[0])
+-        elif _is_literal(other[0]):
+-            return self._compare('IN', ClauseList(parens=True, *[self._bind_param(o) for o in other]), negate='NOT IN')
++
++        new_other = []
++        for a in other:
++            if isinstance( a, _BindParamClause): pass
++            elif _is_literal( a): a = self._bind_param(a)
++            else: break #non-literal ???
++            new_other.append(a)
++        if len(other) == len(new_other):
++            return self._compare('IN', ClauseList(parens=True, *new_other), negate='NOT IN')
+         else:
+             # assume *other is a single select.
+             # originally, this assumed possibly multiple selects and created a UNION, 
+@@ -563,9 +570,16 @@
+                 raise exceptions.InvalidRequestException("in() function accepts only multiple literal values, or a single selectable as an argument")
+             return self._compare('IN', other[0], negate='NOT IN')
+     def startswith(self, other):
+-        return self._compare('LIKE', other + "%")
++        perc = isinstance(other,(str,unicode)) and '%' or literal('%',type=sqltypes.String)
++        return self._compare('LIKE', other + perc)
+     def endswith(self, other):
+-        return self._compare('LIKE', "%" + other)
++        perc = isinstance(other,(str,unicode)) and '%' or literal('%',type=sqltypes.String)
++        return self._compare('LIKE', perc + other )
++        #if isinstance(other,(str,unicode)): po = '%' + other
++        #else:
++        #    po = literal('%') + other
++        #    po.type = sqltypes.to_instance( sqltypes.String)     #force!
++        #return self._compare('LIKE', po)
+     def label(self, name):
+         return _Label(name, self, self.type)
+     def distinct(self):
+@@ -577,6 +591,8 @@
+     # and here come the math operators:
+     def __add__(self, other):
+         return self._operate('+', other)
++    def __radd__(self, other):
++        return self._bind_param(other)._operate('+', self)
+     def __sub__(self, other):
+         return self._operate('-', other)
+     def __mul__(self, other):
