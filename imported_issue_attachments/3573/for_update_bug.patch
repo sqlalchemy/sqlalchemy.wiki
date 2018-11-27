@@ -1,0 +1,25 @@
+--- dialects/postgresql/base.py	2015-11-02 19:10:48.000000000 -0800
++++ dialects/postgresql/base.py	2015-11-02 18:33:14.838887410 -0800
+@@ -1540,7 +1540,7 @@
+                 c.table if isinstance(c, expression.ColumnClause)
+                 else c for c in select._for_update_arg.of)
+             tmp += " OF " + ", ".join(
+-                self.process(table, ashint=True, **kw)
++                self.process(table, ashint=True, qualified=False, **kw)
+                 for table in tables
+             )
+ 
+--- sql/compiler.py	2015-11-02 19:10:48.000000000 -0800
++++ sql/compiler.py	2015-11-02 18:30:45.722894257 -0800
+@@ -1786,9 +1786,9 @@
+         return text
+ 
+     def visit_table(self, table, asfrom=False, iscrud=False, ashint=False,
+-                    fromhints=None, **kwargs):
++                    fromhints=None, qualified=True, **kwargs):
+         if asfrom or ashint:
+-            if getattr(table, "schema", None):
++            if qualified and getattr(table, "schema", None):
+                 ret = self.preparer.quote_schema(table.schema) + \
+                     "." + self.preparer.quote(table.name)
+             else:
