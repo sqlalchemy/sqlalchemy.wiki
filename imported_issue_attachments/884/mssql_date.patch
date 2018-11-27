@@ -1,0 +1,13 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(révision 3846)
++++ lib/sqlalchemy/databases/mssql.py	(copie de travail)
+@@ -116,7 +116,7 @@
+         super(MSDate, self).__init__(False)
+ 
+     def get_col_spec(self):
+-        return "SMALLDATETIME"
++        return "DATETIME"
+ 
+ class MSTime(sqltypes.Time):
+     __zero_date = datetime.date(1900, 1, 1)
