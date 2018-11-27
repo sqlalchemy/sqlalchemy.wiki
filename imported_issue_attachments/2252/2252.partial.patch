@@ -1,0 +1,27 @@
+diff -r cf051117a82f lib/sqlalchemy/dialects/oracle/base.py
+--- a/lib/sqlalchemy/dialects/oracle/base.py	Tue Aug 09 19:45:20 2011 -0400
++++ b/lib/sqlalchemy/dialects/oracle/base.py	Thu Aug 11 18:02:45 2011 -0400
+@@ -335,9 +335,9 @@
+ 
+     def visit_VARCHAR(self, type_):
+         if self.dialect._supports_char_length:
+-            return "VARCHAR(%(length)s CHAR)" % {'length' : type_.length}
++            return "VARCHAR2(%(length)s CHAR)" % {'length' : type_.length}
+         else:
+-            return "VARCHAR(%(length)s)" % {'length' : type_.length}
++            return "VARCHAR2(%(length)s)" % {'length' : type_.length}
+ 
+     def visit_NVARCHAR(self, type_):
+         return "NVARCHAR2(%(length)s)" % {'length' : type_.length}
+diff -r cf051117a82f test/sql/test_types.py
+--- a/test/sql/test_types.py	Tue Aug 09 19:45:20 2011 -0400
++++ b/test/sql/test_types.py	Thu Aug 11 18:02:45 2011 -0400
+@@ -67,7 +67,7 @@
+                 (DATE, "DATE"),
+                 (TIME, ("TIME", "TIME WITHOUT TIME ZONE")),
+                 (CLOB, "CLOB"),
+-                (VARCHAR(10), ("VARCHAR(10)","VARCHAR(10 CHAR)")),
++                (VARCHAR(10), ("VARCHAR(10)","VARCHAR2(10 CHAR)")),
+                 (NVARCHAR(10), ("NVARCHAR(10)", "NATIONAL VARCHAR(10)",
+                                     "NVARCHAR2(10)")),
+                 (CHAR, "CHAR"),
