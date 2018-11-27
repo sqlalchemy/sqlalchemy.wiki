@@ -1,0 +1,218 @@
+Index: test/dialect/test_postgres.py
+===================================================================
+--- test/dialect/test_postgres.py	(revision 6585)
++++ test/dialect/test_postgres.py	(working copy)
+@@ -61,8 +61,9 @@
+         self.assert_compile(i, "INSERT INTO mytable (name) VALUES (%(name)s) RETURNING length(mytable.name)", dialect=dialect)
+ 
+     def test_extract(self):
+-        t = table('t', column('col1'))
+ 
++        t = table('t', column('col1', DateTime), column('col2', Date), column('col3', Time))
++
+         for field in 'year', 'month', 'day':
+             self.assert_compile(
+                 select([extract(field, t.c.col1)]),
+@@ -71,10 +72,71 @@
+ 
+         for field in 'year', 'month', 'day':
+             self.assert_compile(
+-                select([extract(field, func.timestamp() - datetime.timedelta(days =5))]),
+-                "SELECT EXTRACT(%s FROM (timestamp() - %%(timestamp_1)s) :: timestamp) AS anon_1"
++                select([extract(field, func.current_timestamp() - datetime.timedelta(days =5))]),
++                "SELECT EXTRACT(%s FROM (CURRENT_TIMESTAMP - %%(current_timestamp_1)s) :: timestamp) AS anon_1"
+                  % field)
++                 
++        for field, expr, compiled_expr, cast in [
++            ('epoch', 
++                func.current_timestamp() + func.current_timestamp(), 
++                "(CURRENT_TIMESTAMP + CURRENT_TIMESTAMP)", 
++                " :: interval"),
+ 
++            ('epoch', 
++                text("foo.date + foo.time"), 
++                "foo.date + foo.time", 
++                ""),
++
++            ('date', 
++                func.current_timestamp() + datetime.timedelta(days=5), 
++                "(CURRENT_TIMESTAMP + %(current_timestamp_1)s)", 
++                " :: timestamp"),
++
++            ('date',
++                t.c.col2 + t.c.col3,
++                "(t.col2 + t.col3)",
++                " :: timestamp"
++            ),
++
++            ('date',
++                t.c.col2 + datetime.timedelta(days=5),
++                "(t.col2 + %(col2_1)s)",
++                " :: date"
++            ),
++
++            ('epoch',
++                func.coalesce(t.c.col1, func.current_timestamp()),
++                "coalesce(t.col1, CURRENT_TIMESTAMP)",
++                " :: timestamp"
++            ),
++            
++            ('hour',
++                t.c.col3,
++                "t.col3",
++                " :: time",
++            ),
++
++            ('hour',
++                t.c.col3 + datetime.timedelta(seconds=30),
++                "(t.col3 + %(col3_1)s)",
++                " :: time"
++            ),
++            
++            ('epoch',
++                func.current_timestamp() - func.coalesce(t.c.col1, func.current_timestamp()),
++                "(CURRENT_TIMESTAMP - coalesce(t.col1, CURRENT_TIMESTAMP))",
++                " :: interval",
++            )
++        ]:
++            self.assert_compile(
++                select([extract(field, expr)]).select_from(t),
++                "SELECT EXTRACT(%s FROM %s%s) AS anon_1 FROM t" % (
++                    field, 
++                    compiled_expr,
++                    cast
++                )
++            )
++
+ class ReturningTest(TestBase, AssertsExecutionResults):
+     __only_on__ = 'postgres'
+ 
+Index: lib/sqlalchemy/databases/postgres.py
+===================================================================
+--- lib/sqlalchemy/databases/postgres.py	(revision 6585)
++++ lib/sqlalchemy/databases/postgres.py	(working copy)
+@@ -93,7 +93,7 @@
+ 
+ from sqlalchemy import sql, schema, exc, util
+ from sqlalchemy.engine import base, default
+-from sqlalchemy.sql import compiler, expression
++from sqlalchemy.sql import compiler, expression, util as sql_util
+ from sqlalchemy.sql import operators as sql_operators
+ from sqlalchemy import types as sqltypes
+ 
+@@ -821,8 +821,16 @@
+ 
+     def visit_extract(self, extract, **kwargs):
+         field = self.extract_map.get(extract.field, extract.field)
++        affinity = sql_util.determine_date_affinity(extract.expr)
++        
++        casts = {sqltypes.Date:'date', sqltypes.DateTime:'timestamp', sqltypes.Interval:'interval', sqltypes.Time:'time'}
++        cast = casts.get(affinity, None)
++        if isinstance(extract.expr, sql.ColumnElement) and cast is not None:
++            expr = extract.expr.op('::')(sql.literal_column(cast))
++        else:
++            expr = extract.expr
+         return "EXTRACT(%s FROM %s)" % (
+-            field, self.process(extract.expr.op('::')(sql.literal_column('timestamp'))))
++            field, self.process(expr))
+ 
+ 
+ class PGSchemaGenerator(compiler.SchemaGenerator):
+Index: lib/sqlalchemy/types.py
+===================================================================
+--- lib/sqlalchemy/types.py	(revision 6585)
++++ lib/sqlalchemy/types.py	(working copy)
+@@ -839,7 +839,11 @@
+         import sqlalchemy.databases.postgres as pg
+         self.__supported = {pg.PGDialect:pg.PGInterval}
+         del pg
+-
++    
++    @property
++    def _type_affinity(self):
++        return Interval
++        
+     def load_dialect_impl(self, dialect):
+         if dialect.__class__ in self.__supported:
+             return self.__supported[dialect.__class__]()
+Index: lib/sqlalchemy/sql/util.py
+===================================================================
+--- lib/sqlalchemy/sql/util.py	(revision 6585)
++++ lib/sqlalchemy/sql/util.py	(working copy)
+@@ -1,4 +1,4 @@
+-from sqlalchemy import exc, schema, topological, util, sql
++from sqlalchemy import exc, schema, topological, util, sql, types as sqltypes
+ from sqlalchemy.sql import expression, operators, visitors
+ from itertools import chain
+ 
+@@ -46,7 +46,70 @@
+     else:
+         return None, None
+ 
++def determine_date_affinity(expr):
++    """Given an expression, determine if it returns 'interval', 'date', or 'datetime'.
+     
++    the PG dialect uses this to generate the extract() function.
++    
++    It's less than ideal since it basically needs to duplicate PG's 
++    date arithmetic rules.   Implementation is a little boneheaded 
++    too atm.
++    
++    Rules are:
++    
++        date + interval == date
++        datetime + interval == datetime
++        date + time = datetime
++        datetime + time = datetime
++        interval + interval = interval
++        datetime + datetime = interval
++        date + date = interval
++    
++    Returns None if operators other than + or - are detected as well as types
++    outside of those above.
++    
++    """
++    if isinstance(expr, expression._BinaryExpression):
++        if expr.operator is operators.add or expr.operator is operators.sub:
++            left_affin, right_affin = \
++                determine_date_affinity(expr.left), \
++                determine_date_affinity(expr.right)
++                
++            types_ = set([left_affin, right_affin])
++            
++            if len(types_) == 1:
++                return sqltypes.Interval
++            elif sqltypes.DateTime in types_ and \
++                types_.intersection([sqltypes.Date, sqltypes.Time]):
++                return sqltypes.Interval
++            elif types_ == set([sqltypes.Date, sqltypes.Time]):
++                return sqltypes.DateTime
++            elif sqltypes.Interval in types_:
++                if sqltypes.DateTime in types_:
++                    return sqltypes.DateTime
++                elif sqltypes.Time in types_:
++                    return sqltypes.Time
++                elif sqltypes.Date in types_:
++                    return sqltypes.Date
++        return None
++
++    # work around the fact that expressions put the wrong type
++    # on generated bind params when its "datetime + timedelta"
++    # and similar
++    if isinstance(expr, expression._BindParamClause):
++        type_ = sqltypes.type_map.get(type(expr.value), sqltypes.NullType)()
++    else:
++        type_ = expr.type
++
++    affinities = set([sqltypes.Date, sqltypes.DateTime, sqltypes.Interval, sqltypes.Time])
++        
++    if type_ is not None and type_._type_affinity in affinities:
++        return type_._type_affinity
++    else:
++        return None
++    
++    
++    
+ def find_tables(clause, check_columns=False, 
+                 include_aliases=False, include_joins=False, 
+                 include_selects=False, include_crud=False):
