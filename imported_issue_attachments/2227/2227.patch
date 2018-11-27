@@ -1,0 +1,51 @@
+diff -r 10861094198f lib/sqlalchemy/orm/mapper.py
+--- a/lib/sqlalchemy/orm/mapper.py	Thu Jul 21 11:44:31 2011 -0400
++++ b/lib/sqlalchemy/orm/mapper.py	Thu Jul 21 20:56:35 2011 -0400
+@@ -520,16 +520,6 @@
+             if self.polymorphic_identity is not None:
+                 self.polymorphic_map[self.polymorphic_identity] = self
+ 
+-            if self.polymorphic_on is None:
+-                for mapper in self.iterate_to_root():
+-                    # try to set up polymorphic on using
+-                    # correesponding_column(); else leave
+-                    # as None
+-                    if mapper.polymorphic_on is not None:
+-                        self.polymorphic_on = \
+-                                self.mapped_table.corresponding_column(
+-                                                    mapper.polymorphic_on)
+-                        break
+         else:
+             self._all_tables = set()
+             self.base_mapper = self
+@@ -822,6 +812,30 @@
+         # but we need it for the base mapper
+         setter = False
+ 
++        # determine if we should take polymorphic_on
++        # from the inheriting mapper
++        if self.inherits is not None and \
++            self.polymorphic_on is None:
++                for mapper in self.iterate_to_root():
++                    # try to set up polymorphic on using
++                    # correesponding_column(); else leave
++                    # as None
++                    if mapper.polymorphic_on is not None:
++                        # try to set polymorphic_on in terms
++                        # of our mapped table
++                        self.polymorphic_on = \
++                            self.mapped_table.corresponding_column(
++                                                mapper.polymorphic_on)
++
++                        # else if an instrumented property is available,
++                        # i.e. its not the "polymorphic only for this mapper"
++                        # property, we can re-use that
++                        if self.polymorphic_on is None:
++                            if mapper.polymorphic_on in self._columntoproperty and \
++                                self._columntoproperty[mapper.polymorphic_on].instrument:
++                                self.polymorphic_on = mapper.polymorphic_on
++                        break
++
+         if self.polymorphic_on is not None:
+             setter = True
+ 
