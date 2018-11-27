@@ -1,0 +1,657 @@
+Index: engine/base.py
+===================================================================
+--- engine/base.py	(revision 6430)
++++ engine/base.py	(working copy)
+@@ -19,7 +19,7 @@
+     'RowProxy', 'SchemaIterator', 'StringIO', 'Transaction', 'TwoPhaseTransaction',
+     'connection_memoize']
+ 
+-import inspect, StringIO, sys
++import inspect, StringIO, sys, operator
+ from sqlalchemy import exc, schema, util, types, log
+ from sqlalchemy.sql import expression
+ 
+@@ -104,15 +104,15 @@
+       True if 'implicit' primary key functions must be executed separately
+       in order to get their value.   This is currently oriented towards
+       Postgresql.
+-      
++
+     implicit_returning
+-      use RETURNING or equivalent during INSERT execution in order to load 
++      use RETURNING or equivalent during INSERT execution in order to load
+       newly generated primary keys and other column defaults in one execution,
+       which are then available via inserted_primary_key.
+-      If an insert statement has returning() specified explicitly, 
++      If an insert statement has returning() specified explicitly,
+       the "implicit" functionality is not used and inserted_primary_key
+       will not be available.
+-      
++
+     dbapi_type_map
+       A mapping of DB-API type objects present in this Dialect's
+       DB-API implementation mapped to TypeEngine implementations used
+@@ -291,21 +291,21 @@
+ 
+     def normalize_name(self, name):
+         """convert the given name to lowercase if it is detected as case insensitive.
+-    
++
+         this method is only used if the dialect defines requires_name_normalize=True.
+ 
+         """
+         raise NotImplementedError()
+ 
+     def denormalize_name(self, name):
+-        """convert the given name to a case insensitive identifier for the backend 
++        """convert the given name to a case insensitive identifier for the backend
+         if it is an all-lowercase name.
+-        
++
+         this method is only used if the dialect defines requires_name_normalize=True.
+ 
+         """
+         raise NotImplementedError()
+-        
++
+     def has_table(self, connection, table_name, schema=None):
+         """Check the existence of a particular table in the database.
+ 
+@@ -329,9 +329,9 @@
+ 
+     def get_default_schema_name(self, connection):
+         """Return the string name of the currently selected schema given a :class:`~sqlalchemy.engine.Connection`.
+-        
++
+         DEPRECATED.  moving this towards dialect.default_schema_name (not complete).
+-        
++
+         """
+ 
+         raise NotImplementedError()
+@@ -1053,23 +1053,23 @@
+     def __execute_context(self, context):
+         if context.compiled:
+             context.pre_exec()
+-            
++
+         if context.executemany:
+             self._cursor_executemany(context.cursor, context.statement, context.parameters, context=context)
+         else:
+             self._cursor_execute(context.cursor, context.statement, context.parameters[0], context=context)
+-            
++
+         if context.compiled:
+             context.post_exec()
+-            
++
+             if context.isinsert and not context.executemany:
+                 context.post_insert()
+-            
++
+         if context.should_autocommit and not self.in_transaction():
+             self._commit_impl()
+-            
++
+         return context.get_result_proxy()._autoclose()
+-        
++
+     def _handle_dbapi_exception(self, e, statement, parameters, cursor, context):
+         if getattr(self, '_reentrant_error', False):
+             # Py3K
+@@ -1100,7 +1100,7 @@
+             # Py2K
+             raise exc.DBAPIError.instance(statement, parameters, e, connection_invalidated=is_disconnect), None, sys.exc_info()[2]
+             # end Py2K
+-            
++
+         finally:
+             del self._reentrant_error
+ 
+@@ -1485,16 +1485,20 @@
+     results that correspond to constructed SQL expressions).
+     """
+ 
+-    __slots__ = ['__parent', '__row']
++    __slots__ = ['__parent', '__row', '__colfuncs']
+ 
+     def __init__(self, parent, row):
+         """RowProxy objects are constructed by ResultProxy objects."""
+ 
+         self.__parent = parent
+         self.__row = row
++        # this case is optimized because it is heavily used in the ORM, and
++        # this saved lookup alone meant a 3% speed boost on the ORM in my tests
++        self.__colfuncs = parent._colfuncs
++
+         if self.__parent._echo:
+             self.__parent.context.engine.logger.debug("Row %r", row)
+-        
++
+     def close(self):
+         """Close the parent ResultProxy."""
+ 
+@@ -1505,27 +1509,26 @@
+ 
+     def __len__(self):
+         return len(self.__row)
+-    
++
+     def __getstate__(self):
+         return {
+-            '__row':[self.__parent._get_col(self.__row, i) for i in xrange(len(self.__row))],
+-            '__parent':PickledResultProxy(self.__parent)
++            '__row': tuple(self),
++            '__parent': PickledResultProxy(self.__parent)
+         }
+-    
++
+     def __setstate__(self, d):
+         self.__row = d['__row']
+         self.__parent = d['__parent']
+-        
++
+     def __iter__(self):
+-        for i in xrange(len(self.__row)):
+-            yield self.__parent._get_col(self.__row, i)
++        row = self.__row
++        for func in self.__parent._colfunc_list:
++            yield func(row)
+ 
+     __hash__ = None
+ 
+     def __eq__(self, other):
+-        return ((other is self) or
+-                (other == tuple(self.__parent._get_col(self.__row, key)
+-                                for key in xrange(len(self.__row)))))
++        return other is self or other == tuple(self)
+ 
+     def __ne__(self, other):
+         return not self.__eq__(other)
+@@ -1539,11 +1542,20 @@
+         return self.__parent._has_key(self.__row, key)
+ 
+     def __getitem__(self, key):
+-        return self.__parent._get_col(self.__row, key)
++        # the fallback and slices are only useful for __getitem__ anyway
++        try:
++            return self.__colfuncs[key](self.__row)
++        except KeyError:
++            return self.__parent._key_fallback(key)(self.__row)
++        except TypeError:
++            if isinstance(key, slice):
++                return tuple(func for func in self.__parent._colfunc_list[key])
++            else:
++                raise
+ 
+     def __getattr__(self, name):
+         try:
+-            return self.__parent._get_col(self.__row, name)
++            return self.__colfuncs[name](self.__row)
+         except KeyError, e:
+             raise AttributeError(e.args[0])
+ 
+@@ -1570,9 +1582,9 @@
+ 
+ class PickledResultProxy(object):
+     """a 'mock' ResultProxy used by a RowProxy being pickled."""
+-    
++
+     _echo = False
+-    
++
+     def __init__(self, resultproxy):
+         self._props = dict(
+             (k, resultproxy._props[k][2]) for k in resultproxy._props
+@@ -1583,7 +1595,7 @@
+     def _fallback_key(self, key):
+         if key in self._props:
+             return self._props[key]
+-            
++
+         if isinstance(key, basestring):
+             key = key.lower()
+             if key in self._props:
+@@ -1594,26 +1606,26 @@
+                 return self._props[key._label.lower()]
+             elif hasattr(key, 'name') and key.name.lower() in self._props:
+                 return self._props[key.name.lower()]
+-        
++
+         return None
+-        
++
+     def close(self):
+         pass
+-        
++
+     def _has_key(self, row, key):
+         return self._fallback_key(key) is not None
+-        
++
+     def _get_col(self, row, orig_key):
+         key = self._fallback_key(orig_key)
+         if key is None:
+             raise exc.NoSuchColumnError("Could not locate column in row for column '%s'" % orig_key)
+         return row[key]
+-        
++
+     @property
+     def keys(self):
+         return self._keys
+-        
+-        
++
++
+ class BufferedColumnRow(RowProxy):
+     def __init__(self, parent, row):
+         row = [ResultProxy._get_col(parent, row, i) for i in xrange(len(row))]
+@@ -1644,7 +1656,7 @@
+ 
+     _process_row = RowProxy
+     out_parameters = None
+-    
++
+     def __init__(self, context):
+         self.context = context
+         self.dialect = context.dialect
+@@ -1653,48 +1665,48 @@
+         self.connection = context.root_connection
+         self._echo = context.engine._should_log_info
+         self._init_metadata()
+-            
++
+     @util.memoized_property
+     def rowcount(self):
+         """Return the 'rowcount' for this result.
+-        
++
+         The 'rowcount' reports the number of rows affected
+         by an UPDATE or DELETE statement.  It has *no* other
+         uses and is not intended to provide the number of rows
+         present from a SELECT.
+-        
++
+         Additionally, this value is only meaningful if the
+         dialect's supports_sane_rowcount flag is True for
+         single-parameter executions, or supports_sane_multi_rowcount
+         is true for multiple parameter executions - otherwise
+         results are undefined.
+-        
++
+         rowcount may not work at this time for a statement
+         that uses ``returning()``.
+-        
++
+         """
+         return self.context.rowcount
+ 
+     @property
+     def lastrowid(self):
+         """return the 'lastrowid' accessor on the DBAPI cursor.
+-        
++
+         This is a DBAPI specific method and is only functional
+         for those backends which support it, for statements
+-        where it is appropriate.  It's behavior is not 
++        where it is appropriate.  It's behavior is not
+         consistent across backends.
+-        
++
+         Usage of this method is normally unnecessary; the
+         inserted_primary_key method provides a
+         tuple of primary key values for a newly inserted row,
+         regardless of database backend.
+-        
++
+         """
+         return self.cursor.lastrowid
+-    
++
+     def _cursor_description(self):
+         return self.cursor.description
+-            
++
+     def _autoclose(self):
+         if self.context.isinsert:
+             if self.context._is_implicit_returning:
+@@ -1703,21 +1715,20 @@
+             elif not self.context._is_explicit_returning:
+                 self.close()
+         elif self._metadata is None:
+-            # no results, get rowcount 
++            # no results, get rowcount
+             # (which requires open cursor on some DB's such as firebird),
+             self.rowcount
+             self.close() # autoclose
+-            
++
+         return self
+-    
+-            
++
++
+     def _init_metadata(self):
+         self._metadata = metadata = self._cursor_description()
+         if metadata is None:
+             return
+-        
+-        self._props = util.populate_column_dict(None)
+-        self._props.creator = self.__key_fallback()
++
++        self._colfuncs = colfuncs = {}
+         self.keys = []
+ 
+         typemap = self.dialect.dbapi_type_map
+@@ -1728,7 +1739,8 @@
+                 colname = colname.decode(self.dialect.description_encoding)
+ 
+             if '.' in colname:
+-                # sqlite will in some circumstances prepend table name to colnames, so strip
++                # sqlite will in some circumstances prepend table name to
++                # colnames, so strip
+                 origname = colname
+                 colname = colname.split('.')[-1]
+             else:
+@@ -1736,68 +1748,90 @@
+ 
+             if self.context.result_map:
+                 try:
+-                    (name, obj, type_) = self.context.result_map[colname.lower()]
++                    name, obj, type_ = self.context.result_map[colname.lower()]
+                 except KeyError:
+-                    (name, obj, type_) = (colname, None, typemap.get(coltype, types.NULLTYPE))
++                    name, obj, type_ = \
++                        colname, None, typemap.get(coltype, types.NULLTYPE)
+             else:
+-                (name, obj, type_) = (colname, None, typemap.get(coltype, types.NULLTYPE))
++                name, obj, type_ = \
++                    colname, None, typemap.get(coltype, types.NULLTYPE)
+ 
+-            rec = (type_, type_.dialect_impl(self.dialect).result_processor(self.dialect), i)
++            processor = type_.dialect_impl(self.dialect) \
++                             .result_processor(self.dialect)
++            if processor:
++                def make_colfunc(processor, index):
++                    def getcol(row):
++                        return processor(row[index])
++                    return getcol
++                colfunc = make_colfunc(processor, i)
++            else:
++                colfunc = operator.itemgetter(i)
+ 
+-            if self._props.setdefault(name.lower(), rec) is not rec:
+-                self._props[name.lower()] = (type_, self.__ambiguous_processor(name), 0)
++            # Indexes as keys
++            colfuncs[i] = colfunc
+ 
+-            # store the "origname" if we truncated (sqlite only)
+-            if origname:
+-                if self._props.setdefault(origname.lower(), rec) is not rec:
+-                    self._props[origname.lower()] = (type_, self.__ambiguous_processor(origname), 0)
+-            
++            # Column names as keys
++            if colfuncs.setdefault(name.lower(), colfunc) is not colfunc:
++                #XXX: why not raise directly? because several columns colliding
++                #by name is not a problem as long as the user don't use them (ie
++                #use the more precise ColumnElement
++                colfuncs[name.lower()] = self.__ambiguous_processor(name)
++
++            # "origname" (ie non truncated names) as keys (sqlite only)
++            if origname and \
++               colfuncs.setdefault(origname.lower(), colfunc) is not colfunc:
++                colfuncs[origname.lower()] = self.__ambiguous_processor(name)
++
+             if self.dialect.requires_name_normalize:
+                 colname = self.dialect.normalize_name(colname)
+-                
++
+             self.keys.append(colname)
+-            self._props[i] = rec
++
++            # ColumnElements as keys
+             if obj:
+                 for o in obj:
+-                    self._props[o] = rec
++                    colfuncs[o] = colfunc
+ 
+         if self._echo:
+             self.context.engine.logger.debug(
+                 "Col %r", tuple(x[0] for x in metadata))
+ 
+-    def __key_fallback(self):
+-        # create a closure without 'self' to avoid circular references
+-        props = self._props
++    @util.memoized_property
++    def _colfunc_list(self):
++        funcs = self._colfuncs
++        return [funcs[i] for i in xrange(len(self._metadata))]
+ 
+-        def fallback(key):
+-            if isinstance(key, basestring):
+-                key = key.lower()
+-                if key in props:
+-                    return props[key]
++    def _key_fallback(self, key):
++        funcs = self._colfuncs
++        if isinstance(key, basestring):
++            key = key.lower()
++            if key in funcs:
++                return funcs[key]
+ 
+-            # fallback for targeting a ColumnElement to a textual expression
+-            # this is a rare use case which only occurs when matching text()
+-            # constructs to ColumnElements
+-            if isinstance(key, expression.ColumnElement):
+-                if key._label and key._label.lower() in props:
+-                    return props[key._label.lower()]
+-                elif hasattr(key, 'name') and key.name.lower() in props:
+-                    return props[key.name.lower()]
++        # fallback for targeting a ColumnElement to a textual expression
++        # this is a rare use case which only occurs when matching text()
++        # constructs to ColumnElements
++        if isinstance(key, expression.ColumnElement):
++            if key._label and key._label.lower() in funcs:
++                return funcs[key._label.lower()]
++            elif hasattr(key, 'name') and key.name.lower() in funcs:
++                return funcs[key.name.lower()]
+ 
+-            raise exc.NoSuchColumnError("Could not locate column in row for column '%s'" % key)
+-        return fallback
++        raise exc.NoSuchColumnError(
++            "Could not locate column in row for column '%s'" % key)
+ 
+     def __ambiguous_processor(self, colname):
+         def process(value):
+-            raise exc.InvalidRequestError("Ambiguous column name '%s' in result set! "
+-                        "try 'use_labels' option on select statement." % colname)
++            raise exc.InvalidRequestError(
++                "Ambiguous column name '%s' in result set! "
++                "try 'use_labels' option on select statement." % colname)
+         return process
+ 
+     def close(self):
+         """Close this ResultProxy.
+ 
+         Closes the underlying DBAPI cursor corresponding to the execution.
+-        
++
+         Note that any data cached within this ResultProxy is still available.
+         For some types of results, this may include buffered rows.
+ 
+@@ -1817,14 +1851,20 @@
+             if self.connection.should_close_with_result:
+                 self.connection.close()
+ 
++    # Note that the semantic for _has_key changed: it doesn't support slices
++    # anymore (that was useless IMO)
+     def _has_key(self, row, key):
+         try:
+             # _key_cache uses __missing__ in 2.5, so not much alternative
+             # to catching KeyError
+-            self._props[key]
++            self._colfuncs[key]
+             return True
+         except KeyError:
+-            return False
++            try:
++                self._key_fallback(key)
++                return True
++            except:
++                return False
+ 
+     def __iter__(self):
+         while True:
+@@ -1833,11 +1873,11 @@
+                 raise StopIteration
+             else:
+                 yield row
+-    
++
+     @util.memoized_property
+     def inserted_primary_key(self):
+         """Return the primary key for the row just inserted.
+-        
++
+         This only applies to single row insert() constructs which
+         did not explicitly specify returning().
+ 
+@@ -1846,15 +1886,15 @@
+             raise exc.InvalidRequestError("Statement is not an insert() expression construct.")
+         elif self.context._is_explicit_returning:
+             raise exc.InvalidRequestError("Can't call inserted_primary_key when returning() is used.")
+-            
++
+         return self.context._inserted_primary_key
+ 
+     @util.deprecated("Use inserted_primary_key")
+     def last_inserted_ids(self):
+         """deprecated.  use inserted_primary_key."""
+-        
++
+         return self.inserted_primary_key
+-        
++
+     def last_updated_params(self):
+         """Return ``last_updated_params()`` from the underlying ExecutionContext.
+ 
+@@ -1928,8 +1968,11 @@
+ 
+     def fetchall(self):
+         """Fetch all rows, just like DB-API ``cursor.fetchall()``."""
+-
+         try:
++            #XXX: if there are many rows, it *might* make sense to create a
++            # specific class/function so as to not pass self for each row.
++            # it would be interesting to test if simply using
++            # functools.partial speeds things up or not.
+             process_row = self._process_row
+             l = [process_row(self, row) for row in self._fetchall_impl()]
+             self.close()
+@@ -1940,10 +1983,10 @@
+ 
+     def fetchmany(self, size=None):
+         """Fetch many rows, just like DB-API ``cursor.fetchmany(size=cursor.arraysize)``.
+-        
++
+         If rows are present, the cursor remains open after this is called.
+         Else the cursor is automatically closed and an empty list is returned.
+-        
++
+         """
+ 
+         try:
+@@ -1958,10 +2001,10 @@
+ 
+     def fetchone(self):
+         """Fetch one row, just like DB-API ``cursor.fetchone()``.
+-        
++
+         If a row is present, the cursor remains open after this is called.
+         Else the cursor is automatically closed and None is returned.
+-        
++
+         """
+ 
+         try:
+@@ -1977,9 +2020,9 @@
+ 
+     def first(self):
+         """Fetch the first row and then close the result set unconditionally.
+-        
++
+         Returns None if no row is present.
+-        
++
+         """
+         try:
+             row = self._fetchone_impl()
+@@ -1994,13 +2037,13 @@
+                 return None
+         finally:
+             self.close()
+-        
+-        
++
++
+     def scalar(self):
+         """Fetch the first column of the first row, and close the result set.
+-        
++
+         Returns None if no row is present.
+-        
++
+         """
+         row = self.first()
+         if row is not None:
+@@ -2069,19 +2112,19 @@
+ 
+ class FullyBufferedResultProxy(ResultProxy):
+     """A result proxy that buffers rows fully upon creation.
+-    
++
+     Used for operations where a result is to be delivered
+     after the database conversation can not be continued,
+     such as MSSQL INSERT...OUTPUT after an autocommit.
+-    
++
+     """
+     def _init_metadata(self):
+         super(FullyBufferedResultProxy, self)._init_metadata()
+         self.__rowbuffer = self._buffer_rows()
+-        
++
+     def _buffer_rows(self):
+         return self.cursor.fetchall()
+-        
++
+     def _fetchone_impl(self):
+         if self.__rowbuffer:
+             return self.__rowbuffer.pop(0)
+@@ -2112,7 +2155,7 @@
+     of scope unless explicitly fetched.  Currently this includes just
+     cx_Oracle LOB objects, but this behavior is known to exist in
+     other DB-APIs as well (Pygresql, currently unsupported).
+-    
++
+     """
+ 
+     _process_row = BufferedColumnRow
+@@ -2120,6 +2163,7 @@
+     def _get_col(self, row, key):
+         try:
+             rec = self._props[key]
++            #XXX: the processor is not called? this seems like a bug to me!
+             return row[rec[2]]
+         except TypeError:
+             # the 'slice' use case is very infrequent,
+@@ -2132,6 +2176,9 @@
+ 
+     def fetchall(self):
+         l = []
++        #XXX: This seems awfull! At least a bit of explanation of why this
++        # needs to be done instead of using the cursor fetchall() would go a
++        # long way...
+         while True:
+             row = self.fetchone()
+             if row is None:
