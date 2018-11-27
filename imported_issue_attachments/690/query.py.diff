@@ -1,0 +1,13 @@
+Index: query.py
+===================================================================
+--- query.py	(revision 3073)
++++ query.py	(working copy)
+@@ -706,7 +706,7 @@
+         
+         for i, primary_key in enumerate(self.primary_key_columns):
+             try:
+-                params[primary_key._label] = ident[i]
++                params[str(primary_key._label)] = ident[i]
+             except IndexError:
+                 raise exceptions.InvalidRequestError("Could not find enough values to formulate primary key for query.get(); primary key columns are %s" % ', '.join(["'%s'" % str(c) for c in self.primary_key_columns]))
+         try:
