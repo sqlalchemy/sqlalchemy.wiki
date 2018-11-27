@@ -1,0 +1,27 @@
+Index: mssql.py
+===================================================================
+--- mssql.py	(revision 2865)
++++ mssql.py	(working copy)
+@@ -686,7 +686,7 @@
+ 
+     def make_connect_string(self, keys):
+         connectors = ["Driver={SQL Server}"]
+-        connectors.append("Server=%s" % keys.get("host"))
++        connectors.append("Server=%s" % self.get_host_spec( keys ) )
+         connectors.append("Database=%s" % keys.get("database"))
+         user = keys.get("user")
+         if user:
+@@ -701,6 +701,13 @@
+ 
+     def create_execution_context(self, *args, **kwargs):
+         return MSSQLExecutionContext_pyodbc(self, *args, **kwargs)
++    
++    def get_host_spec( self, keys ):
++        host_spec_format = '%(host)s'
++        if keys.has_key('port'):
++            host_spec_format += ',%(port)d'
++        host_spec = host_spec_format % keys
++        return host_spec
+ 
+ 
+ class MSSQLDialect_adodbapi(MSSQLDialect):

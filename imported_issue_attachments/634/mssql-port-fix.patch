@@ -1,0 +1,79 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 2866)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -334,6 +334,8 @@
+         'image' : MSBinary,
+         'timestamp': MSTimeStamp,
+     }
++    
++    port_delimiter = ','
+ 
+     def __new__(cls, dbapi=None, *args, **kwargs):
+         if cls != MSSQLDialect:
+@@ -579,6 +581,13 @@
+         if fknm and scols:
+             table.append_constraint(schema.ForeignKeyConstraint(scols, ['%s.%s' % (t,c) for (s,t,c) in rcols], fknm))
+ 
++    def get_host_spec( self, keys ):
++        "Return the host and port as a single specification using port_delimiter"
++        result = keys['host']
++        if keys.has_key('port'):
++            result = self.port_delimiter.join((result, str(keys['port'])))
++        return result
++
+ class MSSQLDialect_pymssql(MSSQLDialect):
+     def import_dbapi(cls):
+         import pymssql as module
+@@ -593,6 +602,8 @@
+ 
+     ischema_names = MSSQLDialect.ischema_names.copy()
+     ischema_names['smalldatetime'] = MSDate_pymssql
++    
++    port_delimiter = ':'
+ 
+     def __init__(self, **params):
+         super(MSSQLDialect_pymssql, self).__init__(**params)
+@@ -621,7 +632,7 @@
+     def make_connect_string(self, keys):
+         if keys.get('port'):
+             # pymssql expects port as host:port, not a separate arg
+-            keys['host'] = ''.join([keys.get('host', ''), ':', str(keys['port'])])
++            keys['host'] = self.get_host_spec( keys )
+             del keys['port']
+         return [[], keys]
+ 
+@@ -686,7 +697,7 @@
+ 
+     def make_connect_string(self, keys):
+         connectors = ["Driver={SQL Server}"]
+-        connectors.append("Server=%s" % keys.get("host"))
++        connectors.append("Server=%s" % self.get_host_spec( keys ) )
+         connectors.append("Database=%s" % keys.get("database"))
+         user = keys.get("user")
+         if user:
+@@ -702,7 +713,6 @@
+     def create_execution_context(self, *args, **kwargs):
+         return MSSQLExecutionContext_pyodbc(self, *args, **kwargs)
+ 
+-
+ class MSSQLDialect_adodbapi(MSSQLDialect):
+     def import_dbapi(cls):
+         import adodbapi as module
+@@ -726,10 +736,7 @@
+ 
+     def make_connect_string(self, keys):
+         connectors = ["Provider=SQLOLEDB"]
+-        if 'port' in keys:
+-            connectors.append ("Data Source=%s, %s" % (keys.get("host"), keys.get("port")))
+-        else:
+-            connectors.append ("Data Source=%s" % keys.get("host"))
++        connectors.append("Data Source=%s" % self.get_host_spec(keys))
+         connectors.append ("Initial Catalog=%s" % keys.get("database"))
+         user = keys.get("user")
+         if user:
+@@ -880,3 +887,4 @@
+ 
+ 
+ 
++
