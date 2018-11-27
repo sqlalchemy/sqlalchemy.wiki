@@ -1,0 +1,17 @@
+--- sql.py	2007-06-13 15:01:43.000000000 -0300
++++ sql_new.py	2007-06-13 15:00:35.000000000 -0300
+@@ -1576,13 +1576,7 @@
+         return and_(*l)
+ 
+     def __contains__(self, col):
+-        return self.contains_column(col)
+-        
+-    def contains_column(self, col):
+-        # have to use a Set here, because it will compare the identity
+-        # of the column, not just using "==" for comparison which will always return a
+-        # "True" value (i.e. a BinaryClause...)
+-        return col in util.Set(self)
++        return self.has_key(col)
+ 
+ class FromClause(Selectable):
+     """Represent an element that can be used within the ``FROM``
