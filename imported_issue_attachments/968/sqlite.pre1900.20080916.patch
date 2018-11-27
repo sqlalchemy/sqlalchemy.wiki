@@ -1,0 +1,62 @@
+--- sqlite.py.original	2008-07-02 19:26:58.000000000 +0100
++++ sqlite.py	2008-09-16 10:52:52.000000000 +0100
+@@ -53,7 +53,41 @@
+     def get_col_spec(self):
+         return "SMALLINT"
+ 
++class StrfTime(object):
++
++    expr = re.compile(r'%(\w)')
++    repl = {
++        "Y":lambda dt: "%4.4d" % dt.year,
++        "m":lambda dt: "%2.2d" % dt.month,
++        "d":lambda dt: "%2.2d" % dt.day,
++        # may be a date and not datemtime
++        "H":lambda dt: "%2.2d" % getattr(dt, 'hour', 0),
++        "M":lambda dt: "%2.2d" % getattr(dt, 'minute', 0),
++        "S":lambda dt: "%2.2d" % getattr(dt, 'second', 0),
++        "c":lambda dt: '%06d' % getattr(dt, 'microsecond', 0)
++    }
++    legacy_repl = repl.copy()
++    legacy_repl['c'] = lambda dt: str(dt.microsecond)
++
++    def __init__(self, show_microseconds=True):
++        if show_microseconds:
++            self.format = "%Y-%m-%d %H:%M:%S.%c"
++        else:
++            self.format = "%Y-%m-%d %H:%M:%S"
++
++    def process(self, dt):
++        return self._strftime(dt, self.format, self.repl)
++
++    def legacy_process(self, dt):
++        return self._strftime(dt, self.format, self.legacy_repl)
++
++    def _strftime(self, dt, format, conversions):
++        def go(m):
++            return conversions[m.group(1)](dt)
++        return self.expr.sub(go, format)
++
+ class DateTimeMixin(object):
++    # format is no longer used -- see format in StrfTime
+     __format__ = "%Y-%m-%d %H:%M:%S"
+     __legacy_microseconds__ = True
+     
+@@ -64,12 +98,14 @@
+                 return value
+             elif value is not None:
+                 if self.__microsecond__ and getattr(value, 'microsecond', None) is not None:
++                    strf = StrfTime()
+                     if self.__legacy_microseconds__:
+-                        return value.strftime(self.__format__ + '.' + str(value.microsecond))
++                        return strf.legacy_process(value)
+                     else:
+-                        return value.strftime(self.__format__ + ('.%06d' % value.microsecond))
++                        return strf.process(value)
+                 else:
+-                    return value.strftime(self.__format__)
++                    strf = StrfTime(show_microseconds=False)
++                    return strf.process(value)
+             else:
+                 return None
+         return process
