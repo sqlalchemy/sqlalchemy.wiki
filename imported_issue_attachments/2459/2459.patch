@@ -1,0 +1,767 @@
+diff -r 65b05cb04d8b lib/sqlalchemy/engine/base.py
+--- a/lib/sqlalchemy/engine/base.py	Mon Aug 20 18:28:32 2012 -0400
++++ b/lib/sqlalchemy/engine/base.py	Tue Aug 21 19:15:14 2012 -0400
+@@ -63,7 +63,10 @@
+         self.__invalid = False
+         if _dispatch:
+             self.dispatch = _dispatch
++        elif engine._has_events:
++            self.dispatch = self.dispatch._join(engine.dispatch)
+         self._has_events = _has_events or engine._has_events
++
+         self._echo = self.engine._should_log_info()
+         if _execution_options:
+             self._execution_options =\
+@@ -429,7 +432,6 @@
+ 
+         if self._has_events:
+             self.dispatch.begin(self)
+-            self.engine.dispatch.begin(self)
+ 
+         try:
+             self.engine.dialect.do_begin(self.connection)
+@@ -440,7 +442,6 @@
+     def _rollback_impl(self):
+         if self._has_events:
+             self.dispatch.rollback(self)
+-            self.engine.dispatch.rollback(self)
+ 
+         if self._still_open_and_connection_is_valid:
+             if self._echo:
+@@ -457,7 +458,6 @@
+     def _commit_impl(self):
+         if self._has_events:
+             self.dispatch.commit(self)
+-            self.engine.dispatch.commit(self)
+ 
+         if self._echo:
+             self.engine.logger.info("COMMIT")
+@@ -471,7 +471,6 @@
+     def _savepoint_impl(self, name=None):
+         if self._has_events:
+             self.dispatch.savepoint(self, name)
+-            self.engine.dispatch.savepoint(self, name)
+ 
+         if name is None:
+             self.__savepoint_seq += 1
+@@ -483,7 +482,6 @@
+     def _rollback_to_savepoint_impl(self, name, context):
+         if self._has_events:
+             self.dispatch.rollback_savepoint(self, name, context)
+-            self.engine.dispatch.rollback_savepoint(self, name, context)
+ 
+         if self._still_open_and_connection_is_valid:
+             self.engine.dialect.do_rollback_to_savepoint(self, name)
+@@ -492,7 +490,6 @@
+     def _release_savepoint_impl(self, name, context):
+         if self._has_events:
+             self.dispatch.release_savepoint(self, name, context)
+-            self.engine.dispatch.release_savepoint(self, name, context)
+ 
+         if self._still_open_and_connection_is_valid:
+             self.engine.dialect.do_release_savepoint(self, name)
+@@ -501,7 +498,6 @@
+     def _begin_twophase_impl(self, xid):
+         if self._has_events:
+             self.dispatch.begin_twophase(self, xid)
+-            self.engine.dispatch.begin_twophase(self, xid)
+ 
+         if self._still_open_and_connection_is_valid:
+             self.engine.dialect.do_begin_twophase(self, xid)
+@@ -509,7 +505,6 @@
+     def _prepare_twophase_impl(self, xid):
+         if self._has_events:
+             self.dispatch.prepare_twophase(self, xid)
+-            self.engine.dispatch.prepare_twophase(self, xid)
+ 
+         if self._still_open_and_connection_is_valid:
+             assert isinstance(self.__transaction, TwoPhaseTransaction)
+@@ -518,7 +513,6 @@
+     def _rollback_twophase_impl(self, xid, is_prepared):
+         if self._has_events:
+             self.dispatch.rollback_twophase(self, xid, is_prepared)
+-            self.engine.dispatch.rollback_twophase(self, xid, is_prepared)
+ 
+         if self._still_open_and_connection_is_valid:
+             assert isinstance(self.__transaction, TwoPhaseTransaction)
+@@ -528,7 +522,6 @@
+     def _commit_twophase_impl(self, xid, is_prepared):
+         if self._has_events:
+             self.dispatch.commit_twophase(self, xid, is_prepared)
+-            self.engine.dispatch.commit_twophase(self, xid, is_prepared)
+ 
+         if self._still_open_and_connection_is_valid:
+             assert isinstance(self.__transaction, TwoPhaseTransaction)
+@@ -658,10 +651,7 @@
+         """Execute a schema.ColumnDefault object."""
+ 
+         if self._has_events:
+-            for fn in chain(
+-                        self.dispatch.before_execute,
+-                        self.engine.dispatch.before_execute
+-                    ):
++            for fn in self.dispatch.before_execute:
+                 default, multiparams, params = \
+                     fn(self, default, multiparams, params)
+ 
+@@ -685,8 +675,6 @@
+         if self._has_events:
+             self.dispatch.after_execute(self,
+                 default, multiparams, params, ret)
+-            self.engine.dispatch.after_execute(self,
+-                default, multiparams, params, ret)
+ 
+         return ret
+ 
+@@ -694,10 +682,7 @@
+         """Execute a schema.DDL object."""
+ 
+         if self._has_events:
+-            for fn in chain(
+-                    self.dispatch.before_execute,
+-                    self.engine.dispatch.before_execute
+-                    ):
++            for fn in self.dispatch.before_execute:
+                 ddl, multiparams, params = \
+                     fn(self, ddl, multiparams, params)
+ 
+@@ -712,7 +697,7 @@
+             compiled
+         )
+         if self._has_events:
+-            self.engine.dispatch.after_execute(self,
++            self.dispatch.after_execute(self,
+                 ddl, multiparams, params, ret)
+         return ret
+ 
+@@ -720,10 +705,7 @@
+         """Execute a sql.ClauseElement object."""
+ 
+         if self._has_events:
+-            for fn in chain(
+-                        self.dispatch.before_execute,
+-                        self.engine.dispatch.before_execute
+-                    ):
++            for fn in self.dispatch.before_execute:
+                 elem, multiparams, params = \
+                     fn(self, elem, multiparams, params)
+ 
+@@ -759,18 +741,13 @@
+         if self._has_events:
+             self.dispatch.after_execute(self,
+                 elem, multiparams, params, ret)
+-            self.engine.dispatch.after_execute(self,
+-                elem, multiparams, params, ret)
+         return ret
+ 
+     def _execute_compiled(self, compiled, multiparams, params):
+         """Execute a sql.Compiled object."""
+ 
+         if self._has_events:
+-            for fn in chain(
+-                        self.dispatch.before_execute,
+-                        self.engine.dispatch.before_execute
+-                    ):
++            for fn in self.dispatch.before_execute:
+                 compiled, multiparams, params = \
+                     fn(self, compiled, multiparams, params)
+ 
+@@ -786,18 +763,13 @@
+         if self._has_events:
+             self.dispatch.after_execute(self,
+                 compiled, multiparams, params, ret)
+-            self.engine.dispatch.after_execute(self,
+-                compiled, multiparams, params, ret)
+         return ret
+ 
+     def _execute_text(self, statement, multiparams, params):
+         """Execute a string SQL statement."""
+ 
+         if self._has_events:
+-            for fn in chain(
+-                        self.dispatch.before_execute,
+-                        self.engine.dispatch.before_execute
+-                    ):
++            for fn in self.dispatch.before_execute:
+                 statement, multiparams, params = \
+                     fn(self, statement, multiparams, params)
+ 
+@@ -813,8 +785,6 @@
+         if self._has_events:
+             self.dispatch.after_execute(self,
+                 statement, multiparams, params, ret)
+-            self.engine.dispatch.after_execute(self,
+-                statement, multiparams, params, ret)
+         return ret
+ 
+     def _execute_context(self, dialect, constructor,
+@@ -847,10 +817,7 @@
+             parameters = parameters[0]
+ 
+         if self._has_events:
+-            for fn in chain(
+-                        self.dispatch.before_cursor_execute,
+-                        self.engine.dispatch.before_cursor_execute
+-                    ):
++            for fn in self.dispatch.before_cursor_execute:
+                 statement, parameters = \
+                             fn(self, cursor, statement, parameters,
+                                         context, context.executemany)
+@@ -893,11 +860,6 @@
+                                                 parameters,
+                                                 context,
+                                                 context.executemany)
+-            self.engine.dispatch.after_cursor_execute(self, cursor,
+-                                                statement,
+-                                                parameters,
+-                                                context,
+-                                                context.executemany)
+ 
+         if context.compiled:
+             context.post_exec()
+@@ -929,7 +891,7 @@
+ 
+         return result
+ 
+-    def _cursor_execute(self, cursor, statement, parameters):
++    def _cursor_execute(self, cursor, statement, parameters, context=None):
+         """Execute a statement + params on the given cursor.
+ 
+         Adds appropriate logging and exception handling.
+@@ -940,6 +902,12 @@
+         terminates at _execute_context().
+ 
+         """
++        if self._has_events:
++            for fn in self.dispatch.before_cursor_execute:
++                statement, parameters = \
++                            fn(self, cursor, statement, parameters,
++                                        context, context.executemany)
++
+         if self._echo:
+             self.engine.logger.info(statement)
+             self.engine.logger.info("%r", parameters)
+@@ -1006,12 +974,6 @@
+                                                     parameters,
+                                                     context,
+                                                     e)
+-                    self.engine.dispatch.dbapi_error(self,
+-                                                    cursor,
+-                                                    statement,
+-                                                    parameters,
+-                                                    context,
+-                                                    e)
+                 context.handle_dbapi_exception(e)
+ 
+             is_disconnect = isinstance(e, self.dialect.dbapi.Error) and \
+diff -r 65b05cb04d8b lib/sqlalchemy/engine/default.py
+--- a/lib/sqlalchemy/engine/default.py	Mon Aug 20 18:28:32 2012 -0400
++++ b/lib/sqlalchemy/engine/default.py	Tue Aug 21 19:15:14 2012 -0400
+@@ -597,7 +597,7 @@
+         else:
+             default_params = {}
+ 
+-        conn._cursor_execute(self.cursor, stmt, default_params)
++        conn._cursor_execute(self.cursor, stmt, default_params, context=self)
+         r = self.cursor.fetchone()[0]
+         if type_ is not None:
+             # apply type post processors to the result
+diff -r 65b05cb04d8b lib/sqlalchemy/event.py
+--- a/lib/sqlalchemy/event.py	Mon Aug 20 18:28:32 2012 -0400
++++ b/lib/sqlalchemy/event.py	Tue Aug 21 19:15:14 2012 -0400
+@@ -7,6 +7,7 @@
+ """Base event API."""
+ 
+ from . import util, exc
++from itertools import chain
+ 
+ CANCEL = util.symbol('CANCEL')
+ NO_RETVAL = util.symbol('NO_RETVAL')
+@@ -37,7 +38,7 @@
+             tgt.dispatch._listen(tgt, identifier, fn, *args, **kw)
+             return
+     raise exc.InvalidRequestError("No such event '%s' for target '%s'" %
+-                                (identifier,target))
++                                (identifier, target))
+ 
+ def listens_for(target, identifier, *args, **kw):
+     """Decorate a function as a listener for the given target + identifier.
+@@ -69,7 +70,7 @@
+     """
+     for evt_cls in _registrars[identifier]:
+         for tgt in evt_cls._accept_with(target):
+-            tgt.dispatch._remove(identifier, tgt, fn, *args, **kw)
++            tgt.dispatch._remove(identifier, tgt, fn)
+             return
+ 
+ _registrars = util.defaultdict(list)
+@@ -112,6 +113,19 @@
+     def __init__(self, _parent_cls):
+         self._parent_cls = _parent_cls
+ 
++    def _join(self, other):
++        return self._joined_dispatch_cls(self, other)
++
++    @util.memoized_property
++    def _joined_dispatch_cls(self):
++        cls = type(
++                "Joined%s" % self.__class__.__name__,
++                (_JoinedDispatcher, self.__class__), {}
++            )
++        for ls in _event_descriptors(self):
++            setattr(cls, ls.name, _JoinedDispatchDescriptor(ls.name))
++        return cls
++
+     def __reduce__(self):
+         return _UnpickleDispatch(), (self._parent_cls, )
+ 
+@@ -276,6 +290,7 @@
+         obj.__dict__[self.__name__] = ret
+         return ret
+ 
++
+ class _EmptyListener(object):
+     """Serves as a class-level interface to the events
+     served by a _DispatchDescriptor, when there are no
+@@ -303,8 +318,9 @@
+         and returns it.
+ 
+         """
+-        obj.__dict__[self.name] = result = _ListenerCollection(
+-                                        self.parent, obj._parent_cls)
++        result = _ListenerCollection(self.parent, obj._parent_cls)
++        if obj.__dict__[self.name] is self:
++            obj.__dict__[self.name] = result
+         return result
+ 
+     def _needs_modify(self, *args, **kw):
+@@ -324,14 +340,47 @@
+     def __iter__(self):
+         return iter(self.parent_listeners)
+ 
+-    def __getitem__(self, index):
+-        return (self.parent_listeners)[index]
++    def __nonzero__(self):
++        return False
++
++class _CompoundListener(object):
++    _exec_once = False
++
++    def exec_once(self, *args, **kw):
++        """Execute this event, but only if it has not been
++        executed already for this collection."""
++
++        if not self._exec_once:
++            self(*args, **kw)
++            self._exec_once = True
++
++    # I'm not entirely thrilled about the overhead here,
++    # but this allows class-level listeners to be added
++    # at any point.
++    #
++    # In the absense of instance-level listeners,
++    # we stay with the _EmptyListener object when called
++    # at the instance level.
++
++    def __call__(self, *args, **kw):
++        """Execute this event."""
++
++        for fn in self.parent_listeners:
++            fn(*args, **kw)
++        for fn in self.listeners:
++            fn(*args, **kw)
++
++    def __len__(self):
++        return len(self.parent_listeners) + len(self.listeners)
++
++    def __iter__(self):
++        return chain(self.parent_listeners, self.listeners)
+ 
+     def __nonzero__(self):
+-        return bool(self.listeners)
++        return bool(self.listeners or self.parent_listeners)
+ 
+ 
+-class _ListenerCollection(object):
++class _ListenerCollection(_CompoundListener):
+     """Instance-level attributes on instances of :class:`._Dispatch`.
+ 
+     Represents a collection of listeners.
+@@ -341,8 +390,6 @@
+ 
+     """
+ 
+-    _exec_once = False
+-
+     def __init__(self, parent, target_cls):
+         if target_cls not in parent._clslevel:
+             parent.update_subclass(target_cls)
+@@ -360,42 +407,6 @@
+         """
+         return self
+ 
+-    def exec_once(self, *args, **kw):
+-        """Execute this event, but only if it has not been
+-        executed already for this collection."""
+-
+-        if not self._exec_once:
+-            self(*args, **kw)
+-            self._exec_once = True
+-
+-    def __call__(self, *args, **kw):
+-        """Execute this event."""
+-
+-        for fn in self.parent_listeners:
+-            fn(*args, **kw)
+-        for fn in self.listeners:
+-            fn(*args, **kw)
+-
+-    # I'm not entirely thrilled about the overhead here,
+-    # but this allows class-level listeners to be added
+-    # at any point.
+-    #
+-    # In the absense of instance-level listeners,
+-    # we stay with the _EmptyListener object when called
+-    # at the instance level.
+-
+-    def __len__(self):
+-        return len(self.parent_listeners + self.listeners)
+-
+-    def __iter__(self):
+-        return iter(self.parent_listeners + self.listeners)
+-
+-    def __getitem__(self, index):
+-        return (self.parent_listeners + self.listeners)[index]
+-
+-    def __nonzero__(self):
+-        return bool(self.listeners or self.parent_listeners)
+-
+     def _update(self, other, only_propagate=True):
+         """Populate from the listeners in another :class:`_Dispatch`
+             object."""
+@@ -430,6 +441,59 @@
+         self.listeners[:] = []
+         self.propagate.clear()
+ 
++
++class _JoinedDispatcher(object):
++    """Represent a connection between two _Dispatch objects."""
++
++    def __init__(self, local, parent):
++        self.local = local
++        self.parent = parent
++        self._parent_cls = local._parent_cls
++
++
++class _JoinedDispatchDescriptor(object):
++    def __init__(self, name):
++        self.name = name
++
++    def __get__(self, obj, cls):
++        if obj is None:
++            return self
++        else:
++            obj.__dict__[self.name] = ret = _JoinedListener(
++                        obj.parent, self.name,
++                        getattr(obj.local, self.name)
++                    )
++            return ret
++
++class _JoinedListener(_CompoundListener):
++    _exec_once = False
++    def __init__(self, parent, name, local):
++        self.parent = parent
++        self.name = name
++        self.local = local
++        self.parent_listeners = self.local
++
++    @property
++    def listeners(self):
++        return getattr(self.parent, self.name)
++
++    def for_modify(self, obj):
++        self.local = self.parent_listeners = self.local.for_modify(obj)
++        return self
++
++    def insert(self, obj, target, propagate):
++        self.local.insert(obj, target, propagate)
++
++    def append(self, obj, target, propagate):
++        self.local.append(obj, target, propagate)
++
++    def remove(self, obj, target):
++        self.local.remove(obj, target)
++
++    def clear(self):
++        raise NotImplementedError()
++
++
+ class dispatcher(object):
+     """Descriptor used by target classes to
+     deliver the _Dispatch class at the class level
+@@ -446,3 +510,4 @@
+             return self.dispatch_cls
+         obj.__dict__['dispatch'] = disp = self.dispatch_cls(cls)
+         return disp
++
+diff -r 65b05cb04d8b test/base/test_events.py
+--- a/test/base/test_events.py	Mon Aug 20 18:28:32 2012 -0400
++++ b/test/base/test_events.py	Tue Aug 21 19:15:14 2012 -0400
+@@ -5,7 +5,7 @@
+ from sqlalchemy import event, exc, util
+ from test.lib import fixtures
+ 
+-class TestEvents(fixtures.TestBase):
++class EventsTest(fixtures.TestBase):
+     """Test class- and instance-level event registration."""
+ 
+     def setUp(self):
+@@ -161,7 +161,7 @@
+                 meth
+             )
+ 
+-class TestClsLevelListen(fixtures.TestBase):
++class ClsLevelListenTest(fixtures.TestBase):
+ 
+ 
+     def tearDown(self):
+@@ -242,7 +242,7 @@
+         assert handler2 not in s2.dispatch.event_one
+ 
+ 
+-class TestAcceptTargets(fixtures.TestBase):
++class AcceptTargetsTest(fixtures.TestBase):
+     """Test default target acceptance."""
+ 
+     def setUp(self):
+@@ -313,7 +313,7 @@
+             [listen_two, listen_four]
+         )
+ 
+-class TestCustomTargets(fixtures.TestBase):
++class CustomTargetsTest(fixtures.TestBase):
+     """Test custom target acceptance."""
+ 
+     def setUp(self):
+@@ -352,7 +352,7 @@
+             listen, "event_one", self.Target
+         )
+ 
+-class TestListenOverride(fixtures.TestBase):
++class ListenOverrideTest(fixtures.TestBase):
+     """Test custom listen functions which change the listener function signature."""
+ 
+     def setUp(self):
+@@ -398,7 +398,7 @@
+             ]
+         )
+ 
+-class TestPropagate(fixtures.TestBase):
++class PropagateTest(fixtures.TestBase):
+     def setUp(self):
+         class TargetEvents(event.Events):
+             def event_one(self, arg):
+@@ -432,3 +432,195 @@
+         t2.dispatch.event_one(t2, 1)
+         t2.dispatch.event_two(t2, 2)
+         eq_(result, [(t2, 1)])
++
++class JoinTest(fixtures.TestBase):
++    def setUp(self):
++        class TargetEvents(event.Events):
++            def event_one(self, target, arg):
++                pass
++
++        class BaseTarget(object):
++            dispatch = event.dispatcher(TargetEvents)
++
++        class TargetFactory(BaseTarget):
++            def create(self):
++                return TargetElement(self)
++
++        class TargetElement(BaseTarget):
++            def __init__(self, parent):
++                self.dispatch = self.dispatch._join(parent.dispatch)
++
++            def run_event(self, arg):
++                self.dispatch.event_one(self, arg)
++
++        self.BaseTarget = BaseTarget
++        self.TargetFactory = TargetFactory
++        self.TargetElement = TargetElement
++
++    def tearDown(self):
++        for cls in (self.TargetElement,
++                self.TargetFactory, self.BaseTarget):
++            if 'dispatch' in cls.__dict__:
++                event._remove_dispatcher(cls.__dict__['dispatch'].events)
++
++    def _listener(self):
++        canary = []
++        def listen(target, arg):
++            canary.append((target, arg))
++        return listen, canary
++
++    def test_neither(self):
++        element = self.TargetFactory().create()
++        element.run_event(1)
++        element.run_event(2)
++        element.run_event(3)
++
++    def test_parent_class_only(self):
++        _listener, canary = self._listener()
++
++        event.listen(self.TargetFactory, "event_one", _listener)
++
++        element = self.TargetFactory().create()
++        element.run_event(1)
++        element.run_event(2)
++        element.run_event(3)
++        eq_(
++            canary,
++            [(element, 1), (element, 2), (element, 3)]
++        )
++
++    def test_parent_class_child_class(self):
++        l1, c1 = self._listener()
++        l2, c2 = self._listener()
++
++        event.listen(self.TargetFactory, "event_one", l1)
++        event.listen(self.TargetElement, "event_one", l2)
++
++        element = self.TargetFactory().create()
++        element.run_event(1)
++        element.run_event(2)
++        element.run_event(3)
++        eq_(
++            c1,
++            [(element, 1), (element, 2), (element, 3)]
++        )
++        eq_(
++            c2,
++            [(element, 1), (element, 2), (element, 3)]
++        )
++
++    def test_parent_class_child_instance_apply_after(self):
++        l1, c1 = self._listener()
++        l2, c2 = self._listener()
++
++        event.listen(self.TargetFactory, "event_one", l1)
++        element = self.TargetFactory().create()
++
++        element.run_event(1)
++
++        event.listen(element, "event_one", l2)
++        element.run_event(2)
++        element.run_event(3)
++
++        eq_(
++            c1,
++            [(element, 1), (element, 2), (element, 3)]
++        )
++        eq_(
++            c2,
++            [(element, 2), (element, 3)]
++        )
++
++    def test_parent_class_child_instance_apply_before(self):
++        l1, c1 = self._listener()
++        l2, c2 = self._listener()
++
++        event.listen(self.TargetFactory, "event_one", l1)
++        element = self.TargetFactory().create()
++
++        event.listen(element, "event_one", l2)
++
++        element.run_event(1)
++        element.run_event(2)
++        element.run_event(3)
++
++        eq_(
++            c1,
++            [(element, 1), (element, 2), (element, 3)]
++        )
++        eq_(
++            c2,
++            [(element, 1), (element, 2), (element, 3)]
++        )
++
++    def test_parent_instance_child_class_apply_before(self):
++        l1, c1 = self._listener()
++        l2, c2 = self._listener()
++
++        event.listen(self.TargetElement, "event_one", l2)
++
++        factory = self.TargetFactory()
++        event.listen(factory, "event_one", l1)
++
++        element = factory.create()
++
++        element.run_event(1)
++        element.run_event(2)
++        element.run_event(3)
++
++        eq_(
++            c1,
++            [(element, 1), (element, 2), (element, 3)]
++        )
++        eq_(
++            c2,
++            [(element, 1), (element, 2), (element, 3)]
++        )
++
++    def test_parent_instance_child_class_apply_after(self):
++        l1, c1 = self._listener()
++        l2, c2 = self._listener()
++
++        event.listen(self.TargetElement, "event_one", l2)
++
++        factory = self.TargetFactory()
++        element = factory.create()
++
++        element.run_event(1)
++
++        event.listen(factory, "event_one", l1)
++
++        element.run_event(2)
++        element.run_event(3)
++
++        eq_(
++            c1,
++            [(element, 2), (element, 3)]
++        )
++        eq_(
++            c2,
++            [(element, 1), (element, 2), (element, 3)]
++        )
++
++    def test_parent_instance_child_instance_apply_before(self):
++        l1, c1 = self._listener()
++        l2, c2 = self._listener()
++        factory = self.TargetFactory()
++
++        event.listen(factory, "event_one", l1)
++
++        element = factory.create()
++        event.listen(element, "event_one", l2)
++
++        element.run_event(1)
++        element.run_event(2)
++        element.run_event(3)
++
++        eq_(
++            c1,
++            [(element, 1), (element, 2), (element, 3)]
++        )
++        eq_(
++            c2,
++            [(element, 1), (element, 2), (element, 3)]
++        )
+diff -r 65b05cb04d8b test/sql/test_cte.py
+--- a/test/sql/test_cte.py	Mon Aug 20 18:28:32 2012 -0400
++++ b/test/sql/test_cte.py	Tue Aug 21 19:15:14 2012 -0400
+@@ -350,3 +350,4 @@
+             checkpositional=('x', 'y'),
+             dialect=dialect
+         )
++
