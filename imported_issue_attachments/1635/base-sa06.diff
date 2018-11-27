@@ -1,0 +1,58 @@
+Index: base.py
+===================================================================
+--- base.py	(revision 6545)
++++ base.py	(working copy)
+@@ -1989,7 +1989,7 @@
+         try:
+             process_row = self._process_row
+             l = [process_row(self, row) for row in self._fetchall_impl()]
+-            self.close()
++            self.nextset()
+             return l
+         except Exception, e:
+             self.connection._handle_dbapi_exception(e, None, None, self.cursor, self.context)
+@@ -2007,7 +2007,7 @@
+             process_row = self._process_row
+             l = [process_row(self, row) for row in self._fetchmany_impl(size)]
+             if len(l) == 0:
+-                self.close()
++                self.nextset()
+             return l
+         except Exception, e:
+             self.connection._handle_dbapi_exception(e, None, None, self.cursor, self.context)
+@@ -2026,7 +2026,7 @@
+             if row is not None:
+                 return self._process_row(self, row)
+             else:
+-                self.close()
++                self.nextset()
+                 return None
+         except Exception, e:
+             self.connection._handle_dbapi_exception(e, None, None, self.cursor, self.context)
+@@ -2050,9 +2050,24 @@
+             else:
+                 return None
+         finally:
+-            self.close()
++            self.nextset()
++    
++    def nextset(self):
++        """Move onto the next resultset, just like DB-API ``cursor.nextset()``."""
++
++        try:
++            if not hasattr(self.cursor, 'nextset'):
++                self.close()
++                return None
++
++            if not self.cursor.nextset():
++                self.close()
++                return None
++            return True
++        except Exception, e:
++            self.connection._handle_dbapi_exception(e, None, None, self.cursor, self.context)
++            raise
+         
+-        
+     def scalar(self):
+         """Fetch the first column of the first row, and close the result set.
+         
