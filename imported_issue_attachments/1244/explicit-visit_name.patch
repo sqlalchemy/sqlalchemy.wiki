@@ -1,0 +1,450 @@
+Index: test/sql/generative.py
+===================================================================
+--- test/sql/generative.py	(revision 5457)
++++ test/sql/generative.py	(working copy)
+@@ -18,6 +18,8 @@
+         # establish two ficticious ClauseElements.
+         # define deep equality semantics as well as deep identity semantics.
+         class A(ClauseElement):
++            __visit_name__ = 'a'
++
+             def __init__(self, expr):
+                 self.expr = expr
+ 
+@@ -34,6 +36,8 @@
+                 return "A(%s)" % repr(self.expr)
+ 
+         class B(ClauseElement):
++            __visit_name__ = 'b'
++
+             def __init__(self, *items):
+                 self.items = items
+ 
+Index: test/sql/alltests.py
+===================================================================
+--- test/sql/alltests.py	(revision 5457)
++++ test/sql/alltests.py	(working copy)
+@@ -7,6 +7,7 @@
+         'sql.testtypes',
+         'sql.columns',
+         'sql.constraints',
++        'sql.visitors',
+ 
+         'sql.generative',
+ 
+Index: test/sql/visitors.py
+===================================================================
+--- test/sql/visitors.py	(revision 0)
++++ test/sql/visitors.py	(revision 0)
+@@ -0,0 +1,27 @@
++import testenv; testenv.configure_for_tests()
++import sqlalchemy
++from testlib import *
++
++
++class VisitorTest(TestBase, AssertsExecutionResults):
++    """test Visitor's and its metaclass' behavior on __visit_name__
++    and descendant's class name."""
++
++    def test_custom_column_classname(self):
++        # make sure, that Visitor pays more attention to
++        # class hierarchy instead of class name
++        engine = sqlalchemy.create_engine('sqlite:///:memory:')
++        metadata = sqlalchemy.MetaData(engine)
++        class ForeignKey(sqlalchemy.Column):
++            def __init__(self, name, foreign_column, *args, **kwargs):
++                fk = sqlalchemy.ForeignKey(foreign_column)
++                super(ForeignKey, self).__init__(name, fk, *args, **kwargs)
++        sqlalchemy.Table('table', metadata,
++            sqlalchemy.Column('id', sqlalchemy.Integer),
++            ForeignKey('fk', 'table.id')
++        )
++        metadata.create_all()
++
++
++if __name__ == '__main__':
++    testenv.main()
+Index: lib/sqlalchemy/schema.py
+===================================================================
+--- lib/sqlalchemy/schema.py	(revision 5457)
++++ lib/sqlalchemy/schema.py	(working copy)
+@@ -43,6 +43,7 @@
+ class SchemaItem(visitors.Visitable):
+     """Base class for items that define a database schema."""
+ 
++    __visit_name__ = 'schema_item'
+     quote = None
+ 
+     def _init_items(self, *args):
+@@ -121,6 +122,8 @@
+ 
+     __metaclass__ = _TableSingleton
+ 
++    __visit_name__ = 'table'
++
+     ddl_events = ('before-create', 'after-create', 'before-drop', 'after-drop')
+ 
+     def __init__(self, name, metadata, *args, **kwargs):
+@@ -408,6 +411,8 @@
+ class Column(SchemaItem, expression.ColumnClause):
+     """Represents a column in a database table."""
+ 
++    __visit_name__ = 'column'
++
+     def __init__(self, *args, **kwargs):
+         """
+         Construct a new ``Column`` object.
+@@ -761,6 +766,9 @@
+     Further examples of foreign key configuration are in :ref:`metadata_foreignkeys`.
+ 
+     """
++
++    __visit_name__ = 'foreign_key'
++
+     def __init__(self, column, constraint=None, use_alter=False, name=None, onupdate=None, ondelete=None, deferrable=None, initially=None):
+         """
+         Construct a column-level FOREIGN KEY.
+@@ -921,6 +929,8 @@
+ class DefaultGenerator(SchemaItem):
+     """Base class for column *default* values."""
+ 
++    __visit_name__ = 'default_generator'
++
+     def __init__(self, for_update=False, metadata=None):
+         self.for_update = for_update
+         self.metadata = util.assert_arg_type(metadata, (MetaData, type(None)), 'metadata')
+@@ -1001,6 +1011,8 @@
+ class Sequence(DefaultGenerator):
+     """Represents a named database sequence."""
+ 
++    __visit_name__ = 'sequence'
++
+     def __init__(self, name, start=None, increment=None, schema=None,
+                  optional=False, quote=None, **kwargs):
+         super(Sequence, self).__init__(**kwargs)
+@@ -1078,6 +1090,8 @@
+     underying columns.
+     """
+ 
++    __visit_name__ = 'constraint'
++
+     def __init__(self, name=None, deferrable=None, initially=None):
+         """Create a SQL constraint.
+ 
+@@ -1175,6 +1189,7 @@
+     Examples of foreign key configuration are in :ref:`metadata_foreignkeys`.
+     
+     """
++    __visit_name__ = 'foreign_key_constraint'
+ 
+     def __init__(self, columns, refcolumns, name=None, onupdate=None, ondelete=None, use_alter=False, deferrable=None, initially=None):
+         """Construct a composite-capable FOREIGN KEY.
+@@ -1252,6 +1267,8 @@
+     multiple-column PrimaryKeyConstraint.
+     """
+ 
++    __visit_name__ = 'primary_key_constraint'
++
+     def __init__(self, *columns, **kwargs):
+         """Construct a composite-capable PRIMARY KEY.
+ 
+@@ -1315,6 +1332,8 @@
+     UniqueConstraint.
+     """
+ 
++    __visit_name__ = 'unique_constraint'
++
+     def __init__(self, *columns, **kwargs):
+         """Construct a UNIQUE constraint.
+ 
+@@ -1365,6 +1384,8 @@
+     a shorthand equivalent for an unnamed, single column Index.
+     """
+ 
++    __visit_name__ = 'index'
++
+     def __init__(self, name, *columns, **kwargs):
+         """Construct an index object.
+ 
+Index: lib/sqlalchemy/sql/functions.py
+===================================================================
+--- lib/sqlalchemy/sql/functions.py	(revision 5457)
++++ lib/sqlalchemy/sql/functions.py	(working copy)
+@@ -6,10 +6,6 @@
+ from sqlalchemy.sql.visitors import VisitableType
+ 
+ class _GenericMeta(VisitableType):
+-    def __init__(cls, clsname, bases, dict):
+-        cls.__visit_name__ = 'function'
+-        type.__init__(cls, clsname, bases, dict)
+-
+     def __call__(self, *args, **kwargs):
+         args = [_literal_as_binds(c) for c in args]
+         return type.__call__(self, *args, **kwargs)
+Index: lib/sqlalchemy/sql/expression.py
+===================================================================
+--- lib/sqlalchemy/sql/expression.py	(revision 5457)
++++ lib/sqlalchemy/sql/expression.py	(working copy)
+@@ -961,6 +961,8 @@
+ class ClauseElement(Visitable):
+     """Base class for elements of a programmatically constructed SQL expression."""
+ 
++    __visit_name__ = 'clause'
++
+     _annotations = {}
+     supports_execution = False
+     _from_objects = []
+@@ -1567,6 +1569,7 @@
+ 
+     """
+ 
++    __visit_name__ = 'column'
+     primary_key = False
+     foreign_keys = []
+     quote = None
+@@ -1734,6 +1737,7 @@
+ 
+ class Selectable(ClauseElement):
+     """mark a class as being selectable"""
++    __visit_name__ = 'selectable'
+ 
+ class FromClause(Selectable):
+     """Represent an element that can be used within the ``FROM`` clause of a ``SELECT`` statement."""
+@@ -2062,6 +2066,8 @@
+ 
+     """
+ 
++    __visit_name__ = 'null'
++
+     def __init__(self):
+         self.type = sqltypes.NULLTYPE
+ 
+@@ -2211,6 +2217,8 @@
+ 
+     """
+ 
++    __visit_name__ = 'function'
++
+     def __init__(self, name, *clauses, **kwargs):
+         self.packagenames = kwargs.get('packagenames', None) or []
+         self.name = name
+@@ -2237,6 +2245,8 @@
+ 
+ class _Cast(ColumnElement):
+ 
++    __visit_name__ = 'cast'
++
+     def __init__(self, clause, totype, **kwargs):
+         self.type = sqltypes.to_instance(totype)
+         self.clause = _literal_as_binds(clause, None)
+@@ -2255,6 +2265,9 @@
+ 
+ 
+ class _UnaryExpression(ColumnElement):
++
++    __visit_name__ = 'unary'
++
+     def __init__(self, element, operator=None, modifier=None, type_=None, negate=None):
+         self.operator = operator
+         self.modifier = modifier
+@@ -2304,6 +2317,8 @@
+ class _BinaryExpression(ColumnElement):
+     """Represent an expression that is ``LEFT <operator> RIGHT``."""
+ 
++    __visit_name__ = 'binary'
++
+     def __init__(self, left, right, operator, type_=None, negate=None, modifiers=None):
+         self.left = _literal_as_text(left).self_group(against=operator)
+         self.right = _literal_as_text(right).self_group(against=operator)
+@@ -2408,6 +2423,7 @@
+     off all ``FromClause`` subclasses.
+ 
+     """
++    __visit_name__ = 'join'
+ 
+     def __init__(self, left, right, onclause=None, isouter=False):
+         self.left = _selectable(left)
+@@ -2528,6 +2544,7 @@
+ 
+     """
+ 
++    __visit_name__ = 'alias'
+     named_with_column = True
+ 
+     def __init__(self, selectable, alias=None):
+@@ -2584,6 +2601,8 @@
+ class _Grouping(ColumnElement):
+     """Represent a grouping within a column expression"""
+ 
++    __visit_name__ = 'grouping'
++
+     def __init__(self, element):
+         self.element = element
+         self.type = getattr(element, 'type', None)
+@@ -2656,6 +2675,8 @@
+ 
+     """
+ 
++    __visit_name__ = 'label'
++
+     def __init__(self, name, element, type_=None):
+         while isinstance(element, _Label):
+             element = element.element
+@@ -2729,6 +2750,8 @@
+       ``ColumnClause``.
+ 
+     """
++    __visit_name__ = 'column'
++
+     def __init__(self, text, selectable=None, type_=None, is_literal=False):
+         self.key = self.name = text
+         self.table = selectable
+@@ -2801,6 +2824,8 @@
+ 
+     """
+ 
++    __visit_name__ = 'table'
++
+     named_with_column = True
+ 
+     def __init__(self, name, *columns):
+@@ -2994,7 +3019,6 @@
+ 
+ 
+ class _ScalarSelect(_Grouping):
+-    __visit_name__ = 'grouping'
+     _from_objects = []
+ 
+     def __init__(self, element):
+@@ -3020,6 +3044,8 @@
+ class CompoundSelect(_SelectBaseMixin, FromClause):
+     """Forms the basis of ``UNION``, ``UNION ALL``, and other SELECT-based set operations."""
+ 
++    __visit_name__ = 'compound_select'
++
+     def __init__(self, keyword, *selects, **kwargs):
+         self._should_correlate = kwargs.pop('correlate', False)
+         self.keyword = keyword
+@@ -3087,6 +3113,9 @@
+     ability to execute themselves and return a result set.
+ 
+     """
++
++    __visit_name__ = 'select'
++
+     def __init__(self, columns, whereclause=None, from_obj=None, distinct=False, having=None, correlate=True, prefixes=None, **kwargs):
+         """Construct a Select object.
+ 
+@@ -3444,6 +3473,8 @@
+ class _UpdateBase(ClauseElement):
+     """Form the base for ``INSERT``, ``UPDATE``, and ``DELETE`` statements."""
+ 
++    __visit_name__ = 'update_base'
++
+     supports_execution = True
+     _autocommit = True
+ 
+@@ -3477,6 +3508,9 @@
+     bind = property(bind, _set_bind)
+ 
+ class _ValuesBase(_UpdateBase):
++
++    __visit_name__ = 'values_base'
++
+     def __init__(self, table, values):
+         self.table = table
+         self.parameters = self._process_colparams(values)
+@@ -3512,6 +3546,8 @@
+     The ``Insert`` object is created using the :func:`insert()` function.
+ 
+     """
++    __visit_name__ = 'insert'
++
+     def __init__(self, table, values=None, inline=False, bind=None, prefixes=None, **kwargs):
+         _ValuesBase.__init__(self, table, values)
+         self._bind = bind
+@@ -3550,6 +3586,8 @@
+     The ``Update`` object is created using the :func:`update()` function.
+ 
+     """
++    __visit_name__ = 'update'
++
+     def __init__(self, table, whereclause, values=None, inline=False, bind=None, **kwargs):
+         _ValuesBase.__init__(self, table, values)
+         self._bind = bind
+@@ -3589,6 +3627,8 @@
+ 
+     """
+ 
++    __visit_name__ = 'delete'
++
+     def __init__(self, table, whereclause, bind=None, **kwargs):
+         self._bind = bind
+         self.table = table
+@@ -3619,6 +3659,7 @@
+         self._whereclause = clone(self._whereclause)
+ 
+ class _IdentifiedClause(ClauseElement):
++    __visit_name__ = 'identified'
+     supports_execution = True
+     _autocommit = False
+     quote = None
+@@ -3627,10 +3668,10 @@
+         self.ident = ident
+ 
+ class SavepointClause(_IdentifiedClause):
+-    pass
++    __visit_name__ = 'savepoint'
+ 
+ class RollbackToSavepointClause(_IdentifiedClause):
+-    pass
++    __visit_name__ = 'rollback_to_savepoint'
+ 
+ class ReleaseSavepointClause(_IdentifiedClause):
+-    pass
++    __visit_name__ = 'release_savepoint'
+Index: lib/sqlalchemy/sql/visitors.py
+===================================================================
+--- lib/sqlalchemy/sql/visitors.py	(revision 5457)
++++ lib/sqlalchemy/sql/visitors.py	(working copy)
+@@ -28,21 +28,22 @@
+     'cloned_traverse', 'replacement_traverse']
+     
+ class VisitableType(type):
+-    """Metaclass which applies a `__visit_name__` attribute and 
+-    `_compiler_dispatch` method to classes.
++    """Metaclass which checks for a `__visit_name__` attribute and
++    applies `_compiler_dispatch` method to classes.
+     
+     """
+     
+-    def __init__(cls, clsname, bases, dict):
+-        if not '__visit_name__' in cls.__dict__:
+-            m = re.match(r'_?(\w+?)(?:Expression|Clause|Element|$)', clsname)
+-            x = m.group(1)
+-            x = re.sub(r'(?!^)[A-Z]', lambda m:'_'+m.group(0).lower(), x)
+-            cls.__visit_name__ = x.lower()
++    def __init__(cls, clsname, bases, clsdict):
++        if cls.__name__ == 'Visitable':
++            super(VisitableType, cls).__init__(clsname, bases, clsdict)
++            return
+         
++        assert hasattr(cls, '__visit_name__'), "`Visitable` descendants " \
++                                               "should define `__visit_name__`"
++        
+         # set up an optimized visit dispatch function
+         # for use by the compiler
+-        visit_name = cls.__dict__["__visit_name__"]
++        visit_name = cls.__visit_name__
+         if isinstance(visit_name, str):
+             getter = operator.attrgetter("visit_%s" % visit_name)
+             def _compiler_dispatch(self, visitor, **kw):
+@@ -53,7 +54,7 @@
+     
+         cls._compiler_dispatch = _compiler_dispatch
+         
+-        super(VisitableType, cls).__init__(clsname, bases, dict)
++        super(VisitableType, cls).__init__(clsname, bases, clsdict)
+ 
+ class Visitable(object):
+     """Base class for visitable objects, applies the
