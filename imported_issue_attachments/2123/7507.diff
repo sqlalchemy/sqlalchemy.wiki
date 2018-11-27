@@ -1,0 +1,85 @@
+# HG changeset patch
+# User Richard Murri <rmurri@veracitymail.com>
+# Date 1302204373 21600
+# Branch rel_0_6
+# Node ID 570d4a889bf139aa506017b65431b8f1b840adc7
+# Parent 38935f1915a27f32398a991219e82a768e558636
+Fix pendingcollection tracking.
+
+The pending collection was incorrectly tracking state on a lazy backref.  If
+you were to add an item and then remove it again, the collection would try to
+remove the item once the load happened.  If the item had never been part of the
+collection this would fail.
+
+diff --git a/lib/sqlalchemy/orm/state.py b/lib/sqlalchemy/orm/state.py
+--- a/lib/sqlalchemy/orm/state.py
++++ b/lib/sqlalchemy/orm/state.py
+@@ -549,10 +549,12 @@
+     def append(self, value):
+         if value in self.deleted_items:
+             self.deleted_items.remove(value)
++        else:
+         self.added_items.add(value)
+ 
+     def remove(self, value):
+         if value in self.added_items:
+             self.added_items.remove(value)
++        else:
+         self.deleted_items.add(value)
+ 
+diff --git a/test/orm/test_attributes.py b/test/orm/test_attributes.py
+--- a/test/orm/test_attributes.py
++++ b/test/orm/test_attributes.py
+@@ -968,6 +968,9 @@
+         p.blog = b
+         assert called[0] == 0
+ 
++        # simulate that p was already attached to b (that is the only way a
++        # lazy load of [p] could work.
++        attributes.instance_state(b).get_pending('posts').added_items.remove(p)
+         lazy_load = [p]
+ 
+         p.blog = None
+diff --git a/test/orm/test_mapper.py b/test/orm/test_mapper.py
+--- a/test/orm/test_mapper.py
++++ b/test/orm/test_mapper.py
+@@ -30,6 +30,39 @@
+         })
+         assert_raises(sa.exc.ArgumentError, sa.orm.compile_mappers)
+ 
++
++    @testing.resolve_artifact_names
++    def test_pending_backref_lazy_remove(self):
++
++        mapper(Item, items)
++
++        mapper(Keyword, keywords, properties={
++            'items': relationship(Item, secondary=item_keywords, backref='keywords')
++        })
++
++        session = create_session()
++
++        # get an item with keywords
++        item = session.query(Item).join(Item.keywords).first()
++        orig_keywords = set(item.keywords)
++        new_keywords = set(orig_keywords)
++        keyword = new_keywords.pop()
++
++        session.expire(item, ['keywords'])
++
++        keyword.items.remove(item)
++
++        assert new_keywords == set(item.keywords)
++
++        session.expire(item, ['keywords'])
++
++        keyword = Keyword()
++        keyword.items.append(item)
++        keyword.items.remove(item)
++
++        assert orig_keywords == set(item.keywords)
++
++
+     @testing.resolve_artifact_names
+     def test_update_attr_keys(self):
+         """test that update()/insert() use the correct key when given InstrumentedAttributes."""
