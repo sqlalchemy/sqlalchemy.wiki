@@ -1,0 +1,27 @@
+diff -r 5a3be7842013 README.unittests
+--- a/README.unittests	Sun May 22 16:42:20 2011 -0400
++++ b/README.unittests	Mon May 23 16:56:19 2011 +0000
+@@ -151,6 +151,11 @@
+     requires using a test.cfg configuration file as the cmd.exe shell won't
+     properly pass the URL arguments into the nose test runner.
+ 
++    POSTGRESQL: Several unit tests of text matching depend on the PostgreSQL
++    cluster having an English locale (SHOW LC_COLLATE should yield something
++    starting with en_). The locale is fixed when a PostgreSQL cluster is
++    created, see http://www.postgresql.org/docs/8.4/static/app-initdb.html
++
+ If you'll be running the tests frequently, database aliases can save a lot of
+ typing.  The --dbs option lists the built-in aliases and their matching URLs:
+ 
+diff -r 5a3be7842013 test/dialect/test_postgresql.py
+--- a/test/dialect/test_postgresql.py	Sun May 22 16:42:20 2011 -0400
++++ b/test/dialect/test_postgresql.py	Mon May 23 16:56:19 2011 +0000
+@@ -296,7 +296,7 @@
+             Column('q', postgresql.ARRAY(Numeric))
+         )
+         metadata.create_all()
+-        t1.insert().execute(x=[5], y=[5], z=[6], q=[6.4])
++        t1.insert().execute(x=[5], y=[5], z=[6], q=[decimal.Decimal("6.4")])
+         row = t1.select().execute().first()
+         eq_(
+             row, 
