@@ -1,0 +1,142 @@
+diff -r 6a8e1182be4b lib/sqlalchemy/orm/mapper.py
+--- a/lib/sqlalchemy/orm/mapper.py	Sun Aug 29 18:13:44 2010 -0400
++++ b/lib/sqlalchemy/orm/mapper.py	Sun Aug 29 20:15:44 2010 -0400
+@@ -626,6 +626,7 @@
+                     # make a copy and append our column to it
+                     prop = prop.copy()
+                 prop.columns.append(column)
++
+                 self._log("appending to existing ColumnProperty %s" % (key))
+             elif prop is None or isinstance(prop, ConcreteInheritedProperty):
+                 mapped_column = []
+diff -r 6a8e1182be4b lib/sqlalchemy/orm/properties.py
+--- a/lib/sqlalchemy/orm/properties.py	Sun Aug 29 18:13:44 2010 -0400
++++ b/lib/sqlalchemy/orm/properties.py	Sun Aug 29 20:15:44 2010 -0400
+@@ -137,9 +137,9 @@
+         @util.memoized_instancemethod
+         def __clause_element__(self):
+             if self.adapter:
+-                return self.adapter(self.prop.columns[0])
++                return self.adapter(self.prop.columns[-1])
+             else:
+-                return self.prop.columns[0]._annotate({
++                return self.prop.columns[-1]._annotate({
+                                                 "parententity": self.mapper,
+                                                 "parentmapper":self.mapper})
+                 
+diff -r 6a8e1182be4b lib/sqlalchemy/orm/strategies.py
+--- a/lib/sqlalchemy/orm/strategies.py	Sun Aug 29 18:13:44 2010 -0400
++++ b/lib/sqlalchemy/orm/strategies.py	Sun Aug 29 20:15:44 2010 -0400
+@@ -118,17 +118,20 @@
+        )
+         
+     def create_row_processor(self, selectcontext, path, mapper, row, adapter):
+-        key, col = self.key, self.columns[0]
+-        if adapter:
+-            col = adapter.columns[col]
+-            
+-        if col is not None and col in row:
+-            def new_execute(state, dict_, row):
+-                dict_[key] = row[col]
++        key = self.key
++        # look through list of columns represented here
++        # to see which, if any, is present in the row.
++        for col in self.columns:
++            if adapter:
++                col = adapter.columns[col]
++            if col is not None and col in row:
++                def new_execute(state, dict_, row):
++                    dict_[key] = row[col]
++                return new_execute, None
+         else:
+             def new_execute(state, dict_, row):
+                 state.expire_attribute_pre_commit(dict_, key)
+-        return new_execute, None
++            return new_execute, None
+ 
+ log.class_logger(ColumnLoader)
+ 
+diff -r 6a8e1182be4b test/ext/test_declarative.py
+--- a/test/ext/test_declarative.py	Sun Aug 29 18:13:44 2010 -0400
++++ b/test/ext/test_declarative.py	Sun Aug 29 20:15:44 2010 -0400
+@@ -1316,7 +1316,41 @@
+             primary_language = Column('primary_language', String(50))
+ 
+         assert class_mapper(Engineer).inherits is class_mapper(Person)
+-
++    
++    def test_foreign_keys_with_col(self):
++        """Test that foreign keys that reference a literal 'id' subclass 
++        'id' attribute behave intuitively.  
++        
++        See ticket 1892.
++        
++        """
++        class Booking(Base):
++            __tablename__ = 'booking'
++            id = Column(Integer, primary_key=True)
++
++        class PlanBooking(Booking):
++            __tablename__ = 'plan_booking'
++            id = Column(Integer, ForeignKey(Booking.id),
++                            primary_key=True)
++
++        # referencing PlanBooking.id gives us the column
++        # on plan_booking, not booking
++        class FeatureBooking(Booking):
++            __tablename__ = 'feature_booking'
++            id = Column(Integer, ForeignKey(Booking.id),
++                                        primary_key=True)
++            plan_booking_id = Column(Integer,
++                                ForeignKey(PlanBooking.id))
++            
++            plan_booking = relationship(PlanBooking,
++                        backref='feature_bookings')
++        
++        assert FeatureBooking.__table__.c.plan_booking_id.\
++                    references(PlanBooking.__table__.c.id)
++
++        assert FeatureBooking.__table__.c.id.\
++                    references(Booking.__table__.c.id)
++      
+     def test_with_undefined_foreignkey(self):
+ 
+         class Parent(Base):
+diff -r 6a8e1182be4b test/orm/inheritance/test_query.py
+--- a/test/orm/inheritance/test_query.py	Sun Aug 29 18:13:44 2010 -0400
++++ b/test/orm/inheritance/test_query.py	Sun Aug 29 20:15:44 2010 -0400
+@@ -366,12 +366,28 @@
+                 sess.query(Person.name).join((Paperwork, Person.paperwork)).order_by(Person.name).all(),
+                 [(u'dilbert',), (u'dilbert',), (u'dogbert',), (u'dogbert',), (u'pointy haired boss',), (u'vlad',), (u'wally',), (u'wally',)]
+             )
+-            
+-            eq_(
+-                sess.query(Person.name).join((paperwork, Manager.person_id==paperwork.c.person_id)).order_by(Person.name).all(),
+-                [(u'dilbert',), (u'dilbert',), (u'dogbert',), (u'dogbert',), (u'pointy haired boss',), (u'vlad',), (u'wally',), (u'wally',)]
+-            )
+-            
++
++            if select_type == '':
++                # this now raises, due to [ticket:1892].  Manager.person_id is now the "person_id" column on Manager.
++                # the SQL is incorrect.
++                assert_raises(
++                    sa_exc.DBAPIError,
++                    sess.query(Person.name).join((paperwork, Manager.person_id==paperwork.c.person_id)).order_by(Person.name).all,
++                )
++            elif select_type == 'Unions':
++                # with the union, not something anyone would really be using here, it joins to 
++                # the full result set.  This is 0.6's behavior and is more or less wrong.
++                eq_(
++                    sess.query(Person.name).join((paperwork, Manager.person_id==paperwork.c.person_id)).order_by(Person.name).all(),
++                    [(u'dilbert',), (u'dilbert',), (u'dogbert',), (u'dogbert',), (u'pointy haired boss',), (u'vlad',), (u'wally',), (u'wally',)]
++                )
++            else:
++                # when a join is present and managers.person_id is available, you get the managers.
++                eq_(
++                    sess.query(Person.name).join((paperwork, Manager.person_id==paperwork.c.person_id)).order_by(Person.name).all(),
++                    [(u'dogbert',), (u'dogbert',), (u'pointy haired boss',)]
++                )
++                    
+             eq_(
+                 sess.query(Manager).join((Paperwork, Manager.paperwork)).order_by(Manager.name).all(),
+                 [m1, b1]
