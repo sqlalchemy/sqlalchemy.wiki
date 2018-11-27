@@ -1,0 +1,63 @@
+commit e6057a1c1e4be96d81dc145555121d584de97bd7
+Author: Scott Milliken <scott@deltaex.com>
+Date:   Thu Mar 3 23:02:30 2016 -0800
+
+    Supporting PostgreSQL 'WITH HOLD' cursor option.
+
+diff --git a/lib/sqlalchemy/dialects/postgresql/psycopg2.py b/lib/sqlalchemy/dialects/postgresql/psycopg2.py
+index fe245b2..1be3c64 100644
+--- a/lib/sqlalchemy/dialects/postgresql/psycopg2.py
++++ b/lib/sqlalchemy/dialects/postgresql/psycopg2.py
+@@ -453,15 +453,16 @@ class PGExecutionContext_psycopg2(PGExecutionContext):
+             is_server_side = \
+                 self.execution_options.get('stream_results', False)
+ 
++        withhold = self.execution_options.get('with_hold', False)
+         self.__is_server_side = is_server_side
+         if is_server_side:
+             # use server-side cursors:
+             # http://lists.initd.org/pipermail/psycopg/2007-January/005251.html
+             ident = "c_%s_%s" % (hex(id(self))[2:],
+                                  hex(_server_side_id())[2:])
+-            return self._dbapi_connection.cursor(ident)
++            return self._dbapi_connection.cursor(ident, withhold=withhold)
+         else:
+-            return self._dbapi_connection.cursor()
++            return self._dbapi_connection.cursor(withhold=withhold)
+ 
+     def get_result_proxy(self):
+         # TODO: ouch
+diff --git a/lib/sqlalchemy/orm/query.py b/lib/sqlalchemy/orm/query.py
+index f68a309..7a8ca18 100644
+--- a/lib/sqlalchemy/orm/query.py
++++ b/lib/sqlalchemy/orm/query.py
+@@ -709,7 +709,7 @@ class Query(object):
+                                     polymorphic_on=polymorphic_on)
+ 
+     @_generative()
+-    def yield_per(self, count):
++    def yield_per(self, count, with_hold=False):
+         """Yield only ``count`` rows at a time.
+ 
+         The purpose of this method is when fetching very large result sets
+@@ -750,8 +750,8 @@ class Query(object):
+             :meth:`~sqlalchemy.orm.query.Query.yield_per`.
+ 
+             Also note that while
+-            :meth:`~sqlalchemy.orm.query.Query.yield_per` will set the
+-            ``stream_results`` execution option to True, currently
++            :meth:`~sqlalchemy.orm.query.Query.yield_per` will set the execution options
++            ``stream_results`` to True and ``with_hold`` to False, currently
+             this is only understood by
+             :mod:`~sqlalchemy.dialects.postgresql.psycopg2` dialect
+             which will stream results using server side cursors
+@@ -769,7 +769,8 @@ class Query(object):
+         self._yield_per = count
+         self._execution_options = self._execution_options.union(
+             {"stream_results": True,
+-             "max_row_buffer": count})
++             "max_row_buffer": count,
++             "with_hold": with_hold})
+ 
+     def get(self, ident):
+         """Return an instance based on the given primary key identifier,
