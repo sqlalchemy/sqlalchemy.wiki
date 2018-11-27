@@ -1,0 +1,13 @@
+class _CompareMixin(object):
+    ....
+##################### ticket 475
+    def startswith(self, other):
+        perc = isinstance(other,(str,unicode)) and '%' or sql.literal('%',type= sqltypes.String)
+        return self._compare('LIKE', other + perc)
+    def endswith(self, other):
+        if isinstance(other,(str,unicode)): po = '%' + other
+        else:
+            po = sql.literal('%', type= sqltypes.String) + other
+            po.type = sqltypes.to_instance( sqltypes.String)     #force!
+        return self._compare('LIKE', po)
+
