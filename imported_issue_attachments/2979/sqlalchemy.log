@@ -1,0 +1,682 @@
+/usr/lib64/python3.4/imp.py:32: PendingDeprecationWarning: the imp module is deprecated in favour of importlib; see the module's documentation for alternative uses
+  PendingDeprecationWarning)
+...........................................................................................................................................................FF...................................................S.............SSSS..........SSSS........S..............................S..SSS..SS.S.S.S...S.....SS....................................SSSSSSS..SSSSSSSSS.............................SSS........SSS.SSSS......S........SSS.SS.......................SS.......SSSSSSS.SSSS.................................................../tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/testing/engines.py:46: UserWarning: testing_reaper couldn't rollback/close connection: Cannot operate on a closed database.
+  "rollback/close connection: %s" % e)
+.............S.SS.S.S.SS..SSS..S.S.S.S.....................S..S..........................S...S.....................................................................................S..........S.......................................S......................................................................................................................................................SS.....SS...........................S......................S.S.SSSSS....SSSS.........SSS...S.SSS..........SS.......S.S....SS.SS..S..S.SS.......................................................................................................................................................................................................................................................................................................EEEE....................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................F.....................................................................................................................................................................................................................................................................................................................................E....................................................................................................................................................................................................................................S..................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................S.......S..S.SSS.S................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................S................................S..S.....................S.......................................................................................SSS.S.........SSSSSSSS......SSSSSSS........SS...SS...............S.............................S.....................................................SS.SS..............................................................................................................S.......................................................................................................................................................................................................................EEE....EEE..S...SS...S.S...S....SS....................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................S......S...........................................S......................SS.....S............................................S..SSSS.................................................................................................................................................................................................S......................../tmp/sqlalchemy/test/sql/test_types.py:1220: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/sqlalchemy/test/sql/../binary_data_one.dat'>
+  return open(f, mode='rb').read()
+/tmp/sqlalchemy/test/sql/test_types.py:1220: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/sqlalchemy/test/sql/../binary_data_two.dat'>
+  return open(f, mode='rb').read()
+..........................................................................................................SSSSSSSS..............
+======================================================================
+ERROR: test.ext.test_horizontal_shard.AttachedFileShardTest.test_roundtrip
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 877, in _execute_context
+    context = constructor(dialect, self, conn, *args)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 559, in _init_compiled
+    self.__process_defaults()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 941, in __process_defaults
+    val = self.get_insert_default(c)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 895, in get_insert_default
+    return self._exec_default(column.default, column.type)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 881, in _exec_default
+    return default.arg(self)
+TypeError: tzinfo argument must be None or of a tzinfo subclass, not type 'SQLiteExecutionContext'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/lib64/python3.4/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/tmp/sqlalchemy/test/ext/test_horizontal_shard.py", line 171, in test_roundtrip
+    sess = self._fixture_data()
+  File "/tmp/sqlalchemy/test/ext/test_horizontal_shard.py", line 166, in _fixture_data
+    sess.commit()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 765, in commit
+    self.transaction.commit()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 370, in commit
+    self._prepare_impl()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 350, in _prepare_impl
+    self.session.flush()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 1903, in flush
+    self._flush(objects)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 2021, in _flush
+    transaction.rollback(_capture_exception=True)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/langhelpers.py", line 57, in __exit__
+    compat.reraise(exc_type, exc_value, exc_tb)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 168, in reraise
+    raise value
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 1985, in _flush
+    flush_context.execute()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/unitofwork.py", line 370, in execute
+    rec.execute(self)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/unitofwork.py", line 523, in execute
+    uow
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/persistence.py", line 64, in save_obj
+    mapper, table, insert)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/persistence.py", line 594, in _emit_insert_statements
+    execute(statement, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 717, in execute
+    return meth(self, multiparams, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/sql/elements.py", line 317, in _execute_on_connection
+    return connection._execute_clauseelement(self, multiparams, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 814, in _execute_clauseelement
+    compiled_sql, distilled_params
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 881, in _execute_context
+    None, None)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 1076, in _handle_dbapi_exception
+    exc_info
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 174, in raise_from_cause
+    reraise(type(exception), exception, tb=exc_tb, cause=exc_value)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 167, in reraise
+    raise value.with_traceback(tb)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 877, in _execute_context
+    context = constructor(dialect, self, conn, *args)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 559, in _init_compiled
+    self.__process_defaults()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 941, in __process_defaults
+    val = self.get_insert_default(c)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 895, in get_insert_default
+    return self._exec_default(column.default, column.type)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 881, in _exec_default
+    return default.arg(self)
+sqlalchemy.exc.StatementError: tzinfo argument must be None or of a tzinfo subclass, not type 'SQLiteExecutionContext' (original cause: TypeError: tzinfo argument must be None or of a tzinfo subclass, not type 'SQLiteExecutionContext') 'INSERT INTO changeme.weather_reports (location_id, temperature, report_time) VALUES (?, ?, ?)' [{'location_id': 1, 'temperature': 80.0}]
+
+======================================================================
+ERROR: test.ext.test_horizontal_shard.AttachedFileShardTest.test_shard_id_event
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 877, in _execute_context
+    context = constructor(dialect, self, conn, *args)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 559, in _init_compiled
+    self.__process_defaults()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 941, in __process_defaults
+    val = self.get_insert_default(c)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 895, in get_insert_default
+    return self._exec_default(column.default, column.type)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 881, in _exec_default
+    return default.arg(self)
+TypeError: tzinfo argument must be None or of a tzinfo subclass, not type 'SQLiteExecutionContext'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/lib64/python3.4/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/tmp/sqlalchemy/test/ext/test_horizontal_shard.py", line 202, in test_shard_id_event
+    sess = self._fixture_data()
+  File "/tmp/sqlalchemy/test/ext/test_horizontal_shard.py", line 166, in _fixture_data
+    sess.commit()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 765, in commit
+    self.transaction.commit()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 370, in commit
+    self._prepare_impl()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 350, in _prepare_impl
+    self.session.flush()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 1903, in flush
+    self._flush(objects)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 2021, in _flush
+    transaction.rollback(_capture_exception=True)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/langhelpers.py", line 57, in __exit__
+    compat.reraise(exc_type, exc_value, exc_tb)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 168, in reraise
+    raise value
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 1985, in _flush
+    flush_context.execute()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/unitofwork.py", line 370, in execute
+    rec.execute(self)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/unitofwork.py", line 523, in execute
+    uow
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/persistence.py", line 64, in save_obj
+    mapper, table, insert)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/persistence.py", line 594, in _emit_insert_statements
+    execute(statement, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 717, in execute
+    return meth(self, multiparams, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/sql/elements.py", line 317, in _execute_on_connection
+    return connection._execute_clauseelement(self, multiparams, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 814, in _execute_clauseelement
+    compiled_sql, distilled_params
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 881, in _execute_context
+    None, None)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 1076, in _handle_dbapi_exception
+    exc_info
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 174, in raise_from_cause
+    reraise(type(exception), exception, tb=exc_tb, cause=exc_value)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 167, in reraise
+    raise value.with_traceback(tb)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 877, in _execute_context
+    context = constructor(dialect, self, conn, *args)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 559, in _init_compiled
+    self.__process_defaults()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 941, in __process_defaults
+    val = self.get_insert_default(c)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 895, in get_insert_default
+    return self._exec_default(column.default, column.type)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 881, in _exec_default
+    return default.arg(self)
+sqlalchemy.exc.StatementError: tzinfo argument must be None or of a tzinfo subclass, not type 'SQLiteExecutionContext' (original cause: TypeError: tzinfo argument must be None or of a tzinfo subclass, not type 'SQLiteExecutionContext') 'INSERT INTO changeme.weather_reports (location_id, temperature, report_time) VALUES (?, ?, ?)' [{'location_id': 1, 'temperature': 80.0}]
+
+======================================================================
+ERROR: test.ext.test_horizontal_shard.DistinctEngineShardTest.test_roundtrip
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 877, in _execute_context
+    context = constructor(dialect, self, conn, *args)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 559, in _init_compiled
+    self.__process_defaults()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 941, in __process_defaults
+    val = self.get_insert_default(c)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 895, in get_insert_default
+    return self._exec_default(column.default, column.type)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 881, in _exec_default
+    return default.arg(self)
+TypeError: tzinfo argument must be None or of a tzinfo subclass, not type 'SQLiteExecutionContext'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/lib64/python3.4/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/tmp/sqlalchemy/test/ext/test_horizontal_shard.py", line 171, in test_roundtrip
+    sess = self._fixture_data()
+  File "/tmp/sqlalchemy/test/ext/test_horizontal_shard.py", line 166, in _fixture_data
+    sess.commit()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 765, in commit
+    self.transaction.commit()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 370, in commit
+    self._prepare_impl()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 350, in _prepare_impl
+    self.session.flush()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 1903, in flush
+    self._flush(objects)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 2021, in _flush
+    transaction.rollback(_capture_exception=True)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/langhelpers.py", line 57, in __exit__
+    compat.reraise(exc_type, exc_value, exc_tb)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 168, in reraise
+    raise value
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 1985, in _flush
+    flush_context.execute()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/unitofwork.py", line 370, in execute
+    rec.execute(self)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/unitofwork.py", line 523, in execute
+    uow
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/persistence.py", line 64, in save_obj
+    mapper, table, insert)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/persistence.py", line 594, in _emit_insert_statements
+    execute(statement, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 717, in execute
+    return meth(self, multiparams, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/sql/elements.py", line 317, in _execute_on_connection
+    return connection._execute_clauseelement(self, multiparams, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 814, in _execute_clauseelement
+    compiled_sql, distilled_params
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 881, in _execute_context
+    None, None)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 1076, in _handle_dbapi_exception
+    exc_info
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 174, in raise_from_cause
+    reraise(type(exception), exception, tb=exc_tb, cause=exc_value)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 167, in reraise
+    raise value.with_traceback(tb)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 877, in _execute_context
+    context = constructor(dialect, self, conn, *args)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 559, in _init_compiled
+    self.__process_defaults()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 941, in __process_defaults
+    val = self.get_insert_default(c)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 895, in get_insert_default
+    return self._exec_default(column.default, column.type)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 881, in _exec_default
+    return default.arg(self)
+sqlalchemy.exc.StatementError: tzinfo argument must be None or of a tzinfo subclass, not type 'SQLiteExecutionContext' (original cause: TypeError: tzinfo argument must be None or of a tzinfo subclass, not type 'SQLiteExecutionContext') 'INSERT INTO weather_reports (location_id, temperature, report_time) VALUES (?, ?, ?)' [{'location_id': 1, 'temperature': 80.0}]
+
+======================================================================
+ERROR: test.ext.test_horizontal_shard.DistinctEngineShardTest.test_shard_id_event
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 877, in _execute_context
+    context = constructor(dialect, self, conn, *args)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 559, in _init_compiled
+    self.__process_defaults()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 941, in __process_defaults
+    val = self.get_insert_default(c)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 895, in get_insert_default
+    return self._exec_default(column.default, column.type)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 881, in _exec_default
+    return default.arg(self)
+TypeError: tzinfo argument must be None or of a tzinfo subclass, not type 'SQLiteExecutionContext'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/lib64/python3.4/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/tmp/sqlalchemy/test/ext/test_horizontal_shard.py", line 202, in test_shard_id_event
+    sess = self._fixture_data()
+  File "/tmp/sqlalchemy/test/ext/test_horizontal_shard.py", line 166, in _fixture_data
+    sess.commit()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 765, in commit
+    self.transaction.commit()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 370, in commit
+    self._prepare_impl()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 350, in _prepare_impl
+    self.session.flush()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 1903, in flush
+    self._flush(objects)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 2021, in _flush
+    transaction.rollback(_capture_exception=True)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/langhelpers.py", line 57, in __exit__
+    compat.reraise(exc_type, exc_value, exc_tb)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 168, in reraise
+    raise value
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/session.py", line 1985, in _flush
+    flush_context.execute()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/unitofwork.py", line 370, in execute
+    rec.execute(self)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/unitofwork.py", line 523, in execute
+    uow
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/persistence.py", line 64, in save_obj
+    mapper, table, insert)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/orm/persistence.py", line 594, in _emit_insert_statements
+    execute(statement, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 717, in execute
+    return meth(self, multiparams, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/sql/elements.py", line 317, in _execute_on_connection
+    return connection._execute_clauseelement(self, multiparams, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 814, in _execute_clauseelement
+    compiled_sql, distilled_params
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 881, in _execute_context
+    None, None)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 1076, in _handle_dbapi_exception
+    exc_info
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 174, in raise_from_cause
+    reraise(type(exception), exception, tb=exc_tb, cause=exc_value)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 167, in reraise
+    raise value.with_traceback(tb)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 877, in _execute_context
+    context = constructor(dialect, self, conn, *args)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 559, in _init_compiled
+    self.__process_defaults()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 941, in __process_defaults
+    val = self.get_insert_default(c)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 895, in get_insert_default
+    return self._exec_default(column.default, column.type)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 881, in _exec_default
+    return default.arg(self)
+sqlalchemy.exc.StatementError: tzinfo argument must be None or of a tzinfo subclass, not type 'SQLiteExecutionContext' (original cause: TypeError: tzinfo argument must be None or of a tzinfo subclass, not type 'SQLiteExecutionContext') 'INSERT INTO weather_reports (location_id, temperature, report_time) VALUES (?, ?, ?)' [{'location_id': 1, 'temperature': 80.0}]
+
+======================================================================
+ERROR: test.orm.test_composites.PointTest.test_delete
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/usr/lib64/python3.4/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/tmp/sqlalchemy/test/orm/test_composites.py", line 264, in test_delete
+    del e.end
+TypeError: __delete__() takes 1 positional argument but 2 were given
+
+======================================================================
+ERROR: test.sql.test_defaults.DefaultTest.test_insert
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 877, in _execute_context
+    context = constructor(dialect, self, conn, *args)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 559, in _init_compiled
+    self.__process_defaults()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 941, in __process_defaults
+    val = self.get_insert_default(c)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 895, in get_insert_default
+    return self._exec_default(column.default, column.type)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 881, in _exec_default
+    return default.arg(self)
+TypeError: today() takes no arguments (1 given)
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/lib64/python3.4/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "<string>", line 2, in test_insert
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/testing/exclusions.py", line 80, in decorate
+    return fn(*args, **kw)
+  File "/tmp/sqlalchemy/test/sql/test_defaults.py", line 279, in test_insert
+    r = t.insert().execute()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/sql/base.py", line 374, in execute
+    return e._execute_clauseelement(self, multiparams, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 1658, in _execute_clauseelement
+    return connection._execute_clauseelement(elem, multiparams, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 814, in _execute_clauseelement
+    compiled_sql, distilled_params
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 881, in _execute_context
+    None, None)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 1076, in _handle_dbapi_exception
+    exc_info
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 174, in raise_from_cause
+    reraise(type(exception), exception, tb=exc_tb, cause=exc_value)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 167, in reraise
+    raise value.with_traceback(tb)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 877, in _execute_context
+    context = constructor(dialect, self, conn, *args)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 559, in _init_compiled
+    self.__process_defaults()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 941, in __process_defaults
+    val = self.get_insert_default(c)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 895, in get_insert_default
+    return self._exec_default(column.default, column.type)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 881, in _exec_default
+    return default.arg(self)
+sqlalchemy.exc.StatementError: today() takes no arguments (1 given) (original cause: TypeError: today() takes no arguments (1 given)) 'INSERT INTO default_test1 (col1, col2, col3, col6, boolcol1, boolcol2, col7, col8, col9, col10) VALUES (?, ?, length(?), CURRENT_DATE, ?, ?, ?, ?, ?, ?)' []
+
+======================================================================
+ERROR: test.sql.test_defaults.DefaultTest.test_insert_values
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 877, in _execute_context
+    context = constructor(dialect, self, conn, *args)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 559, in _init_compiled
+    self.__process_defaults()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 941, in __process_defaults
+    val = self.get_insert_default(c)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 895, in get_insert_default
+    return self._exec_default(column.default, column.type)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 881, in _exec_default
+    return default.arg(self)
+TypeError: today() takes no arguments (1 given)
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/lib64/python3.4/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/tmp/sqlalchemy/test/sql/test_defaults.py", line 364, in test_insert_values
+    t.insert(values={'col3': 50}).execute()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/sql/base.py", line 374, in execute
+    return e._execute_clauseelement(self, multiparams, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 1658, in _execute_clauseelement
+    return connection._execute_clauseelement(elem, multiparams, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 814, in _execute_clauseelement
+    compiled_sql, distilled_params
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 881, in _execute_context
+    None, None)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 1076, in _handle_dbapi_exception
+    exc_info
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 174, in raise_from_cause
+    reraise(type(exception), exception, tb=exc_tb, cause=exc_value)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 167, in reraise
+    raise value.with_traceback(tb)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 877, in _execute_context
+    context = constructor(dialect, self, conn, *args)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 559, in _init_compiled
+    self.__process_defaults()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 941, in __process_defaults
+    val = self.get_insert_default(c)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 895, in get_insert_default
+    return self._exec_default(column.default, column.type)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 881, in _exec_default
+    return default.arg(self)
+sqlalchemy.exc.StatementError: today() takes no arguments (1 given) (original cause: TypeError: today() takes no arguments (1 given)) 'INSERT INTO default_test1 (col1, col2, col3, col6, boolcol1, boolcol2, col7, col8, col9, col10) VALUES (?, ?, ?, CURRENT_DATE, ?, ?, ?, ?, ?, ?)' []
+
+======================================================================
+ERROR: test.sql.test_defaults.DefaultTest.test_insertmany
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 877, in _execute_context
+    context = constructor(dialect, self, conn, *args)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 559, in _init_compiled
+    self.__process_defaults()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 929, in __process_defaults
+    val = self.get_insert_default(c)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 895, in get_insert_default
+    return self._exec_default(column.default, column.type)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 881, in _exec_default
+    return default.arg(self)
+TypeError: today() takes no arguments (1 given)
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/lib64/python3.4/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "<string>", line 2, in test_insertmany
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/testing/exclusions.py", line 80, in decorate
+    return fn(*args, **kw)
+  File "/tmp/sqlalchemy/test/sql/test_defaults.py", line 315, in test_insertmany
+    t.insert().execute({}, {}, {})
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/sql/base.py", line 374, in execute
+    return e._execute_clauseelement(self, multiparams, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 1658, in _execute_clauseelement
+    return connection._execute_clauseelement(elem, multiparams, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 814, in _execute_clauseelement
+    compiled_sql, distilled_params
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 881, in _execute_context
+    None, None)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 1076, in _handle_dbapi_exception
+    exc_info
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 174, in raise_from_cause
+    reraise(type(exception), exception, tb=exc_tb, cause=exc_value)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 167, in reraise
+    raise value.with_traceback(tb)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 877, in _execute_context
+    context = constructor(dialect, self, conn, *args)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 559, in _init_compiled
+    self.__process_defaults()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 929, in __process_defaults
+    val = self.get_insert_default(c)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 895, in get_insert_default
+    return self._exec_default(column.default, column.type)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 881, in _exec_default
+    return default.arg(self)
+sqlalchemy.exc.StatementError: today() takes no arguments (1 given) (original cause: TypeError: today() takes no arguments (1 given)) 'INSERT INTO default_test1 (col1, col2, col3, col6, boolcol1, boolcol2, col7, col8, col9, col10) VALUES (?, ?, length(?), CURRENT_DATE, ?, ?, ?, ?, ?, ?)' ({}, {}, {})
+
+======================================================================
+ERROR: test.sql.test_defaults.DefaultTest.test_update
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 877, in _execute_context
+    context = constructor(dialect, self, conn, *args)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 559, in _init_compiled
+    self.__process_defaults()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 941, in __process_defaults
+    val = self.get_insert_default(c)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 895, in get_insert_default
+    return self._exec_default(column.default, column.type)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 881, in _exec_default
+    return default.arg(self)
+TypeError: today() takes no arguments (1 given)
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/lib64/python3.4/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "<string>", line 2, in test_update
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/testing/exclusions.py", line 80, in decorate
+    return fn(*args, **kw)
+  File "/tmp/sqlalchemy/test/sql/test_defaults.py", line 398, in test_update
+    r = t.insert().execute()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/sql/base.py", line 374, in execute
+    return e._execute_clauseelement(self, multiparams, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 1658, in _execute_clauseelement
+    return connection._execute_clauseelement(elem, multiparams, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 814, in _execute_clauseelement
+    compiled_sql, distilled_params
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 881, in _execute_context
+    None, None)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 1076, in _handle_dbapi_exception
+    exc_info
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 174, in raise_from_cause
+    reraise(type(exception), exception, tb=exc_tb, cause=exc_value)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 167, in reraise
+    raise value.with_traceback(tb)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 877, in _execute_context
+    context = constructor(dialect, self, conn, *args)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 559, in _init_compiled
+    self.__process_defaults()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 941, in __process_defaults
+    val = self.get_insert_default(c)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 895, in get_insert_default
+    return self._exec_default(column.default, column.type)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 881, in _exec_default
+    return default.arg(self)
+sqlalchemy.exc.StatementError: today() takes no arguments (1 given) (original cause: TypeError: today() takes no arguments (1 given)) 'INSERT INTO default_test1 (col1, col2, col3, col6, boolcol1, boolcol2, col7, col8, col9, col10) VALUES (?, ?, length(?), CURRENT_DATE, ?, ?, ?, ?, ?, ?)' []
+
+======================================================================
+ERROR: test.sql.test_defaults.DefaultTest.test_update_values
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 877, in _execute_context
+    context = constructor(dialect, self, conn, *args)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 559, in _init_compiled
+    self.__process_defaults()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 941, in __process_defaults
+    val = self.get_insert_default(c)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 895, in get_insert_default
+    return self._exec_default(column.default, column.type)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 881, in _exec_default
+    return default.arg(self)
+TypeError: today() takes no arguments (1 given)
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/lib64/python3.4/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "<string>", line 2, in test_update_values
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/testing/exclusions.py", line 80, in decorate
+    return fn(*args, **kw)
+  File "/tmp/sqlalchemy/test/sql/test_defaults.py", line 411, in test_update_values
+    r = t.insert().execute()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/sql/base.py", line 374, in execute
+    return e._execute_clauseelement(self, multiparams, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 1658, in _execute_clauseelement
+    return connection._execute_clauseelement(elem, multiparams, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 814, in _execute_clauseelement
+    compiled_sql, distilled_params
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 881, in _execute_context
+    None, None)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 1076, in _handle_dbapi_exception
+    exc_info
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 174, in raise_from_cause
+    reraise(type(exception), exception, tb=exc_tb, cause=exc_value)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 167, in reraise
+    raise value.with_traceback(tb)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 877, in _execute_context
+    context = constructor(dialect, self, conn, *args)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 559, in _init_compiled
+    self.__process_defaults()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 941, in __process_defaults
+    val = self.get_insert_default(c)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 895, in get_insert_default
+    return self._exec_default(column.default, column.type)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 881, in _exec_default
+    return default.arg(self)
+sqlalchemy.exc.StatementError: today() takes no arguments (1 given) (original cause: TypeError: today() takes no arguments (1 given)) 'INSERT INTO default_test1 (col1, col2, col3, col6, boolcol1, boolcol2, col7, col8, col9, col10) VALUES (?, ?, length(?), CURRENT_DATE, ?, ?, ?, ?, ?, ?)' []
+
+======================================================================
+ERROR: test.sql.test_defaults.DefaultTest.test_updatemany
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 877, in _execute_context
+    context = constructor(dialect, self, conn, *args)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 559, in _init_compiled
+    self.__process_defaults()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 929, in __process_defaults
+    val = self.get_insert_default(c)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 895, in get_insert_default
+    return self._exec_default(column.default, column.type)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 881, in _exec_default
+    return default.arg(self)
+TypeError: today() takes no arguments (1 given)
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/lib64/python3.4/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "<string>", line 2, in test_updatemany
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/testing/exclusions.py", line 80, in decorate
+    return fn(*args, **kw)
+  File "/tmp/sqlalchemy/test/sql/test_defaults.py", line 375, in test_updatemany
+    t.insert().execute({}, {}, {})
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/sql/base.py", line 374, in execute
+    return e._execute_clauseelement(self, multiparams, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 1658, in _execute_clauseelement
+    return connection._execute_clauseelement(elem, multiparams, params)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 814, in _execute_clauseelement
+    compiled_sql, distilled_params
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 881, in _execute_context
+    None, None)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 1076, in _handle_dbapi_exception
+    exc_info
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 174, in raise_from_cause
+    reraise(type(exception), exception, tb=exc_tb, cause=exc_value)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/util/compat.py", line 167, in reraise
+    raise value.with_traceback(tb)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/base.py", line 877, in _execute_context
+    context = constructor(dialect, self, conn, *args)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 559, in _init_compiled
+    self.__process_defaults()
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 929, in __process_defaults
+    val = self.get_insert_default(c)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 895, in get_insert_default
+    return self._exec_default(column.default, column.type)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/engine/default.py", line 881, in _exec_default
+    return default.arg(self)
+sqlalchemy.exc.StatementError: today() takes no arguments (1 given) (original cause: TypeError: today() takes no arguments (1 given)) 'INSERT INTO default_test1 (col1, col2, col3, col6, boolcol1, boolcol2, col7, col8, col9, col10) VALUES (?, ?, length(?), CURRENT_DATE, ?, ?, ?, ?, ?, ?)' ({}, {}, {})
+
+======================================================================
+FAIL: test.base.test_utils.TestFormatArgspec.test_init_bare
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/usr/lib64/python3.4/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "<string>", line 2, in test_init_bare
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/testing/exclusions.py", line 80, in decorate
+    return fn(*args, **kw)
+  File "/tmp/sqlalchemy/test/base/test_utils.py", line 1546, in test_init_bare
+    self._test_init(False, object_spec, wrapper_spec, custom_spec)
+  File "/tmp/sqlalchemy/test/base/test_utils.py", line 1559, in _test_init
+    test(O.__init__, object_spec)
+  File "/tmp/sqlalchemy/test/base/test_utils.py", line 1554, in test
+    eq_(parsed, wanted)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/testing/assertions.py", line 147, in eq_
+    assert a == b, msg or "%r != %r" % (a, b)
+AssertionError: {'apply_pos': 'self, *args, **kwargs', 'self_arg': 'self', 'apply_kw': 'self, *args, **kwargs', 'args': 'self, *args, **kwargs'} != {'apply_pos': 'self', 'self_arg': 'self', 'apply_kw': 'self', 'args': 'self'}
+
+======================================================================
+FAIL: test.base.test_utils.TestFormatArgspec.test_init_grouped
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/usr/lib64/python3.4/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "<string>", line 2, in test_init_grouped
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/testing/exclusions.py", line 80, in decorate
+    return fn(*args, **kw)
+  File "/tmp/sqlalchemy/test/base/test_utils.py", line 1530, in test_init_grouped
+    self._test_init(None, object_spec, wrapper_spec, custom_spec)
+  File "/tmp/sqlalchemy/test/base/test_utils.py", line 1559, in _test_init
+    test(O.__init__, object_spec)
+  File "/tmp/sqlalchemy/test/base/test_utils.py", line 1554, in test
+    eq_(parsed, wanted)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/testing/assertions.py", line 147, in eq_
+    assert a == b, msg or "%r != %r" % (a, b)
+AssertionError: {'apply_pos': '(self, *args, **kwargs)', 'self_arg': 'self', 'apply_kw': '(self, *args, **kwargs)', 'args': '(self, *args, **kwargs)'} != {'apply_pos': '(self)', 'self_arg': 'self', 'apply_kw': '(self)', 'args': '(self)'}
+
+======================================================================
+FAIL: test.orm.test_attributes.AttributesTest.test_pickleness
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/usr/lib64/python3.4/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/tmp/sqlalchemy/test/orm/test_attributes.py", line 268, in test_pickleness
+    self.assert_(pk_o3 == pk_o4)
+  File "/tmp/sqlalchemy/build/lib.linux-x86_64-3.4/sqlalchemy/testing/fixtures.py", line 38, in assert_
+    assert val, msg
+AssertionError: None
+
+----------------------------------------------------------------------
+Ran 5772 tests in 242.001s
+
+FAILED (SKIP=193, errors=11, failures=3)
