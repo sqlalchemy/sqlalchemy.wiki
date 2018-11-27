@@ -1,0 +1,92 @@
+Index: test/orm/test_naturalpks.py
+===================================================================
+--- test/orm/test_naturalpks.py	(revision 6715)
++++ test/orm/test_naturalpks.py	(working copy)
+@@ -588,12 +588,10 @@
+             pass
+     
+         
+-    @testing.fails_on_everything_except('sqlite') # Ticket #1671
+     @testing.fails_on('oracle', 'oracle doesnt support ON UPDATE CASCADE')
+     def test_onetomany_passive(self):
+         self._test_onetomany(True)
+ 
+-    @testing.fails_on_everything_except('sqlite') # Ticket #1671
+     def test_onetomany_nonpassive(self):
+         self._test_onetomany(False)
+         
+Index: lib/sqlalchemy/orm/unitofwork.py
+===================================================================
+--- lib/sqlalchemy/orm/unitofwork.py	(revision 6714)
++++ lib/sqlalchemy/orm/unitofwork.py	(working copy)
+@@ -99,7 +99,10 @@
+         self.attributes = {}
+         
+         self.processors = set()
+-        
++    
++    def store_pk_cascade_note(self, state, cols):
++        self.attributes[("pk_cascaded", state)] = set(cols)
++    
+     def get_attribute_history(self, state, key, passive=True):
+         hashkey = ("history", state, key)
+ 
+Index: lib/sqlalchemy/orm/dependency.py
+===================================================================
+--- lib/sqlalchemy/orm/dependency.py	(revision 6715)
++++ lib/sqlalchemy/orm/dependency.py	(working copy)
+@@ -229,7 +229,10 @@
+                     if self._pks_changed(uowcommit, state):
+                         for child in history.unchanged:
+                             self._synchronize(state, child, None, False, uowcommit)
+-
++                            uowcommit.store_pk_cascade_note(
++                                                child, 
++                                                [r for l, r in self.prop.synchronize_pairs])
++                            
+     def preprocess_dependencies(self, task, deplist, uowcommit, delete = False):
+         if delete:
+             # head object is being deleted, and we manage its list of child objects
+@@ -237,7 +240,8 @@
+             if not self.post_update:
+                 should_null_fks = not self.cascade.delete and not self.passive_deletes == 'all'
+                 for state in deplist:
+-                    history = uowcommit.get_attribute_history(state, self.key, passive=self.passive_deletes)
++                    history = uowcommit.get_attribute_history(
++                                                state, self.key, passive=self.passive_deletes)
+                     if history:
+                         for child in history.deleted:
+                             if child is not None and self.hasparent(child) is False:
+Index: lib/sqlalchemy/orm/mapper.py
+===================================================================
+--- lib/sqlalchemy/orm/mapper.py	(revision 6715)
++++ lib/sqlalchemy/orm/mapper.py	(working copy)
+@@ -1402,12 +1402,22 @@
+                                     params[col.key] = prop.get_col_value(col, history.added[0])
+ 
+                                 if col in pks:
+-                                    # TODO: there is one case we want to use history.added for
+-                                    # the PK value - when we know that the PK has already been
+-                                    # updated via CASCADE.   This information needs to get here
+-                                    # somehow.  see [ticket:1671]
+-                                    
+-                                    if history.deleted:
++                                    # check for a note in the attributes expressing
++                                    # if this column was "cascaded" from an FK
++                                    # TODO: better system in uowtransaction for notes like these,
++                                    # minimize overhead since this is extremely rare
++                                    if ("pk_cascaded", state) in uowtransaction.attributes and \
++                                            col in uowtransaction.\
++                                                        attributes[("pk_cascaded", state)] and \
++                                            connection.dialect.name != 'sqlite':
++                                            # TODO: generalize how to check for cascade-aware:
++                                            # i.e. check for InnoDB, backend, other stuff:
++                                            # connection.dialect.col_cascades(col):
++                                        params[col._label] = \
++                                                prop.get_col_value(col, history.added[0])
++                                        hasdata = True
++                                        
++                                    elif history.deleted:
+                                         # PK is changing - use the old value to locate the row
+                                         params[col._label] = \
+                                                 prop.get_col_value(col, history.deleted[0])
