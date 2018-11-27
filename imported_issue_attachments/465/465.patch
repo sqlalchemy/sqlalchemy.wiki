@@ -1,0 +1,46 @@
+Index: lib/sqlalchemy/orm/mapper.py
+===================================================================
+--- lib/sqlalchemy/orm/mapper.py	(revision 2308)
++++ lib/sqlalchemy/orm/mapper.py	(working copy)
+@@ -1280,6 +1280,7 @@
+         and calls each properties execute() method."""
+         for prop in self.__props.values():
+             prop.execute(selectcontext, instance, row, identitykey, isnew)
++        self.extension.instance_populated(selectcontext, row, instance, identitykey, isnew)
+ 
+ Mapper.logger = logging.class_logger(Mapper)
+ 
+@@ -1372,6 +1373,24 @@
+         if desired.
+         """
+         return EXT_PASS
++
++    def instance_populated(self, selectcontext, row, instance, identitykey, isnew):
++        """recieve an object instance after that instance has been populated.
++        
++        This method enable you to write process on instance based on its populated 
++        attributes (ie: extend your instance with data comming from an other repository
++        like ldap, ...)
++        
++        selectcontext - SelectionContext corresponding to the instances() call
++        
++        row - the result row from the database
++        
++        instance - the object instance to be appended to the result
++        
++        identitykey - the identity key of the instance
++        """
++        return EXT_PASS
++
+     def before_insert(self, mapper, connection, instance):
+         """receive an object instance before that instance is INSERTed into its table.
+         
+@@ -1420,6 +1439,8 @@
+         return self._do('append_result', *args, **kwargs)
+     def populate_instance(self, *args, **kwargs):
+         return self._do('populate_instance', *args, **kwargs)
++    def instance_populated(self, *args, **kwargs):
++        return self._do('instance_populated', *args, **kwargs)
+     def before_insert(self, *args, **kwargs):
+         return self._do('before_insert', *args, **kwargs)
+     def before_update(self, *args, **kwargs):
