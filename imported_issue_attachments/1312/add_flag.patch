@@ -1,0 +1,33 @@
+Index: CHANGES
+===================================================================
+--- CHANGES	(revision 5843)
++++ CHANGES	(working copy)
+@@ -128,6 +128,11 @@
+     - Corrected issue on mssql where max_identifier_length was
+       not being respected.
+ 
++    - Added a pyodbc dialect keyword "supports_unicode_statements"
++      which overrides the system check for unicode support. This
++      should allow users with balky FreeTDS setups to force off
++      the sending of unicode statements to the ODBC driver.
++
+ - extensions
+ 
+     - Fixed a recursive pickling issue in serializer, triggered
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 5843)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -1324,9 +1324,11 @@
+     supports_unicode_statements = supports_unicode
+     execution_ctx_cls = MSSQLExecutionContext_pyodbc
+ 
+-    def __init__(self, description_encoding='latin-1', **params):
++    def __init__(self, description_encoding='latin-1', supports_unicode_statements=None, **params):
+         super(MSSQLDialect_pyodbc, self).__init__(**params)
+         self.description_encoding = description_encoding
++        if not supports_unicode_statements is None:
++            self.supports_unicode_statements = bool(supports_unicode_statements)
+ 
+         if self.server_version_info < (10,):
+             self.colspecs = MSSQLDialect.colspecs.copy()
