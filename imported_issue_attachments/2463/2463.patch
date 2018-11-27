@@ -1,0 +1,224 @@
+diff -r 41c3a3cd2f05 lib/sqlalchemy/schema.py
+--- a/lib/sqlalchemy/schema.py	Wed Sep 05 12:46:28 2012 -0400
++++ b/lib/sqlalchemy/schema.py	Wed Sep 05 14:14:26 2012 -0400
+@@ -3179,6 +3179,105 @@
+ 
+     __visit_name__ = "create_table"
+ 
++    def __init__(self, element, on=None, bind=None,
++            create_columns=None):
++        """Create a :class:`.CreateTable` construct.
++
++        :param element: a :class:`.Table` that's the subject
++         of the CREATE
++        :param on: See the description for 'on' in :class:`.DDL`.
++        :param bind: See the description for 'bind' in :class:`.DDL`.
++
++        :param create_columns: Optional dictionary of :class:`.CreateColumn`
++         constructs keyed to column key.   :class:`.CreateColumn` constructs
++         here will override those generated automatically, allowing
++         custom DDL for individual columns to be produced.  See
++         :class:`.CreateColumn` for a usage example.
++
++         .. versionadded:: 0.8
++
++        """
++        super(CreateTable, self).__init__(element, on=on, bind=bind)
++        self.columns = [
++            create_columns[column.key] if create_columns
++                            and column.key in create_columns
++                            else CreateColumn(column)
++            for column in element.columns
++        ]
++
++class CreateColumn(visitors.Visitable):
++    """Represent a :class:`.Column` as rendered in a CREATE TABLE statement,
++    via the :class:`.CreateTable` construct.
++
++    This is provided to support custom column DDL within the generation
++    of CREATE TABLE statements.   E.g.::
++
++        from sqlalchemy import schema
++        from sqlalchemy.ext.compiler import compiles
++
++        class MyCreateColumn(schema.CreateColumn):
++            pass
++
++        @compiles(MyCreateColumn)
++        def compile(element, compiler, **kw):
++            column = element.element
++
++            text = "%s SPECIAL DIRECTIVE %s" % (
++                    column.name,
++                    compiler.type_compiler.process(column.type)
++                )
++            default = compiler.get_column_default_string(column)
++            if default is not None:
++                text += " DEFAULT " + default
++
++            if not column.nullable:
++                text += " NOT NULL"
++
++            if column.constraints:
++                text += " ".join(
++                            compiler.process(const)
++                            for const in column.constraints)
++            return text
++
++    The above construct can be applied to a :class:`.Table` as follows::
++
++        from sqlalchemy import Table, Metadata, Column, Integer, String
++        from sqlalchemy import schema
++
++        metadata = MetaData()
++
++        table = Table('mytable', MetaData(),
++                Column('x', Integer, primary_key=True),
++                Column('y', String(50)),
++                Column('z', String(20))
++            )
++
++        stmt = schema.CreateTable(table, create_columns={
++                    'x': MyCreateColumn(table.c.x),
++                    'z': MyCreateColumn(table.c.z)
++                })
++
++        conn.execute(stmt)
++
++    By applying our custom ``MyCreateColumn`` construct to the ``x``
++    and ``z`` columns, we get DDL like::
++
++        CREATE TABLE mytable (
++                x SPECIAL DIRECTIVE INTEGER NOT NULL,
++                y VARCHAR(50),
++                z SPECIAL DIRECTIVE VARCHAR(20),
++            PRIMARY KEY (x)
++        )
++
++    .. versionadded:: 0.8 The :class:`.CreateColumn` construct was added
++       to support custom column creation styles.
++
++    """
++    __visit_name__ = 'create_column'
++
++    def __init__(self, element):
++        self.element = element
++
+ class DropTable(_CreateDropBase):
+     """Represent a DROP TABLE statement."""
+ 
+diff -r 41c3a3cd2f05 lib/sqlalchemy/sql/compiler.py
+--- a/lib/sqlalchemy/sql/compiler.py	Wed Sep 05 12:46:28 2012 -0400
++++ b/lib/sqlalchemy/sql/compiler.py	Wed Sep 05 14:14:26 2012 -0400
+@@ -1728,6 +1728,10 @@
+     def sql_compiler(self):
+         return self.dialect.statement_compiler(self.dialect, None)
+ 
++    @util.memoized_property
++    def type_compiler(self):
++        return self.dialect.type_compiler
++
+     @property
+     def preparer(self):
+         return self.dialect.identifier_preparer
+@@ -1776,21 +1780,16 @@
+ 
+         # if only one primary key, specify it along with the column
+         first_pk = False
+-        for column in table.columns:
++        for create_column in create.columns:
++            column = create_column.element
+             try:
+                 text += separator
+                 separator = ", \n"
+-                text += "\t" + self.get_column_specification(
+-                                                column,
+-                                                first_pk=column.primary_key and \
+-                                                not first_pk
+-                                            )
++                text += "\t" + self.process(create_column,
++                                    first_pk=column.primary_key
++                                    and not first_pk)
+                 if column.primary_key:
+                     first_pk = True
+-                const = " ".join(self.process(constraint) \
+-                                for constraint in column.constraints)
+-                if const:
+-                    text += " " + const
+             except exc.CompileError, ce:
+                 # Py3K
+                 #raise exc.CompileError("(in table '%s', column '%s'): %s"
+@@ -1815,6 +1814,20 @@
+         text += "\n)%s\n\n" % self.post_create_table(table)
+         return text
+ 
++    def visit_create_column(self, create, first_pk=False):
++        column = create.element
++
++        text = self.get_column_specification(
++                        column,
++                        first_pk=first_pk
++                    )
++        const = " ".join(self.process(constraint) \
++                        for constraint in column.constraints)
++        if const:
++            text += " " + const
++
++        return text
++
+     def create_table_constraints(self, table):
+ 
+         # On some DB order is significant: visit PK first, then the
+diff -r 41c3a3cd2f05 test/sql/test_metadata.py
+--- a/test/sql/test_metadata.py	Wed Sep 05 12:46:28 2012 -0400
++++ b/test/sql/test_metadata.py	Wed Sep 05 14:14:26 2012 -0400
+@@ -1204,6 +1204,49 @@
+             getattr, select([t1.select().alias()]), 'c'
+         )
+ 
++    def test_custom_create(self):
++        from sqlalchemy.ext.compiler import compiles
++
++        class MyCreateColumn(schema.CreateColumn):
++            pass
++
++        @compiles(MyCreateColumn)
++        def compile(element, compiler, **kw):
++            column = element.element
++
++            text = "%s SPECIAL DIRECTIVE %s" % (
++                    column.name,
++                    compiler.type_compiler.process(column.type)
++                )
++            default = compiler.get_column_default_string(column)
++            if default is not None:
++                text += " DEFAULT " + default
++
++            if not column.nullable:
++                text += " NOT NULL"
++
++            if column.constraints:
++                text += " ".join(
++                            compiler.process(const)
++                            for const in column.constraints)
++            return text
++
++        t = Table('mytable', MetaData(),
++                Column('x', Integer, primary_key=True),
++                Column('y', String(50)),
++                Column('z', String(20))
++            )
++
++        self.assert_compile(
++            schema.CreateTable(t, create_columns={
++                    'x': MyCreateColumn(t.c.x),
++                    'z': MyCreateColumn(t.c.z)
++                }),
++            "CREATE TABLE mytable (x SPECIAL DIRECTIVE INTEGER "
++                "NOT NULL, y VARCHAR(50), "
++                "z SPECIAL DIRECTIVE VARCHAR(20), PRIMARY KEY (x))"
++        )
++
+ class ColumnDefaultsTest(fixtures.TestBase):
+     """test assignment of default fixures to columns"""
+ 
