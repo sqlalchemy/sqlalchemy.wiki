@@ -1,0 +1,231 @@
+diff -r a91697d5c523 lib/sqlalchemy/dialects/postgresql/base.py
+--- a/lib/sqlalchemy/dialects/postgresql/base.py	Sun Jun 10 12:25:18 2012 -0400
++++ b/lib/sqlalchemy/dialects/postgresql/base.py	Sun Jun 10 12:25:49 2012 -0400
+@@ -114,6 +114,24 @@
+         where(table.c.name=='foo')
+     print result.fetchall()
+ 
++FROM ONLY ...
++------------------------
++
++The dialect supports PostgreSQL's ONLY keyword for targeting only a particular
++table in an inheritance hierarchy. This can be used to produce the
++``SELECT ... FROM ONLY``, ``UPDATE ONLY ...``, and ``DELETE FROM ONLY ...``
++syntaxes. It uses SQLAlchemy's hints mechanism:
++
++    # SELECT ... FROM ONLY ...
++    result = table.select().with_hint(table, 'ONLY', 'postgresql')
++    print result.fetchall()
++
++    # UPDATE ONLY ...
++    table.update(values=dict(foo='bar')).with_hint('ONLY',
++                                                   dialect_name='postgresql')
++
++    # DELETE FROM ONLY ...
++    table.delete().with_hint('ONLY', dialect_name='postgresql')
+ 
+ .. _postgresql_indexes:
+ 
+@@ -642,6 +660,16 @@
+             text += " OFFSET " + self.process(sql.literal(select._offset))
+         return text
+ 
++    def format_from_hint_text(self, sqltext, table, hint):
++        if hint.upper() != 'ONLY':
++            raise CompileError("Unrecognized hint: %r" % hint)
++        return "ONLY " + sqltext
++
++    def format_crud_hint_text(self, sqltext, table, hint):
++        if hint.upper() != 'ONLY':
++            raise CompileError("Unrecognized hint: %r" % hint)
++        return "ONLY " + sqltext
++
+     def get_select_precolumns(self, select):
+         if select._distinct is not False:
+             if select._distinct is True:
+diff -r a91697d5c523 lib/sqlalchemy/sql/compiler.py
+--- a/lib/sqlalchemy/sql/compiler.py	Sun Jun 10 12:25:18 2012 -0400
++++ b/lib/sqlalchemy/sql/compiler.py	Sun Jun 10 12:25:49 2012 -0400
+@@ -820,9 +820,7 @@
+                     self.preparer.format_alias(alias, alias_name)
+ 
+             if fromhints and alias in fromhints:
+-                hinttext = self.get_from_hint_text(alias, fromhints[alias])
+-                if hinttext:
+-                    ret += " " + hinttext
++                ret = self.format_from_hint_text(ret, alias, fromhints[alias])
+ 
+             return ret
+         else:
+@@ -859,6 +857,18 @@
+         else:
+             return column
+ 
++    def format_from_hint_text(self, sqltext, table, hint):
++        hinttext = self.get_from_hint_text(table, hint)
++        if hinttext:
++            sqltext += " " + hinttext
++        return sqltext
++
++    def format_crud_hint_text(self, sqltext, table, hint):
++        return sqltext + " " + self.get_crud_hint_text(
++                                    table,
++                                    hint
++                                )
++
+     def get_select_hint_text(self, byfroms):
+         return None
+ 
+@@ -1029,9 +1039,7 @@
+             else:
+                 ret = self.preparer.quote(table.name, table.quote)
+             if fromhints and table in fromhints:
+-                hinttext = self.get_from_hint_text(table, fromhints[table])
+-                if hinttext:
+-                    ret += " " + hinttext
++                ret = self.format_from_hint_text(ret, table, fromhints[table])
+             return ret
+         else:
+             return ""
+@@ -1066,7 +1074,8 @@
+         if prefixes:
+             text += " " + " ".join(prefixes)
+ 
+-        text += " INTO " + preparer.format_table(insert_stmt.table)
++        text += " INTO "
++        table_text = preparer.format_table(insert_stmt.table)
+ 
+         if insert_stmt._hints:
+             dialect_hints = dict([
+@@ -1076,11 +1085,14 @@
+                 if dialect in ('*', self.dialect.name)
+             ])
+             if insert_stmt.table in dialect_hints:
+-                text += " " + self.get_crud_hint_text(
++                table_text = self.format_crud_hint_text(
++                                    table_text,
+                                     insert_stmt.table, 
+                                     dialect_hints[insert_stmt.table]
+                                 )
+ 
++        text += table_text
++
+         if colparams or not supports_default_values:
+             text += " (%s)" % ', '.join([preparer.format_column(c[0])
+                        for c in colparams])
+@@ -1142,10 +1154,9 @@
+ 
+         colparams = self._get_colparams(update_stmt, extra_froms)
+ 
+-        text = "UPDATE " + self.update_tables_clause(
+-                                        update_stmt, 
+-                                        update_stmt.table, 
+-                                        extra_froms, **kw)
++        text = "UPDATE "
++        table_text = self.update_tables_clause(update_stmt, update_stmt.table,
++                                               extra_froms, **kw)
+ 
+         if update_stmt._hints:
+             dialect_hints = dict([
+@@ -1155,13 +1166,16 @@
+                 if dialect in ('*', self.dialect.name)
+             ])
+             if update_stmt.table in dialect_hints:
+-                text += " " + self.get_crud_hint_text(
++                table_text = self.format_crud_hint_text(
++                                    table_text,
+                                     update_stmt.table, 
+                                     dialect_hints[update_stmt.table]
+                                 )
+         else:
+             dialect_hints = None
+ 
++        text += table_text
++
+         text += ' SET '
+         if extra_froms and self.render_table_with_column_in_update_from:
+             text += ', '.join(
+@@ -1424,7 +1438,7 @@
+         self.isdelete = True
+ 
+         text = "DELETE FROM "
+-        text += delete_stmt.table._compiler_dispatch(self, asfrom=True)
++        table_text = delete_stmt.table._compiler_dispatch(self, asfrom=True)
+ 
+         if delete_stmt._hints:
+             dialect_hints = dict([
+@@ -1434,13 +1448,17 @@
+                 if dialect in ('*', self.dialect.name)
+             ])
+             if delete_stmt.table in dialect_hints:
+-                text += " " + self.get_crud_hint_text(
+-                                    delete_stmt.table, 
++                table_text = self.format_crud_hint_text(
++                                    table_text,
++                                    delete_stmt.table,
+                                     dialect_hints[delete_stmt.table]
+                                 )
++
+         else:
+             dialect_hints = None
+ 
++        text += table_text
++
+         if delete_stmt._returning:
+             self.returning = delete_stmt._returning
+             if self.returning_precedes_values:
+diff -r a91697d5c523 test/dialect/test_postgresql.py
+--- a/test/dialect/test_postgresql.py	Sun Jun 10 12:25:18 2012 -0400
++++ b/test/dialect/test_postgresql.py	Sun Jun 10 12:25:49 2012 -0400
+@@ -272,6 +272,51 @@
+         self.assert_compile(x, 
+             '''SELECT pg_table.col1, pg_table."variadic" FROM pg_table''')
+ 
++    def test_from_only(self):
++        m = MetaData()
++        tbl1 = Table('testtbl1', m, Column('id', Integer))
++        tbl2 = Table('testtbl2', m, Column('id', Integer))
++
++        stmt = tbl1.select().with_hint(tbl1, 'ONLY', 'postgresql')
++        expected = 'SELECT testtbl1.id FROM ONLY testtbl1'
++        self.assert_compile(stmt, expected)
++
++        talias1 = tbl1.alias('foo')
++        stmt = talias1.select().with_hint(talias1, 'ONLY', 'postgresql')
++        expected = 'SELECT foo.id FROM ONLY testtbl1 AS foo'
++        self.assert_compile(stmt, expected)
++
++        stmt = select([tbl1, tbl2]).with_hint(tbl1, 'ONLY', 'postgresql')
++        expected = ('SELECT testtbl1.id, testtbl2.id FROM ONLY testtbl1, '
++                    'testtbl2')
++        self.assert_compile(stmt, expected)
++
++        stmt = select([tbl1, tbl2]).with_hint(tbl2, 'ONLY', 'postgresql')
++        expected = ('SELECT testtbl1.id, testtbl2.id FROM testtbl1, ONLY '
++                    'testtbl2')
++        self.assert_compile(stmt, expected)
++
++        stmt = select([tbl1, tbl2])
++        stmt = stmt.with_hint(tbl1, 'ONLY', 'postgresql')
++        stmt = stmt.with_hint(tbl2, 'ONLY', 'postgresql')
++        expected = ('SELECT testtbl1.id, testtbl2.id FROM ONLY testtbl1, '
++                    'ONLY testtbl2')
++        self.assert_compile(stmt, expected)
++
++        stmt = update(tbl1, values=dict(id=1))
++        stmt = stmt.with_hint('ONLY', dialect_name='postgresql')
++        expected = 'UPDATE ONLY testtbl1 SET id=%(id)s'
++        self.assert_compile(stmt, expected)
++
++        stmt = delete(tbl1).with_hint('ONLY', dialect_name='postgresql')
++        expected = 'DELETE FROM ONLY testtbl1'
++        self.assert_compile(stmt, expected)
++
++        tbl3 = Table('testtbl3', m, Column('id', Integer), schema='testschema')
++        stmt = tbl3.select().with_hint(tbl3, 'ONLY', 'postgresql')
++        expected = 'SELECT testschema.testtbl3.id FROM ONLY testschema.testtbl3'
++        self.assert_compile(stmt, expected)
++
+ 
+ class FloatCoercionTest(fixtures.TablesTest, AssertsExecutionResults):
+     __only_on__ = 'postgresql'
