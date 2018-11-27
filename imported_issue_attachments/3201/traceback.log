@@ -1,0 +1,11 @@
+0.9.7
+Traceback (most recent call last):
+  File "/home/elmer/connection_event_fail.py", line 4, in <module>
+    @listens_for(Engine, 'before_execute', named=True)
+  File "/home/elmer/devel/sqla/env/local/lib/python2.7/site-packages/sqlalchemy/event/api.py", line 94, in decorate
+    listen(target, identifier, fn, *args, **kw)
+  File "/home/elmer/devel/sqla/env/local/lib/python2.7/site-packages/sqlalchemy/event/api.py", line 63, in listen
+    _event_key(target, identifier, fn).listen(*args, **kw)
+  File "/home/elmer/devel/sqla/env/local/lib/python2.7/site-packages/sqlalchemy/event/registry.py", line 189, in listen
+    self.dispatch_target.dispatch._listen(self, *args, **kw)
+TypeError: _listen() got an unexpected keyword argument 'named'
