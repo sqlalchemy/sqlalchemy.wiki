@@ -1,0 +1,100 @@
+diff -r adeb38266445 lib/sqlalchemy/orm/__init__.py
+--- a/lib/sqlalchemy/orm/__init__.py	Thu Dec 15 11:42:50 2011 -0500
++++ b/lib/sqlalchemy/orm/__init__.py	Sat Dec 17 15:05:03 2011 -0500
+@@ -78,6 +78,7 @@
+     'create_session',
+     'defer',
+     'deferred',
++    'default_strategy',
+     'dynamic_loader',
+     'eagerload',
+     'eagerload_all',
+@@ -1348,6 +1349,36 @@
+     else:
+         return strategies.EagerLazyOption(keys, lazy='joined', chained=True)
+ 
++def default_strategy(lazy):
++    """Set the default loader strategy all :func:`.relationship`
++    constructs during the usage of a :class:`.Query`.
++    
++    e.g.::
++    
++        session.query(MyClass).options(default_strategy(lazy=True))
++
++    This option will **supercede** the ``lazy`` setting
++    of all :def:`.relationship` constructs in use for a
++    particular query, except for those which use the ``'dynamic'``
++    style of loading.   If some relationships specify
++    ``lazy='joined'`` or ``lazy='subquery'``, for example,
++    using ``default_strategy(lazy='select')`` will unilaterally
++    cause all those relationships to use ``'select'`` loading.
++    
++    The option specifically does not supercede other loader
++    options, however, such as :func:`.eagerload`, 
++    :func:`.subqueryload`,
++    etc.
++
++    :param lazy: Specify the loader strategy to use. 
++     Values here are the same as those passed to ``lazy``
++     for :func:`.relationship`, including ``True``, ``False``,
++     ``'select'``, ``'subquery'``, ``'joined'``, but 
++     not including ``'dynamic'``.
++     
++    """
++    return strategies.EagerLazyOption([RelationshipProperty.strategy_wildcard_key], lazy=lazy)
++
+ def eagerload(*args, **kwargs):
+     """A synonym for :func:`joinedload()`."""
+     return joinedload(*args, **kwargs)
+diff -r adeb38266445 lib/sqlalchemy/orm/interfaces.py
+--- a/lib/sqlalchemy/orm/interfaces.py	Thu Dec 15 11:42:50 2011 -0500
++++ b/lib/sqlalchemy/orm/interfaces.py	Sat Dec 17 15:05:03 2011 -0500
+@@ -306,16 +306,24 @@
+ 
+     """
+ 
++    strategy_wildcard_key = None
++
+     def _get_context_strategy(self, context, reduced_path):
+         key = ('loaderstrategy', reduced_path)
++        cls = None
+         if key in context.attributes:
+             cls = context.attributes[key]
++        elif self.strategy_wildcard_key:
++            key = ('loaderstrategy', (self.strategy_wildcard_key,))
++            if key in context.attributes:
++                cls = context.attributes[key]
++
++        if cls:
+             try:
+                 return self._strategies[cls]
+             except KeyError:
+                 return self.__init_strategy(cls)
+-        else:
+-            return self.strategy
++        return self.strategy
+ 
+     def _get_strategy(self, cls):
+         try:
+@@ -494,6 +502,9 @@
+         while tokens:
+             token = tokens.popleft()
+             if isinstance(token, basestring):
++                # wildcard token
++                if token.endswith(':*'):
++                    return [(token,)], []
+                 sub_tokens = token.split(".", 1)
+                 token = sub_tokens[0]
+                 tokens.extendleft(sub_tokens[1:])
+diff -r adeb38266445 lib/sqlalchemy/orm/properties.py
+--- a/lib/sqlalchemy/orm/properties.py	Thu Dec 15 11:42:50 2011 -0500
++++ b/lib/sqlalchemy/orm/properties.py	Sat Dec 17 15:05:03 2011 -0500
+@@ -185,6 +185,8 @@
+     
+     """
+ 
++    strategy_wildcard_key = 'relationship:*'
++
+     def __init__(self, argument,
+         secondary=None, primaryjoin=None,
+         secondaryjoin=None, 
