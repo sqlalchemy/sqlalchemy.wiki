@@ -1,0 +1,259 @@
+diff -r ec7650b7cb63 lib/sqlalchemy/schema.py
+--- a/lib/sqlalchemy/schema.py	Sat Feb 25 14:38:00 2012 -0500
++++ b/lib/sqlalchemy/schema.py	Sun Feb 26 17:57:24 2012 -0500
+@@ -1080,7 +1080,7 @@
+         c.dispatch._update(self.dispatch)
+         return c
+ 
+-    def _make_proxy(self, selectable, name=None):
++    def _make_proxy(self, selectable, name=None, key=None):
+         """Create a *proxy* for this column.
+ 
+         This is a copy of this ``Column`` referenced by a different parent
+@@ -1098,7 +1098,7 @@
+             c = self._constructor(
+                 expression._as_truncated(name or self.name), 
+                 self.type, 
+-                key = name or self.key, 
++                key = key if key else name if name else self.key, 
+                 primary_key = self.primary_key, 
+                 nullable = self.nullable, 
+                 quote=self.quote, _proxies=[self], *fk)
+diff -r ec7650b7cb63 lib/sqlalchemy/sql/expression.py
+--- a/lib/sqlalchemy/sql/expression.py	Sat Feb 25 14:38:00 2012 -0500
++++ b/lib/sqlalchemy/sql/expression.py	Sun Feb 26 17:57:24 2012 -0500
+@@ -2138,7 +2138,7 @@
+         return hasattr(other, 'name') and hasattr(self, 'name') and \
+                 other.name == self.name
+ 
+-    def _make_proxy(self, selectable, name=None):
++    def _make_proxy(self, selectable, name=None, **kw):
+         """Create a new :class:`.ColumnElement` representing this
+         :class:`.ColumnElement` as it appears in the select list of a
+         descending selectable.
+@@ -2146,14 +2146,10 @@
+         """
+         if name is None:
+             name = self.anon_label
+-            # TODO: may want to change this to anon_label,
+-            # or some value that is more useful than the
+-            # compiled form of the expression
+             key = str(self)
+         else:
+             key = name
+-
+-        co = ColumnClause(_as_truncated(name), 
++        co = ColumnClause(_as_truncated(name),
+                             selectable, 
+                             type_=getattr(self,
+                           'type', None))
+@@ -3901,8 +3897,9 @@
+     def _from_objects(self):
+         return self.element._from_objects
+ 
+-    def _make_proxy(self, selectable, name = None):
+-        e = self.element._make_proxy(selectable, name=name or self.name)
++    def _make_proxy(self, selectable, name=None, **kw):
++        e = self.element._make_proxy(selectable, 
++                                name=name if name else self.name)
+         e.proxies.append(self)
+         return e
+ 
+@@ -4062,12 +4059,12 @@
+                                 _compared_to_type=self.type,
+                                 unique=True)
+ 
+-    def _make_proxy(self, selectable, name=None, attach=True):
++    def _make_proxy(self, selectable, name=None, attach=True, **kw):
+         # propagate the "is_literal" flag only if we are keeping our name,
+         # otherwise its considered to be a label
+         is_literal = self.is_literal and (name is None or name == self.name)
+         c = self._constructor(
+-                    _as_truncated(name or self.name), 
++                    _as_truncated(name if name else self.name), 
+                     selectable=selectable, 
+                     type_=self.type, 
+                     is_literal=is_literal
+@@ -4075,7 +4072,7 @@
+         c.proxies = [self]
+ 
+         if attach:
+-            selectable._columns[c.name] = c
++            selectable._columns[c.key] = c
+         return c
+ 
+ class TableClause(_Immutable, FromClause):
+@@ -4382,8 +4379,9 @@
+     def self_group(self, **kwargs):
+         return self
+ 
+-    def _make_proxy(self, selectable, name):
+-        return list(self.inner_columns)[0]._make_proxy(selectable, name)
++    def _make_proxy(self, selectable, name=None, **kw):
++        return list(self.inner_columns)[0]._make_proxy(
++                            selectable, name=name)
+ 
+ class CompoundSelect(_SelectBase):
+     """Forms the basis of ``UNION``, ``UNION ALL``, and other 
+@@ -4447,8 +4445,9 @@
+             # ForeignKeys in. this would allow the union() to have all
+             # those fks too.
+ 
+-            proxy = cols[0]._make_proxy(self, name=self.use_labels
+-                    and cols[0]._label or None)
++            proxy = cols[0]._make_proxy(self, 
++                    name=cols[0]._label if self.use_labels else None,
++                    key=cols[0]._key_label if self.use_labels else None)
+ 
+             # hand-construct the "proxies" collection to include all
+             # derived columns place a 'weight' annotation corresponding
+@@ -5057,8 +5056,8 @@
+         for c in self.inner_columns:
+             if hasattr(c, '_make_proxy'):
+                 c._make_proxy(self, 
+-                        name=self.use_labels 
+-                            and c._label or None)
++                        name=c._label if self.use_labels else None,
++                        key=c._key_label if self.use_labels else None)
+ 
+     def self_group(self, against=None):
+         """return a 'grouping' construct as per the ClauseElement
+diff -r ec7650b7cb63 test/sql/test_compiler.py
+--- a/test/sql/test_compiler.py	Sat Feb 25 14:38:00 2012 -0500
++++ b/test/sql/test_compiler.py	Sun Feb 26 17:57:24 2012 -0500
+@@ -248,14 +248,12 @@
+             "SELECT sum(lala(mytable.myid)) AS bar FROM mytable"
+         )
+ 
+-        # changes with #2397
+         self.assert_compile(
+             select([keyed]),
+             "SELECT keyed.x, keyed.y"
+             ", keyed.z FROM keyed"
+         )
+ 
+-        # changes with #2397
+         self.assert_compile(
+             select([keyed]).apply_labels(),
+             "SELECT keyed.x AS keyed_x, keyed.y AS "
+@@ -316,7 +314,6 @@
+         )
+ 
+         # using alternate keys.  
+-        # this will change with #2397
+         a, b, c = Column('a', Integer, key='b'), \
+                     Column('b', Integer), \
+                     Column('c', Integer, key='a')
+@@ -370,7 +367,6 @@
+                             'AS anon_1')
+ 
+     def test_nested_label_targeting_keyed(self):
+-        # this behavior chagnes with #2397
+         s1 = keyed.select()
+         s2 = s1.alias()
+         s3 = select([s2], use_labels=True)
+diff -r ec7650b7cb63 test/sql/test_query.py
+--- a/test/sql/test_query.py	Sat Feb 25 14:38:00 2012 -0500
++++ b/test/sql/test_query.py	Sun Feb 26 17:57:24 2012 -0500
+@@ -1268,7 +1268,7 @@
+         keyed2 = self.tables.keyed2
+ 
+         row = testing.db.execute(select([keyed1, keyed2])).first()
+-        # without #2397, row.b is unambiguous
++        # row.b is unambiguous
+         eq_(row.b, "b2")
+         # row.a is ambiguous
+         assert_raises_message(
+@@ -1277,21 +1277,6 @@
+             getattr, row, "a"
+         )
+ 
+-    @testing.fails_if(lambda: True, "Possible future behavior")
+-    def test_keyed_accessor_composite_conflict_2397(self):
+-        keyed1 = self.tables.keyed1
+-        keyed2 = self.tables.keyed2
+-
+-        row = testing.db.execute(select([keyed1, keyed2])).first()
+-        # with #2397, row.a is unambiguous
+-        eq_(row.a, "a2")
+-        # row.b is ambiguous
+-        assert_raises_message(
+-            exc.InvalidRequestError,
+-            "Ambiguous column name 'b'",
+-            getattr, row, 'b'
+-        )
+-
+     def test_keyed_accessor_composite_names_precedent(self):
+         keyed1 = self.tables.keyed1
+         keyed4 = self.tables.keyed4
+@@ -1316,17 +1301,6 @@
+         )
+         eq_(row.d, "d3")
+ 
+-    @testing.fails_if(lambda: True, "Possible future behavior")
+-    def test_keyed_accessor_composite_2397(self):
+-        keyed1 = self.tables.keyed1
+-        keyed3 = self.tables.keyed3
+-
+-        row = testing.db.execute(select([keyed1, keyed3])).first()
+-        eq_(row.b, "a1")
+-        eq_(row.q, "c1")
+-        eq_(row.a, "a3")
+-        eq_(row.d, "d3")
+-
+     def test_keyed_accessor_composite_labeled(self):
+         keyed1 = self.tables.keyed1
+         keyed2 = self.tables.keyed2
+@@ -1354,22 +1328,12 @@
+         assert sql.column('content_type') in row
+ 
+     def test_column_label_overlap_fallback_2(self):
+-        # this fails with #2397
+         content, bar = self.tables.content, self.tables.bar
+         row = testing.db.execute(content.select(use_labels=True)).first()
+         assert content.c.type in row
+         assert bar.c.content_type not in row
+         assert sql.column('content_type') not in row
+ 
+-    @testing.fails_if(lambda: True, "Possible future behavior")
+-    def test_column_label_overlap_fallback_3(self):
+-        # this passes with #2397
+-        content, bar = self.tables.content, self.tables.bar
+-        row = testing.db.execute(content.select(use_labels=True)).first()
+-        assert content.c.type in row
+-        assert bar.c.content_type not in row
+-        assert sql.column('content_type') in row
+-
+ 
+ class LimitTest(fixtures.TestBase):
+ 
+diff -r ec7650b7cb63 test/sql/test_selectable.py
+--- a/test/sql/test_selectable.py	Sat Feb 25 14:38:00 2012 -0500
++++ b/test/sql/test_selectable.py	Sun Feb 26 17:57:24 2012 -0500
+@@ -100,8 +100,6 @@
+         s = select([keyed])
+         eq_(s.c.colx.key, 'colx')
+ 
+-        # this would change to 'colx' 
+-        # with #2397
+         eq_(s.c.colx.name, 'x')
+ 
+         assert s.corresponding_column(keyed.c.colx) is s.c.colx
+@@ -113,6 +111,17 @@
+         assert sel2.corresponding_column(keyed.c.coly) is sel2.c.coly
+         assert sel2.corresponding_column(keyed.c.z) is sel2.c.z
+ 
++    def test_keyed_label_gen(self):
++        s = select([keyed]).apply_labels()
++
++        assert s.corresponding_column(keyed.c.colx) is s.c.keyed_colx
++        assert s.corresponding_column(keyed.c.coly) is s.c.keyed_coly
++        assert s.corresponding_column(keyed.c.z) is s.c.keyed_z
++
++        sel2 = s.alias()
++        assert sel2.corresponding_column(keyed.c.colx) is sel2.c.keyed_colx
++        assert sel2.corresponding_column(keyed.c.coly) is sel2.c.keyed_coly
++        assert sel2.corresponding_column(keyed.c.z) is sel2.c.keyed_z
+ 
+     def test_distance_on_aliases(self):
+         a1 = table1.alias('a1')
