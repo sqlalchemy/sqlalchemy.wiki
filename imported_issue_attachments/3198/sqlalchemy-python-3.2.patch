@@ -1,0 +1,11 @@
+--- test/sql/test_metadata.py
++++ test/sql/test_metadata.py
+@@ -2705,7 +2705,7 @@ class DialectKWArgTest(fixtures.TestBase):
+                         lambda arg: "goofy_%s" % arg):
+             with self._fixture():
+                 idx = Index('a', 'b')
+-                idx.kwargs[u'participating_x'] = 7
++                idx.kwargs['participating_x'] = 7
+ 
+                 eq_(
+                     list(idx.dialect_kwargs),
