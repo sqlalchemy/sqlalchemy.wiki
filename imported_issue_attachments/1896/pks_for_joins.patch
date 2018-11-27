@@ -1,0 +1,100 @@
+diff -r 6a8e1182be4b lib/sqlalchemy/orm/mapper.py
+--- a/lib/sqlalchemy/orm/mapper.py	Sun Aug 29 18:13:44 2010 -0400
++++ b/lib/sqlalchemy/orm/mapper.py	Sun Aug 29 20:48:53 2010 -0400
+@@ -479,13 +479,13 @@
+                 if k.table not in self._pks_by_table:
+                     self._pks_by_table[k.table] = util.OrderedSet()
+                 self._pks_by_table[k.table].add(k)
+-
+-        if self.mapped_table not in self._pks_by_table or \
+-                len(self._pks_by_table[self.mapped_table]) == 0:
+-            raise sa_exc.ArgumentError(
+-                    "Mapper %s could not assemble any primary "
+-                    "key columns for mapped table '%s'" % 
+-                    (self, self.mapped_table.description))
++        
++#        if self.mapped_table not in self._pks_by_table or \
++#                len(self._pks_by_table[self.mapped_table]) == 0:
++#            raise sa_exc.ArgumentError(
++#                    "Mapper %s could not assemble any primary "
++#                    "key columns for mapped table '%s'" % 
++#                    (self, self.mapped_table.description))
+ 
+         if self.inherits and \
+                 not self.concrete and \
+@@ -560,10 +560,12 @@
+                 if column in mapper._columntoproperty:
+                     column_key = mapper._columntoproperty[column].key
+ 
+-            self._configure_property(column_key, 
++            p = self._configure_property(column_key, 
+                                     column, 
+                                     init=False, 
+                                     setparent=True)
++            if p is not None:
++                p._allow_inserts = True
+ 
+         # do a special check for the "discriminiator" column, as it 
+         # may only be present in the 'with_polymorphic' selectable 
+@@ -625,7 +627,13 @@
+                     # existing ColumnProperty from an inheriting mapper.
+                     # make a copy and append our column to it
+                     prop = prop.copy()
+-                prop.columns.append(column)
++                if prop.columns and not prop._allow_inserts:
++                    import pdb
++                    pdb.set_trace()
++                    return None
++                    
++                prop.columns.insert(0, column)
++                
+                 self._log("appending to existing ColumnProperty %s" % (key))
+             elif prop is None or isinstance(prop, ConcreteInheritedProperty):
+                 mapped_column = []
+@@ -739,7 +747,8 @@
+         if init:
+             prop.init()
+             prop.post_instrument_class(self)
+-
++        
++        return prop
+ 
+     def compile(self):
+         """Compile this mapper and all other non-compiled mappers.
+diff -r 6a8e1182be4b lib/sqlalchemy/orm/properties.py
+--- a/lib/sqlalchemy/orm/properties.py	Sun Aug 29 18:13:44 2010 -0400
++++ b/lib/sqlalchemy/orm/properties.py	Sun Aug 29 20:48:53 2010 -0400
+@@ -61,6 +61,7 @@
+         self.descriptor = kwargs.pop('descriptor', None)
+         self.extension = kwargs.pop('extension', None)
+         self.doc = kwargs.pop('doc', getattr(columns[0], 'doc', None))
++        self._allow_inserts = False
+         
+         if kwargs:
+             raise TypeError(
+@@ -101,10 +102,12 @@
+                                        self.columns[0], self.key))
+ 
+     def copy(self):
+-        return ColumnProperty(
++        cp = ColumnProperty(
+                         deferred=self.deferred, 
+                         group=self.group, 
+                         *self.columns)
++        cp._allow_inserts = self._allow_inserts
++        return cp
+ 
+     def _getattr(self, state, dict_, column):
+         return state.get_impl(self.key).get(state, dict_)
+diff -r 6a8e1182be4b test/orm/test_mapper.py
+--- a/test/orm/test_mapper.py	Sun Aug 29 18:13:44 2010 -0400
++++ b/test/orm/test_mapper.py	Sun Aug 29 20:48:53 2010 -0400
+@@ -546,7 +546,7 @@
+         """Mapping to a join"""
+         usersaddresses = sa.join(users, addresses,
+                                  users.c.id == addresses.c.user_id)
+-        mapper(User, usersaddresses, primary_key=[users.c.id])
++        mapper(User, usersaddresses, primary_key=[users.c.id], properties={'id':[users.c.id]})
+         l = create_session().query(User).order_by(users.c.id).all()
+         eq_(l, self.static.user_result[:3])
+ 
