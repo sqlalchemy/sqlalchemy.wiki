@@ -1,0 +1,11 @@
+diff -r de58ef605dba lib/sqlalchemy/cextension/resultproxy.c
+--- a/lib/sqlalchemy/cextension/resultproxy.c	Sat Nov 27 22:27:42 2010 +0100
++++ b/lib/sqlalchemy/cextension/resultproxy.c	Sat Jan 15 21:34:09 2011 +0100
+@@ -13,6 +13,7 @@
+ #define PY_SSIZE_T_MAX INT_MAX
+ #define PY_SSIZE_T_MIN INT_MIN
+ typedef Py_ssize_t (*lenfunc)(PyObject *);
++typedef intargfunc ssizeargfunc;
+ #endif
+ 
+ 
