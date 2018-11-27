@@ -1,0 +1,22 @@
+Index: dialects/sqlite/base.py
+===================================================================
+--- dialects/sqlite/base.py	(revision 6451)
++++ dialects/sqlite/base.py	(working copy)
+@@ -93,7 +93,7 @@
+                         ("year", "month", "day", "hour", "minute", "second", "microsecond")
+                         )
+ 
+-    _reg = re.compile(r"(\d+)-(\d+)-(\d+)(?: (\d+):(\d+):(\d+)(?:\.(\d+))?)?")
++    _reg = re.compile(r"(\d+)-(\d+)-(\d+) (\d+):(\d+):(\d+)\.(\d+)")
+     def result_processor(self, dialect):
+         return self._result_processor(datetime.datetime, self._reg)
+ 
+@@ -123,7 +123,7 @@
+                             ("hour", "minute", "second", "microsecond")
+                     )
+ 
+-    _reg = re.compile(r"(\d+):(\d+):(\d+)(?:\.(\d+))?")
++    _reg = re.compile(r"(\d+):(\d+):(\d+)\.(\d+)")
+     def result_processor(self, dialect):
+         return self._result_processor(datetime.time, self._reg)
+ 
