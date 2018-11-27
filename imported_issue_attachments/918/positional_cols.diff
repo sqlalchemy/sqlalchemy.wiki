@@ -1,0 +1,154 @@
+Index: test/sql/query.py
+===================================================================
+--- test/sql/query.py	(revision 3984)
++++ test/sql/query.py	(working copy)
+@@ -395,7 +395,7 @@
+             row = s.select(use_labels=True).execute().fetchone()
+             assert row[s.c.user_id] == 7
+             assert row[s.c.user_name] == 'ed'
+-
++    
+     def test_keys(self):
+         users.insert().execute(user_id=1, user_name='foo')
+         r = users.select().execute().fetchone()
+@@ -424,8 +424,6 @@
+         except exceptions.ArgumentError, e:
+             assert str(e).startswith('Not an executable clause: ')
+ 
+-
+-
+     def test_column_order_with_simple_query(self):
+         # should return values in column definition order
+         users.insert().execute(user_id=1, user_name='foo')
+@@ -525,7 +523,6 @@
+         r = s.execute().fetchall()
+         assert len(r) == 1
+ 
+-
+ class CompoundTest(PersistTest):
+     """test compound statements like UNION, INTERSECT, particularly their ability to nest on
+     different databases."""
+Index: test/sql/defaults.py
+===================================================================
+--- test/sql/defaults.py	(revision 3984)
++++ test/sql/defaults.py	(working copy)
+@@ -40,8 +40,7 @@
+         currenttime = func.current_date(type_=Date, bind=db)
+ 
+         if is_oracle:
+-            ts = db.scalar(select([func.trunc(func.sysdate(), literal_column("'DAY'"), type_=Date).label('today')]))
+-            assert isinstance(ts, datetime.date) and not isinstance(ts, datetime.datetime)
++            ts = db.scalar(select([func.trunc(func.sysdate(), literal_column("'DAY'"), type_=Date)]))
+             f = select([func.length('abcdef')], bind=db).scalar()
+             f2 = select([func.length('abcdefghijk')], bind=db).scalar()
+             # TODO: engine propigation across nested functions not working
+Index: lib/sqlalchemy/sql/compiler.py
+===================================================================
+--- lib/sqlalchemy/sql/compiler.py	(revision 3984)
++++ lib/sqlalchemy/sql/compiler.py	(working copy)
+@@ -151,10 +151,10 @@
+         # a stack.  what recursive compiler doesn't have a stack ? :)
+         self.stack = []
+         
+-        # relates label names in the final SQL to
+-        # a tuple of local column/label name, ColumnElement object (if any) and TypeEngine.
++        # a list in select-column-order containing tuples   
++        # of local column/label name, ColumnElement object (if any) and TypeEngine.
+         # ResultProxy uses this for type processing and column targeting
+-        self.result_map = {}
++        self.result_map = []
+         
+         # a dictionary of ClauseElement subclasses to counters, which are used to
+         # generate truncated identifier names or "anonymous" identifiers such as
+@@ -236,7 +236,7 @@
+         labelname = self._truncated_identifier("colident", label.name)
+         
+         if result_map is not None:
+-            result_map[labelname.lower()] = (label.name, (label, label.obj), label.obj.type)
++            result_map.append((label.name, (label, label.obj), label.obj.type))
+             
+         return " ".join([self.process(label.obj), self.operator_string(operators.as_), self.preparer.format_label(label, labelname)])
+         
+@@ -252,7 +252,7 @@
+             name = column.name
+ 
+         if result_map is not None:
+-            result_map[name.lower()] = (name, (column, ), column.type)
++            result_map.append((name, (column, ), column.type))
+         
+         if column._is_oid:
+             n = self.dialect.oid_column_name(column)
+@@ -291,7 +291,7 @@
+     def visit_textclause(self, textclause, **kwargs):
+         if textclause.typemap is not None:
+             for colname, type_ in textclause.typemap.iteritems():
+-                self.result_map[colname.lower()] = (colname, None, type_)
++                self.result_map.append((colname, None, type_))
+                 
+         def do_bindparam(m):
+             name = m.group(1)
+@@ -326,7 +326,7 @@
+ 
+     def visit_function(self, func, result_map=None, **kwargs):
+         if result_map is not None:
+-            result_map[func.name.lower()] = (func.name, None, func.type)
++            result_map.append((func.name, None, func.type))
+ 
+         name = self.function_string(func)
+             
+Index: lib/sqlalchemy/util.py
+===================================================================
+--- lib/sqlalchemy/util.py	(revision 3984)
++++ lib/sqlalchemy/util.py	(working copy)
+@@ -339,10 +339,11 @@
+ 
+     def __init__(self, ____sequence=None, **kwargs):
+         self._list = []
+-        if ____sequence is None:
+-            self.update(**kwargs)
+-        else:
+-            self.update(____sequence, **kwargs)
++        if kwargs:
++            if ____sequence is None:
++                self.update(**kwargs)
++            else:
++                self.update(____sequence, **kwargs)
+ 
+     def clear(self):
+         self._list = []
+Index: lib/sqlalchemy/engine/base.py
+===================================================================
+--- lib/sqlalchemy/engine/base.py	(revision 3984)
++++ lib/sqlalchemy/engine/base.py	(working copy)
+@@ -1412,6 +1412,15 @@
+         if metadata is not None:
+             typemap = self.dialect.dbapi_type_map
+ 
++            if self.context.result_map:
++                if len(metadata) != len(self.context.result_map):
++                    name_lookup = dict([(t[0].lower(), t) for t in self.context.result_map])
++                    positional_lookup=None
++                else:
++                    positional_lookup = self.context.result_map
++            else:
++                name_lookup = positional_lookup = None
++                
+             for i, item in enumerate(metadata):
+                 colname = item[0].decode(self.dialect.encoding)
+                 
+@@ -1421,10 +1430,12 @@
+                     colname = colname.split('.')[-1]
+                 else:
+                     origname = None
+-                    
+-                if self.context.result_map:
++                
++                if positional_lookup:
++                    (name, obj, type_) = positional_lookup[i]
++                elif name_lookup:
+                     try:
+-                        (name, obj, type_) = self.context.result_map[colname.lower()]
++                        (name, obj, type_) = name_lookup[colname.lower()]
+                     except KeyError:
+                         (name, obj, type_) = (colname, None, typemap.get(item[1], types.NULLTYPE))
+                 else:
