@@ -1,0 +1,84 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 1745)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -241,6 +241,7 @@
+ 
+     def create_connect_args(self, url):
+         self.opts = url.translate_connect_args(['host', 'database', 'user', 'password', 'port'])
++        self.opts.update(url.query)
+         return ([], self.opts)
+ 
+     def connect_args(self):
+Index: lib/sqlalchemy/databases/sqlite.py
+===================================================================
+--- lib/sqlalchemy/databases/sqlite.py	(revision 1745)
++++ lib/sqlalchemy/databases/sqlite.py	(working copy)
+@@ -141,7 +141,7 @@
+         return SQLiteSchemaGenerator(*args, **kwargs)
+     def create_connect_args(self, url):
+         filename = url.database or ':memory:'
+-        return ([filename], {})
++        return ([filename], url.query)
+     def type_descriptor(self, typeobj):
+         return sqltypes.adapt_type(typeobj, colspecs)
+     def create_execution_context(self):
+Index: lib/sqlalchemy/databases/mysql.py
+===================================================================
+--- lib/sqlalchemy/databases/mysql.py	(revision 1745)
++++ lib/sqlalchemy/databases/mysql.py	(working copy)
+@@ -265,6 +265,18 @@
+ 
+     def create_connect_args(self, url):
+         opts = url.translate_connect_args(['host', 'db', 'user', 'passwd', 'port'])
++        opts.update(url.query)
++        def coercetype(param, type):
++            if param in opts and type(param) is not type:
++                if type is bool:
++                    opts[param] = bool(int(opts[param]))
++                else:
++                    opts[param] = type(opts[param])
++        coercetype('compress', bool)
++        coercetype('connect_timeout', int)
++        coercetype('use_unicode', bool)   # this could break SA Unicode type
++        coercetype('charset', str)        # this could break SA Unicode type
++        # TODO: what about options like "ssl", "cursorclass" and "conv" ?
+         return [[], opts]
+ 
+     def create_execution_context(self):
+Index: lib/sqlalchemy/databases/oracle.py
+===================================================================
+--- lib/sqlalchemy/databases/oracle.py	(revision 1745)
++++ lib/sqlalchemy/databases/oracle.py	(working copy)
+@@ -141,6 +141,7 @@
+             dsn = dsn,
+             threaded = self.threaded
+             )
++        opts.update(url.query)
+         return ([], opts)
+         
+     def type_descriptor(self, typeobj):
+Index: lib/sqlalchemy/databases/firebird.py
+===================================================================
+--- lib/sqlalchemy/databases/firebird.py	(revision 1745)
++++ lib/sqlalchemy/databases/firebird.py	(working copy)
+@@ -123,6 +123,7 @@
+         if opts.get('port'):
+             opts['host'] = "%s/%s" % (opts['host'], opts['port'])
+             del opts['port']
++        opts.update(url.query)
+         self.opts = opts
+         
+         return ([], self.opts)
+Index: lib/sqlalchemy/databases/postgres.py
+===================================================================
+--- lib/sqlalchemy/databases/postgres.py	(revision 1745)
++++ lib/sqlalchemy/databases/postgres.py	(working copy)
+@@ -225,6 +225,7 @@
+                 opts['port'] = int(opts['port'])
+             else:
+                 opts['port'] = str(opts['port'])
++        opts.update(url.query)
+         return ([], opts)
+ 
+     def create_execution_context(self):
