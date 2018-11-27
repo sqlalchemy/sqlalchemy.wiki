@@ -1,0 +1,86 @@
+diff -r a9147c63d7a6 lib/sqlalchemy/ext/declarative/base.py
+--- a/lib/sqlalchemy/ext/declarative/base.py	Wed Aug 15 12:24:03 2012 -0400
++++ b/lib/sqlalchemy/ext/declarative/base.py	Wed Aug 15 13:05:19 2012 -0400
+@@ -244,6 +244,7 @@
+     elif inherits:
+         inherited_mapper = _declared_mapping_info(inherits)
+         inherited_table = inherited_mapper.local_table
++        inherited_mapped_table = inherited_mapper.mapped_table
+ 
+         if table is None:
+             # single table inheritance.
+@@ -268,6 +269,8 @@
+                         (c, cls, inherited_table.c[c.name])
+                     )
+                 inherited_table.append_column(c)
++                if inherited_mapped_table is not inherited_table:
++                    inherited_mapped_table._refresh_for_new_column(c.key)
+ 
+     mt = _MapperConfig(mapper_cls,
+                        cls, table,
+diff -r a9147c63d7a6 lib/sqlalchemy/sql/expression.py
+--- a/lib/sqlalchemy/sql/expression.py	Wed Aug 15 12:24:03 2012 -0400
++++ b/lib/sqlalchemy/sql/expression.py	Wed Aug 15 13:05:19 2012 -0400
+@@ -2725,6 +2725,12 @@
+     def _populate_column_collection(self):
+         pass
+ 
++    def _refresh_for_new_column(self, key):
++        if key in self.columns:
++            return self.columns[key]
++        else:
++            return None
++
+ class BindParameter(ColumnElement):
+     """Represent a bind parameter.
+ 
+@@ -3722,6 +3728,18 @@
+         self._columns.update((col._label, col) for col in columns)
+         self.foreign_keys.update(itertools.chain(
+                         *[col.foreign_keys for col in columns]))
++    def _refresh_for_new_column(self, key):
++        col = self.left._refresh_for_new_column(key)
++        if col is None:
++            col = self.right._refresh_for_new_column(key)
++        if col is not None:
++            self._columns[col._label] = col
++            self.foreign_keys.add(col)
++            if col.primary_key:
++                self.primary_key.add(col)
++            return col
++        else:
++            return None
+ 
+     def _copy_internals(self, clone=_clone, **kw):
+         self._reset_exported()
+@@ -3863,6 +3881,13 @@
+         for col in self.element.columns:
+             col._make_proxy(self)
+ 
++    def _refresh_for_new_column(self, key):
++        col = self.element._refresh_for_new_column(key)
++        if col is not None:
++            return col._make_proxy(self)
++        else:
++            return None
++
+     def _copy_internals(self, clone=_clone, **kw):
+         # don't apply anything to an aliased Table
+         # for now.   May want to drive this from
+@@ -5474,6 +5499,16 @@
+                         name=c._label if self.use_labels else None,
+                         key=c._key_label if self.use_labels else None)
+ 
++    def _refresh_for_new_column(self, key):
++        for col in self.inner_columns:
++            if col.key == key:
++                our_label = col._key_label if self.use_labls else col.key
++                if our_label not in self.c:
++                    return col._make_proxy(self,
++                        name=col._label if self.use_labels else None,
++                        key=col._key_label if self.use_labels else None)
++        return None
++
+     def self_group(self, against=None):
+         """return a 'grouping' construct as per the ClauseElement
+         specification.
