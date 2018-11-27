@@ -1,0 +1,158 @@
+Index: test/dialect/alltests.py
+===================================================================
+--- test/dialect/alltests.py	(revision 2794)
++++ test/dialect/alltests.py	(working copy)
+@@ -4,6 +4,7 @@
+ def suite():
+     modules_to_test = (
+         'dialect.mysql',
++        'dialect.postgres',
+         )
+     alltests = unittest.TestSuite()
+     for name in modules_to_test:
+Index: test/dialect/postgres.py
+===================================================================
+--- test/dialect/postgres.py	(revision 0)
++++ test/dialect/postgres.py	(revision 0)
+@@ -0,0 +1,58 @@
++from testbase import AssertMixin
++import testbase
++from sqlalchemy import *
++
++db = testbase.db
++
++class DomainsTest(AssertMixin):
++    "Test PostgreSQL domains"
++
++    def setUpAll(self):
++        self.con = db.connect()
++        self.con.execute('CREATE DOMAIN testdomain INTEGER NOT NULL DEFAULT 42')
++        self.con.execute('CREATE DOMAIN alt_schema.testdomain INTEGER DEFAULT 0')
++        self.con.execute('CREATE TABLE testtable (question integer, answer testdomain)')
++        self.con.execute('CREATE TABLE alt_schema.testtable(question integer, answer alt_schema.testdomain, anything integer)')
++        self.con.execute('CREATE TABLE crosschema (question integer, answer alt_schema.testdomain)')
++    def tearDownAll(self):
++        self.con.execute('DROP TABLE testtable')
++        self.con.execute('DROP TABLE alt_schema.testtable')
++        self.con.execute('DROP TABLE crosschema')
++        self.con.execute('DROP DOMAIN testdomain')
++        self.con.execute('DROP DOMAIN alt_schema.testdomain')
++
++    @testbase.supported('postgres')
++    def test_table_is_reflected(self):
++        metadata = BoundMetaData(db)
++        table = Table('testtable', metadata, autoload=True)
++        self.assertEquals(set(table.columns.keys()), set(['question', 'answer']), "Columns of reflected table didn't equal expected columns")
++
++    @testbase.supported('postgres')
++    def test_domain_is_reflected(self):
++        metadata = BoundMetaData(db)
++        table = Table('testtable', metadata, autoload=True)
++        self.assertEquals(str(table.columns.answer.default.arg), '42', "Reflected default value didn't equal expected value")
++        self.assertFalse(table.columns.answer.nullable, "Expected reflected column to not be nullable.")
++
++    @testbase.supported('postgres')
++    def test_table_is_reflected_alt_schema(self):
++        metadata = BoundMetaData(db)
++        table = Table('testtable', metadata, autoload=True, schema='alt_schema')
++        self.assertEquals(set(table.columns.keys()), set(['question', 'answer', 'anything']), "Columns of reflected table didn't equal expected columns")
++
++    @testbase.supported('postgres')
++    def test_schema_domain_is_reflected(self):
++        metadata = BoundMetaData(db)
++        table = Table('testtable', metadata, autoload=True, schema='alt_schema')
++        self.assertEquals(str(table.columns.answer.default.arg), '0', "Reflected default value didn't equal expected value")
++        self.assertTrue(table.columns.answer.nullable, "Expected reflected column to be nullable.")
++
++    @testbase.supported('postgres')
++    def test_crosschema_domain_is_reflected(self):
++        metadata = BoundMetaData(db)
++        table = Table('crosschema', metadata, autoload=True)
++        self.assertEquals(str(table.columns.answer.default.arg), '0', "Reflected default value didn't equal expected value")
++        self.assertTrue(table.columns.answer.nullable, "Expected reflected column to be nullable.")
++
++if __name__ == "__main__":
++    testbase.main()
+Index: lib/sqlalchemy/databases/postgres.py
+===================================================================
+--- lib/sqlalchemy/databases/postgres.py	(revision 2794)
++++ lib/sqlalchemy/databases/postgres.py	(working copy)
+@@ -4,7 +4,7 @@
+ # This module is part of SQLAlchemy and is released under
+ # the MIT License: http://www.opensource.org/licenses/mit-license.php
+ 
+-import datetime, string, types, re, random
++import datetime, string, types, re, random, warnings
+ 
+ from sqlalchemy import util, sql, schema, ansisql, exceptions
+ from sqlalchemy.engine import base, default
+@@ -395,6 +395,38 @@
+             if not rows:
+                 raise exceptions.NoSuchTableError(table.name)
+ 
++            ## Load data types for domains:
++            SQL_DOMAINS = """
++                SELECT t.typname as "name",
++                       pg_catalog.format_type(t.typbasetype, t.typtypmod) as "attype",
++                       not t.typnotnull as "nullable",
++                       t.typdefault as "default",
++                       pg_catalog.pg_type_is_visible(t.oid) as "visible",
++                       n.nspname as "schema"
++                FROM pg_catalog.pg_type t
++                     LEFT JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
++                     LEFT JOIN pg_catalog.pg_constraint r ON t.oid = r.contypid
++                WHERE t.typtype = 'd'
++            """
++
++            s = sql.text(SQL_DOMAINS, bindparams=[sql.bindparam('schema', type=sqltypes.Unicode)], typemap={'attname':sqltypes.Unicode})
++            c = connection.execute(s, schema=table.schema)
++
++            domains = {}
++            for domain in c.fetchall():
++                ## strip (30) from character varying(30)
++                attype = re.search('([^\(]+)', domain['attype']).group(1)
++                if domain['visible']:
++                    # 'visible' just means whether or not the domain is in a 
++                    # schema that's on the search path -- or not overriden by
++                    # a schema with higher presedence. If it's not visible,
++                    # it will be prefixed with the schema-name when it's used.
++                    name = domain['name']
++                else:
++                    name = "%s.%s" % (domain['schema'], domain['name'])
++
++                domains[name] = {'attype':attype, 'nullable': domain['nullable'], 'default': domain['default']}
++
+             for name, format_type, default, notnull, attnum, table_oid in rows:
+                 ## strip (30) from character varying(30)
+                 attype = re.search('([^\(]+)', format_type).group(1)
+@@ -433,8 +465,28 @@
+                 elif attype == 'timestamp without time zone':
+                     kwargs['timezone'] = False
+ 
+-                coltype = ischema_names[attype]
+-                coltype = coltype(*args, **kwargs)
++                if attype in ischema_names:
++                    coltype = ischema_names[attype]
++                else:
++                    if attype in domains:
++                        domain = domains[attype]
++                        if domain['attype'] in ischema_names:
++                            # A table can't override whether the domain is nullable.
++                            nullable = domain['nullable']
++
++                            if domain['default'] and not default:
++                                # It can, however, override the default value, but can't set it to null.
++                                default = domain['default']
++                            coltype = ischema_names[domain['attype']]
++                    else:
++                        coltype=None
++
++                if coltype:
++                    coltype = coltype(*args, **kwargs)
++                else:
++                    warnings.warn(RuntimeWarning("Did not recognize type '%s' of column '%s'" % (attype, name)))
++                    coltype = sqltypes.NULLTYPE
++
+                 colargs= []
+                 if default is not None:
+                     match = re.search(r"""(nextval\(')([^']+)('.*$)""", default)
