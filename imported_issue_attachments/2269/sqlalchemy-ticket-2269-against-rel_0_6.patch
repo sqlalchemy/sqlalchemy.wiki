@@ -1,0 +1,26 @@
+diff -r 4af5996d8ed8 lib/sqlalchemy/dialects/mssql/base.py
+--- a/lib/sqlalchemy/dialects/mssql/base.py	Tue Sep 06 09:51:02 2011 -0400
++++ b/lib/sqlalchemy/dialects/mssql/base.py	Thu Sep 08 12:03:51 2011 +0000
+@@ -1200,10 +1200,11 @@
+                 ]
+             )
+         )
++        decode = lambda n: n.decode(self.encoding) if isinstance(n, str) else n
+         indexes = {}
+         for row in rp:
+             indexes[row['index_id']] = {
+-                'name':row['name'],
++                'name':decode(row['name']),
+                 'unique':row['is_unique'] == 1,
+                 'column_names':[]
+             }
+@@ -1227,7 +1228,8 @@
+             )
+         for row in rp:
+             if row['index_id'] in indexes:
+-                indexes[row['index_id']]['column_names'].append(row['name'])
++                indexes[row['index_id']]['column_names'].append(
++                    decode(row['name']))
+ 
+         return indexes.values()
+ 
