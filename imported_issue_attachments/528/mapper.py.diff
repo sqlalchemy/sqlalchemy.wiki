@@ -1,0 +1,13 @@
+673,676c673,679
+<                 except:
+<                     if session is not None:
+<                         session.expunge(self)
+<                     raise
+---
+>                 except Exception, e:
+>                     try:
+>                         if session is not None:
+>                             session.expunge(self) # can raise exception
+>                     except:
+>                         pass # raise old exception, not new one
+>                     raise e
