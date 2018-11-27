@@ -1,0 +1,53 @@
+Index: sqlalchemy/databases/sqlite.py
+===================================================================
+--- sqlalchemy/databases/sqlite.py	(revision 2714)
++++ sqlalchemy/databases/sqlite.py	(working copy)
+@@ -30,8 +30,21 @@
+         return "SMALLINT"
+ 
+ class DateTimeMixin(object):
++    import re
++    fmt={'SLDateTime':"%Y-%m-%d %H:%M:%S", 
++    'SLDate':"%Y-%m-%d", 
++    'SLTime':"%H:%M:%S"}
++    regexp=""
++    for i in fmt.itervalues():
++        regexp += "("+re.subn('%\w','\d+',i)[0]+")|"
++    check = re.compile(regexp[:-1])
++    del regexp
++    
+     def convert_bind_param(self, value, dialect):
+         if value is not None:
++            tmpstr = str(value)
++            if self.check.match(tmpstr) is None:
++                raise ValueError, 'wrong value provided to DateTime/Time/Date column'
+             return str(value)
+         else:
+             return None
+@@ -51,7 +64,7 @@
+         return "TIMESTAMP"
+ 
+     def convert_result_value(self, value, dialect):
+-        tup = self._cvt(value, dialect, "%Y-%m-%d %H:%M:%S")
++        tup = self._cvt(value, dialect, self.fmt['SLDateTime'])
+         return tup and datetime.datetime(*tup)
+ 
+ class SLDate(DateTimeMixin, sqltypes.Date):
+@@ -59,7 +72,7 @@
+         return "DATE"
+ 
+     def convert_result_value(self, value, dialect):
+-        tup = self._cvt(value, dialect, "%Y-%m-%d")
++        tup = self._cvt(value, dialect, self.fmt['SLDate'])
+         return tup and datetime.date(*tup[0:3])
+ 
+ class SLTime(DateTimeMixin, sqltypes.Time):
+@@ -67,7 +80,7 @@
+         return "TIME"
+ 
+     def convert_result_value(self, value, dialect):
+-        tup = self._cvt(value, dialect, "%H:%M:%S")
++        tup = self._cvt(value, dialect, self.fmt['SLTime'])
+         return tup and datetime.time(*tup[3:7])
+ 
+ class SLText(sqltypes.TEXT):
