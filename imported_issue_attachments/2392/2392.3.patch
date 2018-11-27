@@ -1,0 +1,856 @@
+diff -r 2bf0ad59616e CHANGES
+--- a/CHANGES	Sat Feb 04 14:31:10 2012 -0500
++++ b/CHANGES	Sun Feb 05 10:33:04 2012 -0500
+@@ -3,6 +3,24 @@
+ =======
+ CHANGES
+ =======
++0.8.0
++=====
++- sql
++  - [feature] The ".key" of a Column is now available
++    as the name in a ResultProxy, and also takes
++    precedence over the plain name when targeting
++    columns by index name or attribute name.  
++    A SELECT statement will use the key as a 
++    label, i.e. "SELECT table.x AS a", if the key
++    is distinct from the name of the
++    column.   This change has a small potential
++    for backwards incompatibility, if a particular
++    column's key conflicts with the name of
++    another table's column in the same
++    generated statement; since the key is now
++    part of the unique set of result column names,
++    this will raise an error.   [ticket:2392]
++
+ 0.7.6
+ =====
+ - orm
+diff -r 2bf0ad59616e lib/sqlalchemy/engine/base.py
+--- a/lib/sqlalchemy/engine/base.py	Sat Feb 04 14:31:10 2012 -0500
++++ b/lib/sqlalchemy/engine/base.py	Sun Feb 05 10:33:04 2012 -0500
+@@ -2571,10 +2571,12 @@
+         # though it is faster in the Python version (probably because of the
+         # saved attribute lookup self._processors)
+         self._keymap = keymap = {}
+-        self.keys = []
++        primary_keymap = {}
++        self.keys = keys = []
+         context = parent.context
+         dialect = context.dialect
+         typemap = dialect.dbapi_type_map
++        requires_name_normalize = dialect.requires_name_normalize
+ 
+         for i, rec in enumerate(metadata):
+             colname = rec[0]
+@@ -2594,30 +2596,33 @@
+                         colname, None, typemap.get(coltype, types.NULLTYPE)
+ 
+             processor = type_._cached_result_processor(dialect, coltype)
+-
+             processors.append(processor)
++
+             rec = (processor, obj, i)
+ 
+             # indexes as keys. This is only needed for the Python version of
+             # RowProxy (the C version uses a faster path for integer indexes).
+-            keymap[i] = rec
++            primary_keymap[i] = rec
+ 
+             # Column names as keys 
+-            if keymap.setdefault(name.lower(), rec) is not rec: 
++            if primary_keymap.setdefault(name.lower(), rec) is not rec: 
+                 # We do not raise an exception directly because several
+                 # columns colliding by name is not a problem as long as the
+                 # user does not try to access them (ie use an index directly,
+                 # or the more precise ColumnElement)
+-                keymap[name.lower()] = (processor, obj, None)
+-
+-            if dialect.requires_name_normalize:
++                primary_keymap[name.lower()] = (processor, obj, None)
++
++            if requires_name_normalize:
+                 colname = dialect.normalize_name(colname)
+ 
+-            self.keys.append(colname)
++            keys.append(name)
++
+             if obj:
+                 for o in obj:
+                     keymap[o] = rec
+ 
++        keymap.update(primary_keymap)
++
+         if parent._echo:
+             context.engine.logger.debug(
+                 "Col %r", tuple(x[0] for x in metadata))
+@@ -2644,8 +2649,8 @@
+         # or colummn('name') constructs to ColumnElements, or after a 
+         # pickle/unpickle roundtrip
+         elif isinstance(key, expression.ColumnElement):
+-            if key._label and key._label.lower() in map:
+-                result = map[key._label.lower()]
++            if key._key_label and key._key_label.lower() in map:
++                result = map[key._key_label.lower()]
+             elif hasattr(key, 'name') and key.name.lower() in map:
+                 # match is only on name.  
+                 result = map[key.name.lower()]
+diff -r 2bf0ad59616e lib/sqlalchemy/orm/persistence.py
+--- a/lib/sqlalchemy/orm/persistence.py	Sat Feb 04 14:31:10 2012 -0500
++++ b/lib/sqlalchemy/orm/persistence.py	Sun Feb 05 10:33:04 2012 -0500
+@@ -290,7 +290,7 @@
+         hasdata = hasnull = False
+         for col in mapper._cols_by_table[table]:
+             if col is mapper.version_id_col:
+-                params[col._label] = \
++                params[col._key_label] = \
+                     mapper._get_committed_state_attr_by_column(
+                                     row_switch or state, 
+                                     row_switch and row_switch.dict 
+@@ -307,7 +307,7 @@
+                     hasdata = True
+                 else:
+                     params[col.key] = mapper.version_id_generator(
+-                                                params[col._label])
++                                                params[col._key_label])
+ 
+                     # HACK: check for history, in case the 
+                     # history is only
+@@ -342,12 +342,12 @@
+                             if ("pk_cascaded", state, col) in \
+                                             uowtransaction.attributes:
+                                 value = history.added[0]
+-                                params[col._label] = value
++                                params[col._key_label] = value
+                             else:
+                                 # use the old value to 
+                                 # locate the row
+                                 value = history.deleted[0]
+-                                params[col._label] = value
++                                params[col._key_label] = value
+                             hasdata = True
+                         else:
+                             # row switch logic can reach us here
+@@ -357,7 +357,7 @@
+                             # update statement
+                             del params[col.key]
+                             value = history.added[0]
+-                            params[col._label] = value
++                            params[col._key_label] = value
+                         if value is None:
+                             hasnull = True
+                     else:
+@@ -367,7 +367,7 @@
+                                                     state, state_dict)
+                     if value is None:
+                         hasnull = True
+-                    params[col._label] = value
++                    params[col._key_label] = value
+         if hasdata:
+             if hasnull:
+                 raise sa_exc.FlushError(
+@@ -396,7 +396,7 @@
+ 
+         for col in mapper._cols_by_table[table]:
+             if col in pks:
+-                params[col._label] = \
++                params[col._key_label] = \
+                         mapper._get_state_attr_by_column(
+                                         state,
+                                         state_dict, col)
+@@ -460,12 +460,12 @@
+         clause = sql.and_()
+ 
+         for col in mapper._pks_by_table[table]:
+-            clause.clauses.append(col == sql.bindparam(col._label,
++            clause.clauses.append(col == sql.bindparam(col._key_label,
+                                             type_=col.type))
+ 
+         if needs_version_id:
+             clause.clauses.append(mapper.version_id_col ==\
+-                    sql.bindparam(mapper.version_id_col._label,
++                    sql.bindparam(mapper.version_id_col._key_label,
+                                     type_=col.type))
+ 
+         return table.update(clause)
+@@ -594,7 +594,7 @@
+         clause = sql.and_()
+ 
+         for col in mapper._pks_by_table[table]:
+-            clause.clauses.append(col == sql.bindparam(col._label,
++            clause.clauses.append(col == sql.bindparam(col._key_label,
+                                             type_=col.type))
+ 
+         return table.update(clause)
+diff -r 2bf0ad59616e lib/sqlalchemy/orm/query.py
+--- a/lib/sqlalchemy/orm/query.py	Sat Feb 04 14:31:10 2012 -0500
++++ b/lib/sqlalchemy/orm/query.py	Sun Feb 05 10:33:04 2012 -0500
+@@ -3122,7 +3122,7 @@
+         # can be located in the result even
+         # if the expression's identity has been changed
+         # due to adaption.
+-        if not column._label:
++        if not column._key_label:
+             column = column.label(None)
+ 
+         query._entities.append(self)
+diff -r 2bf0ad59616e lib/sqlalchemy/schema.py
+--- a/lib/sqlalchemy/schema.py	Sat Feb 04 14:31:10 2012 -0500
++++ b/lib/sqlalchemy/schema.py	Sun Feb 05 10:33:04 2012 -0500
+@@ -1028,7 +1028,8 @@
+                     "The 'index' keyword argument on Column is boolean only. "
+                     "To create indexes with a specific name, create an "
+                     "explicit Index object external to the Table.")
+-            Index(expression._generated_label('ix_%s' % self._label), self, unique=self.unique)
++            Index(expression._generated_label('ix_%s' % self._name_label), 
++                                    self, unique=self.unique)
+         elif self.unique:
+             if isinstance(self.unique, basestring):
+                 raise exc.ArgumentError(
+diff -r 2bf0ad59616e lib/sqlalchemy/sql/compiler.py
+--- a/lib/sqlalchemy/sql/compiler.py	Sat Feb 04 14:31:10 2012 -0500
++++ b/lib/sqlalchemy/sql/compiler.py	Sun Feb 05 10:33:04 2012 -0500
+@@ -154,9 +154,11 @@
+     __visit_name__ = 'label'
+     __slots__ = 'element', 'name'
+ 
+-    def __init__(self, col, name):
++    def __init__(self, col, name, alt_names=()):
++        assert name is not None
+         self.element = col
+         self.name = name
++        self._alt_names = alt_names
+ 
+     @property
+     def proxy_set(self):
+@@ -361,7 +363,7 @@
+ 
+             if result_map is not None:
+                 result_map[labelname.lower()] = \
+-                        (label.name, (label, label.element, labelname),\
++                        (label.name, (label, label.element, labelname, ) + label._alt_names,\
+                         label.type)
+ 
+             return label.element._compiler_dispatch(self, 
+@@ -376,7 +378,7 @@
+                                     **kw)
+ 
+     def visit_column(self, column, result_map=None, **kwargs):
+-        name = column.name
++        name = orig_name = column.name
+         if name is None:
+             raise exc.CompileError("Cannot compile Column object until "
+                                    "it's 'name' is assigned.")
+@@ -386,7 +388,7 @@
+             name = self._truncated_identifier("colident", name)
+ 
+         if result_map is not None:
+-            result_map[name.lower()] = (name, (column, ), column.type)
++            result_map[name.lower()] = (orig_name, (column, ), column.type)
+ 
+         if is_literal:
+             name = self.escape_literal_column(name)
+@@ -775,16 +777,25 @@
+         if isinstance(column, sql._Label):
+             return column
+ 
+-        elif select is not None and select.use_labels and column._label:
+-            return _CompileLabel(column, column._label)
++        elif select is not None and select.use_labels and column._key_label:
++            return _CompileLabel(column, sql._generated_label(column._key_label), 
++                                    alt_names=(column._name_label,))
+ 
+-        elif \
+-            asfrom and \
+-            isinstance(column, sql.ColumnClause) and \
+-            not column.is_literal and \
+-            column.table is not None and \
+-            not isinstance(column.table, sql.Select):
+-            return _CompileLabel(column, sql._generated_label(column.name))
++        elif isinstance(column, sql.ColumnClause):
++            if \
++                asfrom and \
++                not column.is_literal and \
++                column.table is not None and \
++                not isinstance(column.table, sql.Select):
++                return _CompileLabel(column, 
++                                    sql._generated_label(column.key), 
++                                    alt_names=(column.name,))
++            elif column._key_is_distinct_from_name:
++                return _CompileLabel(column, 
++                                    sql._generated_label(column.key), 
++                                    alt_names=(column.name,))
++            else:
++                return column
+         elif not isinstance(column, 
+                     (sql._UnaryExpression, sql._TextClause)) \
+                 and (not hasattr(column, 'name') or \
+diff -r 2bf0ad59616e lib/sqlalchemy/sql/expression.py
+--- a/lib/sqlalchemy/sql/expression.py	Sat Feb 04 14:31:10 2012 -0500
++++ b/lib/sqlalchemy/sql/expression.py	Sun Feb 05 10:33:04 2012 -0500
+@@ -2070,7 +2070,9 @@
+     primary_key = False
+     foreign_keys = []
+     quote = None
+-    _label = None
++    _key_label = None
++    _name_label = None
++    key = None
+ 
+     @property
+     def _select_iterable(self):
+@@ -3487,7 +3489,7 @@
+ 
+         self.primary_key.extend(sqlutil.reduce_columns(
+                 (c for c in columns if c.primary_key), self.onclause))
+-        self._columns.update((col._label, col) for col in columns)
++        self._columns.update((col._key_label, col) for col in columns)
+         self.foreign_keys.update(itertools.chain(
+                         *[col.foreign_keys for col in columns]))
+ 
+@@ -3681,8 +3683,9 @@
+         self.type = getattr(element, 'type', None)
+ 
+     @property
+-    def _label(self):
+-        return getattr(self.element, '_label', None) or self.anon_label
++    def _key_label(self):
++        return getattr(self.element, '_key_label', None) or self.anon_label
++    _name_label = _key_label
+ 
+     def _copy_internals(self, clone=_clone, **kw):
+         self.element = clone(self.element, **kw)
+@@ -3811,12 +3814,16 @@
+     """
+ 
+     __visit_name__ = 'label'
++    _alt_names = ()
+ 
+     def __init__(self, name, element, type_=None):
+         while isinstance(element, _Label):
+             element = element.element
+-        self.name = self.key = self._label = name \
+-            or _generated_label('%%(%d %s)s' % (id(self),
++        if name is not None:
++            self.name = self.key = _generated_label(name)
++        else:
++            self.name = self.key = self._key_label = \
++                            _generated_label('%%(%d %s)s' % (id(self),
+                                 getattr(element, 'name', 'anon')))
+         self._element = element
+         self._type = type_
+@@ -3949,6 +3956,10 @@
+     table = property(_get_table, _set_table)
+ 
+     @_memoized_property
++    def _key_is_distinct_from_name(self):
++        return self.key != self.name
++
++    @_memoized_property
+     def _from_objects(self):
+         t = self.table
+         if t is not None:
+@@ -3965,7 +3976,17 @@
+         # end Py2K
+ 
+     @_memoized_property
+-    def _label(self):
++    def _key_label(self):
++        if self.key == self.name:
++            return self._name_label
++        else:
++            return self._gen_label(self.key)
++
++    @_memoized_property
++    def _name_label(self):
++        return self._gen_label(self.name)
++
++    def _gen_label(self, name):
+         t = self.table
+         if self.is_literal:
+             return None
+@@ -3974,10 +3995,10 @@
+             if getattr(t, 'schema', None):
+                 label = t.schema.replace('.', '_') + "_" + \
+                             _escape_for_generated(t.name) + "_" + \
+-                            _escape_for_generated(self.name)
++                            _escape_for_generated(name)
+             else:
+                 label = _escape_for_generated(t.name) + "_" + \
+-                            _escape_for_generated(self.name)
++                            _escape_for_generated(name)
+ 
+             # ensure the label name doesn't conflict with that
+             # of an existing column
+@@ -4399,7 +4420,7 @@
+             # those fks too.
+ 
+             proxy = cols[0]._make_proxy(self, name=self.use_labels
+-                    and cols[0]._label or None)
++                    and cols[0]._key_label or None)
+ 
+             # hand-construct the "proxies" collection to include all
+             # derived columns place a 'weight' annotation corresponding
+@@ -5007,7 +5028,7 @@
+     def _populate_column_collection(self):
+         for c in self.inner_columns:
+             if hasattr(c, '_make_proxy'):
+-                c._make_proxy(self, name=self.use_labels and c._label or None)
++                c._make_proxy(self, name=self.use_labels and c._key_label or _generated_label(c.key))
+ 
+     def self_group(self, against=None):
+         """return a 'grouping' construct as per the ClauseElement
+diff -r 2bf0ad59616e test/aaa_profiling/test_resultset.py
+--- a/test/aaa_profiling/test_resultset.py	Sat Feb 04 14:31:10 2012 -0500
++++ b/test/aaa_profiling/test_resultset.py	Sun Feb 05 10:33:04 2012 -0500
+@@ -86,7 +86,7 @@
+ 
+         @profiling.function_call_count(versions={'2.4':41, '2.5':58, 
+                                                     '2.6':58, '3':57,
+-                                                    '2.7':56,
++                                                    '2.7':59,
+                                                     '2.6+cextension':56}, 
+                                             variance=.05)
+         def go():
+diff -r 2bf0ad59616e test/aaa_profiling/test_zoomark_orm.py
+--- a/test/aaa_profiling/test_zoomark_orm.py	Sat Feb 04 14:31:10 2012 -0500
++++ b/test/aaa_profiling/test_zoomark_orm.py	Sun Feb 05 10:33:04 2012 -0500
+@@ -340,7 +340,7 @@
+     def test_profile_1a_populate(self):
+         self.test_baseline_1a_populate()
+ 
+-    @profiling.function_call_count(393, {'3.2':360})
++    @profiling.function_call_count(414, {'3.2':390})
+     def test_profile_2_insert(self):
+         self.test_baseline_2_insert()
+ 
+diff -r 2bf0ad59616e test/sql/test_compiler.py
+--- a/test/sql/test_compiler.py	Sat Feb 04 14:31:10 2012 -0500
++++ b/test/sql/test_compiler.py	Sun Feb 05 10:33:04 2012 -0500
+@@ -64,6 +64,12 @@
+     column('zip')
+ )
+ 
++keyed = Table('keyed', metadata,
++    Column('x', Integer, key='colx'),
++    Column('y', Integer, key='coly'),
++    Column('z', Integer),
++)
++
+ class SelectTest(fixtures.TestBase, AssertsCompiledSQL):
+     __dialect__ = 'default'
+ 
+@@ -242,6 +248,18 @@
+             "SELECT sum(lala(mytable.myid)) AS bar FROM mytable"
+         )
+ 
++        self.assert_compile(
++            select([keyed]),
++            "SELECT keyed.x AS colx, keyed.y AS "
++            "coly, keyed.z FROM keyed"
++        )
++
++        self.assert_compile(
++            select([keyed]).apply_labels(),
++            "SELECT keyed.x AS keyed_colx, keyed.y AS "
++            "keyed_coly, keyed.z AS keyed_z FROM keyed"
++        )
++
+     def test_paramstyles(self):
+         stmt = text("select :foo, :bar, :bat from sometable")
+ 
+@@ -294,6 +312,16 @@
+             , dialect=default.DefaultDialect()
+         )
+ 
++        # using alternate keys
++        a, b, c = Column('a', Integer, key='b'), \
++                    Column('b', Integer), \
++                    Column('c', Integer, key='a')
++        self.assert_compile(
++            select([a, b, c, a, b, c]),
++            "SELECT a AS b, b, c AS a"
++            , dialect=default.DefaultDialect()
++        )
++
+         self.assert_compile(
+             select([bindparam('a'), bindparam('b'), bindparam('c')]),
+             "SELECT :a AS anon_1, :b AS anon_2, :c AS anon_3"
+@@ -315,9 +343,8 @@
+         s = s.compile(dialect=default.DefaultDialect(paramstyle='qmark'))
+         eq_(s.positiontup, ['a', 'b', 'c'])
+ 
+-    def test_nested_uselabels(self):
+-        """test nested anonymous label generation.  this
+-        essentially tests the ANONYMOUS_LABEL regex.
++    def test_nested_label_targeting(self):
++        """test nested anonymous label generation.  
+ 
+         """
+ 
+@@ -339,6 +366,30 @@
+                             'AS description FROM mytable) AS anon_2) '
+                             'AS anon_1')
+ 
++    def test_nested_label_targeting_keyed(self):
++
++        s1 = keyed.select()
++        s2 = s1.alias()
++        s3 = select([s2], use_labels=True)
++        self.assert_compile(s3,
++                    "SELECT anon_1.colx AS anon_1_colx, "
++                    "anon_1.coly AS anon_1_coly, "
++                    "anon_1.z AS anon_1_z FROM "
++                    "(SELECT keyed.x AS colx, keyed.y "
++                    "AS coly, keyed.z AS z FROM keyed) AS anon_1")
++
++        s4 = s3.alias()
++        s5 = select([s4], use_labels=True)
++        self.assert_compile(s5,
++                    "SELECT anon_1.anon_2_colx AS anon_1_anon_2_colx, "
++                    "anon_1.anon_2_coly AS anon_1_anon_2_coly, "
++                    "anon_1.anon_2_z AS anon_1_anon_2_z "
++                    "FROM (SELECT anon_2.colx AS anon_2_colx, anon_2.coly AS anon_2_coly, "
++                    "anon_2.z AS anon_2_z FROM "
++                    "(SELECT keyed.x AS colx, keyed.y AS coly, keyed.z "
++                    "AS z FROM keyed) AS anon_2) AS anon_1"
++                    )
++
+     def test_dont_overcorrelate(self):
+         self.assert_compile(select([table1], from_obj=[table1,
+                             table1.select()]),
+@@ -2811,7 +2862,7 @@
+         )
+ 
+         self.assert_compile(
+-            t.update().where(t.c.id==bindparam(key=t.c.id._label)),
++            t.update().where(t.c.id==bindparam(key=t.c.id._key_label)),
+             "UPDATE foo SET id=:id, foo_id=:foo_id WHERE foo.id = :foo_id_1"
+         )
+ 
+diff -r 2bf0ad59616e test/sql/test_labels.py
+--- a/test/sql/test_labels.py	Sat Feb 04 14:31:10 2012 -0500
++++ b/test/sql/test_labels.py	Sun Feb 05 10:33:04 2012 -0500
+@@ -1,4 +1,4 @@
+-from test.lib.testing import assert_raises, assert_raises_message
++from test.lib.testing import assert_raises, assert_raises_message, eq_
+ from sqlalchemy import *
+ from sqlalchemy import exc as exceptions
+ from test.lib import *
+@@ -18,7 +18,7 @@
+ class LongLabelsTest(fixtures.TestBase, AssertsCompiledSQL):
+     @classmethod
+     def setup_class(cls):
+-        global metadata, table1, table2, maxlen
++        global metadata, table1, table2, maxlen, table3
+         metadata = MetaData(testing.db)
+         table1 = Table("some_large_named_table", metadata,
+             Column("this_is_the_primarykey_column", Integer, Sequence("this_is_some_large_seq"), primary_key=True),
+@@ -30,6 +30,9 @@
+             Column("this_is_the_data_column", String(30))
+             )
+ 
++        table3 = Table("t", metadata,
++            Column("x", Integer, key="this_is_a_very_very_long_name_so_that_it_will_have_to_be_truncated")
++        )
+         metadata.create_all()
+ 
+         maxlen = testing.db.dialect.max_identifier_length
+@@ -180,12 +183,12 @@
+         x = select([q])
+ 
+         compile_dialect = default.DefaultDialect(label_length=10)
+-        self.assert_compile(x, "SELECT foo.this_is_the_primarykey_column, foo.this_is_the_data_column FROM "
++        self.assert_compile(x, "SELECT foo.this_1, foo.this_2 FROM "
+             "(SELECT some_large_named_table.this_is_the_primarykey_column AS this_1, some_large_named_table.this_is_the_data_column "
+             "AS this_2 FROM some_large_named_table WHERE some_large_named_table.this_is_the_primarykey_column = :this_1) AS foo", dialect=compile_dialect)
+ 
+         compile_dialect = default.DefaultDialect(label_length=4)
+-        self.assert_compile(x, "SELECT foo.this_is_the_primarykey_column, foo.this_is_the_data_column FROM "
++        self.assert_compile(x, "SELECT foo._1, foo._2 FROM "
+             "(SELECT some_large_named_table.this_is_the_primarykey_column AS _1, some_large_named_table.this_is_the_data_column AS _2 "
+             "FROM some_large_named_table WHERE some_large_named_table.this_is_the_primarykey_column = :_1) AS foo", dialect=compile_dialect)
+ 
+@@ -193,13 +196,32 @@
+         x = select([q], use_labels=True)
+ 
+         compile_dialect = default.DefaultDialect(label_length=10)
+-        self.assert_compile(x, "SELECT anon_1.this_is_the_primarykey_column AS anon_1, anon_1.this_is_the_data_column AS anon_2 FROM "
+-            "(SELECT some_large_named_table.this_is_the_primarykey_column AS this_3, some_large_named_table.this_is_the_data_column AS this_4 "
++        self.assert_compile(x, "SELECT anon_1.this_2 AS anon_1, anon_1.this_4 AS anon_3 FROM "
++            "(SELECT some_large_named_table.this_is_the_primarykey_column AS this_2, some_large_named_table.this_is_the_data_column AS this_4 "
+             "FROM some_large_named_table WHERE some_large_named_table.this_is_the_primarykey_column = :this_1) AS anon_1", dialect=compile_dialect)
+ 
+         compile_dialect = default.DefaultDialect(label_length=4)
+-        self.assert_compile(x, "SELECT _1.this_is_the_primarykey_column AS _1, _1.this_is_the_data_column AS _2 FROM "
+-            "(SELECT some_large_named_table.this_is_the_primarykey_column AS _3, some_large_named_table.this_is_the_data_column AS _4 "
+-            "FROM some_large_named_table WHERE some_large_named_table.this_is_the_primarykey_column = :_1) AS _1", dialect=compile_dialect)
++        self.assert_compile(x, 
++            "SELECT _1._2 AS _1, _1._4 AS _3 FROM "
++            "(SELECT some_large_named_table.this_is_the_primarykey_column AS _2, "
++            "some_large_named_table.this_is_the_data_column AS _4 "
++            "FROM some_large_named_table "
++            "WHERE some_large_named_table.this_is_the_primarykey_column = :_1) AS _1"
+ 
++            , dialect=compile_dialect)
+ 
++    def test_key_label(self):
++        table3.insert().execute(this_is_a_very_very_long_name_so_that_it_will_have_to_be_truncated=10)
++
++        s = table3.select()
++        s2 = s.select()
++        self.assert_compile(s2, 
++            "SELECT this_is_a_very_very_lon_1 FROM (SELECT "
++            "t.x AS this_is_a_very_very_lon_1 FROM t)"
++        )
++
++        row = testing.db.execute(s2).first()
++        eq_(row[0], 10)
++        eq_(row.this_is_a_very_very_long_name_so_that_it_will_have_to_be_truncated, 10)
++        eq_(row[s.c.this_is_a_very_very_long_name_so_that_it_will_have_to_be_truncated], 10)
++
+diff -r 2bf0ad59616e test/sql/test_query.py
+--- a/test/sql/test_query.py	Sat Feb 04 14:31:10 2012 -0500
++++ b/test/sql/test_query.py	Sun Feb 05 10:33:04 2012 -0500
+@@ -29,6 +29,7 @@
+             Column('user_name', VARCHAR(20)),
+             test_needs_acid=True
+         )
++
+         metadata.create_all()
+ 
+     @engines.close_first
+@@ -264,7 +265,6 @@
+         )
+ 
+         concat = ("test: " + users.c.user_name).label('thedata')
+-        print select([concat]).order_by("thedata")
+         eq_(
+             select([concat]).order_by("thedata").execute().fetchall(),
+             [("test: ed",), ("test: fred",), ("test: jack",)]
+@@ -1181,7 +1181,108 @@
+             ]
+         )
+ 
++class KeyTargetingTest(fixtures.TablesTest):
++    run_inserts = 'once'
++    run_deletes = None
+ 
++    @classmethod
++    def define_tables(cls, metadata):
++        keyed1 = Table('keyed1', metadata,
++                Column("a", CHAR(2), key="b"),
++                Column("c", CHAR(2), key="q")
++        )
++        keyed2 = Table('keyed2', metadata,
++                Column("a", CHAR(2)),
++                Column("b", CHAR(2)),
++        )
++        keyed3 = Table('keyed3', metadata,
++                Column("a", CHAR(2)),
++                Column("d", CHAR(2)),
++        )
++
++        content = Table('content', metadata,
++            Column('t', String(30), key="type"),
++        )
++        bar = Table('bar', metadata, 
++            Column('ctype', String(30), key="content_type")
++        )
++
++    @classmethod
++    def insert_data(cls):
++        cls.tables.keyed1.insert().execute(dict(b="a1", q="c1"))
++        cls.tables.keyed2.insert().execute(dict(a="a2", b="b2"))
++        cls.tables.keyed3.insert().execute(dict(a="a3", d="d3"))
++        cls.tables.content.insert().execute(type="t1")
++
++    def test_keyed_accessor_single(self):
++        keyed1 = self.tables.keyed1
++        row = testing.db.execute(keyed1.select()).first()
++
++        eq_(row.b, "a1")
++        eq_(row.q, "c1")
++        eq_(row.a, "a1")
++        eq_(row.c, "c1")
++
++    def test_keyed_accessor_single_labeled(self):
++        keyed1 = self.tables.keyed1
++        row = testing.db.execute(keyed1.select().apply_labels()).first()
++
++        eq_(row.keyed1_b, "a1")
++        eq_(row.keyed1_q, "c1")
++        eq_(row.keyed1_a, "a1")
++        eq_(row.keyed1_c, "c1")
++
++    def test_keyed_accessor_composite_conflict(self):
++        keyed1 = self.tables.keyed1
++        keyed2 = self.tables.keyed2
++
++        row = testing.db.execute(select([keyed1, keyed2])).first()
++        assert_raises_message(
++            exc.InvalidRequestError,
++            "Ambiguous column name 'b'",
++            getattr, row, 'b'
++        )
++
++    def test_keyed_accessor_composite(self):
++        keyed1 = self.tables.keyed1
++        keyed3 = self.tables.keyed3
++
++        row = testing.db.execute(select([keyed1, keyed3])).first()
++        eq_(row.b, "a1")
++        eq_(row.q, "c1")
++        eq_(row.a, "a3")
++        eq_(row.d, "d3")
++
++    def test_keyed_accessor_composite_labeled(self):
++        keyed1 = self.tables.keyed1
++        keyed2 = self.tables.keyed2
++
++        row = testing.db.execute(select([keyed1, keyed2]).apply_labels()).first()
++        eq_(row.keyed1_b, "a1")
++        eq_(row.keyed1_a, "a1")
++        eq_(row.keyed1_q, "c1")
++        eq_(row.keyed1_c, "c1")
++        eq_(row.keyed2_a, "a2")
++        eq_(row.keyed2_b, "b2")
++        assert_raises(AttributeError, getattr, row, 'keyed2_c')
++        assert_raises(AttributeError, getattr, row, 'keyed2_q')
++
++    def test_column_label_overlap_fallback(self):
++        content, bar = self.tables.content, self.tables.bar
++        row = testing.db.execute(content.select(use_labels=True)).first()
++        assert content.c.type in row
++        assert bar.c.content_type not in row
++        assert sql.column('content_type') in row
++
++        row = testing.db.execute(select([content.c.type.label("content_type")])).first()
++        assert content.c.type in row
++        assert bar.c.content_type not in row
++        assert sql.column('content_type') in row
++
++        row = testing.db.execute(select([func.now().label("content_type")])).first()
++        assert content.c.type not in row
++        assert bar.c.content_type not in row
++        assert sql.column('content_type') in row
+ 
+ class LimitTest(fixtures.TestBase):
+ 
+diff -r 2bf0ad59616e test/sql/test_quote.py
+--- a/test/sql/test_quote.py	Sat Feb 04 14:31:10 2012 -0500
++++ b/test/sql/test_quote.py	Sun Feb 05 10:33:04 2012 -0500
+@@ -34,7 +34,7 @@
+         table1.drop()
+         table2.drop()
+ 
+-    def testbasic(self):
++    def test_basic(self):
+         table1.insert().execute({'lowercase':1,'UPPERCASE':2,'MixedCase':3,'a123':4},
+                 {'lowercase':2,'UPPERCASE':2,'MixedCase':3,'a123':4},
+                 {'lowercase':4,'UPPERCASE':3,'MixedCase':2,'a123':1})
+@@ -59,12 +59,12 @@
+             ')'
+         )
+ 
+-    def testreflect(self):
++    def test_reflect(self):
+         meta2 = MetaData(testing.db)
+         t2 = Table('WorstCase2', meta2, autoload=True, quote=True)
+         assert 'MixedCase' in t2.c
+ 
+-    def testlabels(self):
++    def test_labels(self):
+         table1.insert().execute({'lowercase':1,'UPPERCASE':2,'MixedCase':3,'a123':4},
+                 {'lowercase':2,'UPPERCASE':2,'MixedCase':3,'a123':4},
+                 {'lowercase':4,'UPPERCASE':3,'MixedCase':2,'a123':1})
+@@ -136,7 +136,7 @@
+ 
+     @testing.crashes('oracle', 'FIXME: unknown, verify not fails_on')
+     @testing.requires.subqueries
+-    def testlabels(self):
++    def test_labels(self):
+         """test the quoting of labels.
+ 
+         if labels arent quoted, a query in postgresql in particular will fail since it produces:
+@@ -151,7 +151,7 @@
+ 
+         x = table1.select(distinct=True).alias("LaLa").select().scalar()
+ 
+-    def testlabels2(self):
++    def test_labels2(self):
+         metadata = MetaData()
+         table = Table("ImATable", metadata,
+             Column("col1", Integer))
+@@ -174,14 +174,14 @@
+         metadata = MetaData()
+         table = Table("ImATable", metadata,
+             Column("col1", Integer),
+-            Column("from", Integer, key="morf"),
++            Column("from", Integer),
+             Column("louisville", Integer),
+             Column("order", Integer))
+-        x = select([table.c.col1, table.c.morf, table.c.louisville, table.c.order])
++        x = select([table.c.col1, table.c['from'], table.c.louisville, table.c.order])
+ 
+         self.assert_compile(x, 
+             '''SELECT "ImATable".col1, "ImATable"."from", "ImATable".louisville, "ImATable"."order" FROM "ImATable"''')
+-        
++
+ 
+ class PreparerTest(fixtures.TestBase):
+     """Test the db-agnostic quoting services of IdentifierPreparer."""
+diff -r 2bf0ad59616e test/sql/test_selectable.py
+--- a/test/sql/test_selectable.py	Sat Feb 04 14:31:10 2012 -0500
++++ b/test/sql/test_selectable.py	Sun Feb 05 10:33:04 2012 -0500
+@@ -26,6 +26,11 @@
+     Column('coly', Integer),
+ )
+ 
++keyed = Table('keyed', metadata,
++    Column('x', Integer, key='colx'),
++    Column('y', Integer, key='coly'),
++    Column('z', Integer),
++)
+ 
+ class SelectableTest(fixtures.TestBase, AssertsExecutionResults, AssertsCompiledSQL):
+     __dialect__ = 'default'
+@@ -91,6 +96,26 @@
+         assert sel3.corresponding_column(l1) is sel3.c.foo
+         assert sel3.corresponding_column(l2) is sel3.c.bar
+ 
++    def test_keyed_gen(self):
++        s = select([keyed])
++        eq_(s.c.colx.key, 'colx')
++
++        # this changes in 0.8, previously 
++        # would be 'x'.  But the name 'x' doesn't
++        # exist now since the inner column will be labeled
++        # as 'colx'
++        eq_(s.c.colx.name, 'colx')
++
++        assert s.corresponding_column(keyed.c.colx) is s.c.colx
++        assert s.corresponding_column(keyed.c.coly) is s.c.coly
++        assert s.corresponding_column(keyed.c.z) is s.c.z
++
++        sel2 = s.alias()
++        assert sel2.corresponding_column(keyed.c.colx) is sel2.c.colx
++        assert sel2.corresponding_column(keyed.c.coly) is sel2.c.coly
++        assert sel2.corresponding_column(keyed.c.z) is sel2.c.z
++
++
+     def test_distance_on_aliases(self):
+         a1 = table1.alias('a1')
+         for s in (select([a1, table1], use_labels=True),
+@@ -508,9 +533,9 @@
+ 
+     def test_label_gen_resets_on_table(self):
+         c1 = Column('c1', Integer)
+-        eq_(c1._label, "c1")
++        eq_(c1._key_label, "c1")
+         Table('t1', MetaData(), c1)
+-        eq_(c1._label, "t1_c1")
++        eq_(c1._key_label, "t1_c1")
+ 
+ class AnonLabelTest(fixtures.TestBase):
+     """Test behaviors that we hope to change with [ticket:2168]."""
