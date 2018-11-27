@@ -1,0 +1,87 @@
+diff -r dd463bfb847d lib/sqlalchemy/ext/declarative.py
+--- a/lib/sqlalchemy/ext/declarative.py	Mon May 31 15:22:55 2010 -0400
++++ b/lib/sqlalchemy/ext/declarative.py	Sun Jun 06 15:53:56 2010 +0000
+@@ -645,7 +645,7 @@
+     mapper_args ={}
+     table_args = inherited_table_args = None
+     tablename = None
+-    parent_columns = None
++    parent_columns = ()
+     
+     for base in cls.__mro__:
+         if _is_mapped_class(base):
+@@ -670,7 +670,9 @@
+                                 "Columns with foreign keys to other columns "
+                                 "are not allowed on declarative mixins at this time."
+                             )
+-                        if name not in dict_:
++                        if name not in dict_ and not (
++                                '__table__' in dict_ and name in dict_['__table__'].c
++                                ):
+                             potential_columns[name]=column_copies[obj]=obj.copy()
+                     elif isinstance(obj, RelationshipProperty):
+                         raise exceptions.InvalidRequestError(
+diff -r dd463bfb847d test/ext/test_declarative.py
+--- a/test/ext/test_declarative.py	Mon May 31 15:22:55 2010 -0400
++++ b/test/ext/test_declarative.py	Sun Jun 06 15:53:56 2010 +0000
+@@ -2354,3 +2354,60 @@
+             __mapper_args__ = dict(polymorphic_identity='specific')
+             
+         eq_(BaseType.__table__.c.keys(),['type', 'id', 'timestamp'])
++
++    def test_table_in_model_and_same_column_in_mixin(self):
++        
++        class ColumnMixin:
++            data = Column(Integer)
++        
++        class Model(Base, ColumnMixin):
++            __table__ = Table(
++                'foo',
++                Base.metadata,
++                Column('data', Integer),
++                Column('id', Integer, primary_key=True) 
++                )
++        
++        model_col = Model.__table__.c.data
++        mixin_col = ColumnMixin.data
++        assert model_col is not mixin_col
++        eq_(model_col.name, 'data')
++        assert model_col.type.__class__ is mixin_col.type.__class__
++    
++    def test_table_in_model_and_different_named_column_in_mixin(self):
++        
++        class ColumnMixin:
++            tada = Column(Integer)
++        
++        def go():
++            class Model(Base, ColumnMixin):
++                __table__ = Table(
++                    'foo',
++                    Base.metadata,
++                    Column('data', Integer),
++                    Column('id', Integer, primary_key=True)
++                    )
++        
++        assert_raises_message(
++            sa.exc.ArgumentError,
++            "Can't add additional column 'tada' when specifying __table__",
++            go)
++    
++    def test_table_in_model_overrides_different_typed_column_in_mixin(self):
++        
++        class ColumnMixin:
++            data = Column(String)
++        
++        class Model(Base, ColumnMixin):
++            __table__ = Table(
++                'foo',
++                Base.metadata,
++                Column('data', Integer),
++                Column('id', Integer, primary_key=True)
++                )
++
++        model_col = Model.__table__.c.data
++        mixin_col = ColumnMixin.data
++        assert model_col is not mixin_col
++        eq_(model_col.name, 'data')
++        assert model_col.type.__class__ is Integer
