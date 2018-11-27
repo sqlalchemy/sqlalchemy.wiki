@@ -1,0 +1,19 @@
+diff -ruN sqlalchemy.orig/databases/firebird.py sqlalchemy/databases/firebird.py
+--- sqlalchemy.orig/databases/firebird.py	2009-10-23 13:07:00.000000000 +0200
++++ sqlalchemy/databases/firebird.py	2009-10-23 13:07:54.000000000 +0200
+@@ -499,9 +499,12 @@
+             # does it have a default value?
+             if row['fdefault'] is not None:
+                 # the value comes down as "DEFAULT 'value'"
+-                assert row['fdefault'].upper().startswith('DEFAULT '), row
+-                defvalue = row['fdefault'][8:]
+-                args.append(schema.DefaultClause(sql.text(defvalue)))
++		reres = re.match('\s*DEFAULT ',row['fdefault'].upper())
++		if reres is None:
++			raise ValueError # or something else?
++		else:
++			defvalue = row['fdefault'][reres.end():]
++			args.append(schema.DefaultClause(sql.text(defvalue)))
+ 
+             col = schema.Column(*args, **kw)
+             if kw['primary_key']:
