@@ -1,0 +1,13 @@
+diff -r 9bf43fcbd64e lib/sqlalchemy/dialects/sqlite/base.py
+--- a/lib/sqlalchemy/dialects/sqlite/base.py	Sun Mar 27 21:14:06 2011 -0400
++++ b/lib/sqlalchemy/dialects/sqlite/base.py	Mon Mar 28 12:59:25 2011 -0700
+@@ -402,6 +402,9 @@
+ class SQLiteTypeCompiler(compiler.GenericTypeCompiler):
+     def visit_large_binary(self, type_):
+         return self.visit_BLOB(type_)
++        
++    def visit_BINARY(self, type_):
++        return self.visit_BLOB(type_)
+ 
+ class SQLiteIdentifierPreparer(compiler.IdentifierPreparer):
+     reserved_words = set([
