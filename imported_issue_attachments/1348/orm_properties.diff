@@ -1,0 +1,6 @@
+25a26
+> from sqlalchemy import schema
+798a800,802
+>         if isinstance(column, expression._Cast) and isinstance(column.clause, schema.Column):
+>             column = column.clause
+>             
