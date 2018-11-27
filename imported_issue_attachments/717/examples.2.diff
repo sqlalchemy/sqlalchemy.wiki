@@ -1,0 +1,957 @@
+# HG changeset patch
+# User Adam Lowry <adam@therobots.org>
+# Date 1238363541 18000
+# Node ID 626c6cb32ae3c6f057c07855d37aace1f8034d6a
+# Parent  ee5b1cd627e7acd1d769d854052e01ef99bd80d5
+Clenaed up imports
+Fixed call to in_()
+
+diff -r ee5b1cd627e7 -r 626c6cb32ae3 examples/sharding/attribute_shard.py
+--- a/examples/sharding/attribute_shard.py	Sun Mar 29 18:39:54 2009 +0000
++++ b/examples/sharding/attribute_shard.py	Sun Mar 29 16:52:21 2009 -0500
+@@ -18,8 +18,9 @@
+ """
+ 
+ # step 1. imports
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import (create_engine, MetaData, Table, Column, Integer,
++    String, ForeignKey, Float, DateTime)
++from sqlalchemy.orm import sessionmaker, mapper, relation
+ from sqlalchemy.orm.shard import ShardedSession
+ from sqlalchemy.sql import operators
+ from sqlalchemy import sql
+@@ -195,6 +196,6 @@
+ north_american_cities = sess.query(WeatherLocation).filter(WeatherLocation.continent == 'North America')
+ assert [c.city for c in north_american_cities] == ['New York', 'Toronto']
+ 
+-asia_and_europe = sess.query(WeatherLocation).filter(WeatherLocation.continent.in_('Europe', 'Asia'))
++asia_and_europe = sess.query(WeatherLocation).filter(WeatherLocation.continent.in_(['Europe', 'Asia']))
+ assert set([c.city for c in asia_and_europe]) == set(['Tokyo', 'London', 'Dublin'])
+ 
+# HG changeset patch
+# User Adam Lowry <adam@therobots.org>
+# Date 1238363846 18000
+# Node ID e2a48a7f19b43e9658b931609882846f60b6d052
+# Parent  626c6cb32ae3c6f057c07855d37aace1f8034d6a
+Import cleanup
+Updated deprecated calls
+
+diff -r 626c6cb32ae3 -r e2a48a7f19b4 examples/association/basic_association.py
+--- a/examples/association/basic_association.py	Sun Mar 29 16:52:21 2009 -0500
++++ b/examples/association/basic_association.py	Sun Mar 29 16:57:26 2009 -0500
+@@ -10,13 +10,14 @@
+ of the price on each Item (since those can change).
+ """
+ 
+-import logging
+ from datetime import datetime
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import (create_engine, MetaData, Table, Column, Integer,
++    String, DateTime, Numeric, ForeignKey, and_)
++from sqlalchemy.orm import mapper, relation, create_session
+ 
+ # Uncomment these to watch database activity.
++#import logging
+ #logging.basicConfig(format='%(message)s')
+ #logging.getLogger('sqlalchemy.engine').setLevel(logging.INFO)
+ 
+@@ -72,10 +73,10 @@
+ session = create_session()
+ 
+ # create our catalog
+-session.save(Item('SA T-Shirt', 10.99))
+-session.save(Item('SA Mug', 6.50))
+-session.save(Item('SA Hat', 8.99))
+-session.save(Item('MySQL Crowbar', 16.99))
++session.add(Item('SA T-Shirt', 10.99))
++session.add(Item('SA Mug', 6.50))
++session.add(Item('SA Hat', 8.99))
++session.add(Item('MySQL Crowbar', 16.99))
+ session.flush()
+ 
+ # function to return items from the DB
+@@ -89,10 +90,10 @@
+ order.order_items.append(OrderItem(item('SA Mug')))
+ order.order_items.append(OrderItem(item('MySQL Crowbar'), 10.99))
+ order.order_items.append(OrderItem(item('SA Hat')))
+-session.save(order)
++session.add(order)
+ session.flush()
+ 
+-session.clear()
++session.expunge_all()
+ 
+ # query the order, print items
+ order = session.query(Order).filter_by(customer_name='john smith').one()
+diff -r 626c6cb32ae3 -r e2a48a7f19b4 examples/association/proxied_association.py
+--- a/examples/association/proxied_association.py	Sun Mar 29 16:52:21 2009 -0500
++++ b/examples/association/proxied_association.py	Sun Mar 29 16:57:26 2009 -0500
+@@ -2,8 +2,9 @@
+ the usage of the associationproxy extension."""
+ 
+ from datetime import datetime
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import (create_engine, MetaData, Table, Column, Integer,
++    String, DateTime, Float, ForeignKey, and_)
++from sqlalchemy.orm import mapper, relation, create_session
+ from sqlalchemy.ext.associationproxy import AssociationProxy
+ 
+ engine = create_engine('sqlite://')
+@@ -82,7 +83,7 @@
+ session.add(order)
+ session.flush()
+ 
+-session.clear()
++session.expunge_all()
+ 
+ # query the order, print items
+ order = session.query(Order).filter_by(customer_name='john smith').one()
+# HG changeset patch
+# User Adam Lowry <adam@therobots.org>
+# Date 1238364255 18000
+# Node ID db5896cca0f8791780a7d18b28a3993f05a72d9f
+# Parent  e2a48a7f19b43e9658b931609882846f60b6d052
+Import cleanup, updated deprecated calls
+
+diff -r e2a48a7f19b4 -r db5896cca0f8 examples/collections/large_collection.py
+--- a/examples/collections/large_collection.py	Sun Mar 29 16:57:26 2009 -0500
++++ b/examples/collections/large_collection.py	Sun Mar 29 17:04:15 2009 -0500
+@@ -4,8 +4,10 @@
+ presents a more refined version of some of these patterns.
+ """
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import MetaData, Table, Column, Integer, String, ForeignKey
++from sqlalchemy.orm import (mapper, relation, create_session, MapperExtension,
++    object_session)
++
+ meta = MetaData('sqlite://')
+ meta.bind.echo = True
+ 
+@@ -56,11 +58,11 @@
+ org.members.append(Member('member two'))
+ org.members.append(Member('member three'))
+ 
+-sess.save(org)
++sess.add(org)
+ 
+ print "-------------------------\nflush one - save org + 3 members"
+ sess.flush()
+-sess.clear()
++sess.expunge_all()
+ 
+ # reload. load the org and some child members
+ print "-------------------------\nload subset of members"
+@@ -68,7 +70,7 @@
+ members = org.member_query.filter(member_table.c.name.like('%member t%')).all()
+ print members
+ 
+-sess.clear()
++sess.expunge_all()
+ 
+ 
+ # reload.  create some more members and flush, without loading any of the original members
+@@ -80,7 +82,7 @@
+ print "-------------------------\nflush two - save 3 more members"
+ sess.flush()
+ 
+-sess.clear()
++sess.expunge_all()
+ org = sess.query(Organization).get(org.org_id)
+ 
+ # now delete.  note that this will explictily delete members four, five and six because they are in the session,
+# HG changeset patch
+# User Adam Lowry <adam@therobots.org>
+# Date 1238364364 18000
+# Node ID 726c1be52de05d707ea47ddb9c60f6510bc99313
+# Parent  db5896cca0f8791780a7d18b28a3993f05a72d9f
+Cleaned up imports, updated deprecated calls
+
+diff -r db5896cca0f8 -r 726c1be52de0 examples/derived_attributes/attributes.py
+--- a/examples/derived_attributes/attributes.py	Sun Mar 29 17:04:15 2009 -0500
++++ b/examples/derived_attributes/attributes.py	Sun Mar 29 17:06:04 2009 -0500
+@@ -36,8 +36,8 @@
+ 
+ ### Example code
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import MetaData, Table, Column, Integer
++from sqlalchemy.orm import mapper, create_session
+ 
+ metadata = MetaData('sqlite://')
+ metadata.bind.echo = True
+@@ -99,14 +99,14 @@
+ intervals = [Interval1(1,4), Interval1(3,15), Interval1(11,16)]
+ 
+ for interval in intervals:
+-    session.save(interval)
+-    session.save(Interval2(interval.start, interval.length))
++    session.add(interval)
++    session.add(Interval2(interval.start, interval.length))
+ 
+ session.flush()
+ 
+ print "Clear the cache and do some queries"
+ 
+-session.clear()
++session.expunge_all()
+ 
+ for Interval in (Interval1, Interval2):
+     print "Querying using interval class %s" % Interval.__name__
+# HG changeset patch
+# User Adam Lowry <adam@therobots.org>
+# Date 1238364506 18000
+# Node ID 8200920ff3b73ab659aefa2993634fb4339c6080
+# Parent  726c1be52de05d707ea47ddb9c60f6510bc99313
+Cleaned imports
+
+diff -r 726c1be52de0 -r 8200920ff3b7 examples/dynamic_dict/dynamic_dict.py
+--- a/examples/dynamic_dict/dynamic_dict.py	Sun Mar 29 17:06:04 2009 -0500
++++ b/examples/dynamic_dict/dynamic_dict.py	Sun Mar 29 17:08:26 2009 -0500
+@@ -40,8 +40,8 @@
+         self.collection.append(value)
+ 
+ from sqlalchemy.ext.declarative import declarative_base
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import create_engine, Column, Integer, String, ForeignKey
++from sqlalchemy.orm import sessionmaker, dynamic_loader
+ 
+ Base = declarative_base(engine=create_engine('sqlite://'))
+ 
+# HG changeset patch
+# User Adam Lowry <adam@therobots.org>
+# Date 1238365409 18000
+# Node ID 7a2a085c68dc01bddf187eecbc0d515c058369bf
+# Parent  8200920ff3b73ab659aefa2993634fb4339c6080
+Cleaned imports, updated deprecated calls
+
+diff -r 8200920ff3b7 -r 7a2a085c68dc examples/elementtree/adjacency_list.py
+--- a/examples/elementtree/adjacency_list.py	Sun Mar 29 17:08:26 2009 -0500
++++ b/examples/elementtree/adjacency_list.py	Sun Mar 29 17:23:29 2009 -0500
+@@ -7,8 +7,9 @@
+ """
+ 
+ ################################# PART I - Imports/Coniguration ###########################################
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import (MetaData, Table, Column, Integer, String, ForeignKey,
++    Unicode, and_)
++from sqlalchemy.orm import mapper, relation, create_session, lazyload
+ 
+ import sys, os, StringIO, re
+ 
+@@ -22,8 +23,7 @@
+ #logging.getLogger('sqlalchemy.engine').setLevel(logging.DEBUG)
+ 
+ 
+-from elementtree import ElementTree
+-from elementtree.ElementTree import Element, SubElement
++from xml.etree import ElementTree
+ 
+ meta = MetaData()
+ meta.bind = 'sqlite://'
+diff -r 8200920ff3b7 -r 7a2a085c68dc examples/elementtree/optimized_al.py
+--- a/examples/elementtree/optimized_al.py	Sun Mar 29 17:08:26 2009 -0500
++++ b/examples/elementtree/optimized_al.py	Sun Mar 29 17:23:29 2009 -0500
+@@ -6,8 +6,9 @@
+ """
+ 
+ ################################# PART I - Imports/Configuration ###########################################
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import (MetaData, Table, Column, Integer, String, ForeignKey,
++    Unicode, and_)
++from sqlalchemy.orm import mapper, relation, create_session, lazyload
+ 
+ import sys, os, StringIO, re
+ 
+@@ -21,8 +22,7 @@
+ #logging.getLogger('sqlalchemy.engine').setLevel(logging.DEBUG)
+ 
+ 
+-from elementtree import ElementTree
+-from elementtree.ElementTree import Element, SubElement
++from xml.etree import ElementTree
+ 
+ meta = MetaData()
+ meta.bind = 'sqlite://'
+@@ -166,14 +166,14 @@
+ for file in ('test.xml', 'test2.xml', 'test3.xml'):
+     filename = os.path.join(os.path.dirname(sys.argv[0]), file)
+     doc = ElementTree.parse(filename)
+-    session.save(Document(file, doc))
++    session.add(Document(file, doc))
+ 
+ print "\nSaving three documents...", line
+ session.flush()
+ print "Done."
+ 
+ # clear session (to illustrate a full load), restore
+-session.clear()
++session.expunge_all()
+ 
+ print "\nFull text of document 'text.xml':", line
+ document = session.query(Document).filter_by(filename="test.xml").first()
+diff -r 8200920ff3b7 -r 7a2a085c68dc examples/elementtree/pickle.py
+--- a/examples/elementtree/pickle.py	Sun Mar 29 17:08:26 2009 -0500
++++ b/examples/elementtree/pickle.py	Sun Mar 29 17:23:29 2009 -0500
+@@ -6,8 +6,9 @@
+ styles of persistence are identical, as is the structure of the main Document class.
+ """
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import (create_engine, MetaData, Table, Column, Integer, String,
++    PickleType)
++from sqlalchemy.orm import mapper, create_session
+ 
+ import sys, os
+ 
+@@ -20,7 +21,7 @@
+ # uncomment to show SQL statements and result sets
+ #logging.getLogger('sqlalchemy.engine').setLevel(logging.DEBUG)
+ 
+-from elementtree import ElementTree
++from xml.etree import ElementTree
+ 
+ engine = create_engine('sqlite://')
+ meta = MetaData(engine)
+@@ -53,11 +54,11 @@
+     
+ # save to DB
+ session = create_session()
+-session.save(Document("test.xml", doc))
++session.add(Document("test.xml", doc))
+ session.flush()
+ 
+ # clear session (to illustrate a full load), restore
+-session.clear()
++session.expunge_all()
+ document = session.query(Document).filter_by(filename="test.xml").first()
+ 
+ # print
+# HG changeset patch
+# User Adam Lowry <adam@therobots.org>
+# Date 1238365526 18000
+# Node ID c3369210c398b8db97774e39ad69e464f8a2124f
+# Parent  7a2a085c68dc01bddf187eecbc0d515c058369bf
+Cleaned imports, updated deprecated calls
+
+diff -r 7a2a085c68dc -r c3369210c398 examples/graphs/graph1.py
+--- a/examples/graphs/graph1.py	Sun Mar 29 17:23:29 2009 -0500
++++ b/examples/graphs/graph1.py	Sun Mar 29 17:25:26 2009 -0500
+@@ -1,7 +1,7 @@
+ """a directed graph example."""
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import MetaData, Table, Column, Integer, ForeignKey
++from sqlalchemy.orm import mapper, relation, create_session
+ 
+ import logging
+ logging.basicConfig()
+@@ -70,10 +70,10 @@
+ n1.add_neighbor(n3)
+ n2.add_neighbor(n1)
+ 
+-[session.save(x) for x in [n1, n2, n3, n4, n5, n6, n7]]
++[session.add(x) for x in [n1, n2, n3, n4, n5, n6, n7]]
+ session.flush()
+ 
+-session.clear()
++session.expunge_all()
+ 
+ n2 = session.query(Node).get(2)
+ n3 = session.query(Node).get(3)
+# HG changeset patch
+# User Adam Lowry <adam@therobots.org>
+# Date 1238365785 18000
+# Node ID 582e28fd4a75192c184049af0268639fd976d36f
+# Parent  c3369210c398b8db97774e39ad69e464f8a2124f
+Cleaned imports
+
+diff -r c3369210c398 -r 582e28fd4a75 examples/nested_sets/nested_sets.py
+--- a/examples/nested_sets/nested_sets.py	Sun Mar 29 17:25:26 2009 -0500
++++ b/examples/nested_sets/nested_sets.py	Sun Mar 29 17:29:45 2009 -0500
+@@ -4,9 +4,9 @@
+ 
+ """
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
+-from sqlalchemy.orm import attributes
++from sqlalchemy import (create_engine, Column, Integer, String, select, case,
++    func)
++from sqlalchemy.orm import sessionmaker, MapperExtension, aliased
+ from sqlalchemy.ext.declarative import declarative_base
+ 
+ engine = create_engine('sqlite://', echo=True)
+# HG changeset patch
+# User Adam Lowry <adam@therobots.org>
+# Date 1238366194 18000
+# Node ID 0c23ceb2af83ecb6f15c3951aca658ff5e3fe0b7
+# Parent  582e28fd4a75192c184049af0268639fd976d36f
+Cleaned imports, updated deprecated calls. Example fails at the moment, however.
+
+diff -r 582e28fd4a75 -r 0c23ceb2af83 examples/pickle/custom_pickler.py
+--- a/examples/pickle/custom_pickler.py	Sun Mar 29 17:29:45 2009 -0500
++++ b/examples/pickle/custom_pickler.py	Sun Mar 29 17:36:34 2009 -0500
+@@ -1,7 +1,8 @@
+ """illustrates one way to use a custom pickler that is session-aware."""
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import MetaData, Table, Column, Integer, String, PickleType
++from sqlalchemy.orm import (mapper, create_session, MapperExtension,
++    class_mapper, EXT_CONTINUE)
+ from sqlalchemy.orm.session import object_session
+ from cStringIO import StringIO
+ from pickle import Pickler, Unpickler
+@@ -28,7 +29,7 @@
+         if getattr(obj, "id", None) is None:
+             sess = MyPickler.sessions.current
+             newsess = create_session(bind=sess.connection(class_mapper(Bar)))
+-            newsess.save(obj)
++            newsess.add(obj)
+             newsess.flush()
+         key = "%s:%s" % (type(obj).__name__, obj.id)
+         return key
+@@ -74,9 +75,9 @@
+ sess = create_session()
+ f = Foo()
+ f.bar = Bar('some bar')
+-sess.save(f)
++sess.add(f)
+ sess.flush()
+-sess.clear()
++sess.expunge_all()
+ 
+ del MyPickler.sessions.current
+ 
+# HG changeset patch
+# User Adam Lowry <adam@therobots.org>
+# Date 1238368207 18000
+# Node ID 9e99f00dbb424716a6fadb2edacbe7dda828c3e9
+# Parent  0c23ceb2af83ecb6f15c3951aca658ff5e3fe0b7
+Cleaned imports and updated deprecated calls
+
+diff -r 0c23ceb2af83 -r 9e99f00dbb42 examples/poly_assoc/poly_assoc.py
+--- a/examples/poly_assoc/poly_assoc.py	Sun Mar 29 17:36:34 2009 -0500
++++ b/examples/poly_assoc/poly_assoc.py	Sun Mar 29 18:10:07 2009 -0500
+@@ -20,8 +20,9 @@
+ 
+ """
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import MetaData, Table, Column, Integer, String, and_
++from sqlalchemy.orm import (mapper, relation, create_session, class_mapper,
++    backref)
+ 
+ metadata = MetaData('sqlite://')
+ 
+@@ -124,11 +125,11 @@
+ a3.street = '444 park ave.'
+ 
+ sess = create_session()
+-sess.save(u1)
+-sess.save(o1)
++sess.add(u1)
++sess.add(o1)
+ sess.flush()
+ 
+-sess.clear()
++sess.expunge_all()
+ 
+ # query objects, get their addresses
+ 
+diff -r 0c23ceb2af83 -r 9e99f00dbb42 examples/poly_assoc/poly_assoc_fk.py
+--- a/examples/poly_assoc/poly_assoc_fk.py	Sun Mar 29 17:36:34 2009 -0500
++++ b/examples/poly_assoc/poly_assoc_fk.py	Sun Mar 29 18:10:07 2009 -0500
+@@ -19,8 +19,8 @@
+ poly_assoc_generic.py.
+ """
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import MetaData, Table, Column, Integer, String, ForeignKey
++from sqlalchemy.orm import mapper, relation, create_session, class_mapper
+ 
+ metadata = MetaData('sqlite://')
+ 
+@@ -137,11 +137,11 @@
+ o1.address.street = '444 park ave.'
+ 
+ sess = create_session()
+-sess.save(u1)
+-sess.save(o1)
++sess.add(u1)
++sess.add(o1)
+ sess.flush()
+ 
+-sess.clear()
++sess.expunge_all()
+ 
+ # query objects, get their addresses
+ 
+diff -r 0c23ceb2af83 -r 9e99f00dbb42 examples/poly_assoc/poly_assoc_generic.py
+--- a/examples/poly_assoc/poly_assoc_generic.py	Sun Mar 29 17:36:34 2009 -0500
++++ b/examples/poly_assoc/poly_assoc_generic.py	Sun Mar 29 18:10:07 2009 -0500
+@@ -6,8 +6,8 @@
+ "interface".
+ """
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import MetaData, Table, Column, Integer, String, ForeignKey
++from sqlalchemy.orm import mapper, relation, create_session, class_mapper
+ 
+ metadata = MetaData('sqlite://')
+ 
+@@ -133,11 +133,11 @@
+ o1.address.street = '444 park ave.'
+ 
+ sess = create_session()
+-sess.save(u1)
+-sess.save(o1)
++sess.add(u1)
++sess.add(o1)
+ sess.flush()
+ 
+-sess.clear()
++sess.expunge_all()
+ 
+ # query objects, get their addresses
+ 
+# HG changeset patch
+# User Adam Lowry <adam@therobots.org>
+# Date 1238421265 18000
+# Node ID 1b0daf224c4bb60d6c503186c02424b496d122d9
+# Parent  9e99f00dbb424716a6fadb2edacbe7dda828c3e9
+Cleaned imports, updated some deprecated calls
+
+diff -r 9e99f00dbb42 -r 1b0daf224c4b examples/polymorph/concrete.py
+--- a/examples/polymorph/concrete.py	Sun Mar 29 18:10:07 2009 -0500
++++ b/examples/polymorph/concrete.py	Mon Mar 30 08:54:25 2009 -0500
+@@ -1,5 +1,5 @@
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import create_engine, MetaData, Table, Column, Integer, String
++from sqlalchemy.orm import mapper, create_session, polymorphic_union
+ 
+ metadata = MetaData()
+ 
+@@ -56,11 +56,11 @@
+ e1 = Engineer("wally", "engineer1")
+ e2 = Engineer("dilbert", "engineer2")
+ 
+-session.save(m1)
+-session.save(e1)
+-session.save(e2)
++session.add(m1)
++session.add(e1)
++session.add(e2)
+ session.flush()
+ 
+-employees = session.query(Employee).select()
++employees = session.query(Employee)
+ print [e for e in employees]
+ 
+diff -r 9e99f00dbb42 -r 1b0daf224c4b examples/polymorph/polymorph.py
+--- a/examples/polymorph/polymorph.py	Sun Mar 29 18:10:07 2009 -0500
++++ b/examples/polymorph/polymorph.py	Mon Mar 30 08:54:25 2009 -0500
+@@ -1,5 +1,5 @@
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import MetaData, Table, Column, Integer, String, ForeignKey
++from sqlalchemy.orm import mapper, relation, create_session
+ import sets
+ 
+ # this example illustrates a polymorphic load of two classes
+@@ -73,11 +73,11 @@
+ c.employees.append(Person(name='joesmith', status='HHH'))
+ c.employees.append(Engineer(name='wally', status='CGG', engineer_name='engineer2', primary_language='python'))
+ c.employees.append(Manager(name='jsmith', status='ABA', manager_name='manager2'))
+-session.save(c)
++session.add(c)
+ 
+ print session.new
+ session.flush()
+-session.clear()
++session.expunge_all()
+ 
+ c = session.query(Company).get(1)
+ for e in c.employees:
+@@ -92,7 +92,7 @@
+ dilbert.engineer_name = 'hes dibert!'
+ 
+ session.flush()
+-session.clear()
++session.expunge_all()
+ 
+ c = session.query(Company).get(1)
+ for e in c.employees:
+diff -r 9e99f00dbb42 -r 1b0daf224c4b examples/polymorph/single.py
+--- a/examples/polymorph/single.py	Sun Mar 29 18:10:07 2009 -0500
++++ b/examples/polymorph/single.py	Mon Mar 30 08:54:25 2009 -0500
+@@ -1,5 +1,5 @@
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import MetaData, Table, Column, Integer, String, ForeignKey
++from sqlalchemy.orm import mapper, relation, create_session
+ 
+ metadata = MetaData('sqlite://')
+ metadata.bind.echo = 'debug'
+@@ -48,7 +48,7 @@
+ 
+ 
+ mapper(Company, companies, properties={
+-    'employees': relation(Person, lazy=True, private=True, backref='company')
++    'employees': relation(Person, lazy=True, backref='company')
+ })
+ 
+ session = create_session()
+@@ -58,10 +58,10 @@
+ c.employees.append(Person(name='joesmith', status='HHH'))
+ c.employees.append(Engineer(name='wally', status='CGG', engineer_name='engineer2', primary_language='python'))
+ c.employees.append(Manager(name='jsmith', status='ABA', manager_name='manager2'))
+-session.save(c)
++session.add(c)
+ session.flush()
+ 
+-session.clear()
++session.expunge_all()
+ 
+ c = session.query(Company).get(1)
+ for e in c.employees:
+@@ -76,7 +76,7 @@
+ dilbert.engineer_name = 'hes dibert!'
+ 
+ session.flush()
+-session.clear()
++session.expunge_all()
+ 
+ c = session.query(Company).get(1)
+ for e in c.employees:
+# HG changeset patch
+# User Adam Lowry <adam@therobots.org>
+# Date 1238421667 18000
+# Node ID ee98c562561d42141975bd46e7985fc8ab9b2c4d
+# Parent  1b0daf224c4bb60d6c503186c02424b496d122d9
+Updated imports
+
+diff -r 1b0daf224c4b -r ee98c562561d examples/postgis/postgis.py
+--- a/examples/postgis/postgis.py	Mon Mar 30 08:54:25 2009 -0500
++++ b/examples/postgis/postgis.py	Mon Mar 30 09:01:07 2009 -0500
+@@ -227,8 +227,9 @@
+ 
+ # illustrate usage
+ if __name__ == '__main__':
+-    from sqlalchemy import *
+-    from sqlalchemy.orm import *
++    from sqlalchemy import (create_engine, MetaData, Column, Integer, String,
++        func, literal, select)
++    from sqlalchemy.orm import sessionmaker, column_property
+     from sqlalchemy.ext.declarative import declarative_base
+ 
+     engine = create_engine('postgres://scott:tiger@localhost/gistest', echo=True)
+# HG changeset patch
+# User Adam Lowry <adam@therobots.org>
+# Date 1238422989 18000
+# Node ID 3fa2e6ebc7d41852388bf301b7358cc52cad121c
+# Parent  ee98c562561d42141975bd46e7985fc8ab9b2c4d
+Cleaned imports, updated some deprecated calls
+
+diff -r ee98c562561d -r 3fa2e6ebc7d4 examples/vertical/dictlike-polymorphic.py
+--- a/examples/vertical/dictlike-polymorphic.py	Mon Mar 30 09:01:07 2009 -0500
++++ b/examples/vertical/dictlike-polymorphic.py	Mon Mar 30 09:23:09 2009 -0500
+@@ -29,8 +29,8 @@
+       future version of SQLAlchemy.
+ """
+ 
+-from sqlalchemy.orm.interfaces import PropComparator, MapperProperty
+-from sqlalchemy.orm import session as sessionlib, comparable_property
++from sqlalchemy.orm.interfaces import PropComparator
++from sqlalchemy.orm import comparable_property
+ 
+ # Using the VerticalPropertyDictMixin from the base example
+ from dictlike import VerticalPropertyDictMixin
+@@ -131,7 +131,9 @@
+ 
+ 
+ if __name__ == '__main__':
+-    from sqlalchemy import *
++    from sqlalchemy import (MetaData, Table, Column, Integer, Unicode,
++        ForeignKey, UnicodeText, and_, not_, or_, String, Boolean, cast, text,
++        null, case)
+     from sqlalchemy.orm import mapper, relation, create_session
+     from sqlalchemy.orm.collections import attribute_mapped_collection
+ 
+@@ -198,9 +200,9 @@
+     stoat[u'cuteness'] = 7
+     stoat[u'weasel-like'] = True
+ 
+-    session.save(stoat)
++    session.add(stoat)
+     session.flush()
+-    session.clear()
++    session.expunge_all()
+ 
+     critter = session.query(Animal).filter(Animal.name == u'stoat').one()
+     print critter[u'color']
+@@ -217,14 +219,14 @@
+     marten[u'cuteness'] = 5
+     marten[u'weasel-like'] = True
+     marten[u'poisonous'] = False
+-    session.save(marten)
++    session.add(marten)
+ 
+     shrew = Animal(u'shrew')
+     shrew[u'cuteness'] = 5
+     shrew[u'weasel-like'] = False
+     shrew[u'poisonous'] = True
+ 
+-    session.save(shrew)
++    session.add(shrew)
+     session.flush()
+ 
+     q = (session.query(Animal).
+diff -r ee98c562561d -r 3fa2e6ebc7d4 examples/vertical/dictlike.py
+--- a/examples/vertical/dictlike.py	Mon Mar 30 09:01:07 2009 -0500
++++ b/examples/vertical/dictlike.py	Mon Mar 30 09:23:09 2009 -0500
+@@ -122,7 +122,8 @@
+ 
+ 
+ if __name__ == '__main__':
+-    from sqlalchemy import *
++    from sqlalchemy import (MetaData, Table, Column, Integer, Unicode,
++        ForeignKey, UnicodeText, and_, not_)
+     from sqlalchemy.orm import mapper, relation, create_session
+     from sqlalchemy.orm.collections import attribute_mapped_collection
+ 
+@@ -183,9 +184,9 @@
+     # stoat.facts collection:
+     print stoat.facts[u'color']
+ 
+-    session.save(stoat)
++    session.add(stoat)
+     session.flush()
+-    session.clear()
++    session.expunge_all()
+ 
+     critter = session.query(Animal).filter(Animal.name == u'stoat').one()
+     print critter[u'color']
+@@ -201,17 +202,17 @@
+     marten = Animal(u'marten')
+     marten[u'color'] = u'brown'
+     marten[u'cuteness'] = u'somewhat'
+-    session.save(marten)
++    session.add(marten)
+ 
+     shrew = Animal(u'shrew')
+     shrew[u'cuteness'] = u'somewhat'
+     shrew[u'poisonous-part'] = u'saliva'
+-    session.save(shrew)
++    session.add(shrew)
+ 
+     loris = Animal(u'slow loris')
+     loris[u'cuteness'] = u'fairly'
+     loris[u'poisonous-part'] = u'elbows'
+-    session.save(loris)
++    session.add(loris)
+     session.flush()
+ 
+     q = (session.query(Animal).
+diff -r ee98c562561d -r 3fa2e6ebc7d4 examples/vertical/vertical.py
+--- a/examples/vertical/vertical.py	Mon Mar 30 09:01:07 2009 -0500
++++ b/examples/vertical/vertical.py	Mon Mar 30 09:23:09 2009 -0500
+@@ -2,8 +2,9 @@
+ represented in distinct database rows.  This allows objects to be created with dynamically changing
+ fields that are all persisted in a normalized fashion."""
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import (create_engine, MetaData, Table, Column, Integer, String,
++    ForeignKey, PickleType, DateTime, and_)
++from sqlalchemy.orm import mapper, relation, sessionmaker, scoped_session
+ from sqlalchemy.orm.collections import mapped_collection
+ import datetime
+ 
+# HG changeset patch
+# User Adam Lowry <adam@therobots.org>
+# Date 1238423228 18000
+# Node ID 4c4ff3a1abb8593b0dae23b6429f3cb13a0a80bc
+# Parent  3fa2e6ebc7d41852388bf301b7358cc52cad121c
+Cleaned imports, updated deprecated calls
+
+diff -r 3fa2e6ebc7d4 -r 4c4ff3a1abb8 examples/custom_attributes/custom_management.py
+--- a/examples/custom_attributes/custom_management.py	Mon Mar 30 09:23:09 2009 -0500
++++ b/examples/custom_attributes/custom_management.py	Mon Mar 30 09:27:08 2009 -0500
+@@ -9,8 +9,10 @@
+ with a custom attribute system as well.
+ 
+ """
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import (create_engine, MetaData, Table, Column, Integer, Text,
++    ForeignKey)
++from sqlalchemy.orm import (mapper, relation, create_session,
++    InstrumentationManager)
+ 
+ from sqlalchemy.orm.attributes import set_attribute, get_attribute, del_attribute, is_instrumented
+ from sqlalchemy.orm.collections import collection_adapter
+@@ -170,10 +172,10 @@
+     assert isinstance(a1.bs, MyCollection)
+ 
+     sess = create_session()
+-    sess.save(a1)
++    sess.add(a1)
+ 
+     sess.flush()
+-    sess.clear()
++    sess.expunge_all()
+ 
+     a1 = sess.query(A).get(a1.id)
+ 
+@@ -184,7 +186,7 @@
+     a1.bs.remove(a1.bs[0])
+ 
+     sess.flush()
+-    sess.clear()
++    sess.expunge_all()
+ 
+     a1 = sess.query(A).get(a1.id)
+     assert len(a1.bs) == 1
+diff -r 3fa2e6ebc7d4 -r 4c4ff3a1abb8 examples/custom_attributes/listen_for_events.py
+--- a/examples/custom_attributes/listen_for_events.py	Mon Mar 30 09:23:09 2009 -0500
++++ b/examples/custom_attributes/listen_for_events.py	Mon Mar 30 09:27:08 2009 -0500
+@@ -39,8 +39,8 @@
+ 
+ if __name__ == '__main__':
+ 
+-    from sqlalchemy import *
+-    from sqlalchemy.orm import *
++    from sqlalchemy import Column, Integer, String, ForeignKey
++    from sqlalchemy.orm import relation
+     from sqlalchemy.ext.declarative import declarative_base
+ 
+     class Base(object):
+@@ -82,4 +82,4 @@
+     m1.related.mapped.append(MyMappedClass(data='m2'))
+     del m1.data
+     
+-    
+\ No newline at end of file
++    
+# HG changeset patch
+# User Adam Lowry <adam@therobots.org>
+# Date 1238427262 18000
+# Node ID 05e4d42395ca8bf1ea53d0f4261c80a1aab3d38f
+# Parent  4c4ff3a1abb8593b0dae23b6429f3cb13a0a80bc
+Update clear() to expunge_all()
+
+diff -r 4c4ff3a1abb8 -r 05e4d42395ca examples/elementtree/adjacency_list.py
+--- a/examples/elementtree/adjacency_list.py	Mon Mar 30 09:27:08 2009 -0500
++++ b/examples/elementtree/adjacency_list.py	Mon Mar 30 10:34:22 2009 -0500
+@@ -157,14 +157,14 @@
+ for file in ('test.xml', 'test2.xml', 'test3.xml'):
+     filename = os.path.join(os.path.dirname(sys.argv[0]), file)
+     doc = ElementTree.parse(filename)
+-    session.save(Document(file, doc))
++    session.add(Document(file, doc))
+ 
+ print "\nSaving three documents...", line
+ session.flush()
+ print "Done."
+ 
+ # clear session (to illustrate a full load), restore
+-session.clear()
++session.expunge_all()
+ 
+ print "\nFull text of document 'text.xml':", line
+ document = session.query(Document).filter_by(filename="test.xml").first()
+# HG changeset patch
+# User Adam Lowry <adam@therobots.org>
+# Date 1238427503 18000
+# Node ID ddb415a4c7d4ecc529fbe656d0433db7f1d9f5f5
+# Parent  05e4d42395ca8bf1ea53d0f4261c80a1aab3d38f
+Update polymorphic examples to 0.5/trunk
+
+diff -r 05e4d42395ca -r ddb415a4c7d4 examples/polymorph/polymorph.py
+--- a/examples/polymorph/polymorph.py	Mon Mar 30 10:34:22 2009 -0500
++++ b/examples/polymorph/polymorph.py	Mon Mar 30 10:38:23 2009 -0500
+@@ -58,12 +58,12 @@
+ 
+ person_join = people.outerjoin(engineers).outerjoin(managers)
+ 
+-person_mapper = mapper(Person, people, select_table=person_join,polymorphic_on=people.c.type, polymorphic_identity='person')
++person_mapper = mapper(Person, people, polymorphic_on=people.c.type, polymorphic_identity='person')
+ mapper(Engineer, engineers, inherits=person_mapper, polymorphic_identity='engineer')
+ mapper(Manager, managers, inherits=person_mapper, polymorphic_identity='manager')
+ 
+ mapper(Company, companies, properties={
+-    'employees': relation(Person, lazy=False, private=True, backref='company')
++    'employees': relation(Person, lazy=False, backref='company', cascade="all, delete-orphan")
+ })
+ 
+ session = create_session(echo_uow=False)
+@@ -81,12 +81,12 @@
+ 
+ c = session.query(Company).get(1)
+ for e in c.employees:
+-    print e, e._instance_key, e.company
++    print e, e._sa_instance_state.key, e.company
+ assert sets.Set([e.name for e in c.employees]) == sets.Set(['pointy haired boss', 'dilbert', 'joesmith', 'wally', 'jsmith'])
+ print "\n"
+ 
+-dilbert = session.query(Person).get_by(name='dilbert')
+-dilbert2 = session.query(Engineer).get_by(name='dilbert')
++dilbert = session.query(Person).filter_by(name='dilbert').one()
++dilbert2 = session.query(Engineer).filter_by(name='dilbert').one()
+ assert dilbert is dilbert2
+ 
+ dilbert.engineer_name = 'hes dibert!'
+@@ -96,7 +96,7 @@
+ 
+ c = session.query(Company).get(1)
+ for e in c.employees:
+-    print e, e._instance_key
++    print e, e._sa_instance_state.key
+ 
+ session.delete(c)
+ session.flush()
+diff -r 05e4d42395ca -r ddb415a4c7d4 examples/polymorph/single.py
+--- a/examples/polymorph/single.py	Mon Mar 30 10:34:22 2009 -0500
++++ b/examples/polymorph/single.py	Mon Mar 30 10:38:23 2009 -0500
+@@ -65,12 +65,12 @@
+ 
+ c = session.query(Company).get(1)
+ for e in c.employees:
+-    print e, e._instance_key, e.company
++    print e, e._sa_instance_state.key, e.company
+ 
+ print "\n"
+ 
+-dilbert = session.query(Person).get_by(name='dilbert')
+-dilbert2 = session.query(Engineer).get_by(name='dilbert')
++dilbert = session.query(Person).filter_by(name='dilbert').one()
++dilbert2 = session.query(Engineer).filter_by(name='dilbert').one()
+ assert dilbert is dilbert2
+ 
+ dilbert.engineer_name = 'hes dibert!'
+@@ -80,7 +80,7 @@
+ 
+ c = session.query(Company).get(1)
+ for e in c.employees:
+-    print e, e._instance_key
++    print e, e._sa_instance_state.key
+ 
+ session.delete(c)
+ session.flush()
