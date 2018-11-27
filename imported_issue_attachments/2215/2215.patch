@@ -1,0 +1,111 @@
+diff -r c1c2260464c5 lib/sqlalchemy/orm/query.py
+--- a/lib/sqlalchemy/orm/query.py	Thu Jul 07 11:34:59 2011 -0400
++++ b/lib/sqlalchemy/orm/query.py	Mon Jul 11 16:45:12 2011 -0400
+@@ -1866,22 +1866,20 @@
+ 
+         context.runid = _new_runid()
+ 
+-        for ent in self._entities:
+-            if isinstance(ent, _MapperEntity):
+-                filtered = True
+-                break
+-        else:
+-            filtered = False
++        filter_fns = [
++                    isinstance(ent, _ColumnEntity) and (lambda x:x)
++                    or id
++                    for ent in self._entities]
++        filtered = id in filter_fns
+ 
+         single_entity = filtered and len(self._entities) == 1
+ 
+         if filtered:
+             if single_entity:
+-                filter = lambda x: util.unique_list(x, id)
++                filter_fn = id
+             else:
+-                filter = util.unique_list
+-        else:
+-            filter = None
++                def filter_fn(row):
++                    return tuple(fn(x) for x, fn in zip(row, filter_fns))
+ 
+         custom_rows = single_entity and \
+                         self._entities[0].mapper.dispatch.append_result
+@@ -1914,8 +1912,8 @@
+                 rows = [util.NamedTuple([proc(row, None) for proc in process],
+                                         labels) for row in fetch]
+ 
+-            if filter:
+-                rows = filter(rows)
++            if filtered:
++                rows = util.unique_list(rows, filter_fn)
+ 
+             if context.refresh_state and self._only_load_props \
+                         and context.refresh_state in context.progress:
+diff -r c1c2260464c5 test/orm/test_mapper.py
+--- a/test/orm/test_mapper.py	Thu Jul 07 11:34:59 2011 -0400
++++ b/test/orm/test_mapper.py	Mon Jul 11 16:45:12 2011 -0400
+@@ -2692,11 +2692,13 @@
+         mapper(H6, ht6)
+ 
+         s = create_session()
+-        for i in range(3):
+-            h1 = H1()
+-            s.add(h1)
+-
+-        h1.h2s.append(H2())
++        s.add_all([
++            H1('abc'),
++            H1('def'),
++        ])
++        h1 = H1('ghi')
++        s.add(h1)
++        h1.h2s.append(H2('abc'))
+         h1.h3s.extend([H3(), H3()])
+         h1.h1s.append(H1())
+ 
+@@ -2712,11 +2714,11 @@
+         h6.h1b = x = H1()
+         assert x in s
+ 
+-        h6.h1b.h2s.append(H2())
++        h6.h1b.h2s.append(H2('def'))
+ 
+         s.flush()
+ 
+-        h1.h2s.extend([H2(), H2()])
++        h1.h2s.extend([H2('abc'), H2('def')])
+         s.flush()
+ 
+         h1s = s.query(H1).options(sa.orm.joinedload('h2s')).all()
+@@ -2726,10 +2728,10 @@
+                                      {'h2s': []},
+                                      {'h2s': []},
+                                      {'h2s': (H2, [{'value': 'abc'},
+-                                                   {'value': 'abc'},
++                                                   {'value': 'def'},
+                                                    {'value': 'abc'}])},
+                                      {'h2s': []},
+-                                     {'h2s': (H2, [{'value': 'abc'}])})
++                                     {'h2s': (H2, [{'value': 'def'}])})
+ 
+         h1s = s.query(H1).options(sa.orm.joinedload('h3s')).all()
+ 
+@@ -2739,6 +2741,16 @@
+                                   sa.orm.joinedload_all('h3s.h1s')).all()
+         eq_(len(h1s), 5)
+ 
++        # test that "uniquing" of composite rows
++        # doesn't trip up on __hash__()
++        res = s.query(H1, H2).join(H1.h2s).all()
++        eq_(
++            [(h1.value, h2.value) for h1, h2 in 
++            s.query(H1, H2).join(H1.h2s)],
++            [('ghi', 'abc'), ('abc', 'def'), 
++            ('ghi', 'abc'), ('ghi', 'def')]
++        )
++
+     def test_nonzero_len_recursion(self):
+         ht1 = self.tables.ht1
+ 
