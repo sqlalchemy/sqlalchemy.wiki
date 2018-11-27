@@ -1,0 +1,51 @@
+diff -ur SQLAlchemy-0.5.7/lib/sqlalchemy/databases/informix.py SQLAlchemy-0.5.7-patched/lib/sqlalchemy/databases/informix.py
+--- SQLAlchemy-0.5.7/lib/sqlalchemy/databases/informix.py	2009-12-26 15:20:59.000000000 -0800
++++ SQLAlchemy-0.5.7-patched/lib/sqlalchemy/databases/informix.py	2009-12-30 15:36:31.416076356 -0800
+@@ -47,6 +47,17 @@
+         else:
+             return "NUMERIC(%(precision)s, %(scale)s)" % {'precision': self.precision, 'scale' : self.scale}
+ 
++class InfoFloat(sqltypes.Float):
++    def get_col_spec(self):
++        if not self.precision:
++            return 'FLOAT'
++        else:
++            return "FLOAT(%s)" % self.precision
++
++class InfoSmallFloat(sqltypes.Float):
++    def get_col_spec(self):
++        return "SMALLFLOAT"
++
+ class InfoInteger(sqltypes.Integer):
+     def get_col_spec(self):
+         return "INTEGER"
+@@ -143,7 +154,7 @@
+     sqltypes.Integer : InfoInteger,
+     sqltypes.Smallinteger : InfoSmallInteger,
+     sqltypes.Numeric : InfoNumeric,
+-    sqltypes.Float : InfoNumeric,
++    sqltypes.Float : InfoFloat,
+     sqltypes.DateTime : InfoDateTime,
+     sqltypes.Date : InfoDate,
+     sqltypes.Time: InfoTime,
+@@ -159,8 +170,8 @@
+     0   : InfoString,       # CHAR
+     1   : InfoSmallInteger, # SMALLINT
+     2   : InfoInteger,      # INT
+-    3   : InfoNumeric,      # Float
+-    4   : InfoNumeric,      # SmallFloat
++    3   : InfoFloat,        # Float
++    4   : InfoSmallFloat,   # SmallFloat
+     5   : InfoNumeric,      # DECIMAL
+     6   : InfoInteger,      # Serial
+     7   : InfoDate,         # DATE
+@@ -408,9 +419,6 @@
+         else:
+             return compiler.DefaultCompiler.visit_function( self , func )
+ 
+-    def visit_clauselist(self, list, **kwargs):
+-        return ', '.join([s for s in [self.process(c) for c in list.clauses] if s is not None])
+-
+ class InfoSchemaGenerator(compiler.SchemaGenerator):
+     def get_column_specification(self, column, first_pk=False):
+         colspec = self.preparer.format_column(column)
