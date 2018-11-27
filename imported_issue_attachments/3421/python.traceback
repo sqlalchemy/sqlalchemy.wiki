@@ -1,0 +1,137 @@
+Traceback (most recent call last):
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/postgresql/driver/dbapi20.py", line 92, in __next__
+    r = self.buf[self.pos]
+IndexError: list index out of range
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/engine/result.py", line 816, in fetchone
+    row = self._fetchone_impl()
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/engine/result.py", line 733, in _fetchone_impl
+    return self.cursor.fetchone()
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/postgresql/driver/dbapi20.py", line 187, in fetchone
+    return next(self._portal)
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/postgresql/driver/dbapi20.py", line 100, in __next__
+    self.buf = next(self.chunks)
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/postgresql/driver/pq3.py", line 1009, in __next__
+    self.database._pq_complete()
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/postgresql/driver/pq3.py", line 2604, in _pq_complete
+    self.typio.raise_error(x.error_message, cause = getattr(x, 'exception', None))
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/postgresql/driver/pq3.py", line 541, in raise_error
+    self.raise_server_error(error_message, **kw)
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/postgresql/driver/pq3.py", line 532, in raise_server_error
+    raise server_error
+postgresql.exceptions.UniqueError: duplicate key value violates unique constraint "barcode_barcode_key"
+  CODE: 23505
+  LOCATION: File 'nbtinsert.c', line 402, in _bt_check_unique from SERVER
+  DETAIL: Key (barcode)=(SK319422) already exists.
+RESULT:
+  chunksize: 4096
+  type: MultiXactInsideBlock
+  parameters: ('SK319422', 1, 16, True)
+  cursor_id: py:0x7f3f49bcf2b0
+STATEMENT: [prepared]
+  sql_parameter_types: ['CHARACTER VARYING', 'INTEGER', 'INTEGER', 'BOOLEAN']
+  results: ('id' 'INTEGER')
+  statement_id: py:0x7f3f49bcf3c8
+  string:
+    INSERT INTO barcode (barcode, quantity, item_id, main) VALUES ($1, $2, $3, $4) RETURNING barcode.id
+CONNECTION: [idle in block]
+  client_address: 127.0.0.1/32
+  client_port: 53844
+  version:
+    PostgreSQL 9.3.6 on x86_64-unknown-linux-gnu, compiled by gcc (Ubuntu 4.8.2-19ubuntu1) 4.8.2, 64-bit
+CONNECTOR: [Host] pq://sk:***@localhost:5432/sk
+  category: None
+DRIVER: postgresql.driver.pq3.Driver
+
+The above exception was the direct cause of the following exception:
+  File "utils/fill_up.py", line 274, in <module>
+    sys.exit(main())
+  File "utils/fill_up.py", line 263, in main
+    db.session.commit()
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/orm/scoping.py", line 150, in do
+    return getattr(self.registry(), name)(*args, **kwargs)
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/orm/session.py", line 788, in commit
+    self.transaction.commit()
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/orm/session.py", line 384, in commit
+    self._prepare_impl()
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/orm/session.py", line 364, in _prepare_impl
+    self.session.flush()
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/orm/session.py", line 1985, in flush
+    self._flush(objects)
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/orm/session.py", line 2103, in _flush
+    transaction.rollback(_capture_exception=True)
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/util/langhelpers.py", line 60, in __exit__
+    compat.reraise(exc_type, exc_value, exc_tb)
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/util/compat.py", line 182, in reraise
+    raise value
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/orm/session.py", line 2067, in _flush
+    flush_context.execute()
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/orm/unitofwork.py", line 372, in execute
+    rec.execute(self)
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/orm/unitofwork.py", line 526, in execute
+    uow
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/orm/persistence.py", line 65, in save_obj
+    mapper, table, insert)
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/orm/persistence.py", line 602, in _emit_insert_statements
+    execute(statement, params)
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/engine/base.py", line 841, in execute
+    return meth(self, multiparams, params)
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/sql/elements.py", line 322, in _execute_on_connection
+    return connection._execute_clauseelement(self, multiparams, params)
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/engine/base.py", line 938, in _execute_clauseelement
+    compiled_sql, distilled_params
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/engine/base.py", line 1090, in _execute_context
+    context._fetch_implicit_returning(result)
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/engine/default.py", line 814, in _fetch_implicit_returning
+    row = resultproxy.fetchone()
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/engine/result.py", line 825, in fetchone
+    self.cursor, self.context)
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/engine/base.py", line 1271, in _handle_dbapi_exception
+    exc_info
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/util/compat.py", line 188, in raise_from_cause
+    reraise(type(exception), exception, tb=exc_tb, cause=exc_value)
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/util/compat.py", line 181, in reraise
+    raise value.with_traceback(tb)
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/engine/result.py", line 816, in fetchone
+    row = self._fetchone_impl()
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/sqlalchemy/engine/result.py", line 733, in _fetchone_impl
+    return self.cursor.fetchone()
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/postgresql/driver/dbapi20.py", line 187, in fetchone
+    return next(self._portal)
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/postgresql/driver/dbapi20.py", line 100, in __next__
+    self.buf = next(self.chunks)
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/postgresql/driver/pq3.py", line 1009, in __next__
+    self.database._pq_complete()
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/postgresql/driver/pq3.py", line 2604, in _pq_complete
+    self.typio.raise_error(x.error_message, cause = getattr(x, 'exception', None))
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/postgresql/driver/pq3.py", line 541, in raise_error
+    self.raise_server_error(error_message, **kw)
+  File "/home/a/sk/server/flask/lib/python3.4/site-packages/postgresql/driver/pq3.py", line 532, in raise_server_error
+    raise server_error
+sqlalchemy.exc.DBAPIError: (UniqueError) duplicate key value violates unique constraint "barcode_barcode_key"
+  CODE: 23505
+  LOCATION: File 'nbtinsert.c', line 402, in _bt_check_unique from SERVER
+  DETAIL: Key (barcode)=(SK319422) already exists.
+RESULT:
+  chunksize: 4096
+  type: MultiXactInsideBlock
+  parameters: ('SK319422', 1, 16, True)
+  cursor_id: py:0x7f3f49bcf2b0
+STATEMENT: [prepared]
+  sql_parameter_types: ['CHARACTER VARYING', 'INTEGER', 'INTEGER', 'BOOLEAN']
+  results: ('id' 'INTEGER')
+  statement_id: py:0x7f3f49bcf3c8
+  string:
+    INSERT INTO barcode (barcode, quantity, item_id, main) VALUES ($1, $2, $3, $4) RETURNING barcode.id
+CONNECTION: [failed block]
+  client_address: 127.0.0.1/32
+  client_port: 53844
+  version:
+    PostgreSQL 9.3.6 on x86_64-unknown-linux-gnu, compiled by gcc (Ubuntu 4.8.2-19ubuntu1) 4.8.2, 64-bit
+CONNECTOR: [Host] pq://sk:***@localhost:5432/sk
+  category: None
+DRIVER: postgresql.driver.pq3.Driver None None
+
