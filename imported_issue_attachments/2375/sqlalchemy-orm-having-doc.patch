@@ -1,0 +1,32 @@
+# HG changeset patch
+# User Priit Laes <plaes@plaes.org>
+# Date 1326463421 -7200
+# Node ID 3d8c53ba8c75fdbae6192b790904f15b5878b171
+# Parent  df6c483f91880dbf8ae220f1f8fded2eb36a5a59
+Add some documentation sugar for ``having`` criterion.
+
+diff -r df6c483f9188 -r 3d8c53ba8c75 lib/sqlalchemy/orm/query.py
+--- a/lib/sqlalchemy/orm/query.py	Thu Jan 12 00:49:02 2012 -0500
++++ b/lib/sqlalchemy/orm/query.py	Fri Jan 13 16:03:41 2012 +0200
+@@ -1180,8 +1180,19 @@
+ 
+     @_generative(_no_statement_condition, _no_limit_offset)
+     def having(self, criterion):
+-        """apply a HAVING criterion to the query and return the 
+-        newly resulting ``Query``."""
++        """apply a HAVING criterion to the query and return the
++        newly resulting ``Query`` ``having`` can be only used after
++        ``group_by`` criterion.
++
++        HAVING criterion makes it possible to use filters on aggregate
++        functions like COUNT, SUM, AVG, MAX, and MIN, eg.::
++
++            q = session.query(User.id).\\
++                        join(User.addresses).\\
++                        group_by(User.id).\\
++                        having(func.count(Address.id) > 2)
++
++        """
+ 
+         if isinstance(criterion, basestring):
+             criterion = sql.text(criterion)
