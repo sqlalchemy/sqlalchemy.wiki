@@ -1,0 +1,13 @@
+Index: mysql.py
+===================================================================
+--- mysql.py	(revision 1649)
++++ mysql.py	(working copy)
+@@ -141,6 +141,8 @@
+     def __init__(self, module = None, **kwargs):
+         if module is None:
+             self.module = mysql
++        else:
++            self.module = module
+         ansisql.ANSIDialect.__init__(self, **kwargs)
+ 
+     def create_connect_args(self, url):
