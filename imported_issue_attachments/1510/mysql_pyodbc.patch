@@ -1,0 +1,28 @@
+diff -uNr ../sqlalchemy2/dialects/mysql/pyodbc.py ./dialects/mysql/pyodbc.py
+--- ../sqlalchemy2/dialects/mysql/pyodbc.py	2009-08-20 16:44:05.000000000 +0200
++++ ./dialects/mysql/pyodbc.py	2009-08-20 16:44:31.000000000 +0200
+@@ -23,7 +23,7 @@
+         # deal with http://code.google.com/p/pyodbc/issues/detail?id=25
+         kw.setdefault('convert_unicode', True)
+         MySQLDialect.__init__(self, **kw)
+-        PyODBCConnector.__init__(self, **kw)
++        PyODBCConnector.__init__(self)
+ 
+     def _detect_charset(self, connection):
+         """Sniff out the character set in use for connection results."""
+diff -uNr ../sqlalchemy2/mysql_pyodbc.patch ./mysql_pyodbc.patch
+--- ../sqlalchemy2/mysql_pyodbc.patch	1970-01-01 01:00:00.000000000 +0100
++++ ./mysql_pyodbc.patch	2009-08-20 16:45:24.000000000 +0200
+@@ -0,0 +1,12 @@
++diff -uNr ../sqlalchemy2/dialects/mysql/pyodbc.py ./dialects/mysql/pyodbc.py
++--- ../sqlalchemy2/dialects/mysql/pyodbc.py	2009-08-20 16:44:05.000000000 +0200
+++++ ./dialects/mysql/pyodbc.py	2009-08-20 16:44:31.000000000 +0200
++@@ -23,7 +23,7 @@
++         # deal with http://code.google.com/p/pyodbc/issues/detail?id=25
++         kw.setdefault('convert_unicode', True)
++         MySQLDialect.__init__(self, **kw)
++-        PyODBCConnector.__init__(self, **kw)
+++        PyODBCConnector.__init__(self)
++ 
++     def _detect_charset(self, connection):
++         """Sniff out the character set in use for connection results."""
