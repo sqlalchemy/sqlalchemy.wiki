@@ -1,0 +1,73 @@
+diff -r 714e0f46087c lib/sqlalchemy/dialects/drizzle/base.py
+--- a/lib/sqlalchemy/dialects/drizzle/base.py	Mon Feb 14 17:17:29 2011 -0500
++++ b/lib/sqlalchemy/dialects/drizzle/base.py	Wed Feb 16 22:49:39 2011 -0800
+@@ -409,7 +409,7 @@
+     'BIGINT': BIGINT,
+     'BINARY': BINARY,
+     'BLOB': BLOB,
+-    'BOOLEAN': BOOLEAN,
++    'BOOL': BOOLEAN,
+     'CHAR': CHAR,
+     'DATE': DATE,
+     'DATETIME': DATETIME,
+@@ -483,7 +483,7 @@
+             return "FLOAT"
+ 
+     def visit_BOOLEAN(self, type_):
+-        return "BOOLEAN"
++        return "BOOL"
+ 
+     def visit_BLOB(self, type_):
+         return "BLOB"
+@@ -502,7 +502,7 @@
+ 
+     _supports_cast = True
+     supports_sequences = False
+-    supports_native_boolean = True
++    supports_native_boolean = False
+     supports_views = False
+ 
+ 
+diff -r 714e0f46087c lib/sqlalchemy/dialects/drizzle/mysqldb.py
+--- a/lib/sqlalchemy/dialects/drizzle/mysqldb.py	Mon Feb 14 17:17:29 2011 -0500
++++ b/lib/sqlalchemy/dialects/drizzle/mysqldb.py	Wed Feb 16 22:49:39 2011 -0800
+@@ -64,5 +64,14 @@
+         """Sniff out the character set in use for connection results."""
+         return 'utf8'
+ 
++    @classmethod
++    def dbapi(cls):
++        mod = __import__('MySQLdb')
++        conv = __import__('MySQLdb.converters')
++        mod.converters.conversions[mod.FIELD_TYPE.LONG] = int
++        mod.converters.conversions[mod.FIELD_TYPE.NEWDATE] = mod.times.Date_or_None
++        return mod
++
++
+ 
+ dialect = DrizzleDialect_mysqldb
+diff -r 714e0f46087c test/engine/test_execute.py
+--- a/test/engine/test_execute.py	Mon Feb 14 17:17:29 2011 -0500
++++ b/test/engine/test_execute.py	Wed Feb 16 22:49:39 2011 -0800
+@@ -66,7 +66,7 @@
+ 
+     # some psycopg2 versions bomb this.
+     @testing.fails_on_everything_except('mysql+mysqldb', 'mysql+pymysql',
+-            'mysql+mysqlconnector', 'postgresql')
++            'mysql+mysqlconnector', 'postgresql', 'drizzle+mysqldb')
+     @testing.fails_on('postgresql+zxjdbc', 'sprintf not supported')
+     def test_raw_sprintf(self):
+         for conn in testing.db, testing.db.connect():
+diff -r 714e0f46087c test/lib/requires.py
+--- a/test/lib/requires.py	Mon Feb 14 17:17:29 2011 -0500
++++ b/test/lib/requires.py	Wed Feb 16 22:49:39 2011 -0800
+@@ -288,7 +288,8 @@
+     return _chain_decorators_on(
+         fn,
+         fails_on_everything_except('mysql+mysqldb', 'mysql+oursql',
+-                                   'sqlite+pysqlite', 'mysql+pymysql')
++                                   'sqlite+pysqlite', 'mysql+pymysql',
++                                   'drizzle+mysqldb')
+     )
+ 
+ def sane_multi_rowcount(fn):
