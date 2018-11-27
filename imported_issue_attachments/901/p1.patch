@@ -1,0 +1,16 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 3933)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -605,7 +605,10 @@
+             raise exceptions.NoSuchTableError(table.name)
+ 
+         # We also run an sp_columns to check for identity columns:
+-        cursor = connection.execute("sp_columns %s" % self.identifier_preparer.format_table(table))
++        cursor = connection.execute(
++            "sp_columns @table_name = '%s', @table_owner = '%s'"
++            % (table.name, current_schema))
++        
+         ic = None
+         while True:
+             row = cursor.fetchone()
