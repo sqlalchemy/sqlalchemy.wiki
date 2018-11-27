@@ -1,0 +1,55 @@
+Index: test/orm/unitofwork.py
+===================================================================
+--- test/orm/unitofwork.py	(revision 2157)
++++ test/orm/unitofwork.py	(working copy)
+@@ -100,7 +100,7 @@
+         version_table.delete().execute()
+         UnitOfWorkTest.tearDown(self)
+     
+-    @testbase.unsupported('mysql', 'mssql')
++    @testbase.unsupported('mssql')
+     def testbasic(self):
+         s = create_session()
+         class Foo(object):pass
+Index: lib/sqlalchemy/databases/mysql.py
+===================================================================
+--- lib/sqlalchemy/databases/mysql.py	(revision 2157)
++++ lib/sqlalchemy/databases/mysql.py	(working copy)
+@@ -13,6 +13,7 @@
+ 
+ try:
+     import MySQLdb as mysql
++    import MySQLdb.constants.CLIENT as CLIENT_FLAGS
+ except:
+     mysql = None
+ 
+@@ -270,6 +271,11 @@
+         coercetype('use_unicode', bool)   # this could break SA Unicode type
+         coercetype('charset', str)        # this could break SA Unicode type
+         # TODO: what about options like "ssl", "cursorclass" and "conv" ?
++
++        client_flag = opts.get('client_flag', 0)
++        client_flag |= CLIENT_FLAGS.FOUND_ROWS
++        opts['client_flag'] = client_flag
++
+         return [[], opts]
+ 
+     def create_execution_context(self):
+@@ -279,7 +285,7 @@
+         return sqltypes.adapt_type(typeobj, colspecs)
+ 
+     def supports_sane_rowcount(self):
+-        return False
++        return True
+ 
+     def compiler(self, statement, bindparams, **kwargs):
+         return MySQLCompiler(self, statement, bindparams, **kwargs)
+@@ -295,7 +301,7 @@
+ 
+     def do_executemany(self, cursor, statement, parameters, **kwargs):
+         try:
+-            cursor.executemany(statement, parameters)
++            cursor.rowcount = cursor.executemany(statement, parameters)
+         except mysql.OperationalError, o:
+             if o.args[0] == 2006 or o.args[0] == 2014:
+                 cursor.invalidate()
