@@ -1,0 +1,28 @@
+# HG changeset patch
+# User diana
+# Date 1298917268 18000
+# Node ID f9ee206c58729eb6fc126bb56537277f65156260
+# Parent  928c34b413a38c6534171c7f9fcbf3b463c30504
+spelling typos
+
+diff --git a/test/orm/test_events.py b/test/orm/test_events.py
+--- a/test/orm/test_events.py
++++ b/test/orm/test_events.py
+@@ -458,7 +458,7 @@
+         assert_raises_message(
+             sa.exc.ArgumentError,
+             "Session event listen on a ScopedSession "
+-            "requries that its creation callable is a Session subclass.",
++            "requires that its creation callable is a Session subclass.",
+             event.listen, scope, "before_flush", my_listener_one
+         )
+ 
+@@ -477,7 +477,7 @@
+         assert_raises_message(
+             sa.exc.ArgumentError,
+             "Session event listen on a ScopedSession "
+-            "requries that its creation callable is a Session subclass.",
++            "requires that its creation callable is a Session subclass.",
+             event.listen, scope, "before_flush", my_listener_one
+         )
+ 
