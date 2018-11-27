@@ -1,0 +1,72 @@
+diff -r 993fa8a7b09b CHANGES
+--- a/CHANGES	Wed Mar 14 13:10:31 2012 -0700
++++ b/CHANGES	Wed Mar 14 13:54:08 2012 -0700
+@@ -93,6 +93,13 @@
+     in particular when orm query.count()
+     were called.  [ticket:2427]
+ 
++  - [bug] Fixed issue whereby attribute-based
++    column access on a row would raise 
++    AttributeError with non-C version,
++    NoSuchColumnError with C version.  Now
++    raises AttributeError in both cases.
++    [ticket:2398]
++
+   - [feature] Added support for SQL standard
+     common table expressions (CTE), allowing
+     SELECT objects as the CTE source (DML
+diff -r 993fa8a7b09b lib/sqlalchemy/cextension/resultproxy.c
+--- a/lib/sqlalchemy/cextension/resultproxy.c	Wed Mar 14 13:10:31 2012 -0700
++++ b/lib/sqlalchemy/cextension/resultproxy.c	Wed Mar 14 13:54:08 2012 -0700
+@@ -353,7 +353,16 @@
+     else
+         return tmp;
+ 
+-    return BaseRowProxy_subscript(self, name);
++    tmp = BaseRowProxy_subscript(self, name);
++    if (PyErr_ExceptionMatches(PyExc_KeyError)) {
++        PyErr_Format(
++                PyExc_AttributeError, 
++                "Could not locate column in row for column '%s'",
++                PyString_AsString(name)
++            );
++        return NULL;
++    }
++    return tmp;
+ }
+ 
+ /***********************
+diff -r 993fa8a7b09b lib/sqlalchemy/engine/base.py
+--- a/lib/sqlalchemy/engine/base.py	Wed Mar 14 13:10:31 2012 -0700
++++ b/lib/sqlalchemy/engine/base.py	Wed Mar 14 13:54:08 2012 -0700
+@@ -2623,7 +2623,6 @@
+ 
+         def __getattr__(self, name):
+             try:
+-                # TODO: no test coverage here
+                 return self[name]
+             except KeyError, e:
+                 raise AttributeError(e.args[0])
+diff -r 993fa8a7b09b test/sql/test_query.py
+--- a/test/sql/test_query.py	Wed Mar 14 13:10:31 2012 -0700
++++ b/test/sql/test_query.py	Wed Mar 14 13:54:08 2012 -0700
+@@ -749,6 +749,19 @@
+         eq_(r[users.c.user_name], 'jack')
+         eq_(r.user_name, 'jack')
+ 
++    def test_column_accessor_err(self):
++        r = testing.db.execute(select([1])).first()
++        assert_raises_message(
++            AttributeError,
++            "Could not locate column in row for column 'foo'",
++            getattr, r, "foo"
++        )
++        assert_raises_message(
++            KeyError,
++            "Could not locate column in row for column 'foo'",
++            lambda: r['foo']
++        )
++
+     @testing.requires.dbapi_lastrowid
+     def test_native_lastrowid(self):
+         r = testing.db.execute(
