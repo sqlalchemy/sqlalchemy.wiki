@@ -1,0 +1,95 @@
+Index: engine/base.py
+===================================================================
+--- engine/base.py	(revision 6448)
++++ engine/base.py	(working copy)
+@@ -1485,16 +1485,42 @@
+     results that correspond to constructed SQL expressions).
+     """
+ 
+-    __slots__ = ['__parent', '__row', '__colfuncs']
++    __slots__ = ['__parent', '__row', '__getitem__']
+ 
+     def __init__(self, parent, row):
+         """RowProxy objects are constructed by ResultProxy objects."""
+ 
+         self.__parent = parent
+         self.__row = row
+-        self.__colfuncs = parent._colfuncs
+-        if self.__parent._echo:
+-            self.__parent.context.engine.logger.debug("Row %r", row)
++
++        # This is a significant (~3%) speed bump. I wonder if there isn't
++        # another way around this
++        #if self.__parent._echo:
++        #    self.__parent.context.engine.logger.debug("Row %r", row)
++
++        # Define __getitem__ as a closure for the saved lookups
++        colfuncs = parent._colfuncs
++
++        def __getitem__(key):
++            # the fallback and slices are only useful for __getitem__ anyway 
++            try: 
++                return colfuncs[key][0](row) 
++            except KeyError: 
++                k = parent._key_fallback(key)
++                if k is None:
++                    raise exc.NoSuchColumnError(
++                        "Could not locate column in row for column '%s'" % key)
++                else:
++                    # save on KeyError + _key_fallback() lookup next time 
++                    # around
++                    colfuncs[key] = k
++                    return k[0](row)
++            except TypeError: 
++                if isinstance(key, slice): 
++                    return tuple(func(row) for func in parent._colfunc_list[key]) 
++                else: 
++                    raise
++        self.__getitem__ = __getitem__
+         
+     def close(self):
+         """Close the parent ResultProxy."""
+@@ -1508,15 +1534,15 @@
+         return len(self.__row)
+     
+     def __getstate__(self):
++        colfuncs = self.__parent._colfuncs
+         return {
+-            '__row':[self.__colfuncs[i][0](self.__row) for i in xrange(len(self.__row))],
++            '__row':[colfuncs[i][0](self.__row) for i in xrange(len(self.__row))],
+             '__parent':PickledResultProxy(self.__parent)
+         }
+     
+     def __setstate__(self, d):
+         self.__row = d['__row']
+         self.__parent = d['__parent']
+-        self.__colfuncs = self.__parent._colfuncs
+         
+     def __iter__(self):
+         row = self.__row 
+@@ -1539,25 +1565,6 @@
+ 
+         return self.__parent._has_key(self.__row, key)
+ 
+-    def __getitem__(self, key):
+-        # the fallback and slices are only useful for __getitem__ anyway 
+-        try: 
+-            return self.__colfuncs[key][0](self.__row) 
+-        except KeyError: 
+-            k = self.__parent._key_fallback(key)
+-            if k is None:
+-                raise exc.NoSuchColumnError(
+-                    "Could not locate column in row for column '%s'" % key)
+-            else:
+-                # save on KeyError + _key_fallback() lookup next time around
+-                self.__colfuncs[key] = k
+-                return k[0](self.__row)
+-        except TypeError: 
+-            if isinstance(key, slice): 
+-                return tuple(func(self.__row) for func in self.__parent._colfunc_list[key]) 
+-            else: 
+-                raise
+-
+     def __getattr__(self, name):
+         try:
+             # TODO: no test coverage here
