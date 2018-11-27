@@ -1,0 +1,48 @@
+diff -r 37e724f710bf lib/sqlalchemy/databases/mssql.py
+--- a/lib/sqlalchemy/databases/mssql.py	Wed Mar 03 20:39:58 2010 +0000
++++ b/lib/sqlalchemy/databases/mssql.py	Thu Jul 15 13:49:30 2010 +0100
+@@ -327,10 +327,10 @@
+                 if not isinstance(value, (unicode, sqltypes.NoneType)):
+                     if assert_unicode == 'warn':
+                         util.warn("Unicode type received non-unicode bind "
+-                                  "param value %r" % value)
++                                  "param value %r" % (value,))
+                         return value
+                     else:
+-                        raise exc.InvalidRequestError("Unicode type received non-unicode bind param value %r" % value)
++                        raise exc.InvalidRequestError("Unicode type received non-unicode bind param value %r" % (value,))
+                 else:
+                     return value
+             return process
+diff -r 37e724f710bf lib/sqlalchemy/databases/sqlite.py
+--- a/lib/sqlalchemy/databases/sqlite.py	Wed Mar 03 20:39:58 2010 +0000
++++ b/lib/sqlalchemy/databases/sqlite.py	Thu Jul 15 13:49:30 2010 +0100
+@@ -258,10 +258,10 @@
+                 if not isinstance(value, (unicode, NoneType)):
+                     if assert_unicode == 'warn':
+                         util.warn("Unicode type received non-unicode bind "
+-                                  "param value %r" % value)
++                                  "param value %r" % (value,))
+                         return value
+                     else:
+-                        raise exc.InvalidRequestError("Unicode type received non-unicode bind param value %r" % value)
++                        raise exc.InvalidRequestError("Unicode type received non-unicode bind param value %r" % (value,))
+                 else:
+                     return value
+             return process
+diff -r 37e724f710bf lib/sqlalchemy/types.py
+--- a/lib/sqlalchemy/types.py	Wed Mar 03 20:39:58 2010 +0000
++++ b/lib/sqlalchemy/types.py	Thu Jul 15 13:49:30 2010 +0100
+@@ -470,10 +470,10 @@
+                 elif assert_unicode and not isinstance(value, (unicode, NoneType)):
+                     if assert_unicode == 'warn':
+                         util.warn("Unicode type received non-unicode bind "
+-                                  "param value %r" % value)
++                                  "param value %r" % (value,))
+                         return value
+                     else:
+-                        raise exc.InvalidRequestError("Unicode type received non-unicode bind param value %r" % value)
++                        raise exc.InvalidRequestError("Unicode type received non-unicode bind param value %r" % (value,))
+                 else:
+                     return value
+             return process
