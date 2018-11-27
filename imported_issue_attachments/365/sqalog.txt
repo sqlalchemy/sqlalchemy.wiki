@@ -1,0 +1,78 @@
+Dependency sort:
+Mapper|Provider|provider (cycles: [Mapper|Provider|provider, Mapper|Question|question])
+  Mapper|Answer|answer
+  Mapper|ProviderService|provider_service
+    Mapper|Issue|issue (cycles: [Mapper|Issue|issue, Mapper|Question|question])
+
+Task dump:
+
+ UOWTask(0xc49cb0, Provider/provider/None) (contains cyclical sub-tasks) (save/update phase) 
+   |- Save (placeholder)
+   |
+   |- UOWTask(0xc49cb0->0xc50b10, Question/question/None) (save/update phase) 
+   |   |- Save Question(0xc499f0)
+   |   |----
+   |
+   |   |- Process Question(0xc499f0).answers
+   |
+   |- UOWTask(0xc50670, Answer/answer/None) (save/update phase) 
+   |   |- (empty task)
+   |
+   |
+   |- UOWTask(0xc49d50, ProviderService/provider_service/None) (save/update phase) 
+   |   |   |- Process Question(0xc499f0).providerservice
+   |   |
+   |   |- UOWTask(0xc49dd0, Issue/issue/None) (contains cyclical sub-tasks) (save/update phase) 
+   |   |   |- Save (placeholder)
+   |   |   |
+   |   |   |- UOWTask(0xc49dd0->0xc50ff0, Question/question/None) (save/update phase) 
+   |   |   |   |- Save Question(0xc499f0)
+   |   |   |   |----
+   |   |   |
+   |   |   |   |- Process Question(0xc499f0).answers
+   |   |   |----
+   |   |
+   |   |----
+   |
+   |
+   |- UOWTask(0xc50670, Answer/answer/None) (delete phase) 
+   |   |- (empty task)
+   |
+   |
+   |- UOWTask(0xc49d50, ProviderService/provider_service/None) (delete phase) 
+   |   |
+   |   |- UOWTask(0xc49dd0, Issue/issue/None) (contains cyclical sub-tasks) (delete phase) 
+   |   |   |
+   |   |   |- UOWTask(0xc49dd0->0xc50ff0, Question/question/None) (delete phase) 
+   |   |   |   |----
+   |   |   |
+   |   |   |----
+   |   |
+   |   |----
+   |
+   |
+   |- UOWTask(0xc49cb0->0xc50b10, Question/question/None) (delete phase) 
+   |   |----
+   |
+   |----
+
+
+(Provider|provider) save_obj() start, batched
+Created new connection <connection object at 0x00BE4AB0; dsn: 'dbname=issuetracker host=localhost user=issueapp password=5phelpdesk', closed: 0>
+Connection <connection object at 0x00BE4AB0; dsn: 'dbname=issuetracker host=localhost user=issueapp password=5phelpdesk', closed: 0> checked out from pool
+BEGIN
+(Question|question) save_obj() start, batched
+(Question|question) save_obj() table 'question' instance Question@0xc499f0 identity (<class '__main__.Question'>, (None,), None)
+select nextval('"question_id_seq"')
+None
+INSERT INTO question (id, provider_id, provider_service_id, issue_id, description) VALUES (%(id)s, %(provider_id)s, %(provider_service_id)s, %(issue_id)s, %(description)s)
+{'provider_id': None, 'issue_id': None, 'id': 2740L, 'provider_service_id': None, 'description': None}
+(Answer|answer) save_obj() start, batched
+(ProviderService|provider_service) save_obj() start, batched
+(Issue|issue) save_obj() start, batched
+(Question|question) save_obj() start, batched
+(Question|question) save_obj() table 'question' instance Question@0xc499f0 identity (<class '__main__.Question'>, (2740L,), None)
+INSERT INTO question (id, provider_id, provider_service_id, issue_id, description) VALUES (%(id)s, %(provider_id)s, %(provider_service_id)s, %(issue_id)s, %(description)s)
+{'provider_id': None, 'issue_id': None, 'id': 2740L, 'provider_service_id': None, 'description': None}
+ROLLBACK
+Connection <connection object at 0x00BE4AB0; dsn: 'dbname=issuetracker host=localhost user=issueapp password=5phelpdesk', closed: 0> being returned to pool
