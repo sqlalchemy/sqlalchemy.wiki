@@ -1,0 +1,11 @@
+--- mysql.py.orig	2007-07-17 11:07:15.000000000 +0200
++++ mysql.py	2007-07-17 11:07:23.000000000 +0200
+@@ -1160,7 +1160,7 @@
+ 
+     def _escape_table_name(self, table):
+         if table.schema is not None:
+-            return '`%s`.`%s`' % (table.schema. table.name)
++            return '`%s`.`%s`' % (table.schema, table.name)
+         else:
+             return '`%s`' % table.name
+ 
