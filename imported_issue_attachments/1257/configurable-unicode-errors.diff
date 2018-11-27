@@ -1,0 +1,132 @@
+diff -r f3cf0d197d0f lib/sqlalchemy/processors.py
+--- a/lib/sqlalchemy/processors.py	Sun Feb 21 21:26:11 2010 +0000
++++ b/lib/sqlalchemy/processors.py	Mon Feb 22 15:18:54 2010 -0500
+@@ -32,14 +32,14 @@
+                                        str_to_datetime, str_to_time, \
+                                        str_to_date
+ 
+-    def to_unicode_processor_factory(encoding):
+-        return UnicodeResultProcessor(encoding).process
++    def to_unicode_processor_factory(encoding, error=None):
++        return UnicodeResultProcessor(encoding, error=error).process
+ 
+     def to_decimal_processor_factory(target_class):
+         return DecimalResultProcessor(target_class).process
+ 
+ except ImportError:
+-    def to_unicode_processor_factory(encoding):
++    def to_unicode_processor_factory(encoding, error=None):
+         decoder = codecs.getdecoder(encoding)
+ 
+         def process(value):
+@@ -50,7 +50,7 @@
+                 # len part is safe: it is done that way in the normal
+                 # 'xx'.decode(encoding) code path.
+                 # cfr python-source/Python/codecs.c:PyCodec_Decode
+-                return decoder(value)[0]
++                return decoder(value, error)[0]
+         return process
+ 
+     def to_decimal_processor_factory(target_class):
+diff -r f3cf0d197d0f lib/sqlalchemy/types.py
+--- a/lib/sqlalchemy/types.py	Sun Feb 21 21:26:11 2010 +0000
++++ b/lib/sqlalchemy/types.py	Mon Feb 22 15:18:54 2010 -0500
+@@ -500,7 +500,7 @@
+ 
+     __visit_name__ = 'string'
+ 
+-    def __init__(self, length=None, convert_unicode=False, assert_unicode=None):
++    def __init__(self, length=None, convert_unicode=False, assert_unicode=None, unicode_error=None):
+         """
+         Create a string-holding type.
+ 
+@@ -547,10 +547,15 @@
+ 
+           If true, will raise an :exc:`sqlalchemy.exc.InvalidRequestError`.
+ 
++        :param unicode_error: Optional, a method to use to handle Unicode
++          conversion errors. Behaves like the 'errors' keyword argument to
++          the standard library's string.decode() functions.
++
+         """
+         self.length = length
+         self.convert_unicode = convert_unicode
+         self.assert_unicode = assert_unicode
++        self.unicode_error = unicode_error
+         
+     def adapt(self, impltype):
+         return impltype(
+@@ -584,7 +589,7 @@
+                 encoder = codecs.getencoder(dialect.encoding)
+                 def process(value):
+                     if isinstance(value, unicode):
+-                        return encoder(value)[0]
++                        return encoder(value, self.unicode_error)[0]
+                     elif assert_unicode and value is not None:
+                         if assert_unicode == 'warn':
+                             util.warn("Unicode type received non-unicode bind "
+@@ -609,7 +614,7 @@
+         if needs_convert:
+             # note we *assume* that we do not have a unicode object
+             # here, instead of an expensive isinstance() check.
+-            return processors.to_unicode_processor_factory(dialect.encoding)
++            return processors.to_unicode_processor_factory(dialect.encoding, self.unicode_error)
+         else:
+             return None
+ 
+diff -r f3cf0d197d0f test/sql/test_types.py
+--- a/test/sql/test_types.py	Sun Feb 21 21:26:11 2010 +0000
++++ b/test/sql/test_types.py	Mon Feb 22 15:18:54 2010 -0500
+@@ -258,13 +258,17 @@
+ 
+     @classmethod
+     def setup_class(cls):
+-        global unicode_table, metadata
++        global unicode_table, metadata, unicode_table2
+         metadata = MetaData(testing.db)
+         unicode_table = Table('unicode_table', metadata,
+             Column('id', Integer, Sequence('uni_id_seq', optional=True), primary_key=True),
+             Column('unicode_varchar', Unicode(250)),
+             Column('unicode_text', UnicodeText),
+             )
++        unicode_table2 = Table('unicode_table2', metadata,
++            Column('plain_varchar_no_coding_error', \
++                    String(248, convert_unicode=True, unicode_error='ignore'))
++            )
+         metadata.create_all()
+         
+     @classmethod
+@@ -274,6 +278,7 @@
+     @engines.close_first
+     def teardown(self):
+         unicode_table.delete().execute()
++        unicode_table2.delete().execute()
+     
+     def test_native_unicode(self):
+         """assert expected values for 'native unicode' mode"""
+@@ -376,6 +381,25 @@
+         
+         assert uni(unicodedata) == unicodedata.encode('utf-8')
+ 
++    @testing.fails_on('sqlite', 'FIXME: sqlite throws dbapi errors when getting invalid utf-8')
++    def test_ignoring_unicode_error(self):
++        """checks String(unicode_error='ignore') is passed to underlying codec."""
++
++        rawdata = '\x05e9\x92\x05e9'  # \x92 is not valid unicode
++        ignored_rawdata ='\x05e9\x05e9'
++
++        unicode_table2.insert().execute(plain_varchar_no_coding_error=rawdata)
++
++        row = unicode_table2.select().execute().fetchone()
++
++        x = row['plain_varchar_no_coding_error']
++
++        from binascii import hexlify
++        a = hexlify(x)
++        b = hexlify(ignored_rawdata)
++        assert a == b
++
++
+ class EnumTest(TestBase):
+     @classmethod
+     def setup_class(cls):
