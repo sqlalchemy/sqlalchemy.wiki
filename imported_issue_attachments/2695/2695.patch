@@ -1,0 +1,75 @@
+diff -r 3f9eb7e396f3 lib/sqlalchemy/engine/base.py
+--- a/lib/sqlalchemy/engine/base.py	Mon Apr 01 15:41:57 2013 -0400
++++ b/lib/sqlalchemy/engine/base.py	Fri Apr 05 10:21:09 2013 -0400
+@@ -972,13 +972,22 @@
+             if isinstance(e, (SystemExit, KeyboardInterrupt)):
+                 raise
+ 
++    _reentrant_error = False
++    _is_disconnect = False
++
+     def _handle_dbapi_exception(self,
+                                     e,
+                                     statement,
+                                     parameters,
+                                     cursor,
+                                     context):
+-        if getattr(self, '_reentrant_error', False):
++
++        if not self._is_disconnect:
++            self._is_disconnect = isinstance(e, self.dialect.dbapi.Error) and \
++                not self.closed and \
++                self.dialect.is_disconnect(e, self.__connection, cursor)
++
++        if self._reentrant_error:
+             # Py3K
+             #raise exc.DBAPIError.instance(statement, parameters, e,
+             #                               self.dialect.dbapi.Error) from e
+@@ -1006,16 +1015,7 @@
+                                                     e)
+                 context.handle_dbapi_exception(e)
+ 
+-            is_disconnect = isinstance(e, self.dialect.dbapi.Error) and \
+-                self.dialect.is_disconnect(e, self.__connection, cursor)
+-
+-            if is_disconnect:
+-                dbapi_conn_wrapper = self.connection
+-                self.invalidate(e)
+-                if not hasattr(dbapi_conn_wrapper, '_pool') or \
+-                    dbapi_conn_wrapper._pool is self.engine.pool:
+-                    self.engine.dispose()
+-            else:
++            if not self._is_disconnect:
+                 if cursor:
+                     self._safe_close_cursor(cursor)
+                 self._autorollback()
+@@ -1031,7 +1031,7 @@
+             #                        parameters,
+             #                        e,
+             #                        self.dialect.dbapi.Error,
+-            #                        connection_invalidated=is_disconnect) \
++            #                        connection_invalidated=self._is_disconnect) \
+             #                        from e
+             # Py2K
+             raise exc.DBAPIError.instance(
+@@ -1039,12 +1039,19 @@
+                                     parameters,
+                                     e,
+                                     self.dialect.dbapi.Error,
+-                                    connection_invalidated=is_disconnect), \
++                                    connection_invalidated=self._is_disconnect), \
+                                     None, sys.exc_info()[2]
+             # end Py2K
+ 
+         finally:
+             del self._reentrant_error
++            if self._is_disconnect:
++                del self._is_disconnect
++                dbapi_conn_wrapper = self.connection
++                self.invalidate(e)
++                if not hasattr(dbapi_conn_wrapper, '_pool') or \
++                        dbapi_conn_wrapper._pool is self.engine.pool:
++                    self.engine.dispose()
+ 
+     # poor man's multimethod/generic function thingy
+     executors = {
