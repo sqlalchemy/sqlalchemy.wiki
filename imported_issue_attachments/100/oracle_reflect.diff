@@ -1,0 +1,31 @@
+Index: lib/sqlalchemy/databases/oracle.py
+===================================================================
+--- lib/sqlalchemy/databases/oracle.py	(revision 1110)
++++ lib/sqlalchemy/databases/oracle.py	(working copy)
+@@ -123,7 +123,7 @@
+         return OracleDefaultRunner(self, proxy)
+         
+     def reflecttable(self, table):
+-        c = self.execute ("select COLUMN_NAME, DATA_TYPE, DATA_LENGTH, DATA_PRECISION, DATA_SCALE, NULLABLE, DATA_DEFAULT from USER_TAB_COLUMNS where TABLE_NAME = :table_name", {'table_name':table.name})
++        c = self.execute ("select COLUMN_NAME, DATA_TYPE, DATA_LENGTH, DATA_PRECISION, DATA_SCALE, NULLABLE, DATA_DEFAULT from USER_TAB_COLUMNS where TABLE_NAME = :table_name", {'table_name':table.name.upper()})
+         
+         while True:
+             row = c.fetchone()
+@@ -163,7 +163,7 @@
+ where UCC.CONSTRAINT_NAME = UC.CONSTRAINT_NAME
+ and UC.R_CONSTRAINT_NAME = UC2.CONSTRAINT_NAME(+)
+ and UCC.TABLE_NAME = :table_name
+-order by UCC.CONSTRAINT_NAME""",{'table_name' : table.name})
++order by UCC.CONSTRAINT_NAME""",{'table_name' : table.name.upper()})
+         while True:
+             row = c.fetchone()
+             if row is None:
+@@ -173,7 +173,7 @@
+             if type=='P' : 
+                 table.c[column_name.lower()]._set_primary_key()
+             elif type=='R':
+-                remotetable = Table(referred_table, referred_table.engine, autoload = True)
++                remotetable = Table(referred_table, self, autoload = True)
+                 table.c[column_name.lower()].append_item(schema.ForeignKey(remotetable.primary_key[0]))
+ 
+     def last_inserted_ids(self):
