@@ -1,0 +1,654 @@
+== a ==
+2009-12-03 17:16:42,819 INFO sqlalchemy.engine.base.Engine.0x...294c PRAGMA table_info("habba")
+2009-12-03 17:16:42,821 INFO sqlalchemy.engine.base.Engine.0x...294c ()
+2009-12-03 17:16:42,826 INFO sqlalchemy.engine.base.Engine.0x...294c 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	awop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:16:42,829 INFO sqlalchemy.engine.base.Engine.0x...294c ()
+2009-12-03 17:16:42,833 INFO sqlalchemy.engine.base.Engine.0x...294c COMMIT
+2009-12-03 17:16:42,840 INFO sqlalchemy.engine.base.Engine.0x...294c BEGIN
+2009-12-03 17:16:42,846 INFO sqlalchemy.engine.base.Engine.0x...294c INSERT INTO habba (id, awop) VALUES (?, ?)
+2009-12-03 17:16:42,848 INFO sqlalchemy.engine.base.Engine.0x...294c ['key', 'value']
+2009-12-03 17:16:42,852 INFO sqlalchemy.engine.base.Engine.0x...294c COMMIT
+2009-12-03 17:16:42,857 INFO sqlalchemy.engine.base.Engine.0x...294c BEGIN
+2009-12-03 17:16:42,891 INFO sqlalchemy.engine.base.Engine.0x...294c SELECT habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:16:42,892 INFO sqlalchemy.engine.base.Engine.0x...294c []
+2009-12-03 17:16:42,912 INFO sqlalchemy.engine.base.Engine.0x...294c SELECT habba.awop AS habba_awop 
+FROM habba 
+WHERE habba.id = ?
+2009-12-03 17:16:42,913 INFO sqlalchemy.engine.base.Engine.0x...294c [u'key']
+value
+== b ==
+2009-12-03 17:16:45,706 INFO sqlalchemy.engine.base.Engine.0x...30ac PRAGMA table_info("habba")
+2009-12-03 17:16:45,708 INFO sqlalchemy.engine.base.Engine.0x...30ac ()
+2009-12-03 17:16:45,712 INFO sqlalchemy.engine.base.Engine.0x...30ac 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	bwop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:16:45,715 INFO sqlalchemy.engine.base.Engine.0x...30ac ()
+2009-12-03 17:16:45,719 INFO sqlalchemy.engine.base.Engine.0x...30ac COMMIT
+2009-12-03 17:16:45,728 INFO sqlalchemy.engine.base.Engine.0x...30ac BEGIN
+2009-12-03 17:16:45,734 INFO sqlalchemy.engine.base.Engine.0x...30ac INSERT INTO habba (id, bwop) VALUES (?, ?)
+2009-12-03 17:16:45,737 INFO sqlalchemy.engine.base.Engine.0x...30ac ['key', 'value']
+2009-12-03 17:16:45,740 INFO sqlalchemy.engine.base.Engine.0x...30ac COMMIT
+2009-12-03 17:16:45,745 INFO sqlalchemy.engine.base.Engine.0x...30ac BEGIN
+2009-12-03 17:16:45,780 INFO sqlalchemy.engine.base.Engine.0x...30ac SELECT habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:16:45,781 INFO sqlalchemy.engine.base.Engine.0x...30ac []
+2009-12-03 17:16:45,799 INFO sqlalchemy.engine.base.Engine.0x...30ac SELECT habba.bwop AS habba_bwop 
+FROM habba 
+WHERE habba.id = ?
+2009-12-03 17:16:45,800 INFO sqlalchemy.engine.base.Engine.0x...30ac [u'key']
+value
+== c ==
+2009-12-03 17:16:48,606 INFO sqlalchemy.engine.base.Engine.0x...ea8c PRAGMA table_info("habba")
+2009-12-03 17:16:48,609 INFO sqlalchemy.engine.base.Engine.0x...ea8c ()
+2009-12-03 17:16:48,612 INFO sqlalchemy.engine.base.Engine.0x...ea8c 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	cwop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:16:48,612 INFO sqlalchemy.engine.base.Engine.0x...ea8c ()
+2009-12-03 17:16:48,614 INFO sqlalchemy.engine.base.Engine.0x...ea8c COMMIT
+2009-12-03 17:16:48,622 INFO sqlalchemy.engine.base.Engine.0x...ea8c BEGIN
+2009-12-03 17:16:48,629 INFO sqlalchemy.engine.base.Engine.0x...ea8c INSERT INTO habba (id, cwop) VALUES (?, ?)
+2009-12-03 17:16:48,632 INFO sqlalchemy.engine.base.Engine.0x...ea8c ['key', 'value']
+2009-12-03 17:16:48,636 INFO sqlalchemy.engine.base.Engine.0x...ea8c COMMIT
+2009-12-03 17:16:48,640 INFO sqlalchemy.engine.base.Engine.0x...ea8c BEGIN
+2009-12-03 17:16:48,644 INFO sqlalchemy.engine.base.Engine.0x...ea8c SELECT habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:16:48,645 INFO sqlalchemy.engine.base.Engine.0x...ea8c []
+2009-12-03 17:16:48,698 INFO sqlalchemy.engine.base.Engine.0x...ea8c SELECT habba.cwop AS habba_cwop 
+FROM habba 
+WHERE habba.id = ?
+2009-12-03 17:16:48,699 INFO sqlalchemy.engine.base.Engine.0x...ea8c [u'key']
+value
+== d ==
+2009-12-03 17:16:51,478 INFO sqlalchemy.engine.base.Engine.0x...94ac PRAGMA table_info("habba")
+2009-12-03 17:16:51,482 INFO sqlalchemy.engine.base.Engine.0x...94ac ()
+2009-12-03 17:16:51,487 INFO sqlalchemy.engine.base.Engine.0x...94ac 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	dwop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:16:51,490 INFO sqlalchemy.engine.base.Engine.0x...94ac ()
+2009-12-03 17:16:51,493 INFO sqlalchemy.engine.base.Engine.0x...94ac COMMIT
+2009-12-03 17:16:51,500 INFO sqlalchemy.engine.base.Engine.0x...94ac BEGIN
+2009-12-03 17:16:51,506 INFO sqlalchemy.engine.base.Engine.0x...94ac INSERT INTO habba (id, dwop) VALUES (?, ?)
+2009-12-03 17:16:51,509 INFO sqlalchemy.engine.base.Engine.0x...94ac ['key', 'value']
+2009-12-03 17:16:51,513 INFO sqlalchemy.engine.base.Engine.0x...94ac COMMIT
+2009-12-03 17:16:51,518 INFO sqlalchemy.engine.base.Engine.0x...94ac BEGIN
+2009-12-03 17:16:51,523 INFO sqlalchemy.engine.base.Engine.0x...94ac SELECT habba.dwop AS habba_dwop, habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:16:51,557 INFO sqlalchemy.engine.base.Engine.0x...94ac []
+value
+== e ==
+2009-12-03 17:16:54,344 INFO sqlalchemy.engine.base.Engine.0x...f10c PRAGMA table_info("habba")
+2009-12-03 17:16:54,346 INFO sqlalchemy.engine.base.Engine.0x...f10c ()
+2009-12-03 17:16:54,350 INFO sqlalchemy.engine.base.Engine.0x...f10c 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	ewop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:16:54,353 INFO sqlalchemy.engine.base.Engine.0x...f10c ()
+2009-12-03 17:16:54,357 INFO sqlalchemy.engine.base.Engine.0x...f10c COMMIT
+2009-12-03 17:16:54,364 INFO sqlalchemy.engine.base.Engine.0x...f10c BEGIN
+2009-12-03 17:16:54,370 INFO sqlalchemy.engine.base.Engine.0x...f10c INSERT INTO habba (id, ewop) VALUES (?, ?)
+2009-12-03 17:16:54,372 INFO sqlalchemy.engine.base.Engine.0x...f10c ['key', 'value']
+2009-12-03 17:16:54,377 INFO sqlalchemy.engine.base.Engine.0x...f10c COMMIT
+2009-12-03 17:16:54,382 INFO sqlalchemy.engine.base.Engine.0x...f10c BEGIN
+2009-12-03 17:16:54,386 INFO sqlalchemy.engine.base.Engine.0x...f10c SELECT habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:16:54,423 INFO sqlalchemy.engine.base.Engine.0x...f10c []
+2009-12-03 17:16:54,432 INFO sqlalchemy.engine.base.Engine.0x...f10c SELECT habba.ewop AS habba_ewop 
+FROM habba 
+WHERE habba.id = ?
+2009-12-03 17:16:54,433 INFO sqlalchemy.engine.base.Engine.0x...f10c [u'key']
+value
+== f ==
+2009-12-03 17:16:57,358 INFO sqlalchemy.engine.base.Engine.0x...504c PRAGMA table_info("habba")
+2009-12-03 17:16:57,361 INFO sqlalchemy.engine.base.Engine.0x...504c ()
+2009-12-03 17:16:57,366 INFO sqlalchemy.engine.base.Engine.0x...504c 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	fwop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:16:57,369 INFO sqlalchemy.engine.base.Engine.0x...504c ()
+2009-12-03 17:16:57,372 INFO sqlalchemy.engine.base.Engine.0x...504c COMMIT
+2009-12-03 17:16:57,379 INFO sqlalchemy.engine.base.Engine.0x...504c BEGIN
+2009-12-03 17:16:57,385 INFO sqlalchemy.engine.base.Engine.0x...504c INSERT INTO habba (id, fwop) VALUES (?, ?)
+2009-12-03 17:16:57,388 INFO sqlalchemy.engine.base.Engine.0x...504c ['key', 'value']
+2009-12-03 17:16:57,391 INFO sqlalchemy.engine.base.Engine.0x...504c COMMIT
+2009-12-03 17:16:57,397 INFO sqlalchemy.engine.base.Engine.0x...504c BEGIN
+2009-12-03 17:16:57,402 INFO sqlalchemy.engine.base.Engine.0x...504c SELECT habba.fwop AS habba_fwop, habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:16:57,405 INFO sqlalchemy.engine.base.Engine.0x...504c []
+value
+== g ==
+2009-12-03 17:17:00,182 INFO sqlalchemy.engine.base.Engine.0x...964c PRAGMA table_info("habba")
+2009-12-03 17:17:00,184 INFO sqlalchemy.engine.base.Engine.0x...964c ()
+2009-12-03 17:17:00,188 INFO sqlalchemy.engine.base.Engine.0x...964c 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	gwop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:17:00,192 INFO sqlalchemy.engine.base.Engine.0x...964c ()
+2009-12-03 17:17:00,195 INFO sqlalchemy.engine.base.Engine.0x...964c COMMIT
+2009-12-03 17:17:00,202 INFO sqlalchemy.engine.base.Engine.0x...964c BEGIN
+2009-12-03 17:17:00,208 INFO sqlalchemy.engine.base.Engine.0x...964c INSERT INTO habba (id, gwop) VALUES (?, ?)
+2009-12-03 17:17:00,209 INFO sqlalchemy.engine.base.Engine.0x...964c ['key', 'value']
+2009-12-03 17:17:00,212 INFO sqlalchemy.engine.base.Engine.0x...964c COMMIT
+2009-12-03 17:17:00,219 INFO sqlalchemy.engine.base.Engine.0x...964c BEGIN
+2009-12-03 17:17:00,226 INFO sqlalchemy.engine.base.Engine.0x...964c SELECT habba.gwop AS habba_gwop, habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:17:00,229 INFO sqlalchemy.engine.base.Engine.0x...964c []
+value
+== h ==
+2009-12-03 17:17:03,262 INFO sqlalchemy.engine.base.Engine.0x...706c PRAGMA table_info("habba")
+2009-12-03 17:17:03,264 INFO sqlalchemy.engine.base.Engine.0x...706c ()
+2009-12-03 17:17:03,269 INFO sqlalchemy.engine.base.Engine.0x...706c 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	hwop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:17:03,273 INFO sqlalchemy.engine.base.Engine.0x...706c ()
+2009-12-03 17:17:03,277 INFO sqlalchemy.engine.base.Engine.0x...706c COMMIT
+2009-12-03 17:17:03,283 INFO sqlalchemy.engine.base.Engine.0x...706c BEGIN
+2009-12-03 17:17:03,289 INFO sqlalchemy.engine.base.Engine.0x...706c INSERT INTO habba (id, hwop) VALUES (?, ?)
+2009-12-03 17:17:03,291 INFO sqlalchemy.engine.base.Engine.0x...706c ['key', 'value']
+2009-12-03 17:17:03,296 INFO sqlalchemy.engine.base.Engine.0x...706c COMMIT
+2009-12-03 17:17:03,301 INFO sqlalchemy.engine.base.Engine.0x...706c BEGIN
+2009-12-03 17:17:03,338 INFO sqlalchemy.engine.base.Engine.0x...706c SELECT habba.hwop AS habba_hwop, habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:17:03,339 INFO sqlalchemy.engine.base.Engine.0x...706c []
+value
+== i ==
+2009-12-03 17:17:06,204 INFO sqlalchemy.engine.base.Engine.0x...ba2c PRAGMA table_info("habba")
+2009-12-03 17:17:06,205 INFO sqlalchemy.engine.base.Engine.0x...ba2c ()
+2009-12-03 17:17:06,210 INFO sqlalchemy.engine.base.Engine.0x...ba2c 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	iwop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:17:06,212 INFO sqlalchemy.engine.base.Engine.0x...ba2c ()
+2009-12-03 17:17:06,216 INFO sqlalchemy.engine.base.Engine.0x...ba2c COMMIT
+2009-12-03 17:17:06,223 INFO sqlalchemy.engine.base.Engine.0x...ba2c BEGIN
+2009-12-03 17:17:06,232 INFO sqlalchemy.engine.base.Engine.0x...ba2c INSERT INTO habba (id, iwop) VALUES (?, ?)
+2009-12-03 17:17:06,234 INFO sqlalchemy.engine.base.Engine.0x...ba2c ['key', 'value']
+2009-12-03 17:17:06,237 INFO sqlalchemy.engine.base.Engine.0x...ba2c COMMIT
+2009-12-03 17:17:06,242 INFO sqlalchemy.engine.base.Engine.0x...ba2c BEGIN
+2009-12-03 17:17:06,247 INFO sqlalchemy.engine.base.Engine.0x...ba2c SELECT habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:17:06,272 INFO sqlalchemy.engine.base.Engine.0x...ba2c []
+2009-12-03 17:17:06,279 INFO sqlalchemy.engine.base.Engine.0x...ba2c SELECT habba.iwop AS habba_iwop 
+FROM habba 
+WHERE habba.id = ?
+2009-12-03 17:17:06,291 INFO sqlalchemy.engine.base.Engine.0x...ba2c [u'key']
+value
+== j ==
+2009-12-03 17:17:09,137 INFO sqlalchemy.engine.base.Engine.0x...9a2c PRAGMA table_info("habba")
+2009-12-03 17:17:09,140 INFO sqlalchemy.engine.base.Engine.0x...9a2c ()
+2009-12-03 17:17:09,144 INFO sqlalchemy.engine.base.Engine.0x...9a2c 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	jwop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:17:09,147 INFO sqlalchemy.engine.base.Engine.0x...9a2c ()
+2009-12-03 17:17:09,152 INFO sqlalchemy.engine.base.Engine.0x...9a2c COMMIT
+2009-12-03 17:17:09,157 INFO sqlalchemy.engine.base.Engine.0x...9a2c BEGIN
+2009-12-03 17:17:09,163 INFO sqlalchemy.engine.base.Engine.0x...9a2c INSERT INTO habba (id, jwop) VALUES (?, ?)
+2009-12-03 17:17:09,165 INFO sqlalchemy.engine.base.Engine.0x...9a2c ['key', 'value']
+2009-12-03 17:17:09,170 INFO sqlalchemy.engine.base.Engine.0x...9a2c COMMIT
+2009-12-03 17:17:09,175 INFO sqlalchemy.engine.base.Engine.0x...9a2c BEGIN
+2009-12-03 17:17:09,180 INFO sqlalchemy.engine.base.Engine.0x...9a2c SELECT habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:17:09,208 INFO sqlalchemy.engine.base.Engine.0x...9a2c []
+2009-12-03 17:17:09,224 INFO sqlalchemy.engine.base.Engine.0x...9a2c SELECT habba.jwop AS habba_jwop 
+FROM habba 
+WHERE habba.id = ?
+2009-12-03 17:17:09,231 INFO sqlalchemy.engine.base.Engine.0x...9a2c [u'key']
+value
+== k ==
+2009-12-03 17:17:12,074 INFO sqlalchemy.engine.base.Engine.0x...e52c PRAGMA table_info("habba")
+2009-12-03 17:17:12,076 INFO sqlalchemy.engine.base.Engine.0x...e52c ()
+2009-12-03 17:17:12,080 INFO sqlalchemy.engine.base.Engine.0x...e52c 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	kwop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:17:12,083 INFO sqlalchemy.engine.base.Engine.0x...e52c ()
+2009-12-03 17:17:12,088 INFO sqlalchemy.engine.base.Engine.0x...e52c COMMIT
+2009-12-03 17:17:12,095 INFO sqlalchemy.engine.base.Engine.0x...e52c BEGIN
+2009-12-03 17:17:12,101 INFO sqlalchemy.engine.base.Engine.0x...e52c INSERT INTO habba (id, kwop) VALUES (?, ?)
+2009-12-03 17:17:12,104 INFO sqlalchemy.engine.base.Engine.0x...e52c ['key', 'value']
+2009-12-03 17:17:12,108 INFO sqlalchemy.engine.base.Engine.0x...e52c COMMIT
+2009-12-03 17:17:12,113 INFO sqlalchemy.engine.base.Engine.0x...e52c BEGIN
+2009-12-03 17:17:12,117 INFO sqlalchemy.engine.base.Engine.0x...e52c SELECT habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:17:12,149 INFO sqlalchemy.engine.base.Engine.0x...e52c []
+2009-12-03 17:17:12,156 INFO sqlalchemy.engine.base.Engine.0x...e52c SELECT habba.kwop AS habba_kwop 
+FROM habba 
+WHERE habba.id = ?
+2009-12-03 17:17:12,167 INFO sqlalchemy.engine.base.Engine.0x...e52c [u'key']
+value
+== l ==
+2009-12-03 17:17:14,984 INFO sqlalchemy.engine.base.Engine.0x...34ac PRAGMA table_info("habba")
+2009-12-03 17:17:14,986 INFO sqlalchemy.engine.base.Engine.0x...34ac ()
+2009-12-03 17:17:14,991 INFO sqlalchemy.engine.base.Engine.0x...34ac 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	lwop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:17:14,994 INFO sqlalchemy.engine.base.Engine.0x...34ac ()
+2009-12-03 17:17:14,998 INFO sqlalchemy.engine.base.Engine.0x...34ac COMMIT
+2009-12-03 17:17:15,004 INFO sqlalchemy.engine.base.Engine.0x...34ac BEGIN
+2009-12-03 17:17:15,010 INFO sqlalchemy.engine.base.Engine.0x...34ac INSERT INTO habba (id, lwop) VALUES (?, ?)
+2009-12-03 17:17:15,012 INFO sqlalchemy.engine.base.Engine.0x...34ac ['key', 'value']
+2009-12-03 17:17:15,017 INFO sqlalchemy.engine.base.Engine.0x...34ac COMMIT
+2009-12-03 17:17:15,022 INFO sqlalchemy.engine.base.Engine.0x...34ac BEGIN
+2009-12-03 17:17:15,026 INFO sqlalchemy.engine.base.Engine.0x...34ac SELECT habba.lwop AS habba_lwop, habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:17:15,056 INFO sqlalchemy.engine.base.Engine.0x...34ac []
+value
+== m ==
+2009-12-03 17:17:17,826 INFO sqlalchemy.engine.base.Engine.0x...fb6c PRAGMA table_info("habba")
+2009-12-03 17:17:17,828 INFO sqlalchemy.engine.base.Engine.0x...fb6c ()
+2009-12-03 17:17:17,833 INFO sqlalchemy.engine.base.Engine.0x...fb6c 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	mwop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:17:17,836 INFO sqlalchemy.engine.base.Engine.0x...fb6c ()
+2009-12-03 17:17:17,840 INFO sqlalchemy.engine.base.Engine.0x...fb6c COMMIT
+2009-12-03 17:17:17,847 INFO sqlalchemy.engine.base.Engine.0x...fb6c BEGIN
+2009-12-03 17:17:17,853 INFO sqlalchemy.engine.base.Engine.0x...fb6c INSERT INTO habba (id, mwop) VALUES (?, ?)
+2009-12-03 17:17:17,856 INFO sqlalchemy.engine.base.Engine.0x...fb6c ['key', 'value']
+2009-12-03 17:17:17,860 INFO sqlalchemy.engine.base.Engine.0x...fb6c COMMIT
+2009-12-03 17:17:17,865 INFO sqlalchemy.engine.base.Engine.0x...fb6c BEGIN
+2009-12-03 17:17:17,895 INFO sqlalchemy.engine.base.Engine.0x...fb6c SELECT habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:17:17,898 INFO sqlalchemy.engine.base.Engine.0x...fb6c []
+2009-12-03 17:17:17,913 INFO sqlalchemy.engine.base.Engine.0x...fb6c SELECT habba.mwop AS habba_mwop 
+FROM habba 
+WHERE habba.id = ?
+2009-12-03 17:17:17,921 INFO sqlalchemy.engine.base.Engine.0x...fb6c [u'key']
+value
+== n ==
+2009-12-03 17:17:20,697 INFO sqlalchemy.engine.base.Engine.0x...564c PRAGMA table_info("habba")
+2009-12-03 17:17:20,699 INFO sqlalchemy.engine.base.Engine.0x...564c ()
+2009-12-03 17:17:20,704 INFO sqlalchemy.engine.base.Engine.0x...564c 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	nwop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:17:20,707 INFO sqlalchemy.engine.base.Engine.0x...564c ()
+2009-12-03 17:17:20,711 INFO sqlalchemy.engine.base.Engine.0x...564c COMMIT
+2009-12-03 17:17:20,718 INFO sqlalchemy.engine.base.Engine.0x...564c BEGIN
+2009-12-03 17:17:20,724 INFO sqlalchemy.engine.base.Engine.0x...564c INSERT INTO habba (id, nwop) VALUES (?, ?)
+2009-12-03 17:17:20,728 INFO sqlalchemy.engine.base.Engine.0x...564c ['key', 'value']
+2009-12-03 17:17:20,732 INFO sqlalchemy.engine.base.Engine.0x...564c COMMIT
+2009-12-03 17:17:20,738 INFO sqlalchemy.engine.base.Engine.0x...564c BEGIN
+2009-12-03 17:17:20,767 INFO sqlalchemy.engine.base.Engine.0x...564c SELECT habba.nwop AS habba_nwop, habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:17:20,780 INFO sqlalchemy.engine.base.Engine.0x...564c []
+value
+== o ==
+2009-12-03 17:17:23,549 INFO sqlalchemy.engine.base.Engine.0x...63cc PRAGMA table_info("habba")
+2009-12-03 17:17:23,551 INFO sqlalchemy.engine.base.Engine.0x...63cc ()
+2009-12-03 17:17:23,556 INFO sqlalchemy.engine.base.Engine.0x...63cc 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	owop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:17:23,559 INFO sqlalchemy.engine.base.Engine.0x...63cc ()
+2009-12-03 17:17:23,563 INFO sqlalchemy.engine.base.Engine.0x...63cc COMMIT
+2009-12-03 17:17:23,570 INFO sqlalchemy.engine.base.Engine.0x...63cc BEGIN
+2009-12-03 17:17:23,576 INFO sqlalchemy.engine.base.Engine.0x...63cc INSERT INTO habba (id, owop) VALUES (?, ?)
+2009-12-03 17:17:23,578 INFO sqlalchemy.engine.base.Engine.0x...63cc ['key', 'value']
+2009-12-03 17:17:23,582 INFO sqlalchemy.engine.base.Engine.0x...63cc COMMIT
+2009-12-03 17:17:23,587 INFO sqlalchemy.engine.base.Engine.0x...63cc BEGIN
+2009-12-03 17:17:23,623 INFO sqlalchemy.engine.base.Engine.0x...63cc SELECT habba.owop AS habba_owop, habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:17:23,625 INFO sqlalchemy.engine.base.Engine.0x...63cc []
+value
+== p ==
+2009-12-03 17:17:26,470 INFO sqlalchemy.engine.base.Engine.0x...e56c PRAGMA table_info("habba")
+2009-12-03 17:17:26,473 INFO sqlalchemy.engine.base.Engine.0x...e56c ()
+2009-12-03 17:17:26,478 INFO sqlalchemy.engine.base.Engine.0x...e56c 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	pwop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:17:26,479 INFO sqlalchemy.engine.base.Engine.0x...e56c ()
+2009-12-03 17:17:26,481 INFO sqlalchemy.engine.base.Engine.0x...e56c COMMIT
+2009-12-03 17:17:26,517 INFO sqlalchemy.engine.base.Engine.0x...e56c BEGIN
+2009-12-03 17:17:26,522 INFO sqlalchemy.engine.base.Engine.0x...e56c INSERT INTO habba (id, pwop) VALUES (?, ?)
+2009-12-03 17:17:26,532 INFO sqlalchemy.engine.base.Engine.0x...e56c ['key', 'value']
+2009-12-03 17:17:26,535 INFO sqlalchemy.engine.base.Engine.0x...e56c COMMIT
+2009-12-03 17:17:26,539 INFO sqlalchemy.engine.base.Engine.0x...e56c BEGIN
+2009-12-03 17:17:26,546 INFO sqlalchemy.engine.base.Engine.0x...e56c SELECT habba.pwop AS habba_pwop, habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:17:26,551 INFO sqlalchemy.engine.base.Engine.0x...e56c []
+value
+== q ==
+2009-12-03 17:17:29,305 INFO sqlalchemy.engine.base.Engine.0x...d80c PRAGMA table_info("habba")
+2009-12-03 17:17:29,308 INFO sqlalchemy.engine.base.Engine.0x...d80c ()
+2009-12-03 17:17:29,313 INFO sqlalchemy.engine.base.Engine.0x...d80c 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	qwop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:17:29,315 INFO sqlalchemy.engine.base.Engine.0x...d80c ()
+2009-12-03 17:17:29,319 INFO sqlalchemy.engine.base.Engine.0x...d80c COMMIT
+2009-12-03 17:17:29,326 INFO sqlalchemy.engine.base.Engine.0x...d80c BEGIN
+2009-12-03 17:17:29,332 INFO sqlalchemy.engine.base.Engine.0x...d80c INSERT INTO habba (id, qwop) VALUES (?, ?)
+2009-12-03 17:17:29,334 INFO sqlalchemy.engine.base.Engine.0x...d80c ['key', 'value']
+2009-12-03 17:17:29,338 INFO sqlalchemy.engine.base.Engine.0x...d80c COMMIT
+2009-12-03 17:17:29,344 INFO sqlalchemy.engine.base.Engine.0x...d80c BEGIN
+2009-12-03 17:17:29,348 INFO sqlalchemy.engine.base.Engine.0x...d80c SELECT habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:17:29,382 INFO sqlalchemy.engine.base.Engine.0x...d80c []
+2009-12-03 17:17:29,389 INFO sqlalchemy.engine.base.Engine.0x...d80c SELECT habba.qwop AS habba_qwop 
+FROM habba 
+WHERE habba.id = ?
+2009-12-03 17:17:29,400 INFO sqlalchemy.engine.base.Engine.0x...d80c [u'key']
+value
+== r ==
+2009-12-03 17:17:32,169 INFO sqlalchemy.engine.base.Engine.0x...58cc PRAGMA table_info("habba")
+2009-12-03 17:17:32,171 INFO sqlalchemy.engine.base.Engine.0x...58cc ()
+2009-12-03 17:17:32,177 INFO sqlalchemy.engine.base.Engine.0x...58cc 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	rwop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:17:32,179 INFO sqlalchemy.engine.base.Engine.0x...58cc ()
+2009-12-03 17:17:32,183 INFO sqlalchemy.engine.base.Engine.0x...58cc COMMIT
+2009-12-03 17:17:32,190 INFO sqlalchemy.engine.base.Engine.0x...58cc BEGIN
+2009-12-03 17:17:32,195 INFO sqlalchemy.engine.base.Engine.0x...58cc INSERT INTO habba (id, rwop) VALUES (?, ?)
+2009-12-03 17:17:32,198 INFO sqlalchemy.engine.base.Engine.0x...58cc ['key', 'value']
+2009-12-03 17:17:32,202 INFO sqlalchemy.engine.base.Engine.0x...58cc COMMIT
+2009-12-03 17:17:32,208 INFO sqlalchemy.engine.base.Engine.0x...58cc BEGIN
+2009-12-03 17:17:32,212 INFO sqlalchemy.engine.base.Engine.0x...58cc SELECT habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:17:32,245 INFO sqlalchemy.engine.base.Engine.0x...58cc []
+2009-12-03 17:17:32,253 INFO sqlalchemy.engine.base.Engine.0x...58cc SELECT habba.rwop AS habba_rwop 
+FROM habba 
+WHERE habba.id = ?
+2009-12-03 17:17:32,265 INFO sqlalchemy.engine.base.Engine.0x...58cc [u'key']
+value
+== s ==
+2009-12-03 17:17:35,024 INFO sqlalchemy.engine.base.Engine.0x...f82c PRAGMA table_info("habba")
+2009-12-03 17:17:35,026 INFO sqlalchemy.engine.base.Engine.0x...f82c ()
+2009-12-03 17:17:35,031 INFO sqlalchemy.engine.base.Engine.0x...f82c 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	swop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:17:35,034 INFO sqlalchemy.engine.base.Engine.0x...f82c ()
+2009-12-03 17:17:35,038 INFO sqlalchemy.engine.base.Engine.0x...f82c COMMIT
+2009-12-03 17:17:35,044 INFO sqlalchemy.engine.base.Engine.0x...f82c BEGIN
+2009-12-03 17:17:35,051 INFO sqlalchemy.engine.base.Engine.0x...f82c INSERT INTO habba (id, swop) VALUES (?, ?)
+2009-12-03 17:17:35,054 INFO sqlalchemy.engine.base.Engine.0x...f82c ['key', 'value']
+2009-12-03 17:17:35,058 INFO sqlalchemy.engine.base.Engine.0x...f82c COMMIT
+2009-12-03 17:17:35,064 INFO sqlalchemy.engine.base.Engine.0x...f82c BEGIN
+2009-12-03 17:17:35,098 INFO sqlalchemy.engine.base.Engine.0x...f82c SELECT habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:17:35,099 INFO sqlalchemy.engine.base.Engine.0x...f82c []
+2009-12-03 17:17:35,107 INFO sqlalchemy.engine.base.Engine.0x...f82c SELECT habba.swop AS habba_swop 
+FROM habba 
+WHERE habba.id = ?
+2009-12-03 17:17:35,119 INFO sqlalchemy.engine.base.Engine.0x...f82c [u'key']
+value
+== t ==
+2009-12-03 17:17:37,921 INFO sqlalchemy.engine.base.Engine.0x...14ec PRAGMA table_info("habba")
+2009-12-03 17:17:37,924 INFO sqlalchemy.engine.base.Engine.0x...14ec ()
+2009-12-03 17:17:37,930 INFO sqlalchemy.engine.base.Engine.0x...14ec 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	twop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:17:37,931 INFO sqlalchemy.engine.base.Engine.0x...14ec ()
+2009-12-03 17:17:37,932 INFO sqlalchemy.engine.base.Engine.0x...14ec COMMIT
+2009-12-03 17:17:37,978 INFO sqlalchemy.engine.base.Engine.0x...14ec BEGIN
+2009-12-03 17:17:37,992 INFO sqlalchemy.engine.base.Engine.0x...14ec INSERT INTO habba (id, twop) VALUES (?, ?)
+2009-12-03 17:17:37,994 INFO sqlalchemy.engine.base.Engine.0x...14ec ['key', 'value']
+2009-12-03 17:17:37,997 INFO sqlalchemy.engine.base.Engine.0x...14ec COMMIT
+2009-12-03 17:17:38,009 INFO sqlalchemy.engine.base.Engine.0x...14ec BEGIN
+2009-12-03 17:17:38,012 INFO sqlalchemy.engine.base.Engine.0x...14ec SELECT habba.twop AS habba_twop, habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:17:38,020 INFO sqlalchemy.engine.base.Engine.0x...14ec []
+value
+== u ==
+2009-12-03 17:17:40,867 INFO sqlalchemy.engine.base.Engine.0x...378c PRAGMA table_info("habba")
+2009-12-03 17:17:40,868 INFO sqlalchemy.engine.base.Engine.0x...378c ()
+2009-12-03 17:17:40,873 INFO sqlalchemy.engine.base.Engine.0x...378c 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	uwop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:17:40,873 INFO sqlalchemy.engine.base.Engine.0x...378c ()
+2009-12-03 17:17:40,875 INFO sqlalchemy.engine.base.Engine.0x...378c COMMIT
+2009-12-03 17:17:40,883 INFO sqlalchemy.engine.base.Engine.0x...378c BEGIN
+2009-12-03 17:17:40,889 INFO sqlalchemy.engine.base.Engine.0x...378c INSERT INTO habba (id, uwop) VALUES (?, ?)
+2009-12-03 17:17:40,892 INFO sqlalchemy.engine.base.Engine.0x...378c ['key', 'value']
+2009-12-03 17:17:40,897 INFO sqlalchemy.engine.base.Engine.0x...378c COMMIT
+2009-12-03 17:17:40,900 INFO sqlalchemy.engine.base.Engine.0x...378c BEGIN
+2009-12-03 17:17:40,903 INFO sqlalchemy.engine.base.Engine.0x...378c SELECT habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:17:40,904 INFO sqlalchemy.engine.base.Engine.0x...378c []
+2009-12-03 17:17:40,958 INFO sqlalchemy.engine.base.Engine.0x...378c SELECT habba.uwop AS habba_uwop 
+FROM habba 
+WHERE habba.id = ?
+2009-12-03 17:17:40,967 INFO sqlalchemy.engine.base.Engine.0x...378c [u'key']
+value
+== v ==
+2009-12-03 17:17:43,802 INFO sqlalchemy.engine.base.Engine.0x...f74c PRAGMA table_info("habba")
+2009-12-03 17:17:43,803 INFO sqlalchemy.engine.base.Engine.0x...f74c ()
+2009-12-03 17:17:43,808 INFO sqlalchemy.engine.base.Engine.0x...f74c 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	vwop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:17:43,811 INFO sqlalchemy.engine.base.Engine.0x...f74c ()
+2009-12-03 17:17:43,815 INFO sqlalchemy.engine.base.Engine.0x...f74c COMMIT
+2009-12-03 17:17:43,822 INFO sqlalchemy.engine.base.Engine.0x...f74c BEGIN
+2009-12-03 17:17:43,828 INFO sqlalchemy.engine.base.Engine.0x...f74c INSERT INTO habba (id, vwop) VALUES (?, ?)
+2009-12-03 17:17:43,831 INFO sqlalchemy.engine.base.Engine.0x...f74c ['key', 'value']
+2009-12-03 17:17:43,834 INFO sqlalchemy.engine.base.Engine.0x...f74c COMMIT
+2009-12-03 17:17:43,837 INFO sqlalchemy.engine.base.Engine.0x...f74c BEGIN
+2009-12-03 17:17:43,840 INFO sqlalchemy.engine.base.Engine.0x...f74c SELECT habba.vwop AS habba_vwop, habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:17:43,866 INFO sqlalchemy.engine.base.Engine.0x...f74c []
+value
+== w ==
+2009-12-03 17:17:46,735 INFO sqlalchemy.engine.base.Engine.0x...50cc PRAGMA table_info("habba")
+2009-12-03 17:17:46,738 INFO sqlalchemy.engine.base.Engine.0x...50cc ()
+2009-12-03 17:17:46,743 INFO sqlalchemy.engine.base.Engine.0x...50cc 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	wwop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:17:46,746 INFO sqlalchemy.engine.base.Engine.0x...50cc ()
+2009-12-03 17:17:46,748 INFO sqlalchemy.engine.base.Engine.0x...50cc COMMIT
+2009-12-03 17:17:46,755 INFO sqlalchemy.engine.base.Engine.0x...50cc BEGIN
+2009-12-03 17:17:46,761 INFO sqlalchemy.engine.base.Engine.0x...50cc INSERT INTO habba (id, wwop) VALUES (?, ?)
+2009-12-03 17:17:46,764 INFO sqlalchemy.engine.base.Engine.0x...50cc ['key', 'value']
+2009-12-03 17:17:46,768 INFO sqlalchemy.engine.base.Engine.0x...50cc COMMIT
+2009-12-03 17:17:46,774 INFO sqlalchemy.engine.base.Engine.0x...50cc BEGIN
+2009-12-03 17:17:46,819 INFO sqlalchemy.engine.base.Engine.0x...50cc SELECT habba.wwop AS habba_wwop, habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:17:46,820 INFO sqlalchemy.engine.base.Engine.0x...50cc []
+value
+== x ==
+2009-12-03 17:17:49,687 INFO sqlalchemy.engine.base.Engine.0x...a24c PRAGMA table_info("habba")
+2009-12-03 17:17:49,689 INFO sqlalchemy.engine.base.Engine.0x...a24c ()
+2009-12-03 17:17:49,694 INFO sqlalchemy.engine.base.Engine.0x...a24c 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	xwop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:17:49,697 INFO sqlalchemy.engine.base.Engine.0x...a24c ()
+2009-12-03 17:17:49,699 INFO sqlalchemy.engine.base.Engine.0x...a24c COMMIT
+2009-12-03 17:17:49,705 INFO sqlalchemy.engine.base.Engine.0x...a24c BEGIN
+2009-12-03 17:17:49,711 INFO sqlalchemy.engine.base.Engine.0x...a24c INSERT INTO habba (id, xwop) VALUES (?, ?)
+2009-12-03 17:17:49,714 INFO sqlalchemy.engine.base.Engine.0x...a24c ['key', 'value']
+2009-12-03 17:17:49,718 INFO sqlalchemy.engine.base.Engine.0x...a24c COMMIT
+2009-12-03 17:17:49,723 INFO sqlalchemy.engine.base.Engine.0x...a24c BEGIN
+2009-12-03 17:17:49,759 INFO sqlalchemy.engine.base.Engine.0x...a24c SELECT habba.xwop AS habba_xwop, habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:17:49,760 INFO sqlalchemy.engine.base.Engine.0x...a24c []
+value
+== y ==
+2009-12-03 17:17:52,584 INFO sqlalchemy.engine.base.Engine.0x...00ec PRAGMA table_info("habba")
+2009-12-03 17:17:52,586 INFO sqlalchemy.engine.base.Engine.0x...00ec ()
+2009-12-03 17:17:52,591 INFO sqlalchemy.engine.base.Engine.0x...00ec 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	ywop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:17:52,594 INFO sqlalchemy.engine.base.Engine.0x...00ec ()
+2009-12-03 17:17:52,598 INFO sqlalchemy.engine.base.Engine.0x...00ec COMMIT
+2009-12-03 17:17:52,604 INFO sqlalchemy.engine.base.Engine.0x...00ec BEGIN
+2009-12-03 17:17:52,610 INFO sqlalchemy.engine.base.Engine.0x...00ec INSERT INTO habba (id, ywop) VALUES (?, ?)
+2009-12-03 17:17:52,612 INFO sqlalchemy.engine.base.Engine.0x...00ec ['key', 'value']
+2009-12-03 17:17:52,617 INFO sqlalchemy.engine.base.Engine.0x...00ec COMMIT
+2009-12-03 17:17:52,623 INFO sqlalchemy.engine.base.Engine.0x...00ec BEGIN
+2009-12-03 17:17:52,627 INFO sqlalchemy.engine.base.Engine.0x...00ec SELECT habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:17:52,663 INFO sqlalchemy.engine.base.Engine.0x...00ec []
+2009-12-03 17:17:52,670 INFO sqlalchemy.engine.base.Engine.0x...00ec SELECT habba.ywop AS habba_ywop 
+FROM habba 
+WHERE habba.id = ?
+2009-12-03 17:17:52,681 INFO sqlalchemy.engine.base.Engine.0x...00ec [u'key']
+value
+== z ==
+2009-12-03 17:17:55,449 INFO sqlalchemy.engine.base.Engine.0x...d80c PRAGMA table_info("habba")
+2009-12-03 17:17:55,452 INFO sqlalchemy.engine.base.Engine.0x...d80c ()
+2009-12-03 17:17:55,457 INFO sqlalchemy.engine.base.Engine.0x...d80c 
+CREATE TABLE habba (
+	id VARCHAR(20) NOT NULL, 
+	zwop TEXT, 
+	PRIMARY KEY (id)
+)
+
+
+2009-12-03 17:17:55,460 INFO sqlalchemy.engine.base.Engine.0x...d80c ()
+2009-12-03 17:17:55,463 INFO sqlalchemy.engine.base.Engine.0x...d80c COMMIT
+2009-12-03 17:17:55,471 INFO sqlalchemy.engine.base.Engine.0x...d80c BEGIN
+2009-12-03 17:17:55,478 INFO sqlalchemy.engine.base.Engine.0x...d80c INSERT INTO habba (id, zwop) VALUES (?, ?)
+2009-12-03 17:17:55,480 INFO sqlalchemy.engine.base.Engine.0x...d80c ['key', 'value']
+2009-12-03 17:17:55,484 INFO sqlalchemy.engine.base.Engine.0x...d80c COMMIT
+2009-12-03 17:17:55,489 INFO sqlalchemy.engine.base.Engine.0x...d80c BEGIN
+2009-12-03 17:17:55,525 INFO sqlalchemy.engine.base.Engine.0x...d80c SELECT habba.id AS habba_id 
+FROM habba 
+ LIMIT 1 OFFSET 0
+2009-12-03 17:17:55,527 INFO sqlalchemy.engine.base.Engine.0x...d80c []
+2009-12-03 17:17:55,534 INFO sqlalchemy.engine.base.Engine.0x...d80c SELECT habba.zwop AS habba_zwop 
+FROM habba 
+WHERE habba.id = ?
+2009-12-03 17:17:55,541 INFO sqlalchemy.engine.base.Engine.0x...d80c [u'key']
+value
