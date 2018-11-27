@@ -1,0 +1,32 @@
+--- ./lib/sqlalchemy/databases/mssql_old.py	2007-10-17 19:55:51.000000000 +0200
++++ ./lib/sqlalchemy/databases/mssql.py	2007-10-30 11:23:08.163624500 +0100
+@@ -429,6 +429,9 @@
+         self.use_scope_identity = False
+         self.set_default_schema_name("dbo")
+ 
++        if params.has_key('convert_unicode'):
++            self.convert_unicode = params['convert_unicode']
++
+     def dbapi(cls, module_name=None):
+         if module_name:
+             try:
+@@ -682,6 +685,9 @@
+         super(MSSQLDialect_pymssql, self).__init__(**params)
+         self.use_scope_identity = True
+ 
++        if params.has_keys('convert_unicode'):
++            self.convert_unicode = params['convert_unicode']
++
+     def do_rollback(self, connection):
+         # pymssql throws an error on repeated rollbacks. Ignore it.
+         # TODO: this is normal behavior for most DBs.  are we sure we want to ignore it ?
+@@ -753,6 +759,9 @@
+             self.use_scope_identity = hasattr(pyodbc.Cursor, 'nextset')
+         except:
+             pass
++
++        if params.has_key('convert_unicode'):
++            self.convert_unicode = params['convert_unicode']
+         
+     def import_dbapi(cls):
+         import pyodbc as module

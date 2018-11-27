@@ -1,0 +1,16 @@
+--- lib/sqlalchemy/databases/mssql_old.py	2007-10-17 19:55:51.000000000 +0200
++++ lib/sqlalchemy/databases/mssql.py	2007-11-08 15:16:36.006714800 +0100
+@@ -742,7 +742,12 @@
+     supports_sane_rowcount = False
+     supports_sane_multi_rowcount = False
+     # PyODBC unicode is broken on UCS-4 builds
+-    supports_unicode = sys.maxunicode == 65535
++    if sys.platform == 'win32':
++        supports_unicode = False
++
++    else:
++        supports_unicode = sys.maxunicode == 65535
++
+     supports_unicode_statements = supports_unicode
+     
+     def __init__(self, **params):
