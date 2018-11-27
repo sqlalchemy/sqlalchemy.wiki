@@ -1,0 +1,13 @@
+Index: lib/sqlalchemy/databases/mysql.py
+===================================================================
+--- lib/sqlalchemy/databases/mysql.py	(revision 2678)
++++ lib/sqlalchemy/databases/mysql.py	(working copy)
+@@ -865,7 +865,7 @@
+ 
+ class MSBoolean(sqltypes.Boolean):
+     def get_col_spec(self):
+-        return "BOOLEAN"
++        return "BOOL"
+ 
+     def convert_result_value(self, value, dialect):
+         if value is None:
