@@ -1,0 +1,13 @@
+Index: lib/sqlalchemy/databases/oracle.py
+===================================================================
+--- lib/sqlalchemy/databases/oracle.py	(revision 3541)
++++ lib/sqlalchemy/databases/oracle.py	(working copy)
+@@ -378,7 +378,7 @@
+         rows = c.fetchall()
+         try:
+             row = self._locate_owner_row(table.owner, name, rows, raiseerr=True)
+-            return name, row['OWNER'], ''
++            return name, row['OWNER'].encode(self.encoding), ''
+         except exceptions.SQLAlchemyError:
+             # locate synonyms
+             c = connection.execute ("""select OWNER, TABLE_OWNER, TABLE_NAME, DB_LINK
