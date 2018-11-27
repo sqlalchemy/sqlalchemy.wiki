@@ -1,0 +1,213 @@
+diff --git a/lib/sqlalchemy/engine/default.py b/lib/sqlalchemy/engine/default.py
+index 9a7b80b..c7cd61e 100644
+--- a/lib/sqlalchemy/engine/default.py
++++ b/lib/sqlalchemy/engine/default.py
+@@ -531,7 +531,8 @@ class DefaultExecutionContext(interfaces.ExecutionContext):
+             connection._execution_options)
+ 
+         self.result_column_struct = (
+-            compiled._result_columns, compiled._ordered_columns)
++            compiled._result_columns, compiled._ordered_columns,
++            compiled._require_ordered_columns)
+ 
+         self.unicode_statement = util.text_type(compiled)
+         if not dialect.supports_unicode_statements:
+diff --git a/lib/sqlalchemy/engine/result.py b/lib/sqlalchemy/engine/result.py
+index 74a0fce..793be01 100644
+--- a/lib/sqlalchemy/engine/result.py
++++ b/lib/sqlalchemy/engine/result.py
+@@ -194,10 +194,12 @@ class ResultMetaData(object):
+         self.case_sensitive = case_sensitive = dialect.case_sensitive
+ 
+         if context.result_column_struct:
+-            result_columns, cols_are_ordered = context.result_column_struct
++            result_columns, cols_are_ordered, require_positional = \
++                context.result_column_struct
+             num_ctx_cols = len(result_columns)
+         else:
+             num_ctx_cols = None
++            require_positional = False
+ 
+         if num_ctx_cols and \
+                 cols_are_ordered and \
+@@ -223,6 +225,7 @@ class ResultMetaData(object):
+             self.keys = [
+                 elem[0] for elem in result_columns
+             ]
++
+         else:
+             # case 2 - raw string, or number of columns in result does
+             # not match number of cols in compiled.  The raw string case
+@@ -235,6 +238,16 @@ class ResultMetaData(object):
+             # In all these cases we fall back to the "named" approach
+             # that SQLAlchemy has used up through 0.9.
+ 
++            if require_positional:
++                raise exc.InvalidRequestError(
++                    "Result cursor specifies a different number of result "
++                    "columns (%d) than were expected by the source SQL "
++                    "construct (%d)" % (
++                        len(metadata),
++                        num_ctx_cols
++                    )
++                )
++
+             if num_ctx_cols:
+                 result_map = self._create_result_map(
+                     result_columns, case_sensitive)
+@@ -295,6 +308,18 @@ class ResultMetaData(object):
+                 for elem in raw
+             ])
+ 
++            if require_positional:
++                by_primary_object = dict([
++                    (elem[4][0], (elem[3], elem[4], elem[0]))
++                    for elem in raw if elem[4]
++                ])
++
++                # this should always pass in the case of TextAsFrom
++                # and similar because FromClause allows only unique
++                # ColumnElement objects
++                assert len(by_primary_object) == len(metadata), \
++                    "Duplicate SQL constructs appear in compiler result map"
++
+             # if by-primary-string dictionary smaller (or bigger?!) than
+             # number of columns, assume we have dupes, rewrite
+             # dupe records with "None" for index which results in
+@@ -314,9 +339,16 @@ class ResultMetaData(object):
+                 for obj_elem in elem[4]
+             ])
+ 
++            if require_positional:
++                self._keymap.update([
++                    (elem[4][0], by_primary_object[elem[4][0]])
++                    for elem in raw if elem[4]
++                ])
++
+             # update keymap with primary string names taking
+             # precedence
+             self._keymap.update(by_key)
++
+         else:
+             self._keymap.update([
+                 (elem[2], (elem[3], elem[4], elem[0]))
+diff --git a/lib/sqlalchemy/sql/compiler.py b/lib/sqlalchemy/sql/compiler.py
+index a036dcc..bb527dc 100644
+--- a/lib/sqlalchemy/sql/compiler.py
++++ b/lib/sqlalchemy/sql/compiler.py
+@@ -326,6 +326,19 @@ class SQLCompiler(Compiled):
+     driver/DB enforces this
+     """
+ 
++    _require_ordered_columns = False
++    """tell the result object that we can only use an "ordered"
++    approach, and if the result columns don't match cursor.description,
++    blow up.
++    """
++
++    _ordered_columns = True
++    """
++    if False, means we can't be sure the list of entries
++    in _result_columns is actually the rendered order.  Usually
++    True unless using an unordered TextAsFrom.
++    """
++
+     def __init__(self, dialect, statement, column_keys=None,
+                  inline=False, **kwargs):
+         """Construct a new ``DefaultCompiler`` object.
+@@ -364,11 +377,6 @@ class SQLCompiler(Compiled):
+         # column targeting
+         self._result_columns = []
+ 
+-        # if False, means we can't be sure the list of entries
+-        # in _result_columns is actually the rendered order.   This
+-        # gets flipped when we use TextAsFrom, for example.
+-        self._ordered_columns = True
+-
+         # true if the paramstyle is positional
+         self.positional = dialect.positional
+         if self.positional:
+@@ -707,7 +715,8 @@ class SQLCompiler(Compiled):
+             ) or entry.get('need_result_map_for_nested', False)
+ 
+         if populate_result_map:
+-            self._ordered_columns = False
++            self._ordered_columns = \
++                self._require_ordered_columns = taf.positional
+             for c in taf.column_args:
+                 self.process(c, within_columns_clause=True,
+                              add_to_result_map=self._add_to_result_map)
+@@ -1285,7 +1294,7 @@ class SQLCompiler(Compiled):
+             add_to_result_map = lambda keyname, name, objects, type_: \
+                 self._add_to_result_map(
+                     keyname, name,
+-                    objects + (column,), type_)
++                    (column,) + objects, type_)
+         else:
+             col_expr = column
+             if populate_result_map:
+diff --git a/lib/sqlalchemy/sql/elements.py b/lib/sqlalchemy/sql/elements.py
+index a44c308..e862a71 100644
+--- a/lib/sqlalchemy/sql/elements.py
++++ b/lib/sqlalchemy/sql/elements.py
+@@ -1589,13 +1589,19 @@ class TextClause(Executable, ClauseElement):
+ 
+         """
+ 
+-        input_cols = [
++        positional_input_cols = [
+             ColumnClause(col.key, types.pop(col.key))
+             if col.key in types
+             else col
+             for col in cols
+-        ] + [ColumnClause(key, type_) for key, type_ in types.items()]
+-        return selectable.TextAsFrom(self, input_cols)
++        ]
++        keyed_input_cols = [
++            ColumnClause(key, type_) for key, type_ in types.items()]
++
++        return selectable.TextAsFrom(
++            self,
++            positional_input_cols + keyed_input_cols,
++            positional=bool(positional_input_cols) and not keyed_input_cols)
+ 
+     @property
+     def type(self):
+diff --git a/lib/sqlalchemy/sql/selectable.py b/lib/sqlalchemy/sql/selectable.py
+index 245c548..d5750d6 100644
+--- a/lib/sqlalchemy/sql/selectable.py
++++ b/lib/sqlalchemy/sql/selectable.py
+@@ -3404,9 +3404,10 @@ class TextAsFrom(SelectBase):
+ 
+     _textual = True
+ 
+-    def __init__(self, text, columns):
++    def __init__(self, text, columns, positional=False):
+         self.element = text
+         self.column_args = columns
++        self.positional = positional
+ 
+     @property
+     def _bind(self):
+diff --git a/test/sql/test_type_expressions.py b/test/sql/test_type_expressions.py
+index 574edfe..0ef3a3e 100644
+--- a/test/sql/test_type_expressions.py
++++ b/test/sql/test_type_expressions.py
+@@ -59,13 +59,14 @@ class SelectTest(_ExprFixture, fixtures.TestBase, AssertsCompiledSQL):
+         # the lower() function goes into the result_map, we don't really
+         # need this but it's fine
+         self.assert_compile(
+-            compiled._create_result_map()['test_table_y'][1][2],
++            compiled._create_result_map()['test_table_y'][1][3],
+             "lower(test_table.y)"
+         )
+         # then the original column gets put in there as well.
+-        # it's not important that it's the last value.
++        # as of 1.1 it's important that it is first as this is
++        # taken as significant by the result processor.
+         self.assert_compile(
+-            compiled._create_result_map()['test_table_y'][1][-1],
++            compiled._create_result_map()['test_table_y'][1][0],
+             "test_table.y"
+         )
+ 
