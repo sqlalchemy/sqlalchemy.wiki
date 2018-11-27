@@ -1,0 +1,15 @@
+--- lib/sqlalchemy/types.py
++++ lib/sqlalchemy/types.py
+@@ -246,9 +246,10 @@
+ def to_instance(typeobj):
+     if typeobj is None:
+         return NULLTYPE
+-    elif isinstance(typeobj, type):
++    
++    try:
+         return typeobj()
+-    else:
++    except TypeError:
+         return typeobj
+ 
+ def adapt_type(typeobj, colspecs):
