@@ -1,0 +1,101 @@
+diff -r b7f6824e5a33 lib/sqlalchemy/orm/interfaces.py
+--- a/lib/sqlalchemy/orm/interfaces.py	Sun Jan 08 14:05:07 2012 -0500
++++ b/lib/sqlalchemy/orm/interfaces.py	Mon Jan 09 11:48:41 2012 -0500
+@@ -557,7 +557,12 @@
+                         "mapper option expects "
+                         "string key or list of attributes")
+             assert prop is not None
++            if raiseerr and not prop.parent.common_parent(mapper):
++                raise sa_exc.ArgumentError("Attribute '%s' does not "
++                            "link from element '%s'" % (token, path_element))
++
+             path = build_path(path_element, prop.key, path)
++
+             l.append(path)
+             if getattr(token, '_of_type', None):
+                 path_element = mapper = token._of_type
+@@ -569,8 +574,6 @@
+                         "refer to a mapped entity" %
+                         (token, entity)
+                     )
+-            if path_element:
+-                path_element = path_element
+ 
+         if current_path:
+             # ran out of tokens before 
+diff -r b7f6824e5a33 test/lib/pickleable.py
+--- a/test/lib/pickleable.py	Sun Jan 08 14:05:07 2012 -0500
++++ b/test/lib/pickleable.py	Mon Jan 09 11:48:41 2012 -0500
+@@ -8,6 +8,9 @@
+ class Order(fixtures.ComparableEntity):
+     pass
+ 
++class Dingaling(fixtures.ComparableEntity):
++    pass
++
+ class EmailUser(User):
+     pass
+ 
+diff -r b7f6824e5a33 test/orm/test_pickled.py
+--- a/test/orm/test_pickled.py	Sun Jan 08 14:05:07 2012 -0500
++++ b/test/orm/test_pickled.py	Mon Jan 09 11:48:41 2012 -0500
+@@ -13,7 +13,8 @@
+                             lazyload, aliased
+ from test.lib import fixtures
+ from test.orm import _fixtures
+-from test.lib.pickleable import User, Address, Order, Child1, Child2, Parent, Screen, EmailUser
++from test.lib.pickleable import User, Address, Dingaling, Order, \
++    Child1, Child2, Parent, Screen, EmailUser
+ 
+ 
+ class PickleTest(fixtures.MappedTest):
+@@ -42,6 +43,13 @@
+                   test_needs_acid=True,
+                   test_needs_fk=True
+         )
++        Table("dingalings", metadata,
++              Column('id', Integer, primary_key=True, test_needs_autoincrement=True),
++              Column('address_id', None, ForeignKey('addresses.id')),
++              Column('data', String(30)),
++              test_needs_acid=True,
++              test_needs_fk=True
++        )
+ 
+ 
+     def test_transient(self):
+@@ -261,13 +269,17 @@
+ 
+ 
+     def test_options_with_descriptors(self):
+-        users, addresses = (self.tables.users,
+-                                self.tables.addresses)
++        users, addresses, dingalings = (self.tables.users,
++                                self.tables.addresses,
++                                self.tables.dingalings)
+ 
+         mapper(User, users, properties={
+             'addresses':relationship(Address, backref="user")
+         })
+-        mapper(Address, addresses)
++        mapper(Address, addresses, properties={
++            'dingaling':relationship(Dingaling)
++        })
++        mapper(Dingaling, dingalings)
+         sess = create_session()
+         u1 = User(name='ed')
+         u1.addresses.append(Address(email_address='ed@bar.com'))
+@@ -280,13 +292,12 @@
+             sa.orm.joinedload("addresses"),
+             sa.orm.defer("name"),
+             sa.orm.defer(User.name),
+-            sa.orm.joinedload("addresses", User.addresses),
++            sa.orm.joinedload("addresses", Address.dingaling),
+         ]:
+             opt2 = pickle.loads(pickle.dumps(opt))
+             eq_(opt.key, opt2.key)
+ 
+         u1 = sess.query(User).options(opt).first()
+-
+         u2 = pickle.loads(pickle.dumps(u1))
+ 
+     def test_collection_setstate(self):
