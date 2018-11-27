@@ -1,0 +1,41 @@
+--- mssql.py.orig	2009-04-20 16:18:02.000000000 +0100
++++ mssql.py	2009-04-20 16:40:38.000000000 +0100
+@@ -250,6 +250,8 @@
+ 
+ 
+ MSSQL_RESERVED_WORDS = set(['function'])
++AUTOCOMMIT_REGEXP = re.compile(r'\s*(?:UPDATE|INSERT|CREATE|DELETE|DROP|ALTER|EXEC)',
++                               re.I | re.UNICODE)
+ 
+ 
+ class _StringType(object):
+@@ -884,6 +886,10 @@
+         if self.IINSERT:
+             self.cursor.execute("SET IDENTITY_INSERT %s OFF" % self.dialect.identifier_preparer.format_table(self.compiled.statement.table))
+ 
++    def should_autocommit_text(self, statement):
++        """Add EXEC to the keywords that will trigger an autocommit"""
++        return AUTOCOMMIT_REGEXP.match(statement)
++
+ 
+ class MSSQLExecutionContext_pyodbc (MSSQLExecutionContext):
+     def pre_exec(self):
+@@ -1307,7 +1313,18 @@
+             # pymssql expects port as host:port, not a separate arg
+             keys['host'] = ''.join([keys.get('host', ''), ':', str(keys['port'])])
+             del keys['port']
++        if 'autocommit' in keys and self.dbapi.version_info > (0, 8, 0):
++            autocommit = keys.pop('autocommit')
++            self.autocommit = autocommit.lower() in ('true', 'yes', '1')
++        else:
++            self.autocommit = False
+         return [[], keys]
++    
++    def do_execute(self, cursor, statement, parameters, context=None):
++        if not hasattr(context.connection.connection, 'set_autocommit') and self.autocommit:
++            context.connection.connection.connection.__dict__['set_autocommit'] = True
++            context.connection.connection.autocommit(self.autocommit)
++        return super(MSSQLDialect_pymssql, self).do_execute(cursor, statement, parameters, context=context)
+ 
+     def is_disconnect(self, e):
+         return isinstance(e, self.dbapi.DatabaseError) and "Error 10054" in str(e)
