@@ -1,0 +1,1701 @@
+Index: setup.py
+===================================================================
+--- setup.py	(revision 6507)
++++ setup.py	(working copy)
+@@ -5,7 +5,10 @@
+     from setuptools import setup
+ except ImportError:
+     from distutils.core import setup
++from distutils.core import Extension
+ 
++module1 = Extension('demo', sources=['demo.c'])
++
+ def find_packages(dir_):
+     packages = []
+     for _dir, subdirectories, files in os.walk(os.path.join(dir_, 'sqlalchemy')):
+@@ -33,6 +36,7 @@
+       license = "MIT License",
+       tests_require = ['nose >= 0.10'],
+       test_suite = "nose.collector",
++      ext_modules = [module1],
+       entry_points = {
+           'nose.plugins.0.10': [
+               'sqlalchemy = sqlalchemy.test.noseplugin:NoseSQLAlchemy',
+Index: demo.c
+===================================================================
+--- demo.c	(revision 0)
++++ demo.c	(revision 0)
+@@ -0,0 +1,793 @@
++#include <Python.h>
++#include <datetime.h>
++#include "structmember.h" // required for PyMemberDef
++
++/*
++TODO:
++- rename module
++- time RowProxy(row, parent) VS RowProxy(row, parent, processors, indexes)
++- test python changes
++- test alternate method: list of notNone processor methods & indexes
++- test compatibility of ResultProxy changes with Python
++- check for compatibility of Python changes with the different Row &
++  ResultProxies.
++- commit python changes
++- check for memleaks in all cases, not just the iter_results one.
++- check for compatibility of C proxies with the different Row & ResultProxies.
++- add some checks where needed.
++- handle TODO's and FIXME's...
++
++- C processors for:
++    * string_to_unicode (for dialects which need to decode unicode strings)
++    * int_to_boolean, used by MySQL, SQLite, Oracle, Sybase, MSSQL, Informix,
++                              Access, Firebird
++    * float_to_decimal, used by Numeric (for dialects which don't produce
++               Decimal natively), also used by ZxJDBC.Numeric, PG8000.Numeric,
++               psycopg2.Numeric, MSSQL.Numeric
++    * xxx_to_float (xxx is Decimal),
++        used by MySQL.mysqldb, MySQL.oursql, ZxJDBC.Numeric,
++                PG8000.Numeric, psycopg2.Numeric, pypostgresql.Numeric
++    * xxx_to_str, used by Binary (xxx = buffer, je pense)
++    * str_to_date*, used by SQLite and MaxDB
++    * Typedecorator.
++    =================
++    * datetime_to_date, used by Oracle
++    * ???_to_int, used by Oracle
++    * value.read(), used by Oracle (LOB etc...)
++    * PG's ARRAY
++Comments:
++    * Oracle (and others) Boolean.bind_processor accepts anything "boolable",
++      others do not.
++*/
++static PyObject *
++int_to_boolean(PyObject *self, PyObject *arg)
++{
++    unsigned int i = 0;
++    PyObject *res;
++
++    if (arg == Py_None)
++        Py_RETURN_NONE;
++    i = PyInt_AsLong(arg);
++    if (i == -1)
++        //XXX: must check PyErr_Occurred();
++        return NULL;
++
++    res = i ? Py_True : Py_False;
++    Py_INCREF(res);
++    return res;
++}
++
++static PyObject *
++to_str(PyObject *self, PyObject *arg)
++{
++    if (arg == Py_None)
++        Py_RETURN_NONE;
++
++    return PyObject_Str(arg);
++}
++
++static PyObject *
++to_float(PyObject *self, PyObject *arg)
++{
++    if (arg == Py_None)
++        Py_RETURN_NONE;
++
++    return PyNumber_Float(arg);
++}
++
++static PyObject *
++str_to_datetime(PyObject *self, PyObject *arg)
++{
++    const char *str;
++    unsigned int year, month, day, hour, minute, second, microsecond = 0;
++
++    if (arg == Py_None)
++        Py_RETURN_NONE;
++    //XXX: add some check here?
++    str = PyString_AsString(arg);
++
++    /* microseconds are optional */
++    if (sscanf(str, "%4u-%2u-%2u %2u:%2u:%2u.%6u", &year, &month, &day,
++               &hour, &minute, &second, &microsecond) < 6) {
++        PyErr_SetString(PyExc_Exception, "Couldn't parse datetime string.");
++        return NULL;
++    }
++    return PyDateTime_FromDateAndTime(year, month, day,
++                                      hour, minute, second, microsecond);
++}
++
++static PyObject *
++str_to_time(PyObject *self, PyObject *arg)
++{
++    const char *str;
++    unsigned int hour, minute, second, microsecond = 0;
++
++    if (arg == Py_None)
++        Py_RETURN_NONE;
++
++    //XXX: add some check here?
++    str = PyString_AsString(arg);
++
++    /* microseconds are optional */
++    if (sscanf(str, "%2u:%2u:%2u.%6u", &hour, &minute, &second,
++               &microsecond) < 3) {
++        PyErr_SetString(PyExc_Exception, "Couldn't parse time string.");
++        return NULL;
++    }
++    return PyTime_FromTime(hour, minute, second, microsecond);
++}
++
++static PyObject *
++str_to_date(PyObject *self, PyObject *arg)
++{
++    const char *str;
++    unsigned int year, month, day;
++
++    if (arg == Py_None)
++        Py_RETURN_NONE;
++
++    //XXX: add some check here?
++    str = PyString_AsString(arg);
++    if (sscanf(str, "%4u-%2u-%2u", &year, &month, &day) != 3) {
++        PyErr_SetString(PyExc_Exception, "Couldn't parse date string.");
++        return NULL;
++    }
++    return PyDate_FromDate(year, month, day);
++}
++
++/***********
++ * Structs *
++ ***********/
++
++typedef struct {
++    PyObject_HEAD
++    PyListObject *processors;
++    PyDictObject *indexes;
++} ResultProxy;
++
++typedef struct {
++    PyObject_HEAD
++    ResultProxy *parent;
++    PyTupleObject *row;
++} RowProxy;
++
++typedef struct {
++    PyObject_HEAD
++    const char *encoding;
++    const char *errors;
++} UnicodeResultProcessor;
++
++typedef struct {
++    PyObject_HEAD
++    PyObject *type;
++} DecimalResultProcessor;
++
++
++
++/************
++ * RowProxy *
++ ************/
++
++static PyMemberDef RowProxy_members[] = {
++    {"_parent", T_OBJECT_EX, offsetof(RowProxy, parent), 0,
++     "ResultProxy instance"},
++    {"_row", T_OBJECT_EX, offsetof(RowProxy, row), 0,
++     "raw data for the row"},
++//    {"_processors", T_OBJECT_EX, offsetof(RowProxy, processors), 0,
++//     "processors for each col"},
++    {NULL}  /* Sentinel */
++};
++
++static int
++RowProxy_init(RowProxy *self, PyObject *args, PyObject *kwds)
++{
++    PyObject *parent, *row;
++    
++    if (Py_SIZE(args) != 2)
++        return -1;
++    parent = PyTuple_GET_ITEM(args, 0);
++    row = PyTuple_GET_ITEM(args, 1);
++    //if (!PyArg_UnpackTuple(args, "RowProxy", 2, 2, &parent, &row))
++    //    return -1;
++
++    if (parent) {
++        Py_INCREF(parent);
++        self->parent = (ResultProxy *)parent;
++    }
++
++    if (row) {
++        if (!PyTuple_CheckExact(row))
++            return -1;
++        Py_INCREF(row);
++        self->row = (PyTupleObject *)row;
++    }
++
++    return 0;
++}
++
++static void
++RowProxy_dealloc(RowProxy *self)
++{
++    Py_XDECREF(self->parent);
++    Py_XDECREF(self->row);
++    self->ob_type->tp_free((PyObject *)self);
++}
++
++static PyListObject *
++RowProxy_values(RowProxy *self)
++{
++    Py_ssize_t rowlen;
++    PyObject **rowptr, **funcptr, **resultptr;
++    PyObject *func, *result;
++
++    rowlen = Py_SIZE(self->row);
++    result = PyList_New(rowlen);
++
++    rowptr = (self->row)->ob_item;
++    resultptr = ((PyListObject *)result)->ob_item;
++    funcptr = self->parent->processors->ob_item;
++    while (--rowlen >= 0) {
++        func = *funcptr;
++        if (func != Py_None) {
++            *resultptr = PyObject_CallFunctionObjArgs(func, *rowptr, NULL);
++        } else {
++            Py_INCREF(*rowptr);
++            *resultptr = *rowptr;
++        }
++        funcptr++;
++        rowptr++;
++        resultptr++;
++    }
++    return (PyListObject *)result;
++}
++
++//TODO: test if a common base function for both would slow things down or not
++static PyTupleObject *
++RowProxy_tuplevalues(RowProxy *self)
++{
++    Py_ssize_t rowlen;
++    PyObject **rowptr, **funcptr, **resultptr;
++    PyObject *func;
++    PyTupleObject *result;
++
++    rowlen = Py_SIZE(self->row);
++    result = (PyTupleObject *)PyTuple_New(rowlen);
++
++    rowptr = self->row->ob_item;
++    resultptr = result->ob_item;
++    funcptr = self->parent->processors->ob_item;
++    while (--rowlen >= 0) {
++        func = *funcptr;
++        if (func != Py_None) {
++            *resultptr = PyObject_CallFunctionObjArgs(func, *rowptr, NULL);
++        } else {
++            Py_INCREF(*rowptr);
++            *resultptr = *rowptr;
++        }
++        funcptr++;
++        rowptr++;
++        resultptr++;
++    }
++    return result;
++}
++
++static PyObject *
++RowProxy_iter(RowProxy *self)
++{
++    PyObject *values, *result;
++    values = (PyObject *)RowProxy_tuplevalues(self);
++    result = PyObject_GetIter(values);
++    Py_DECREF(values);
++    return result;
++}
++
++static Py_ssize_t
++RowProxy_length(RowProxy *self)
++{
++    return PyTuple_GET_SIZE((PyObject *)self->row);
++}
++
++static PyObject *
++RowProxy_subscript(RowProxy *self, PyObject *key)
++{
++    int index, success;
++    PyObject *item, *new_key;
++    PyObject *func, *funcname;
++    PyObject *indexobject;
++//    PyIntObject *indexobject;
++
++    //TODO: also test for long, otherwise it uses the slow path needlessly
++    if (PyInt_CheckExact(key)) {
++        index = PyInt_AS_LONG(key);
++    } else if (PyLong_CheckExact(key)) {
++        index = PyLong_AsLong(key);
++    } else {
++        // sqlite Row instead iterates on all column names and compares
++        // each name with the key to compute the index but it is much slower,
++        // even for as few as 10 columns.
++        indexobject = PyDict_GetItem(
++                (PyObject *)self->parent->indexes, key);
++        if (indexobject == NULL) {
++            // returns NULL on failure
++            funcname = PyString_FromString("_key_fallback");
++            if (funcname == NULL)
++                printf("funcname NULL");
++
++            new_key = PyObject_CallMethodObjArgs((PyObject *)self->parent,
++                                                 (PyObject *)funcname, key,
++                                                 NULL);
++            if (new_key == Py_None) {
++                printf("fallback failed!\n");
++                //FIXME: also set an exception
++                //XXX: use sprintf?
++                //PyErr_SetString(PyExc_Exception,
++                //    "Could not locate column in row for column '%s'" % key);
++                //FIXME: raise correct exception
++                //raise exc.NoSuchColumnError("xxx")
++                return NULL;
++            } else {
++                indexobject = PyDict_GetItem((PyObject *)self->parent->indexes,
++                                             new_key);
++                // 0 on success, -1 on failure
++                success = PyDict_SetItem((PyObject *)self->parent->indexes,
++                               key,
++                               (PyObject *)indexobject);
++                if (success != 0)
++                    printf("fuck!\n");
++            }
++        }
++        index = PyInt_AsLong(indexobject);
++    }
++    item = PyTuple_GetItem((PyObject *)self->row, index);
++    func = PyList_GetItem((PyObject *)self->parent->processors, index);
++    if (func != Py_None) {
++        return PyObject_CallFunctionObjArgs(func, item, NULL);
++    } else {
++        Py_INCREF(item);
++        return item;
++    }
++}
++/*
++static PyObject *
++RowProxy_getattr(RowProxy *self, PyObject *name)
++{
++    return RowProxy_subscript(self, name);
++}
++*/
++static PyObject *
++RowProxy_getattro(RowProxy *self, PyObject *name)
++{
++    PyObject *tmp;
++/*
++    MySQL uses a trick here: it looks for a method, then loops over its
++    members
++    it might be possible to use the same technique, though, that would
++    probably prevent us to be subclassable, which is a too high price to pay       IMO for a fast getattr.
++ */
++
++    if (!(tmp = PyObject_GenericGetAttr((PyObject *)self, name))) {
++        if (!PyErr_ExceptionMatches(PyExc_AttributeError))
++            return NULL;
++        PyErr_Clear();
++    }
++    else
++        return tmp;
++
++    return RowProxy_subscript(self, name);
++}
++
++static PyMethodDef RowProxy_methods[] = {
++    {"values", (PyCFunction)RowProxy_values, METH_NOARGS,
++     "Return the values represented by this RowProxy as a list."},
++//    {"__getattr__", (PyCFunction)RowProxy_getattr, METH_O,
++//     "Get missing attributes"},
++    {NULL}  /* Sentinel */
++};
++
++static PySequenceMethods RowProxy_as_sequence = {
++    (lenfunc)RowProxy_length,   /* sq_length */
++    0,                          /* sq_concat */
++    0,                          /* sq_repeat */
++    0,                          /* sq_item */
++    0,                          /* sq_slice */
++    0,                          /* sq_ass_item */
++    0,                          /* sq_ass_slice */
++    0,                          /* sq_contains */
++    0,                          /* sq_inplace_concat */
++    0,                          /* sq_inplace_repeat */
++};
++
++static PyMappingMethods RowProxy_as_mapping = {
++    (lenfunc)RowProxy_length,       /* mp_length */
++    (binaryfunc)RowProxy_subscript, /* mp_subscript */
++    0                               /* mp_ass_subscript */
++};
++
++static PyTypeObject RowProxyType = {
++    PyObject_HEAD_INIT(NULL)
++    0,                         /* ob_size */
++    "demo.RowProxy",           /* tp_name */
++    sizeof(RowProxy),          /* tp_basicsize */
++    0,                         /* tp_itemsize */
++    (destructor)RowProxy_dealloc,/* tp_dealloc */
++//    0,                         /* tp_dealloc */
++    0,                         /* tp_print */
++    0,                         /* tp_getattr */
++    0,                         /* tp_setattr */
++    0,                         /* tp_compare */
++    0,                         /* tp_repr */
++    0,                         /* tp_as_number */
++    &RowProxy_as_sequence,     /* tp_as_sequence */
++    &RowProxy_as_mapping,      /* tp_as_mapping */
++    0,                         /* tp_hash */
++    0,                         /* tp_call */
++    0,                         /* tp_str */
++    (getattrofunc)RowProxy_getattro, /* tp_getattro */
++    0,                         /* tp_setattro */
++    0,                         /* tp_as_buffer */
++    Py_TPFLAGS_DEFAULT | Py_TPFLAGS_BASETYPE,        /* tp_flags */
++    "RowProxy objects blabla", /* tp_doc */
++    0,                         /* tp_traverse */
++    0,                         /* tp_clear */
++    0,                         /* tp_richcompare */
++    0,                         /* tp_weaklistoffset */
++    (getiterfunc)RowProxy_iter,/* tp_iter */
++    0,                         /* tp_iternext */
++    RowProxy_methods,          /* tp_methods */
++    RowProxy_members,          /* tp_members */
++    0,                         /* tp_getset */
++    0,                         /* tp_base */
++    0,                         /* tp_dict */
++    0,                         /* tp_descr_get */
++    0,                         /* tp_descr_set */
++    0,                         /* tp_dictoffset */
++    (initproc)RowProxy_init,   /* tp_init */
++    0,                         /* tp_alloc */
++    0,                         /* tp_new */
++};
++
++
++/***************
++ * ResultProxy *
++ ***************/
++
++static PyListObject *
++ResultProxy_process_rows(ResultProxy *self, PyObject *args)
++{
++    PyListObject *result;
++    PyObject *rows, *process_row, *processors, *indexes;
++    PyObject *oldrow;
++    PyObject **rowptr, **resptr;
++    PyObject *funcargs;
++    int numrows;
++
++    if (!PyArg_ParseTuple(args, "OOOO", &rows, &process_row, &processors,
++                                        &indexes))
++        return NULL;
++    //XXX: use abstract list instead?
++    //or use iterator?
++
++    if (PyList_CheckExact(rows)) {
++        rowptr = ((PyListObject *)rows)->ob_item;
++    } else if (PyTuple_CheckExact(rows)) {
++        rowptr = ((PyTupleObject *)rows)->ob_item;
++    } else {
++        //XXX: if I don't use abstract list, set an error message here
++        return NULL;
++    }
++
++    numrows = Py_SIZE(rows);
++    result = (PyListObject *)PyList_New(numrows);
++    resptr = result->ob_item;
++
++    self->processors = (PyListObject *)processors;
++    self->indexes = (PyDictObject *)indexes;
++
++    funcargs = PyTuple_Pack(2, self, Py_None);
++    while (--numrows >= 0) {
++        oldrow = *rowptr;
++
++        // SetItem does not incref the new value but does decref the old one
++        Py_INCREF(oldrow);
++        PyTuple_SetItem(funcargs, 1, oldrow);
++
++        // CallObject returns a new ref
++        *resptr = PyObject_CallObject(process_row, funcargs);
++
++        rowptr++;
++        resptr++;
++    }
++    Py_DECREF(funcargs);
++    return (PyListObject *)result;
++}
++
++static PyMethodDef ResultProxy_methods[] = {
++    {"process_rows", (PyCFunction)ResultProxy_process_rows, METH_VARARGS,
++     "Process rows."},
++    {NULL}  /* Sentinel */
++};
++
++
++static PyMemberDef ResultProxy_members[] = {
++//    {"_processors", T_OBJECT_EX, offsetof(ResultProxy, processors), 0,
++//     "Processor functions for each column"},
++    {NULL}  /* Sentinel */
++};
++
++static PyTypeObject ResultProxyType = {
++    PyObject_HEAD_INIT(NULL)
++    0,                         /*ob_size*/
++    "demo.ResultProxy",           /*tp_name*/
++    sizeof(ResultProxy),          /*tp_basicsize*/
++    0,                         /*tp_itemsize*/
++    0,                         /*tp_dealloc*/
++    0,                         /*tp_print*/
++    0,                         /*tp_getattr*/
++    0,                         /*tp_setattr*/
++    0,                         /*tp_compare*/
++    0,                         /*tp_repr*/
++    0,                         /*tp_as_number*/
++    0,                         /*tp_as_sequence*/
++    0,                         /*tp_as_mapping*/
++    0,                         /*tp_hash */
++    0,                         /*tp_call*/
++    0,                         /*tp_str*/
++    0,                         /*tp_getattro*/
++    0,                         /*tp_setattro*/
++    0,                         /*tp_as_buffer*/
++    Py_TPFLAGS_DEFAULT | Py_TPFLAGS_BASETYPE,        /*tp_flags*/
++    "ResultProxy objects blabla", /* tp_doc */
++    0,                         /* tp_traverse */
++    0,                         /* tp_clear */
++    0,                         /* tp_richcompare */
++    0,                         /* tp_weaklistoffset */
++    0,                         /* tp_iter */
++    0,                         /* tp_iternext */
++    ResultProxy_methods,       /* tp_methods */
++    ResultProxy_members,       /* tp_members */
++    0,                         /* tp_getset */
++    0,                         /* tp_base */
++    0,                         /* tp_dict */
++    0,                         /* tp_descr_get */
++    0,                         /* tp_descr_set */
++    0,                         /* tp_dictoffset */
++    0, //(initproc)ResultProxy_init,   /* tp_init */
++    0,                         /* tp_alloc */
++    0,                         /* tp_new */
++};
++
++/**************************
++ * UnicodeResultProcessor *
++ **************************/
++
++static int
++UnicodeResultProcessor_init(UnicodeResultProcessor *self, PyObject *args,
++                            PyObject *kwds)
++{
++    const char *encoding = NULL;
++
++    //TODO: allow kwargs
++    if (!PyArg_ParseTuple(args, "s", &encoding))
++        return -1;
++
++    if (encoding) {
++        //XXX: no incref?
++//        Py_INCREF(encoding);
++        self->encoding = encoding;
++    }
++    self->errors = "strict";
++    return 0;
++}
++
++static PyObject *
++UnicodeResultProcessor_process(UnicodeResultProcessor *self, PyObject *value)
++{
++    const char *str;
++    if (value == Py_None)
++        Py_RETURN_NONE;
++    //TODO: check for an error (NULL?) on AsString
++    str = PyString_AsString(value);
++    return PyUnicode_Decode(str, strlen(str), self->encoding, self->errors);
++}
++
++static PyMethodDef UnicodeResultProcessor_methods[] = {
++    {"process", (PyCFunction)UnicodeResultProcessor_process, METH_O,
++     "The value processor itself."},
++    {NULL}  /* Sentinel */
++};
++
++static PyTypeObject UnicodeResultProcessorType = {
++    PyObject_HEAD_INIT(NULL)
++    0,                         /*ob_size*/
++    "demo.UnicodeResultProcessor",           /*tp_name*/
++    sizeof(UnicodeResultProcessor),          /*tp_basicsize*/
++    0,                         /*tp_itemsize*/
++    0,                         /*tp_dealloc*/
++    0,                         /*tp_print*/
++    0,                         /*tp_getattr*/
++    0,                         /*tp_setattr*/
++    0,                         /*tp_compare*/
++    0,                         /*tp_repr*/
++    0,                         /*tp_as_number*/
++    0,                         /*tp_as_sequence*/
++    0,                         /*tp_as_mapping*/
++    0,                         /*tp_hash */
++    0,                         /*tp_call*/
++    0,                         /*tp_str*/
++    0,                         /*tp_getattro*/
++    0,                         /*tp_setattro*/
++    0,                         /*tp_as_buffer*/
++    Py_TPFLAGS_DEFAULT | Py_TPFLAGS_BASETYPE,        /*tp_flags*/
++    "UnicodeResultProcessor objects blabla", /* tp_doc */
++    0,                         /* tp_traverse */
++    0,                         /* tp_clear */
++    0,                         /* tp_richcompare */
++    0,                         /* tp_weaklistoffset */
++    0,                         /* tp_iter */
++    0,                         /* tp_iternext */
++    UnicodeResultProcessor_methods,       /* tp_methods */
++    0,                         /* tp_members */
++    0,                         /* tp_getset */
++    0,                         /* tp_base */
++    0,                         /* tp_dict */
++    0,                         /* tp_descr_get */
++    0,                         /* tp_descr_set */
++    0,                         /* tp_dictoffset */
++    (initproc)UnicodeResultProcessor_init,   /* tp_init */
++    0,                         /* tp_alloc */
++    0,                         /* tp_new */
++};
++
++/**************************
++ * DecimalResultProcessor *
++ **************************/
++
++//TODO: change this into a generic to_type result processor.
++
++static int
++DecimalResultProcessor_init(DecimalResultProcessor *self, PyObject *args,
++                            PyObject *kwds)
++{
++    PyObject *type, *module;
++    //TODO: get the type as an argument instead
++    module = PyImport_ImportModule("fastdec");
++    //module = PyImport_ImportModule("decimal");
++    if (!module)
++        return -1;
++
++    //type = PyObject_GetAttrString(module, "Decimal");
++    type = PyObject_GetAttrString(module, "mpd");
++    Py_INCREF(type);
++    Py_DECREF(module);
++    self->type = type;
++    return 0;
++}
++
++static PyObject *
++DecimalResultProcessor_process(DecimalResultProcessor *self, PyObject *value)
++{
++    PyObject *str;
++
++    if (value == Py_None)
++        Py_RETURN_NONE;
++
++    //XXX: also check for Long? It all depends if some DBAPIs return longs.
++    if (PyInt_CheckExact(value)) {
++        return PyObject_CallFunctionObjArgs(self->type, value, NULL);
++    } else {
++        /* Decimal does not accept float values directly */
++        str = PyObject_Str(value);
++        return PyObject_CallFunctionObjArgs(self->type, str, NULL);
++    }
++}
++
++static PyMethodDef DecimalResultProcessor_methods[] = {
++    {"process", (PyCFunction)DecimalResultProcessor_process, METH_O,
++     "The value processor itself."},
++    {NULL}  /* Sentinel */
++};
++
++static PyTypeObject DecimalResultProcessorType = {
++    PyObject_HEAD_INIT(NULL)
++    0,                         /*ob_size*/
++    "demo.DecimalResultProcessor",           /*tp_name*/
++    sizeof(DecimalResultProcessor),          /*tp_basicsize*/
++    0,                         /*tp_itemsize*/
++    0,                         /*tp_dealloc*/
++    0,                         /*tp_print*/
++    0,                         /*tp_getattr*/
++    0,                         /*tp_setattr*/
++    0,                         /*tp_compare*/
++    0,                         /*tp_repr*/
++    0,                         /*tp_as_number*/
++    0,                         /*tp_as_sequence*/
++    0,                         /*tp_as_mapping*/
++    0,                         /*tp_hash */
++    0,                         /*tp_call*/
++    0,                         /*tp_str*/
++    0,                         /*tp_getattro*/
++    0,                         /*tp_setattro*/
++    0,                         /*tp_as_buffer*/
++    Py_TPFLAGS_DEFAULT | Py_TPFLAGS_BASETYPE,        /*tp_flags*/
++    "DecimalResultProcessor objects blabla", /* tp_doc */
++    0,                         /* tp_traverse */
++    0,                         /* tp_clear */
++    0,                         /* tp_richcompare */
++    0,                         /* tp_weaklistoffset */
++    0,                         /* tp_iter */
++    0,                         /* tp_iternext */
++    DecimalResultProcessor_methods,       /* tp_methods */
++    0,                         /* tp_members */
++    0,                         /* tp_getset */
++    0,                         /* tp_base */
++    0,                         /* tp_dict */
++    0,                         /* tp_descr_get */
++    0,                         /* tp_descr_set */
++    0,                         /* tp_dictoffset */
++    (initproc)DecimalResultProcessor_init,   /* tp_init */
++    0,                         /* tp_alloc */
++    0,                         /* tp_new */
++};
++
++#ifndef PyMODINIT_FUNC  /* declarations for DLL import/export */
++#define PyMODINIT_FUNC void
++#endif
++
++
++static PyMethodDef module_methods[] = {
++    {"int_to_boolean", int_to_boolean, METH_O,
++     "Convert an integer to a boolean."},
++    {"to_str", to_str, METH_O,
++     "Convert any value to its string representation."},
++    {"to_float", to_float, METH_O,
++     "Convert any value to its floating point representation."},
++    {"str_to_datetime", str_to_datetime, METH_O,
++     "Convert an ISO string to a datetime.datetime object."},
++    {"str_to_time", str_to_time, METH_O,
++     "Convert an ISO string to a datetime.time object."},
++    {"str_to_date", str_to_date, METH_O,
++     "Convert an ISO string to a datetime.date object."},
++    {NULL, NULL, 0, NULL}        /* Sentinel */
++};
++
++PyMODINIT_FUNC
++initdemo(void)
++{
++    PyObject *m;
++
++    RowProxyType.tp_new = PyType_GenericNew;
++    if (PyType_Ready(&RowProxyType) < 0)
++        return;
++
++    ResultProxyType.tp_new = PyType_GenericNew;
++    if (PyType_Ready(&ResultProxyType) < 0)
++        return;
++
++    UnicodeResultProcessorType.tp_new = PyType_GenericNew;
++    if (PyType_Ready(&UnicodeResultProcessorType) < 0)
++        return;
++
++    DecimalResultProcessorType.tp_new = PyType_GenericNew;
++    if (PyType_Ready(&DecimalResultProcessorType) < 0)
++        return;
++
++    m = Py_InitModule3("demo", module_methods,
++                       "Example module that creates an extension type.");
++    if (m == NULL)
++        return;
++
++    PyDateTime_IMPORT;
++
++    Py_INCREF(&RowProxyType);
++    PyModule_AddObject(m, "RowProxy", (PyObject *)&RowProxyType);
++
++    Py_INCREF(&ResultProxyType);
++    PyModule_AddObject(m, "ResultProxy", (PyObject *)&ResultProxyType);
++
++    Py_INCREF(&UnicodeResultProcessorType);
++    PyModule_AddObject(m, "UnicodeResultProcessor", (PyObject *)&UnicodeResultProcessorType);
++
++    Py_INCREF(&DecimalResultProcessorType);
++    PyModule_AddObject(m, "DecimalResultProcessor", (PyObject *)&DecimalResultProcessorType);
++}
++
+Index: lib/sqlalchemy/dialects/mssql/base.py
+===================================================================
+--- lib/sqlalchemy/dialects/mssql/base.py	(revision 6565)
++++ lib/sqlalchemy/dialects/mssql/base.py	(working copy)
+@@ -233,7 +233,7 @@
+                             functions as sql_functions, util as sql_util
+ from sqlalchemy.engine import default, base, reflection
+ from sqlalchemy import types as sqltypes
+-from decimal import Decimal as _python_Decimal
++from sqlalchemy import processors
+ from sqlalchemy.types import INTEGER, BIGINT, SMALLINT, DECIMAL, NUMERIC, \
+                                 FLOAT, TIMESTAMP, DATETIME, DATE
+             
+@@ -279,22 +279,12 @@
+ class _MSNumeric(sqltypes.Numeric):
+     def result_processor(self, dialect, coltype):
+         if self.asdecimal:
+-            def process(value):
+-                if value is not None:
+-                    return _python_Decimal(str(value))
+-                else:
+-                    return value
+-            return process
++            return processors.to_decimal
+         else:
+             #XXX: if the DBAPI returns a float (this is likely, given the
+             # processor when asdecimal is True), this should be a None
+             # processor instead.
+-            def process(value):
+-                if value is not None:
+-                    return float(value)
+-                else:
+-                    return value
+-            return process
++            return processors.to_float
+ 
+     def bind_processor(self, dialect):
+         def process(value):
+Index: lib/sqlalchemy/dialects/access/base.py
+===================================================================
+--- lib/sqlalchemy/dialects/access/base.py	(revision 6565)
++++ lib/sqlalchemy/dialects/access/base.py	(working copy)
+@@ -17,23 +17,17 @@
+ from sqlalchemy import sql, schema, types, exc, pool
+ from sqlalchemy.sql import compiler, expression
+ from sqlalchemy.engine import default, base
++from sqlalchemy import processors
+ 
+-
+ class AcNumeric(types.Numeric):
+-    def result_processor(self, dialect, coltype):
+-        return None
++    def get_col_spec(self):
++        return "NUMERIC"
+ 
+     def bind_processor(self, dialect):
+-        def process(value):
+-            if value is None:
+-                # Not sure that this exception is needed
+-                return value
+-            else:
+-                return str(value)
+-        return process
++        return processors.to_str
+ 
+-    def get_col_spec(self):
+-        return "NUMERIC"
++    def result_processor(self, dialect, coltype):
++        return None
+ 
+ class AcFloat(types.Float):
+     def get_col_spec(self):
+@@ -41,11 +35,7 @@
+ 
+     def bind_processor(self, dialect):
+         """By converting to string, we can use Decimal types round-trip."""
+-        def process(value):
+-            if not value is None:
+-                return str(value)
+-            return None
+-        return process
++        return processors.to_str
+ 
+ class AcInteger(types.Integer):
+     def get_col_spec(self):
+@@ -103,25 +93,6 @@
+     def get_col_spec(self):
+         return "YESNO"
+ 
+-    def result_processor(self, dialect, coltype):
+-        def process(value):
+-            if value is None:
+-                return None
+-            return value and True or False
+-        return process
+-
+-    def bind_processor(self, dialect):
+-        def process(value):
+-            if value is True:
+-                return 1
+-            elif value is False:
+-                return 0
+-            elif value is None:
+-                return None
+-            else:
+-                return value and True or False
+-        return process
+-
+ class AcTimeStamp(types.TIMESTAMP):
+     def get_col_spec(self):
+         return "TIMESTAMP"
+@@ -443,4 +414,4 @@
+ dialect.statement_compiler = AccessCompiler
+ dialect.ddlcompiler = AccessDDLCompiler
+ dialect.preparer = AccessIdentifierPreparer
+-dialect.execution_ctx_cls = AccessExecutionContext
+\ No newline at end of file
++dialect.execution_ctx_cls = AccessExecutionContext
+Index: lib/sqlalchemy/dialects/sqlite/base.py
+===================================================================
+--- lib/sqlalchemy/dialects/sqlite/base.py	(revision 6565)
++++ lib/sqlalchemy/dialects/sqlite/base.py	(working copy)
+@@ -54,6 +54,7 @@
+ from sqlalchemy import util
+ from sqlalchemy.sql import compiler, functions as sql_functions
+ from sqlalchemy.util import NoneType
++from sqlalchemy import processors
+ 
+ from sqlalchemy.types import BLOB, BOOLEAN, CHAR, DATE, DATETIME, DECIMAL,\
+                             FLOAT, INTEGER, NUMERIC, SMALLINT, TEXT, TIME,\
+@@ -62,13 +63,10 @@
+ 
+ class _NumericMixin(object):
+     def bind_processor(self, dialect):
+-        type_ = self.asdecimal and str or float
+-        def process(value):
+-            if value is not None:
+-                return type_(value)
+-            else:
+-                return value
+-        return process
++        if self.asdecimal:
++            return processors.to_str
++        else:
++            return processors.to_float
+ 
+ class _SLNumeric(_NumericMixin, sqltypes.Numeric):
+     pass
+Index: lib/sqlalchemy/dialects/postgresql/pypostgresql.py
+===================================================================
+--- lib/sqlalchemy/dialects/postgresql/pypostgresql.py	(revision 6565)
++++ lib/sqlalchemy/dialects/postgresql/pypostgresql.py	(working copy)
+@@ -12,6 +12,7 @@
+ from sqlalchemy import util
+ from sqlalchemy import types as sqltypes
+ from sqlalchemy.dialects.postgresql.base import PGDialect, PGExecutionContext
++from sqlalchemy import processors
+ 
+ class PGNumeric(sqltypes.Numeric):
+     def bind_processor(self, dialect):
+@@ -21,12 +22,7 @@
+         if self.asdecimal:
+             return None
+         else:
+-            def process(value):
+-                if value is not None:
+-                    return float(value)
+-                else:
+-                    return value
+-            return process
++            return processors.to_float
+ 
+ class PostgreSQL_pypostgresqlExecutionContext(PGExecutionContext):
+     pass
+Index: lib/sqlalchemy/dialects/postgresql/pg8000.py
+===================================================================
+--- lib/sqlalchemy/dialects/postgresql/pg8000.py	(revision 6565)
++++ lib/sqlalchemy/dialects/postgresql/pg8000.py	(working copy)
+@@ -20,30 +20,20 @@
+ 
+ """
+ from sqlalchemy.engine import default
+-import decimal
+ from sqlalchemy import util, exc
+ from sqlalchemy import types as sqltypes
+ from sqlalchemy.dialects.postgresql.base import PGDialect, \
+                 PGCompiler, PGIdentifierPreparer, PGExecutionContext
++from sqlalchemy import processors
+ 
+ class _PGNumeric(sqltypes.Numeric):
+     def bind_processor(self, dialect):
+-        def process(value):
+-            if value is not None:
+-                return float(value)
+-            else:
+-                return value
+-        return process
++        return processors.to_float
+     
+     def result_processor(self, dialect, coltype):
+         if self.asdecimal:
+             if coltype in (700, 701):
+-                def process(value):
+-                    if value is not None:
+-                        return decimal.Decimal(str(value))
+-                    else:
+-                        return value
+-                return process
++                return processors.to_decimal
+             elif coltype == 1700:
+                 # pg8000 returns Decimal natively for 1700
+                 return None
+@@ -54,12 +44,7 @@
+                 # pg8000 returns float natively for 701
+                 return None
+             elif coltype == 1700:
+-                def process(value):
+-                    if value is not None:
+-                        return float(value)
+-                    else:
+-                        return value
+-                return process
++                return processors.to_float
+             else:
+                 raise exc.InvalidRequestError("Unknown PG numeric type: %d" % coltype)
+ 
+Index: lib/sqlalchemy/dialects/postgresql/psycopg2.py
+===================================================================
+--- lib/sqlalchemy/dialects/postgresql/psycopg2.py	(revision 6565)
++++ lib/sqlalchemy/dialects/postgresql/psycopg2.py	(working copy)
+@@ -37,7 +37,7 @@
+ 
+ """
+ 
+-import decimal, random, re
++import random, re
+ from sqlalchemy import util
+ from sqlalchemy.engine import base, default
+ from sqlalchemy.sql import expression
+@@ -46,6 +46,7 @@
+ from sqlalchemy.dialects.postgresql.base import PGDialect, PGCompiler, \
+                                             PGIdentifierPreparer, PGExecutionContext, \
+                                             ENUM, ARRAY
++from sqlalchemy import processors
+ 
+ class _PGNumeric(sqltypes.Numeric):
+     def bind_processor(self, dialect):
+@@ -54,12 +55,7 @@
+     def result_processor(self, dialect, coltype):
+         if self.asdecimal:
+             if coltype in (700, 701):
+-                def process(value):
+-                    if value is not None:
+-                        return decimal.Decimal(str(value))
+-                    else:
+-                        return value
+-                return process
++                return processors.to_decimal
+             elif coltype == 1700:
+                 # pg8000 returns Decimal natively for 1700
+                 return None
+@@ -70,12 +66,7 @@
+                 # pg8000 returns float natively for 701
+                 return None
+             elif coltype == 1700:
+-                def process(value):
+-                    if value is not None:
+-                        return float(value)
+-                    else:
+-                        return value
+-                return process
++                return processors.to_float
+             else:
+                 raise exc.InvalidRequestError("Unknown PG numeric type: %d" % coltype)
+ 
+Index: lib/sqlalchemy/dialects/oracle/zxjdbc.py
+===================================================================
+--- lib/sqlalchemy/dialects/oracle/zxjdbc.py	(revision 6565)
++++ lib/sqlalchemy/dialects/oracle/zxjdbc.py	(working copy)
+@@ -32,6 +32,7 @@
+ class _ZxJDBCNumeric(sqltypes.Numeric):
+ 
+     def result_processor(self, dialect, coltype):
++        #XXX: does the dialect return Decimal or not???
+         if self.asdecimal:
+             def process(value):
+                 if isinstance(value, decimal.Decimal):
+Index: lib/sqlalchemy/dialects/sybase/base.py
+===================================================================
+--- lib/sqlalchemy/dialects/sybase/base.py	(revision 6565)
++++ lib/sqlalchemy/dialects/sybase/base.py	(working copy)
+@@ -115,25 +115,8 @@
+     __visit_name__ = "UNIQUEIDENTIFIER"
+     
+ class SybaseBoolean(sqltypes.Boolean):
+-    def result_processor(self, dialect, coltype):
+-        def process(value):
+-            if value is None:
+-                return None
+-            return value and True or False
+-        return process
++    pass
+ 
+-    def bind_processor(self, dialect):
+-        def process(value):
+-            if value is True:
+-                return 1
+-            elif value is False:
+-                return 0
+-            elif value is None:
+-                return None
+-            else:
+-                return value and True or False
+-        return process
+-
+ class SybaseTypeCompiler(compiler.GenericTypeCompiler):
+     def visit_binary(self, type_):
+         return self.visit_IMAGE(type_)
+Index: lib/sqlalchemy/dialects/informix/base.py
+===================================================================
+--- lib/sqlalchemy/dialects/informix/base.py	(revision 6565)
++++ lib/sqlalchemy/dialects/informix/base.py	(working copy)
+@@ -51,25 +51,8 @@
+ 
+ 
+ class InfoBoolean(sqltypes.Boolean):
+-    def result_processor(self, dialect, coltype):
+-        def process(value):
+-            if value is None:
+-                return None
+-            return value and True or False
+-        return process
++    pass
+ 
+-    def bind_processor(self, dialect):
+-        def process(value):
+-            if value is True:
+-                return 1
+-            elif value is False:
+-                return 0
+-            elif value is None:
+-                return None
+-            else:
+-                return value and True or False
+-        return process
+-
+ colspecs = {
+     sqltypes.DateTime : InfoDateTime,
+     sqltypes.Time: InfoTime,
+Index: lib/sqlalchemy/dialects/maxdb/base.py
+===================================================================
+--- lib/sqlalchemy/dialects/maxdb/base.py	(revision 6565)
++++ lib/sqlalchemy/dialects/maxdb/base.py	(working copy)
+@@ -265,12 +265,7 @@
+ 
+ class MaxBlob(sqltypes.Binary):
+     def bind_processor(self, dialect):
+-        def process(value):
+-            if value is None:
+-                return None
+-            else:
+-                return str(value)
+-        return process
++        return processors.to_str
+ 
+     def result_processor(self, dialect, coltype):
+         def process(value):
+Index: lib/sqlalchemy/types.py
+===================================================================
+--- lib/sqlalchemy/types.py	(revision 6565)
++++ lib/sqlalchemy/types.py	(working copy)
+@@ -511,33 +511,60 @@
+                 assert_unicode = dialect.assert_unicode
+             else:
+                 assert_unicode = self.assert_unicode
+-
+             if dialect.supports_unicode_binds and assert_unicode:
++                #XXX: WTF? It seems to be slower for None values than for
++                # unicode ones?!?! It might be on the DBAPI (or even SQLite)
++                # side which could be slower to insert NULL values.
+                 def process(value):
+-                    if not isinstance(value, (unicode, NoneType)):
++                    if value is None or isinstance(value, unicode):
++                        return value
++                    else:
++                        msg = "Unicode type received non-unicode bind param " \
++                              "value %r" % value
+                         if assert_unicode == 'warn':
+-                            util.warn("Unicode type received non-unicode bind "
+-                                      "param value %r" % value)
++                            util.warn(msg)
+                             return value
+                         else:
+-                            raise exc.InvalidRequestError("Unicode type received non-unicode bind param value %r" % value)
+-                    else:
+-                        return value
++                            raise exc.InvalidRequestError(msg)
+             elif dialect.supports_unicode_binds:
+                 return None
+             else:
+-                def process(value):
+-                    if isinstance(value, unicode):
+-                        return value.encode(dialect.encoding)
+-                    elif assert_unicode and not isinstance(value, (unicode, NoneType)):
+-                        if assert_unicode == 'warn':
+-                            util.warn("Unicode type received non-unicode bind "
+-                                      "param value %r" % value)
++                encoder = codecs.getencoder(dialect.encoding)
++                if assert_unicode:
++                    def process(value):
++                        if value is None:
+                             return value
++                        elif isinstance(value, unicode):
++                            return encoder(value)[0]
+                         else:
+-                            raise exc.InvalidRequestError("Unicode type received non-unicode bind param value %r" % value)
+-                    else:
+-                        return value
++                            msg = "Unicode type received non-unicode bind " \
++                                  "param value %r" % value
++                            if assert_unicode == 'warn':
++                                util.warn(msg)
++                                return value
++                            else:
++                                raise exc.InvalidRequestError(msg)
++                else:
++                    #XXX: this case is different from previous implementation
++                    # as it does not accept simple strings at all, but since
++                    # the docstring of the Unicode type states it should
++                    # receive only unicode objects, it is acceptable IMO to
++                    # fail when the value is not unicode when assert_unicode
++                    # is False/None. This saves the expensive isinstance call.
++                    # However, this will not please everybody because if you
++                    # pass a simple string and it contains non ascii
++                    # characters, it'll blow up, whereas it only blew up
++                    # previously if the encoding of the value was different
++                    # than the one used by the DB. I'm not sure whether it
++                    # makes sense to support this case (this is essentialy for people who want to use Unicode as String for input, but still get unicode objects back when querying.
++
++                    # We might need yet another argument for this case.
++                    def process(value):
++                        if value is None:
++                            return value
++                        else:
++                            return encoder(value)[0]
++
+             return process
+         else:
+             return None
+@@ -551,14 +578,7 @@
+         if needs_convert:
+             # note we *assume* that we do not have a unicode object
+             # here, instead of an expensive isinstance() check.
+-            decoder = codecs.getdecoder(dialect.encoding)
+-            def process(value):
+-                if value is not None:
+-                    # decoder returns a tuple: (value, len)
+-                    return decoder(value)[0]
+-                else:
+-                    return value
+-            return process
++            return to_unicode_processor_factory(dialect.encoding)
+         else:
+             return None
+ 
+@@ -697,8 +717,9 @@
+         :param asdecimal: default True.  If False, values will be
+           returned as-is from the DB-API, and may be either
+           ``Decimal`` or ``float`` types depending on the DB-API in
+-          use.
+-
++          use. 
++FIXME: actual implementation in most dialects (but not the base Numeric type)
++actively converts to float if asdecimal is False
+         """
+         self.precision = precision
+         self.scale = scale
+@@ -723,12 +744,13 @@
+ 
+     def result_processor(self, dialect, coltype):
+         if self.asdecimal:
+-            def process(value):
+-                if value is not None:
+-                    return _python_Decimal(str(value))
+-                else:
+-                    return value
+-            return process
++            #XXX: use decimal from http://www.bytereef.org/libmpdec.html
++            try:
++                from fastdec import mpd as Decimal
++            except ImportError:
++                from decimal import Decimal
++
++            to_decimal_processor_factory(Decimal)
+         else:
+             return None
+ 
+@@ -842,11 +864,7 @@
+                 else:
+                     return None
+         else:
+-            def process(value):
+-                if value is not None:
+-                    return str(value)
+-                else:
+-                    return None
++            process = processors.to_str
+         return process
+ 
+     def adapt(self, impltype):
+@@ -1163,11 +1181,7 @@
+         if dialect.supports_native_boolean:
+             return None
+         else:
+-            def process(value):
+-                if value is None:
+-                    return None
+-                return value and True or False
+-            return process
++            return processors.int_to_boolean
+ 
+ class Interval(TypeDecorator):
+     """A type for ``datetime.timedelta()`` objects.
+@@ -1203,7 +1217,7 @@
+         if impl_processor:
+             def process(value):
+                 value = impl_processor(value)
+-                if value is None: 
++                if value is None:
+                     return None
+                 return value - epoch
+         else:
+Index: lib/sqlalchemy/engine/base.py
+===================================================================
+--- lib/sqlalchemy/engine/base.py	(revision 6565)
++++ lib/sqlalchemy/engine/base.py	(working copy)
+@@ -1525,8 +1525,79 @@
+ 
+     return ProxyConnection
+ 
++try:
++    from demo import RowProxy as BaseRowProxy
++    print "using C RowProxy"
++except:
++    print "using Python RowProxy"
++    class BaseRowProxy(object):
++        __slots__ = ('_parent', '_row', '_colfuncs', '_processors', '_indexes')
+ 
+-class RowProxy(object):
++        def __init__(self, parent, row, processors, indexes):
++            """RowProxy objects are constructed by ResultProxy objects."""
++
++            self._parent = parent
++            self._row = row
++#            self._colfuncs = colfuncs
++            self._colfuncs = parent._colfuncs
++            self._processors = processors
++            self._indexes = indexes
++#            if self._parent._echo:
++#                self._parent.context.engine.logger.debug("Row %r", row)
++
++        def values(self):
++            """Return the values represented by this RowProxy as a list."""
++
++            return list(self)
++
++        def __iter__(self):
++    #        return iter(self.values())
++            row = self._row 
++            for func in self._parent._colfunc_list: 
++                yield func(row)
++
++        def __len__(self):
++            return len(self._row)
++    
++        def __getitem__(self, key):
++            # the fallback and slices are only useful for __getitem__ anyway 
++            try: 
++                index = self._indexes[key]
++#                return self._colfuncs[key][0](self._row) 
++            except KeyError: 
++                #TODO: make _key_fallback return an index directly
++                k = self._parent._key_fallback(key)
++                if k is None:
++                    raise exc.NoSuchColumnError(
++                        "Could not locate column in row for column '%s'" % key)
++                else:
++                    # save on KeyError + _key_fallback() lookup next time around
++#                    self._colfuncs[key] = k
++                    index = self._indexes[k]
++                    self._indexes[key] = index
++            except TypeError: 
++                if isinstance(key, slice): 
++                    #XXX: use itertools.islice?
++                    return tuple([func(value) for func, value in izip(self._processors[key], self._row[key])])
++#                    return tuple(func(self._row) for func in self._parent._colfunc_list[key]) 
++                else: 
++                    raise
++            func = self._processors[index]
++            if func is not None:
++                return func(self._row[index])
++            else:
++                return self._row[index]
++
++        def __getattr__(self, name):
++            try:
++                # TODO: no test coverage here
++                return self[name]
++            except KeyError, e:
++                raise AttributeError(e.args[0])
++
++
++
++class RowProxy(BaseRowProxy):
+     """Proxy a single cursor row for a parent ResultProxy.
+ 
+     Mostly follows "ordered dictionary" behavior, mapping result
+@@ -1535,45 +1606,27 @@
+     mapped to the original Columns that produced this result set (for
+     results that correspond to constructed SQL expressions).
+     """
++    __slots__ = ()
+ 
+-    __slots__ = ['__parent', '__row', '__colfuncs']
+-
+-    def __init__(self, parent, row):
+-        """RowProxy objects are constructed by ResultProxy objects."""
+-
+-        self.__parent = parent
+-        self.__row = row
+-        self.__colfuncs = parent._colfuncs
+-        if self.__parent._echo:
+-            self.__parent.context.engine.logger.debug("Row %r", row)
+-        
+     def close(self):
+         """Close the parent ResultProxy."""
+ 
+-        self.__parent.close()
++        self._parent.close()
+ 
+     def __contains__(self, key):
+-        return self.__parent._has_key(self.__row, key)
++        return self._parent._has_key(self._row, key)
+ 
+-    def __len__(self):
+-        return len(self.__row)
+-    
+     def __getstate__(self):
+         return {
+-            '__row':[self.__colfuncs[i][0](self.__row) for i in xrange(len(self.__row))],
+-            '__parent':PickledResultProxy(self.__parent)
++            '_row':[self.__colfuncs[i][0](self._row) for i in xrange(len(self._row))],
++            '_parent':PickledResultProxy(self._parent)
+         }
+     
+     def __setstate__(self, d):
+-        self.__row = d['__row']
+-        self.__parent = d['__parent']
+-        self.__colfuncs = self.__parent._colfuncs
++        self._row = d['_row']
++        self._parent = d['_parent']
++        self.__colfuncs = self._parent._colfuncs
+         
+-    def __iter__(self):
+-        row = self.__row 
+-        for func in self.__parent._colfunc_list: 
+-            yield func(row)
+-
+     __hash__ = None
+ 
+     def __eq__(self, other):
+@@ -1588,34 +1641,8 @@
+     def has_key(self, key):
+         """Return True if this RowProxy contains the given key."""
+ 
+-        return self.__parent._has_key(self.__row, key)
++        return self._parent._has_key(self._row, key)
+ 
+-    def __getitem__(self, key):
+-        # the fallback and slices are only useful for __getitem__ anyway 
+-        try: 
+-            return self.__colfuncs[key][0](self.__row) 
+-        except KeyError: 
+-            k = self.__parent._key_fallback(key)
+-            if k is None:
+-                raise exc.NoSuchColumnError(
+-                    "Could not locate column in row for column '%s'" % key)
+-            else:
+-                # save on KeyError + _key_fallback() lookup next time around
+-                self.__colfuncs[key] = k
+-                return k[0](self.__row)
+-        except TypeError: 
+-            if isinstance(key, slice): 
+-                return tuple(func(self.__row) for func in self.__parent._colfunc_list[key]) 
+-            else: 
+-                raise
+-
+-    def __getattr__(self, name):
+-        try:
+-            # TODO: no test coverage here
+-            return self[name]
+-        except KeyError, e:
+-            raise AttributeError(e.args[0])
+-
+     def items(self):
+         """Return a list of tuples, each tuple containing a key/value pair."""
+         # TODO: no coverage here
+@@ -1624,16 +1651,11 @@
+     def keys(self):
+         """Return the list of keys as strings represented by this RowProxy."""
+ 
+-        return self.__parent.keys
++        return self._parent.keys
+ 
+     def iterkeys(self):
+-        return iter(self.__parent.keys)
++        return iter(self._parent.keys)
+ 
+-    def values(self):
+-        """Return the values represented by this RowProxy as a list."""
+-
+-        return list(self)
+-
+     def itervalues(self):
+         return iter(self)
+ 
+@@ -1693,8 +1715,22 @@
+     def keys(self):
+         return self._keys
+         
+-        
+-class ResultProxy(object):
++try:
++    # declares _processors as a C attribute. This does not work because 
++    # ResultProxy does not (and cannot) use __slots__, thus it creates a 
++    # __dict__ attribute, and _processors is stored in there instead.
++    # BUT it should be possible to create a C structure which stores the 
++    # information we need and which would be passed to row instead of the ResultProxy. However that would change the API.
++    from demo import ResultProxy as BaseResultProxy
++    print "using C ResultProxy"
++except ImportError:
++    print "using Python ResultProxy"
++    class BaseResultProxy(object):
++        def process_rows(self, rows, process_row, processors, indexes):
++            return [process_row(self, row, processors, indexes)
++                    for row in rows]
++       
++class ResultProxy(BaseResultProxy):
+     """Wraps a DB-API cursor object to provide easier access to row columns.
+ 
+     Individual columns may be accessed by their integer position,
+@@ -1791,7 +1827,10 @@
+             return
+         
+         self._colfuncs = colfuncs = {}
++        self._keyindexes = keyindexes = {}
+         self.keys = []
++        #TODO: try converting to a tuple
++        self._processors = processors = []
+ 
+         typemap = self.dialect.dbapi_type_map
+ 
+@@ -1819,6 +1858,7 @@
+             processor = type_.dialect_impl(self.dialect).\
+                             result_processor(self.dialect, coltype)
+             
++            processors.append(processor)
+             if processor:
+                 def make_colfunc(processor, index):
+                     def getcol(row):
+@@ -1830,6 +1870,8 @@
+ 
+             # indexes as keys
+             colfuncs[i] = rec
++            # only needed for the pure Python version
++            keyindexes[i] = i
+             
+             # Column names as keys 
+             if colfuncs.setdefault(name.lower(), rec) is not rec: 
+@@ -1837,11 +1879,15 @@
+                 #by name is not a problem as long as the user don't use them (ie 
+                 #use the more precise ColumnElement 
+                 colfuncs[name.lower()] = (self._ambiguous_processor(name), i, "ambiguous")
++            keyindexes[name.lower()] = i
+             
+             # store the "origname" if we truncated (sqlite only)
+             if origname and \
+                     colfuncs.setdefault(origname.lower(), rec) is not rec:
+-                colfuncs[name.lower()] = (self._ambiguous_processor(origname), i, "ambiguous")
++                #FIXME in trunk, this is buggy!!!
++                colfuncs[origname.lower()] = (self._ambiguous_processor(origname), i, "ambiguous")
++            if origname:
++                keyindexes[origname.lower()] = i
+             
+             if self.dialect.requires_name_normalize:
+                 colname = self.dialect.normalize_name(colname)
+@@ -1849,6 +1895,7 @@
+             self.keys.append(colname)
+             if obj:
+                 for o in obj:
++                    keyindexes[o] = i
+                     colfuncs[o] = rec
+ 
+         if self._echo:
+@@ -1866,16 +1913,19 @@
+         if isinstance(key, basestring):
+             key = key.lower()
+             if key in funcs:
+-                return funcs[key]
++                return key
++#                return funcs[key]
+ 
+         # fallback for targeting a ColumnElement to a textual expression
+         # this is a rare use case which only occurs when matching text()
+         # constructs to ColumnElements
+         if isinstance(key, expression.ColumnElement):
+             if key._label and key._label.lower() in funcs:
+-                return funcs[key._label.lower()]
++                return key._label.lower()
++#                return funcs[key._label.lower()]
+             elif hasattr(key, 'name') and key.name.lower() in funcs:
+-                return funcs[key.name.lower()]
++                return key.name.lower()
++#                return funcs[key.name.lower()]
+         
+         return None
+ 
+@@ -2006,7 +2056,14 @@
+ 
+         try:
+             process_row = self._process_row
+-            l = [process_row(self, row) for row in self._fetchall_impl()]
++            processors = self._processors
++            indexes = self._keyindexes
++#            print "indexes", indexes
++            # l = process_rows(self._fetchall_impl(), processors, indexes)
++            raw_l = self._fetchall_impl()
++#            print raw_l, type(raw_l)
++            l = self.process_rows(raw_l, process_row,
++                                  processors, indexes)
+             self.close()
+             return l
+         except Exception, e:
+@@ -2023,7 +2080,11 @@
+ 
+         try:
+             process_row = self._process_row
+-            l = [process_row(self, row) for row in self._fetchmany_impl(size)]
++            processors = self._processors
++            indexes = self._keyindexes
++            #l = [process_row(self, row, processors, indexes) for row in self._fetchmany_impl(size)]
++            l = self.process_rows(self._fetchmany_impl(size), process_row,
++                                  processors, indexes)
+             if len(l) == 0:
+                 self.close()
+             return l
+@@ -2042,7 +2103,10 @@
+         try:
+             row = self._fetchone_impl()
+             if row is not None:
+-                return self._process_row(self, row)
++                #return self._process_row(self, row, self._processors, self._keyindexes)
++                return self.process_rows([row], self._process_row,
++                                         self._processors, self._keyindexes)[0]
++#                return self._process_row(self, row)
+             else:
+                 self.close()
+                 return None
+@@ -2064,7 +2128,10 @@
+ 
+         try:
+             if row is not None:
+-                return self._process_row(self, row)
++                return self.process_rows([row], self._process_row,
++                                         self._processors, self._keyindexes)[0]
++#                return self._process_row(self, row, self._processors, self._keyindexes)
++#                return self._process_row(self, row)
+             else:
+                 return None
+         finally:

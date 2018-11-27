@@ -1,0 +1,78 @@
+Summary of improvements (for mostly Unicode columns):
+
+* 0.5 to 0.6 provides:
+
+            iter   getitem      ORM
+postgresql: 125%       90%      34%
+sqlite:     133%       69%      19%
+mysql:      114%       75%      29%
+
+* C extension provides (on top of 0.6):
+
+            iter   getitem      ORM
+postgresql:  23%       50%      17%
+sqlite:      59%      125%      19%
+mysql:      165%      221%      39%
+
+
+Conclusions:
+
+* If you care about speed, do not use getattr.
+* Psycopg uses a slow unicode conversion.
+* MySQL benefits the most of the C extension because it doesn't do any unicode
+  conversion natively.
+* decimal.Decimal is _slow_.
+
+
+Details:
+
+Unless otherwise specified:
+- these are timings in seconds
+- 100000 records, 10 columns per row (/10 meaning 10x less fields)
+- the results are fetched by iterating on each row
+
+postgresql                  0.5.x   0.6     0.6+C
+
+Boolean:                    2.554   0.946   0.481
+DateTime (/10):             0.418   0.261   0.215
+Numeric (/10):              1.263   1.103   1.054
+Integer (iter):             2.771   1.199   0.734
+Integer (getitem):          3.082   1.820   0.797
+Interval (/5):              2.138   1.409   1.089
+PickleType (/10):           1.38    0.99    0.581
+TypeDecorator:              3.698   1.833   1.357
+Unicode (iter):             5.605   2.486   2.018
+Unicode (getitem):          5.915   3.099   2.069
+Unicode (getattr):          7.219   4.793   3.036
+Unicode (ORM) (/10):        1.451   1.08    0.926
+
+sqlite                      0.5.x   0.6     0.6+C
+
+Boolean:                    3.073   1.394   0.684
+DateTime (/10):             1.322   0.998   0.2
+Numeric (/10):              1.355   1.096   0.805
+Integer (iter):             2.676   1.085   0.639
+Integer (getitem):          2.962   1.725   0.700
+Interval (/5):              4.992   3.31    0.809
+PickleType (/10):           1.301   0.903   0.5
+TypeDecorator:              3.544   1.694   1.179
+Unicode (iter):             2.86    1.226   0.763
+Unicode (getitem):          3.142   1.855   0.825
+Unicode (getattr):          4.261   3.553   1.808
+Unicode (ORM) (/10):        1.136   0.958   0.808
+
+mysql                       0.5.x   0.6     0.6+C
+
+Boolean:                    3.567   1.858   1.14
+DateTime (/10):             1.017   0.853   0.801
+Numeric (/10):              0.952   0.795   0.744
+Integer (iter):             3.232   1.652   1.187
+Integer (getitem):          3.521   2.269   1.243
+Interval (/5):              4.054   2.87    2.496
+PickleType (/10):           1.937   1.451   1.054
+TypeDecorator:              4.544   2.589   2.165
+Unicode (iter):             5.855   2.739   1.04
+Unicode (getitem):          6.142   3.518   1.097
+Unicode (getattr):          7.42    5.538   2.089
+Unicode (ORM) (/10):        1.467   1.135   0.815
+
