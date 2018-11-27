@@ -1,0 +1,14 @@
+--- horizontal_shard.py~	2010-07-15 13:35:10.000000000 -0300
++++ horizontal_shard.py	2011-01-23 19:08:27.000000000 -0200
+@@ -105,7 +105,10 @@
+                 result = self.session.connection(
+                             mapper=self._mapper_zero(),
+                             shard_id=shard_id).execute(context.statement, self._params)
+-                partial = partial + list(self.instances(result, context))
++                news = list(self.instances(result, context))
++                for new in news:
++                    new.shard_id = shard_id
++                partial = partial + news
+                 
+             # if some kind of in memory 'sorting' 
+             # were done, this is where it would happen
