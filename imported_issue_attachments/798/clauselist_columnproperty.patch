@@ -1,0 +1,40 @@
+Index: lib/sqlalchemy/sql/expression.py
+===================================================================
+--- lib/sqlalchemy/sql/expression.py	(revision 3540)
++++ lib/sqlalchemy/sql/expression.py	(working copy)
+@@ -1871,7 +1871,7 @@
+     def _get_from_objects(self, **modifiers):
+         return []
+ 
+-class ClauseList(ClauseElement):
++class ClauseList(ClauseElement, _CompareMixin):
+     """Describe a list of clauses, separated by an operator.
+ 
+     By default, is comma-separated, such as a column listing.
+@@ -1893,6 +1893,26 @@
+     def __len__(self):
+         return len(self.clauses)
+ 
++    def _get_orig_set(self):
++        try:
++            return self.__orig_set
++        except AttributeError:
++            self.__orig_set = util.Set([self])
++            return self.__orig_set
++
++    def _set_orig_set(self, s):
++        if len(s) == 0:
++            s.add(self)
++        self.__orig_set = s
++
++    orig_set = property(_get_orig_set, _set_orig_set,
++                        doc=\
++        """A Set containing TableClause-bound, non-proxied ClauseLists 
++        for which this ClauseLists is a proxy.  In all cases except 
++        for a column proxied from a Union (i.e. CompoundSelect), this 
++        set will be just one element.
++        """)
++
+     def append(self, clause):
+         # TODO: not sure if i like the 'group_contents' flag.  need to
+         # define the difference between a ClauseList of ClauseLists,
