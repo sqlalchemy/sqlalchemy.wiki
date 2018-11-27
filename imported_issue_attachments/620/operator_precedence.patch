@@ -1,0 +1,165 @@
+Index: test/sql/select.py
+===================================================================
+--- test/sql/select.py	(revision 2733)
++++ test/sql/select.py	(working copy)
+@@ -247,11 +247,11 @@
+     def testoperators(self):
+         self.runtest(
+             table1.select((table1.c.myid != 12) & ~(table1.c.name=='john')), 
+-            "SELECT mytable.myid, mytable.name, mytable.description FROM mytable WHERE mytable.myid != :mytable_myid AND NOT (mytable.name = :mytable_name)"
++            "SELECT mytable.myid, mytable.name, mytable.description FROM mytable WHERE mytable.myid != :mytable_myid AND NOT mytable.name = :mytable_name"
+         )
+         
+         self.runtest(
+-            literal("a") + literal("b") * literal("c"), ":literal + (:literal_1 * :literal_2)"
++            literal("a") + literal("b") * literal("c"), ":literal + :literal_1 * :literal_2"
+         )
+ 
+         # exercise arithmetic operators
+@@ -502,12 +502,12 @@
+          self.runtest(
+              select([value_tbl.c.id], (value_tbl.c.val2 -
+      value_tbl.c.val1)/value_tbl.c.val1 > 2.0),
+-             "SELECT values.id FROM values WHERE ((values.val2 - values.val1) / values.val1) > :literal"
++             "SELECT values.id FROM values WHERE (values.val2 - values.val1) / values.val1 > :literal"
+          )
+ 
+          self.runtest(
+              select([value_tbl.c.id], value_tbl.c.val1 / (value_tbl.c.val2 - value_tbl.c.val1) /value_tbl.c.val1 > 2.0),
+-             "SELECT values.id FROM values WHERE ((values.val1 / (values.val2 - values.val1)) / values.val1) > :literal"
++             "SELECT values.id FROM values WHERE values.val1 / (values.val2 - values.val1) / values.val1 > :literal"
+          )
+          
+     def testfunction(self):
+@@ -784,7 +784,7 @@
+         "SELECT mytable.myid, mytable.name, mytable.description FROM mytable WHERE mytable.myid IN (:mytable_myid, :literal)")
+ 
+         self.runtest(select([table1], table1.c.myid.in_(literal('a') + 'a')),
+-        "SELECT mytable.myid, mytable.name, mytable.description FROM mytable WHERE mytable.myid = (:literal + :literal_1)")
++        "SELECT mytable.myid, mytable.name, mytable.description FROM mytable WHERE mytable.myid = :literal + :literal_1")
+ 
+         self.runtest(select([table1], table1.c.myid.in_(literal('a') +'a', 'b')),
+         "SELECT mytable.myid, mytable.name, mytable.description FROM mytable WHERE mytable.myid IN (:literal + :literal_1, :mytable_myid)")
+@@ -891,6 +891,26 @@
+         self.runtest(table.select(table.c.date.between(datetime.date(2006,6,1), datetime.date(2006,6,5))), "SELECT dt.date FROM dt WHERE dt.date BETWEEN :dt_date AND :dt_date_1", checkparams={'dt_date':datetime.date(2006,6,1), 'dt_date_1':datetime.date(2006,6,5)})
+ 
+         self.runtest(table.select(sql.between(table.c.date, datetime.date(2006,6,1), datetime.date(2006,6,5))), "SELECT dt.date FROM dt WHERE dt.date BETWEEN :literal AND :literal_1", checkparams={'literal':datetime.date(2006,6,1), 'literal_1':datetime.date(2006,6,5)})
++    
++    def test_operator_precedence(self):
++        table = Table('op', metadata,
++            Column('field', Integer))
++        self.runtest(table.select((table.c.field == 5) == None),
++            "SELECT op.field FROM op WHERE (op.field = :op_field) IS NULL")
++        self.runtest(table.select((table.c.field + 5) == table.c.field),
++            "SELECT op.field FROM op WHERE op.field + :op_field = op.field")
++        self.runtest(table.select((table.c.field + 5) * 6),
++            "SELECT op.field FROM op WHERE (op.field + :op_field) * :literal")
++        self.runtest(table.select((table.c.field * 5) + 6),
++            "SELECT op.field FROM op WHERE op.field * :op_field + :literal")
++        self.runtest(table.select(5 + table.c.field.in_(5,6)),
++            "SELECT op.field FROM op WHERE :literal + (op.field IN (:op_field, :op_field_1))")
++        self.runtest(table.select((5 + table.c.field).in_(5,6)),
++            "SELECT op.field FROM op WHERE :op_field + op.field IN (:literal, :literal_1)")
++        self.runtest(table.select(not_(table.c.field == 5)),
++            "SELECT op.field FROM op WHERE NOT op.field = :op_field")
++        self.runtest(table.select(not_(table.c.field) == 5),
++            "SELECT op.field FROM op WHERE (NOT op.field) = :literal")
+ 
+ class CRUDTest(SQLTest):
+     def testinsert(self):
+@@ -939,7 +959,7 @@
+             values = {
+             table1.c.name : table1.c.name + "lala",
+             table1.c.myid : func.do_stuff(table1.c.myid, literal('hoho'))
+-            }), "UPDATE mytable SET myid=do_stuff(mytable.myid, :literal_2), name=mytable.name + :mytable_name WHERE mytable.myid = hoho(:hoho) AND mytable.name = ((:literal + mytable.name) + :literal_1)")
++            }), "UPDATE mytable SET myid=do_stuff(mytable.myid, :literal_2), name=mytable.name + :mytable_name WHERE mytable.myid = hoho(:hoho) AND mytable.name = :literal + mytable.name + :literal_1")
+         
+     def testcorrelatedupdate(self):
+         # test against a straight text subquery
+Index: lib/sqlalchemy/sql.py
+===================================================================
+--- lib/sqlalchemy/sql.py	(revision 2733)
++++ lib/sqlalchemy/sql.py	(working copy)
+@@ -40,22 +40,37 @@
+            'subquery', 'table', 'text', 'union', 'union_all', 'update',]
+ 
+ # precedence ordering for common operators.  if an operator is not present in this list,
+-# its precedence is assumed to be '0' which will cause it to be parenthesized when grouped against other operators
++# it will be parenthesized when grouped against other operators
+ PRECEDENCE = {
+     'FROM':15,
+-    'AS':15,
+-    'NOT':10,
++    '*':7,
++    '/':7,
++	'%':7,
++    '+':6,
++    '-':6,
++    'ILIKE':5,
++    'NOT ILIKE':5,
++    'LIKE':5,
++    'NOT LIKE':5,
++    'IN':5,
++    'NOT IN':5,
++    'IS':5,
++    'IS NOT':5,
++    '=':5,
++    '!=':5,
++    '>':5,
++    '<':5,
++    '>=':5,
++    '<=':5,
++    'NOT':4,
+     'AND':3,
+-    'OR':3,
+-    '=':7,
+-    '!=':7,
+-    '>':7,
+-    '<':7,
+-    '+':5,
+-    '-':5,
+-    '*':5,
+-    '/':5,
+-    ',':0
++    'OR':2,
++    ',':-1,
++    'AS':-1,
++    'EXISTS':0,
++    'BETWEEN':0,
++    '_smallest': -1000,
++    '_largest': 1000
+ }
+ 
+ def desc(column):
+@@ -1957,7 +1972,7 @@
+         return f
+ 
+     def self_group(self, against=None):
+-        if PRECEDENCE.get(self.operator, 0) <= PRECEDENCE.get(against, 0):
++        if self.operator != against and PRECEDENCE.get(self.operator, PRECEDENCE['_smallest']) <= PRECEDENCE.get(against, PRECEDENCE['_largest']):
+             return _Grouping(self)
+         else:
+             return self
+@@ -2114,6 +2129,12 @@
+             return _UnaryExpression(self.element, operator=self.negate, negate=self.operator, modifier=self.modifier, type=self.type)
+         else:
+             return super(_UnaryExpression, self)._negate()
++    
++    def self_group(self, against):
++        if self.operator and PRECEDENCE.get(self.operator, PRECEDENCE['_smallest']) <= PRECEDENCE.get(against, PRECEDENCE['_largest']):
++            return _Grouping(self)
++        else:
++            return self
+ 
+ 
+ class _BinaryExpression(ColumnElement):
+@@ -2147,7 +2168,8 @@
+         )
+         
+     def self_group(self, against=None):
+-        if PRECEDENCE.get(self.operator, 0) <= PRECEDENCE.get(against, 0):
++        # use small/large defaults for comparison so that unknown operators are always parenthesized
++        if self.operator != against and (PRECEDENCE.get(self.operator, PRECEDENCE['_smallest']) <= PRECEDENCE.get(against, PRECEDENCE['_largest'])):
+             return _Grouping(self)
+         else:
+             return self
