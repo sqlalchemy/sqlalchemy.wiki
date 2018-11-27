@@ -1,0 +1,88 @@
+diff -r 0400c39f17e6 lib/sqlalchemy/orm/query.py
+--- a/lib/sqlalchemy/orm/query.py	Sun Feb 26 18:43:36 2012 -0500
++++ b/lib/sqlalchemy/orm/query.py	Sun Feb 26 19:15:44 2012 -0500
+@@ -3152,8 +3152,9 @@
+         # can be located in the result even
+         # if the expression's identity has been changed
+         # due to adaption.
+-        if not column._label:
+-            column = column.label(None)
++
++        if not column._label and not getattr(column, 'is_literal', False):
++            column = column.label(self._label_name)
+ 
+         query._entities.append(self)
+ 
+diff -r 0400c39f17e6 lib/sqlalchemy/sql/expression.py
+--- a/lib/sqlalchemy/sql/expression.py	Sun Feb 26 18:43:36 2012 -0500
++++ b/lib/sqlalchemy/sql/expression.py	Sun Feb 26 19:15:44 2012 -0500
+@@ -4043,18 +4043,6 @@
+         else:
+             return name
+ 
+-    def label(self, name):
+-        # currently, anonymous labels don't occur for 
+-        # ColumnClause.   The use at the moment
+-        # is that they do not generate nicely for 
+-        # is_literal clauses.   We would like to change
+-        # this so that label(None) acts as would be expected.
+-        # See [ticket:2168].
+-        if name is None:
+-            return self
+-        else:
+-            return super(ColumnClause, self).label(name)
+-
+ 
+     def _bind_param(self, operator, obj):
+         return _BindParamClause(self.name, obj,
+diff -r 0400c39f17e6 test/orm/test_query.py
+--- a/test/orm/test_query.py	Sun Feb 26 18:43:36 2012 -0500
++++ b/test/orm/test_query.py	Sun Feb 26 19:15:44 2012 -0500
+@@ -1308,8 +1308,8 @@
+         self.assert_compile(
+             q3,
+             "SELECT anon_1.users_id AS anon_1_users_id, anon_1.users_name AS anon_1_users_name,"
+-            " anon_1.anon_2 AS anon_1_anon_2 FROM (SELECT users.id AS users_id, users.name AS"
+-            " users_name, :param_1 AS anon_2 FROM users UNION SELECT users.id AS users_id, "
++            " anon_1.param_1 AS anon_1_param_1 FROM (SELECT users.id AS users_id, users.name AS"
++            " users_name, :param_1 AS param_1 FROM users UNION SELECT users.id AS users_id, "
+             "users.name AS users_name, 'y' FROM users) AS anon_1"
+         )
+ 
+@@ -1331,7 +1331,7 @@
+             ['User', 'foo']
+         )
+ 
+-        for q in (q3.order_by(User.id, "anon_1_anon_2"), q6.order_by(User.id, "foo")):
++        for q in (q3.order_by(User.id, "anon_1_param_1"), q6.order_by(User.id, "foo")):
+             eq_(q.all(),
+                 [
+                     (User(id=7, name=u'jack'), u'x'), 
+diff -r 0400c39f17e6 test/sql/test_selectable.py
+--- a/test/sql/test_selectable.py	Sun Feb 26 18:43:36 2012 -0500
++++ b/test/sql/test_selectable.py	Sun Feb 26 19:15:44 2012 -0500
+@@ -536,19 +536,18 @@
+         eq_(c1._label, "t1_c1")
+ 
+ class AnonLabelTest(fixtures.TestBase):
+-    """Test behaviors that we hope to change with [ticket:2168]."""
++    """Test behaviors fixed by [ticket:2168]."""
+ 
+     def test_anon_labels_named_column(self):
+         c1 = column('x')
+ 
+-        # surprising
+-        assert c1.label(None) is c1
+-        eq_(str(select([c1.label(None)])), "SELECT x")
++        assert c1.label(None) is not c1
++        eq_(str(select([c1.label(None)])), "SELECT x AS x_1")
+ 
+     def test_anon_labels_literal_column(self):
+         c1 = literal_column('x')
+-        assert c1.label(None) is c1
+-        eq_(str(select([c1.label(None)])), "SELECT x")
++        assert c1.label(None) is not c1
++        eq_(str(select([c1.label(None)])), "SELECT x AS x_1")
+ 
+     def test_anon_labels_func(self):
+         c1 = func.count('*')
