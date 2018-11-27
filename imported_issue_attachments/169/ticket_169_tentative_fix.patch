@@ -1,0 +1,67 @@
+Index: lib/sqlalchemy/sql.py
+===================================================================
+--- lib/sqlalchemy/sql.py	(revision 1347)
++++ lib/sqlalchemy/sql.py	(working copy)
+@@ -1465,6 +1465,14 @@
+             self.select.accept_visitor(visitor)
+ 
+         visitor.visit_insert(self)
++        
++    def execute(self, *multiparams, **params):
++        if self.parameters:
++            parameters=self.parameters.copy()
++            parameters.update(params)
++        else:
++            parameters=params
++        return super(Insert, self).execute(*multiparams, **parameters)
+ 
+ class Update(UpdateBase):
+     def __init__(self, table, whereclause, values=None, **params):
+@@ -1478,6 +1486,14 @@
+             self.whereclause.accept_visitor(visitor)
+         visitor.visit_update(self)
+ 
++    def execute(self, *multiparams, **params):
++        if self.parameters:
++            parameters=self.parameters.copy()
++            parameters.update(params)
++        else:
++            parameters=params
++        return super(Update, self).execute(*multiparams, **parameters)
++    
+ class Delete(UpdateBase):
+     def __init__(self, table, whereclause, **params):
+         self.table = table
+Index: lib/sqlalchemy/engine.py
+===================================================================
+--- lib/sqlalchemy/engine.py	(revision 1347)
++++ lib/sqlalchemy/engine.py	(working copy)
+@@ -539,7 +539,17 @@
+                 last_inserted_ids = []
+                 need_lastrowid=False
+                 for c in compiled.statement.table.c:
+-                    if not param.has_key(c.name) or param[c.name] is None:
++                    # AFAICT: compiled.binds contains exactly those things
++                    # that need bound to positional or mapping parameters. Any
++                    # Function's or constants passed to compile are not. So we
++                    # dont add anything to params that is not listed in binds.
++                    # Don't have to do anything else special to preserve the
++                    # order. As long as order of param addition is preserved,
++                    # ommiting those that correspond to compiled in params
++                    # just works.
++                    paramnotset=not param.has_key(c.name) or param[c.name] is None
++                    if ((c.name in compiled.binds or c.primary_key) and 
++                        paramnotset):
+                         if isinstance(c.default, schema.PassiveDefault):
+                             self.context.lastrow_has_defaults = True
+                         newid = drunner.get_column_default(c)
+@@ -549,7 +559,8 @@
+                                 last_inserted_ids.append(param[c.name])
+                         elif c.primary_key:
+                             need_lastrowid = True
+-                    elif c.primary_key:
++                    elif c.primary_key and not paramnotset:
++                        # primary_key param was explicitly set.
+                         last_inserted_ids.append(param[c.name])
+                 if need_lastrowid:
+                     self.context.last_inserted_ids = None
