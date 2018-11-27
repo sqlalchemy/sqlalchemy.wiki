@@ -1,0 +1,34 @@
+Index: test/engine/reflection.py
+===================================================================
+--- test/engine/reflection.py	(révision 3275)
++++ test/engine/reflection.py	(copie de travail)
+@@ -700,7 +700,7 @@
+     @testing.supported('mysql')
+     def testcreate(self):
+         engine = testbase.db
+-        schema = engine.dialect.get_default_schema_name(engine)
++        schema = engine.dialect.get_default_schema_name()
+         #engine.echo = True
+ 
+         if testbase.db.name == 'mysql':
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(révision 3275)
++++ lib/sqlalchemy/databases/mssql.py	(copie de travail)
+@@ -45,6 +45,7 @@
+ import sqlalchemy.types as sqltypes
+ from sqlalchemy.engine import default
+ import operator
++import sys
+     
+ class MSNumeric(sqltypes.Numeric):
+     def convert_result_value(self, value, dialect):
+@@ -745,7 +746,7 @@
+ 
+     def supports_unicode_statements(self):
+         """indicate whether the DBAPI can receive SQL statements as Python unicode strings"""
+-        return True
++        return sys.maxunicode == 65535
+ 
+     def make_connect_string(self, keys):
+         connectors = ["Driver={SQL Server}"]

@@ -1,0 +1,21 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(révision 3275)
++++ lib/sqlalchemy/databases/mssql.py	(copie de travail)
+@@ -45,6 +45,7 @@
+ import sqlalchemy.types as sqltypes
+ from sqlalchemy.engine import default
+ import operator
++import sys
+     
+ class MSNumeric(sqltypes.Numeric):
+     def convert_result_value(self, value, dialect):
+@@ -745,7 +746,7 @@
+ 
+     def supports_unicode_statements(self):
+         """indicate whether the DBAPI can receive SQL statements as Python unicode strings"""
+-        return True
++        return sys.maxunicode == 65535
+ 
+     def make_connect_string(self, keys):
+         connectors = ["Driver={SQL Server}"]
