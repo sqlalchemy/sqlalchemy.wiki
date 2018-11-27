@@ -1,0 +1,33 @@
+# HG changeset patch
+# User diana
+# Date 1298951291 18000
+# Node ID ba4206a8643ec1d4b2d8bd8218c7b409e28efe81
+# Parent  181dacb5834599e1a825a7260621d07ce9a66b57
+oops, I assumed all types had warn_on_bytestring defaulting to false
+
+diff --git a/lib/sqlalchemy/schema.py b/lib/sqlalchemy/schema.py
+--- a/lib/sqlalchemy/schema.py
++++ b/lib/sqlalchemy/schema.py
+@@ -722,14 +722,14 @@
+             if isinstance(self.default, (ColumnDefault, Sequence)):
+                 args.append(self.default)
+             else:
+-                if self.type._warn_on_bytestring:
+-                        # Py3K
+-                        #if isinstance(self.default, bytes):
+-                        # Py2K
+-                        if isinstance(self.default, str):
+-                        # end Py2K
+-                            util.warn("Unicode column received non-unicode "
+-                                      "default value.")                    
++                if getattr(self.type, '_warn_on_bytestring', False):
++                    # Py3K
++                    #if isinstance(self.default, bytes):
++                    # Py2K
++                    if isinstance(self.default, str):
++                    # end Py2K
++                        util.warn("Unicode column received non-unicode "
++                                  "default value.")                    
+                 args.append(ColumnDefault(self.default))
+ 
+         if self.server_default is not None:
