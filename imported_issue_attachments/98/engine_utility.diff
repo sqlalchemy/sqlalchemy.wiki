@@ -1,0 +1,220 @@
+Index: test/engineutil.py
+===================================================================
+--- test/engineutil.py	(revision 0)
++++ test/engineutil.py	(revision 0)
+@@ -0,0 +1,70 @@
++"""
++$Id$
++"""
++
++from unittest import TestCase, main
++from sqlalchemy import * # to hard to fight ;-)
++
++import transaction
++
++engine = create_engine( 'postgres://database=alchemy', echo=True)
++
++users = Table('users', engine,
++              Column('user_id', Integer, Sequence('user_id_seq', optional=True), primary_key = True),
++              Column('user_name', String(40)),
++              )
++
++addresses = Table('email_addresses', engine,
++    Column('address_id', Integer, Sequence('address_id_seq', optional=True), primary_key = True),
++    Column('user_id', Integer, ForeignKey(users.c.user_id)),
++    Column('email_address', String(40)),
++    
++)
++
++orders = Table('orders', engine,
++    Column('order_id', Integer, Sequence('order_id_seq', optional=True), primary_key = True),
++    Column('user_id', Integer, ForeignKey(users.c.user_id)),
++    Column('description', String(50)),
++    Column('isopen', Integer),
++    
++)
++
++orderitems = Table('items', engine,
++    Column('item_id', INT, Sequence('items_id_seq', optional=True), primary_key = True),
++    Column('order_id', INT, ForeignKey("orders")),
++    Column('item_name', VARCHAR(50)),
++    
++)
++
++class TestEngineUtility( TestCase ):
++
++    def setUp(self):
++        engine.begin()        
++    
++    def tearDown(self):
++        engine.rollback()
++
++    def testTableSorter( self ):
++        tables = engine.sort_tables()
++        table_names = [t.name for t in tables]
++        self.assertEqual( table_names, ['users', 'orders', 'items', 'email_addresses'] )
++
++    def testTableCreation(self):
++        engine.create_tables()
++        self.assertEqual( engine.has_table('items'), True )
++        self.assertEqual( engine.has_table('email_addresses'), True )        
++        engine.create_tables()
++        self.assertEqual( engine.has_table('items'), True )        
++
++    def testTableDeletion(self):
++        self.assertEqual( engine.has_table('items'), False )
++        engine.create_tables()
++        self.assertEqual( engine.has_table('items'), True )        
++        engine.drop_tables()
++        self.assertEqual( engine.has_table('items'), False )
++        self.assertEqual( engine.has_table('email_addresses'), False )                
++        engine.drop_tables()
++        self.assertEqual( engine.has_table('items'), False )                
++
++if __name__ == '__main__':
++    main()
+
+Property changes on: test/engineutil.py
+___________________________________________________________________
+Name: svn:keywords
+   + Id
+Name: svn:eol-style
+   + native
+
+Index: lib/sqlalchemy/databases/postgres.py
+===================================================================
+--- lib/sqlalchemy/databases/postgres.py	(revision 1106)
++++ lib/sqlalchemy/databases/postgres.py	(working copy)
+@@ -271,6 +271,17 @@
+         # other tables, not 'self', since it could be a ProxyEngine
+         ischema.reflecttable(table.engine, table, ischema_names)
+ 
++    def has_table( self, table_name):
++        """
++        return boolean whether or not the engine/schema contains this table
++        """
++        cursor = self.execute("""\
++        select relname from pg_class
++        where relname = %(name)s
++        """, {'name':table_name}, return_raw=True
++        )
++        return bool( not not cursor.rowcount )
++
+ class PGCompiler(ansisql.ANSICompiler):
+ 
+         
+Index: lib/sqlalchemy/engine.py
+===================================================================
+--- lib/sqlalchemy/engine.py	(revision 1106)
++++ lib/sqlalchemy/engine.py	(working copy)
+@@ -335,6 +335,12 @@
+         """given a Table object, reflects its columns and properties from the database."""
+         raise NotImplementedError()
+ 
++    def has_table(self, table_name):
++        """
++        return boolean whether or not the engine/schema contains this table
++        """
++        raise NotImplementedError()
++
+     def get_default_schema_name(self):
+         """returns the currently selected schema in the current connection."""
+         return None
+@@ -667,7 +673,87 @@
+         """logs a message using this SQLEngine's logger stream."""
+         self.logger.write(msg)
+ 
++    def create_tables( self, tables=(), table_names=(), only_new=True):
++        """
++        create tables in order, which tables can be specified by keyword args of a sequence
++        of table objects or table names.
+ 
++        only_new flag, only create tables which don't exist, defaults to true.
++        """
++        if not tables and table_names:
++            tables = [ self.tables[name] for name in table_names ]
++        elif tables and table_names and isinstance( tables, (list, tuple)):
++            tables = list( tables )
++            tables.extend( [ self.tables[name] for name in table_names ] )
++
++        if not tables:
++            tables = self.tables.values()
++
++        tables = self.sort_tables( tables )
++        for table in tables:
++            if only_new and self.has_table( table.name ):
++                continue
++            self.create( table )
++
++    def drop_tables( self, tables=(), table_names=() ):
++        """
++        drop tables in order, which tables can be specified by keyword args of a sequence
++        of table objects or table names.
++        """
++        if not tables and table_names:
++            tables = [ self.tables[name] for name in table_names ]
++        elif tables and table_names and isinstance( tables, (list, tuple)):
++            tables = list( tables )
++            tables.extend( [ self.tables[name] for name in table_names ] )
++
++        if not tables:
++            tables = self.tables.values()
++
++        tables = self.sort_tables( tables, reverse=False )
++        for table in tables:
++            if self.has_table( table.name ):
++                self.drop( table )
++
++    def sort_tables(self, tables=None, reverse=True ):
++        if tables is None:
++            tables = self.tables.values()
++
++        sorter = TableSorter()
++        for table in tables:
++            sorter.set_table( table.name )
++            table.accept_schema_visitor( sorter )
++
++        for table_name in sorter.sort( reverse ):
++            yield self.tables[ table_name ]
++
++class TableSorter( schema.SchemaVisitor ):
++
++    def __init__(self):
++        self._names = []
++        self._tuples = []
++        
++    def set_table( self, table_name ):
++        self._names.append( table_name )
++
++    def visit_foreign_key(self, join):
++        parent_table = join.column.table.name
++        self._tuples.append( ( self._names[-1], parent_table ) )
++
++    def sort(self, reverse=True ):
++        from mapping import topological # hard to get around the lazy import
++        sorter = topological.QueueDependencySorter( self._tuples, self._names )
++        head =  sorter.sort()
++        sequence = []
++        def to_sequence( node, seq=sequence):
++            seq.append( node.item )
++            for child in node.children:
++                to_sequence( child )
++        to_sequence( head )
++        if reverse:
++            sequence.reverse()
++        return sequence
++
++
+ class ResultProxy:
+     """wraps a DBAPI cursor object to provide access to row columns based on integer
+     position, case-insensitive column name, or by schema.Column object. e.g.:
+@@ -715,6 +801,9 @@
+                 self.props[i] = rec
+                 i+=1
+ 
++    def __len__(self):
++        return self.rowcount
++
+     def _get_col(self, row, key):
+         if isinstance(key, schema.Column) or isinstance(key, sql.ColumnElement):
+             try:
