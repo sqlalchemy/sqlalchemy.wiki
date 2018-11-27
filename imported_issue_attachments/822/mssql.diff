@@ -1,0 +1,299 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 4198)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -38,7 +38,7 @@
+ 
+ """
+ 
+-import datetime, operator, re, sys
++import datetime, operator, re, sys, struct, random
+ 
+ from sqlalchemy import sql, schema, exceptions, util
+ from sqlalchemy.sql import compiler, expression, operators as sqlops, functions as sql_functions
+@@ -364,6 +364,160 @@
+         else:
+             super(MSSQLExecutionContext_pyodbc, self).post_exec()
+ 
++
++class XAResource:
++    """The JDBC driver is supplied with a dll with stored procedures implementing the XA interface
++    See: http://msdn.microsoft.com/data/jdbc/
++    also: http://java.sun.com/products/jta/ -> javax.transaction.xa
++    """
++    
++    # Flags
++    TMNOFLAGS = 0x0
++    TMJOIN = 0x200000
++    TMENDRSCAN = 0x800000
++    TMSTARTRSCAN = 0x1000000
++    TMSUSPEND = 0x2000000
++    TMSUCCESS = 0x4000000
++    TMRESUME = 0x8000000
++    TMFAIL = 0x20000000
++    TMONEPHASE = 0x40000000
++    
++    # return values from prepare
++    XA_OK = 0x0
++    XA_RDONLY = 0x3
++        
++    # This only needs to be called once per connection
++    init = sql.text("""-- XA init
++        DECLARE @status int;
++        DECLARE @message nvarchar(4000);
++        EXEC master..xp_sqljdbc_xa_init @status OUTPUT, @message OUTPUT;
++        IF @status is not NULL -- odd one out returning NULL
++            RAISERROR (N'Error calling xp_sqljdbc_xa_init status: %d, message: %s',
++                10, -- severity,
++                1 , -- state
++                @status, @message);""")
++    
++    start = sql.text("""-- XA start
++        DECLARE @status int;
++        DECLARE @message nvarchar(4000);
++        DECLARE @cookie varbinary(8000); -- ignore this
++        EXEC master..xp_sqljdbc_xa_start @status OUTPUT, @message OUTPUT, :globalid, :branchid, :flags, @cookie OUTPUT, :timeout;
++        IF @status != 0
++            RAISERROR (N'Error calling xp_sqljdbc_xa_start status: %d, message: %s',
++                10, -- severity,
++                1 , -- state
++                @status, @message);""",
++        bindparams=[
++            sql.bindparam('globalid', type_=sqltypes.Binary), # varbinary(8000)
++            sql.bindparam('branchid', type_=sqltypes.Binary), # varbinary(8000)
++            sql.bindparam('flags', type_=sqltypes.Integer, value=TMNOFLAGS), # One of TMNOFLAGS, TMJOIN, or TMRESUME
++            sql.bindparam('timeout', type_=sqltypes.Integer, value=0), # seconds. 0 implies no timeout.
++            ])
++    
++    end = sql.text("""-- XA end
++        DECLARE @status int;
++        DECLARE @message nvarchar(4000);
++        EXEC master..xp_sqljdbc_xa_end @status OUTPUT, @message OUTPUT, :globalid, :branchid, :flags;
++        IF @status != 0
++            RAISERROR (N'Error calling xp_sqljdbc_xa_end status: %d, message: %s',
++                10, -- severity,
++                1 , -- state
++                @status, @message);""",
++        bindparams=[
++            sql.bindparam('globalid', type_=sqltypes.Binary), # varbinary(8000)
++            sql.bindparam('branchid', type_=sqltypes.Binary), # varbinary(8000)
++            sql.bindparam('flags', type_=sqltypes.Integer), # One of TMSUCCESS, TMFAIL, or TMSUSPEND
++            ])
++    
++    # XXX think about what should happen if this raises an error
++    prepare = sql.text("""-- XA prepare
++        DECLARE @status int;
++        DECLARE @message nvarchar(4000);
++        EXEC master..xp_sqljdbc_xa_prepare @status OUTPUT, @message OUTPUT, :globalid, :branchid;
++        IF @status != 0 -- ?? and @status != 3
++            RAISERROR (N'Error calling xp_sqljdbc_xa_prepare status: %d, message: %s',
++                10, -- severity,
++                1 , -- state
++                @status, @message);""",
++        bindparams=[
++            sql.bindparam('globalid', type_=sqltypes.Binary), # varbinary(8000)
++            sql.bindparam('branchid', type_=sqltypes.Binary), # varbinary(8000)
++            ])
++    
++    commit = sql.text("""-- XA commit
++        DECLARE @status int;
++        DECLARE @message nvarchar(4000);
++        EXEC master..xp_sqljdbc_xa_commit @status OUTPUT, @message OUTPUT, :globalid, :branchid, :flags;
++        IF @status != 0
++            RAISERROR (N'Error calling xp_sqljdbc_xa_commit status: %d, message: %s',
++                10, -- severity,
++                1 , -- state
++                @status, @message);""",
++        bindparams=[
++            sql.bindparam('globalid', type_=sqltypes.Binary), # varbinary(8000)
++            sql.bindparam('branchid', type_=sqltypes.Binary), # varbinary(8000)
++            sql.bindparam('flags', type_=sqltypes.Integer, value=TMNOFLAGS), # or TMONEPHASE
++            ])
++    
++    rollback = sql.text("""-- XA rollback
++        DECLARE @status int;
++        DECLARE @message nvarchar(4000);
++        EXEC master..xp_sqljdbc_xa_rollback @status OUTPUT, @message OUTPUT, :globalid, :branchid;
++        IF @status != 0
++            RAISERROR (N'Error calling xp_sqljdbc_xa_rollback status: %d, message: %s',
++                10, -- severity,
++                1 , -- state
++                @status, @message);""",
++        bindparams=[
++            sql.bindparam('globalid', type_=sqltypes.Binary), # varbinary(8000)
++            sql.bindparam('branchid', type_=sqltypes.Binary), # varbinary(8000)
++            ])
++    
++    # This should probably be called if 
++    forget = sql.text("""-- XA forget
++        DECLARE @status int;
++        DECLARE @message nvarchar(4000);
++        EXEC master..xp_sqljdbc_xa_forget @status OUTPUT, @message OUTPUT, :globalid, :branchid;
++        IF @status != 0
++            RAISERROR (N'Error calling xp_sqljdbc_xa_forget status: %d, message: %s',
++                10, -- severity,
++                1 , -- state
++                @status, @message);""",
++        bindparams=[
++            sql.bindparam('globalid', type_=sqltypes.Binary), # varbinary(8000)
++            sql.bindparam('branchid', type_=sqltypes.Binary), # varbinary(8000)
++            ])
++    
++    _dont_recover = sql.text("""-- XA recover
++        DECLARE @status int;
++        DECLARE @message nvarchar(4000);
++        DECLARE @data varbinary(8000);
++        EXEC master..xp_sqljdbc_xa_recover @status OUTPUT, @message OUTPUT, :flags, @data OUTPUT
++        IF @status != 0 -- odd one out returning NULL
++            RAISERROR (N'Error calling xp_sqljdbc_xa_init recover: %d, message: %s',
++                10, -- severity,
++                1 , -- state
++                @status, @message);
++        SELECT @data as data;""",
++        bindparams=[
++            sql.bindparam('flags', type_=sqltypes.Integer, value=TMSTARTRSCAN), # or TMSTARTRSCAN | TMENDRSCAN
++            ],
++        typemap={'data': sqltypes.Binary})
++    
++    recover = """-- XA recover
++        DECLARE @status int;
++        DECLARE @message nvarchar(4000);
++        DECLARE @data varbinary(8000);
++        EXEC master..xp_sqljdbc_xa_recover @status OUTPUT, @message OUTPUT, """+str(TMSTARTRSCAN)+""", @data OUTPUT
++    IF @status != 0 -- odd one out returning NULL
++        RAISERROR (N'Error calling xp_sqljdbc_xa_init recover: %d, message: %s',
++            10, -- severity,
++            1 , -- state
++            @status, @message);
++    SELECT @data as data;"""
++    
++    
++
+ class MSSQLDialect(default.DefaultDialect):
+     colspecs = {
+         sqltypes.Unicode : MSNVarchar,
+@@ -497,7 +651,101 @@
+         finally:
+             if context.IINSERT:
+                 cursor.execute("SET IDENTITY_INSERT %s OFF" % self.identifier_preparer.format_table(context.compiled.statement.table))
++    
++    def _connection_init(self, connection):
++        """Turn off implicit transactions"""
++        
++        if not connection.info.get('_connection_init', None):
++            # @@TRANCOUNT is somehow 0 here already, so no need to ROLLBACK
++            connection.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED; SET IMPLICIT_TRANSACTIONS OFF;")
++            connection.info['_connection_init'] = True
++    
++    def do_begin(self, connection):
++        """Implementations might want to put logic here for turning
++        autocommit on/off, etc.
++        """
+ 
++        self._connection_init(connection)
++        connection.connection.execute("BEGIN TRANSACTION")
++    
++    def create_xid(self):
++        """create a two-phase transaction ID.
++
++        this id will be passed to do_begin_twophase(), do_rollback_twophase(),
++        do_commit_twophase().  its format is unspecified."""
++
++        formatid = 0x1234
++        globalid = branchid = "%032x" % random.randint(0,2**128)
++        return (formatid, globalid, branchid)
++
++    def _xa_init(self, connection):
++        """Perform the once per connection xa init"""
++        
++        if not connection.info.get('_xa_init', None):
++            self._connection_init(connection)
++            connection.execute(XAResource.init)
++            connection.info['_xa_init'] = True
++
++    def do_begin_twophase(self, connection, xid):
++        """Begin a twophase transaction using the jdbc drivers's xa stored procs"""
++        
++        self._xa_init(connection)
++        formatid, globalid, branchid = xid
++        connection.execute(XAResource.start, globalid=globalid, branchid=branchid)
++
++    def do_prepare_twophase(self, connection, xid):
++        """Prepare a two phase transaction on the given connection."""
++        
++        formatid, globalid, branchid = xid
++        connection.execute(XAResource.end, globalid=globalid, branchid=branchid, flags=XAResource.TMSUCCESS)
++        connection.execute(XAResource.prepare, globalid=globalid, branchid=branchid)
++
++    def do_rollback_twophase(self, connection, xid, is_prepared=True, recover=False):
++        """Rollback a two phase transaction on the given connection."""
++        
++        formatid, globalid, branchid = xid
++        # This does not seem necessary
++        ## if not is_prepared:
++        ##     connection.execute(XAResource.end, globalid=xid, flags=XAResource.TMFAIL)
++        ## connection.execute(XAResource.forget, globalid=xid)
++        connection.execute(XAResource.rollback, globalid=globalid, branchid=branchid)
++
++    def do_commit_twophase(self, connection, xid, is_prepared=True, recover=False):
++        """Commit a two phase transaction on the given connection."""
++        
++        formatid, globalid, branchid = xid
++        if is_prepared:
++            flags = XAResource.TMNOFLAGS
++        else:
++            connection.execute(XAResource.end, globalid=globalid, branchid=branchid, flags=XAResource.TMSUCCESS)
++            flags = XAResource.TMONEPHASE
++        connection.execute(XAResource.commit, globalid=globalid, branchid=branchid, flags=flags)
++
++    def do_recover_twophase(self, connection):
++        """Recover list of uncommited prepared two phase transaction identifiers on the given connection."""
++        
++        self._xa_init(connection)
++        data = connection.connection.execute(XAResource.recover).fetchone()[0]
++        if not data:
++            return
++        ldata = len(data)
++        pos = 0
++        xids = []
++        while pos < ldata:
++            formatid, lglobalid, lbranchid = struct.unpack('IBB', data[pos:pos+6])
++            # the formatid always comes back 0. oh well.
++            pos += 6
++            globalid = data[pos:pos+lglobalid]
++            pos += lglobalid
++            branchid = data[pos:pos+lbranchid]
++            pos += lbranchid
++            xids.append((formatid, globalid, branchid))
++        return xids
++    
++    def do_release_savepoint(self, connection, name):
++        # MS SQL Server does not support RELEASE SAVEPOINT
++        pass
++
+     def _execute(self, c, statement, parameters):
+         try:
+             if parameters == {}:
+@@ -762,6 +1010,7 @@
+     # PyODBC unicode is broken on UCS-4 builds
+     supports_unicode = sys.maxunicode == 65535
+     supports_unicode_statements = supports_unicode
++    max_identifier_length = 32
+ 
+     def __init__(self, **params):
+         super(MSSQLDialect_pyodbc, self).__init__(**params)
+@@ -995,8 +1244,14 @@
+             return " ORDER BY " + order_by
+         else:
+             return ""
++    
++    def visit_savepoint(self, savepoint_stmt):
++        return "SAVE TRANSACTION %s" % self.preparer.format_savepoint(savepoint_stmt)
+ 
++    def visit_rollback_to_savepoint(self, savepoint_stmt):
++        return "ROLLBACK TRANSACTION %s" % self.preparer.format_savepoint(savepoint_stmt)
+ 
++
+ class MSSQLSchemaGenerator(compiler.SchemaGenerator):
+     def get_column_specification(self, column, **kwargs):
+         colspec = self.preparer.format_column(column) + " " + column.type.dialect_impl(self.dialect, _for_ddl=column).get_col_spec()
