@@ -1,0 +1,120 @@
+diff -r ec7650b7cb63 lib/sqlalchemy/dialects/mssql/base.py
+--- a/lib/sqlalchemy/dialects/mssql/base.py	Sat Feb 25 14:38:00 2012 -0500
++++ b/lib/sqlalchemy/dialects/mssql/base.py	Sun Feb 26 17:13:18 2012 -0500
+@@ -158,29 +158,6 @@
+ Background on SQL Server snapshot isolation is available at
+ http://msdn.microsoft.com/en-us/library/ms175095.aspx.
+ 
+-Scalar Select Comparisons
+--------------------------
+-
+-The MSSQL dialect contains a legacy behavior whereby comparing
+-a scalar select to a value using the ``=`` or ``!=`` operator
+-will resolve to IN or NOT IN, respectively.  This behavior is 
+-deprecated and will be removed in 0.8 - the ``s.in_()``/``~s.in_()`` operators 
+-should be used when IN/NOT IN are desired.
+-
+-For the time being, the existing behavior prevents a comparison
+-between scalar select and another value that actually wants to use ``=``.  
+-To remove this behavior in a forwards-compatible way, apply this
+-compilation rule by placing the following code at the module import
+-level::
+-
+-    from sqlalchemy.ext.compiler import compiles
+-    from sqlalchemy.sql.expression import _BinaryExpression
+-    from sqlalchemy.sql.compiler import SQLCompiler
+-    
+-    @compiles(_BinaryExpression, 'mssql')
+-    def override_legacy_binary(element, compiler, **kw):
+-        return SQLCompiler.visit_binary(compiler, element, **kw)
+-
+ Known Issues
+ ------------
+ 
+@@ -898,31 +875,7 @@
+                                                              binary.left, 
+                                                              binary.operator), 
+                                 **kwargs)
+-        else:
+-            if (
+-                (binary.operator is operator.eq or 
+-                binary.operator is operator.ne) 
+-                and (
+-                    (isinstance(binary.left, expression._FromGrouping) 
+-                     and isinstance(binary.left.element, 
+-                                    expression._ScalarSelect)) 
+-                    or (isinstance(binary.right, expression._FromGrouping) 
+-                        and isinstance(binary.right.element, 
+-                                       expression._ScalarSelect)) 
+-                    or isinstance(binary.left, expression._ScalarSelect) 
+-                    or isinstance(binary.right, expression._ScalarSelect)
+-                    )
+-               ):
+-                op = binary.operator == operator.eq and "IN" or "NOT IN"
+-                util.warn_deprecated("Comparing a scalar select using ``=``/``!=`` will "
+-                                    "no longer produce IN/NOT IN in 0.8.  To remove this "
+-                                    "behavior immediately, use the recipe at "
+-                        "http://www.sqlalchemy.org/docs/07/dialects/mssql.html#scalar-select-comparisons")
+-                return self.process(
+-                        expression._BinaryExpression(binary.left,
+-                                                     binary.right, op),
+-                                    **kwargs)
+-            return super(MSSQLCompiler, self).visit_binary(binary, **kwargs)
++        return super(MSSQLCompiler, self).visit_binary(binary, **kwargs)
+ 
+     def returning_clause(self, stmt, returning_cols):
+ 
+diff -r ec7650b7cb63 test/dialect/test_mssql.py
+--- a/test/dialect/test_mssql.py	Sat Feb 25 14:38:00 2012 -0500
++++ b/test/dialect/test_mssql.py	Sun Feb 26 17:13:18 2012 -0500
+@@ -93,10 +93,9 @@
+         ]:
+             self.assert_compile(expr, compile, dialect=mxodbc_dialect)
+ 
+-    @testing.uses_deprecated
+     def test_in_with_subqueries(self):
+-        """Test that when using subqueries in a binary expression
+-        the == and != are changed to IN and NOT IN respectively.
++        """Test removal of legacy behavior that converted "x==subquery"
++        to use IN.
+ 
+         """
+ 
+@@ -104,14 +103,14 @@
+         self.assert_compile(t.select().where(t.c.somecolumn
+                             == t.select()),
+                             'SELECT sometable.somecolumn FROM '
+-                            'sometable WHERE sometable.somecolumn IN '
++                            'sometable WHERE sometable.somecolumn = '
+                             '(SELECT sometable.somecolumn FROM '
+                             'sometable)')
+         self.assert_compile(t.select().where(t.c.somecolumn
+                             != t.select()),
+                             'SELECT sometable.somecolumn FROM '
+-                            'sometable WHERE sometable.somecolumn NOT '
+-                            'IN (SELECT sometable.somecolumn FROM '
++                            'sometable WHERE sometable.somecolumn != '
++                            '(SELECT sometable.somecolumn FROM '
+                             'sometable)')
+ 
+     def test_count(self):
+diff -r ec7650b7cb63 test/orm/test_query.py
+--- a/test/orm/test_query.py	Sat Feb 25 14:38:00 2012 -0500
++++ b/test/orm/test_query.py	Sun Feb 26 17:13:18 2012 -0500
+@@ -852,7 +852,6 @@
+                             'IN (SELECT users.id FROM users WHERE '
+                             'users.id = :id_1)')
+ 
+-    @testing.fails_on('mssql', "mssql doesn't allow col = <subquery>, sqla deprecated workaround")
+     def test_param_transfer(self):
+         User = self.classes.User
+ 
+@@ -860,7 +859,7 @@
+ 
+         q = session.query(User.id).filter(User.id==bindparam('foo')).params(foo=7).subquery()
+ 
+-        q = session.query(User).filter(User.id==q)
++        q = session.query(User).filter(User.id.in_(q))
+ 
+         eq_(User(id=7), q.one())
+ 
