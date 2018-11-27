@@ -1,0 +1,20 @@
+259c259,275
+< 
+---
+>     
+>     def pop(self, key=None):
+>         if key == None:
+>             try:
+>                 key = self._list[0]
+>             except IndexError:
+>                 raise IndexError('tried to pop() from an empty OrderedDict')
+>             result = self[key]
+>             dict.__delitem__(self, key)
+>             self._list = self._list[1:]
+>             return result
+>         elif not key in self:
+>             raise KeyError(key)
+>         else:
+>             self._list.remove(key)
+>             return dict.pop(self, key)
+>     
