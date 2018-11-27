@@ -1,0 +1,15 @@
+sqlalchemy.exc.NoSuchTableError: TABLENAME
+File "V:\PythonPackages\Development\pyRetention\sql_A_test.py", line 10, in <module>
+  class ActivityHistory(Base):
+File "c:\Python25\Lib\site-packages\sqlalchemy-0.5.6-py2.5.egg\sqlalchemy\ext\declarative.py", line 561, in __init__
+  _as_declarative(cls, classname, dict_)
+File "c:\Python25\Lib\site-packages\sqlalchemy-0.5.6-py2.5.egg\sqlalchemy\ext\declarative.py", line 494, in _as_declarative
+  *(tuple(cols) + tuple(args)), **table_kw)
+File "c:\Python25\Lib\site-packages\sqlalchemy-0.5.6-py2.5.egg\sqlalchemy\schema.py", line 108, in __call__
+  return type.__call__(self, name, metadata, *args, **kwargs)
+File "c:\Python25\Lib\site-packages\sqlalchemy-0.5.6-py2.5.egg\sqlalchemy\schema.py", line 236, in __init__
+  _bind_or_error(metadata).reflecttable(self, include_columns=include_columns)
+File "c:\Python25\Lib\site-packages\sqlalchemy-0.5.6-py2.5.egg\sqlalchemy\engine\base.py", line 1265, in reflecttable
+  self.dialect.reflecttable(conn, table, include_columns)
+File "c:\Python25\Lib\site-packages\sqlalchemy-0.5.6-py2.5.egg\sqlalchemy\databases\mssql.py", line 1255, in reflecttable
+  raise exc.NoSuchTableError(table.name)
