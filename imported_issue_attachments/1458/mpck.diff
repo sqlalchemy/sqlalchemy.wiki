@@ -1,0 +1,75 @@
+Index: test/orm/_fixtures.py
+===================================================================
+--- test/orm/_fixtures.py	(revision 6081)
++++ test/orm/_fixtures.py	(working copy)
+@@ -165,7 +165,19 @@
+     ('id', 'parent_id', 'data')
+ )
+ 
++mpck_table = fixture_table(
++    Table('mpck_table', fixture_metadata,
++        Column('i', Integer, primary_key=True),
++        Column('j', Integer, primary_key=True),
++        Column('k', Integer, nullable=False),                    
++    ),
++    ('i', 'j', 'k'),
++    (1, 2, 3),
++    (2, 1, 4),
++    (1, 1, 5),
++    (2, 2,6))
+ 
++
+ def _load_fixtures():
+     for table in fixture_metadata.sorted_tables:
+         table.info[('fixture', 'loader')]()
+@@ -203,6 +215,9 @@
+ 
+ class Node(Base):
+     pass
++
++class Mpck(Base):
++    pass
+     
+ class FixtureTest(_base.MappedTest):
+     """A MappedTest pre-configured for fixtures.
+Index: test/orm/test_query.py
+===================================================================
+--- test/orm/test_query.py	(revision 6081)
++++ test/orm/test_query.py	(working copy)
+@@ -16,7 +16,8 @@
+ from test.orm._fixtures import keywords, addresses, Base, Keyword, FixtureTest, \
+            Dingaling, item_keywords, dingalings, User, items,\
+            orders, Address, users, nodes, \
+-            order_items, Item, Order, Node
++            order_items, Item, Order, Node, \
++            mpck, Mpck
+ 
+ from test.orm import _base
+ 
+@@ -53,6 +54,8 @@
+             )
+         })
+ 
++        mapper(Mpck, mpck)
++
+         compile_mappers()
+ 
+ class RowTupleTest(QueryTest):
+@@ -78,6 +81,17 @@
+         u2 = s.query(User).get(7)
+         assert u is not u2
+ 
++    def test_get_mpck(self):
++        s = create_session()
++        assert s.query(Mpck).get((100,100)) is None
++        one_two = s.query(Mpck).get((1,2))
++        assert one_two.i == 1
++        assert one_two.j == 2
++        assert one_two.k == 3
++        q = s.query(Mpck)
++        assert_raises(sa_exc.InvalidRequestError, q.get, 7)        
++        
++
+     def test_no_criterion(self):
+         """test that get()/load() does not use preexisting filter/etc. criterion"""
+ 
