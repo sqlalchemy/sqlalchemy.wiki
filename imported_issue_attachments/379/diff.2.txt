@@ -1,0 +1,84 @@
+116,118c116,118
+< FROM all_constraints%(dblink)s ac,
+<   all_cons_columns%(dblink)s loc,
+<   all_cons_columns%(dblink)s rem
+---
+> FROM all_constraints ac,
+>   all_cons_columns loc,
+>   all_cons_columns rem
+207,249d206
+< 
+<     def chooseTableFromResults(self, owner, name, rows):
+<         if not rows :
+<             raise exceptions.NoSuchTableError(name)
+<         else:
+<             if owner is not None:
+<                 try:
+<                     return [r[0] for r in rows].index(owner.upper())
+<                 except ValueError:
+<                     raise exceptions.AssertionError("Specified owner %s does not own table %s"%(owner, name))
+<             else:
+<                 if len(rows)==1:
+<                     return 0
+<                 else:
+<                     raise exceptions.AssertionError("There are multiple tables with name %s visible to the schema, you must specifie owner"%name)
+<         
+<     def resolve(self, connection, name, table, substvars):
+<         c = connection.execute ("select distinct OWNER from ALL_TAB_COLUMNS%(dblink)s where TABLE_NAME = :table_name" % substvars, {'table_name':name})
+<         rows = c.fetchall()
+<         try:
+<             owner = rows[self.chooseTableFromResults(table.owner, name, rows)][0].upper()
+<         except Exception, originalError:
+<             try:
+<                 c = connection.execute ("""select OWNER, TABLE_OWNER, TABLE_NAME, DB_LINK
+<                                            from   ALL_SYNONYMS%(dblink)s 
+<                                            where  SYNONYM_NAME = :synonym_name
+<                                            and (DB_LINK IS NOT NULL 
+<                                                    or ((TABLE_NAME, TABLE_OWNER) in 
+<                                                         (select TABLE_NAME, OWNER from ALL_TAB_COLUMNS%(dblink)s)))""" % substvars,
+<                                         {'synonym_name':name})
+<                 rows = c.fetchall()
+<                 try:
+<                     rownum = self.chooseTableFromResults(table.owner, name, rows)
+<                 except:
+<                     rownum = self.chooseTableFromResults('PUBLIC', name, rows)
+<                 owner, name, dblink = list(rows[rownum])[1:4]
+<                 if dblink:
+<                     substvars['dblink'] = '@%s' % (dblink)
+<                     if not owner:
+<                         throwaway1, owner, throwaway2 = self.resolve(connection, name, table, substvars)
+<             except:
+<                 raise originalError
+<         return name, owner, substvars
+257,261c214,230
+<             
+<         substvars = {'dblink':''}            
+<         name, owner, substvars = self.resolve(connection, name, table, substvars)
+<         
+<         c = connection.execute ("select COLUMN_NAME, DATA_TYPE, DATA_LENGTH, DATA_PRECISION, DATA_SCALE, NULLABLE, DATA_DEFAULT from ALL_TAB_COLUMNS%(dblink)s where TABLE_NAME = :table_name and OWNER = :owner" % substvars, {'table_name':name, 'owner':owner})
+---
+>         c = connection.execute ("select distinct OWNER from ALL_TAB_COLUMNS where TABLE_NAME = :table_name", {'table_name':name})
+>         rows = c.fetchall()
+>         if not rows :
+>             raise exceptions.NoSuchTableError(table.name)
+>         else:
+>             if table.owner is not None:
+>                 if table.owner.upper() in [r[0] for r in rows]:
+>                     owner = table.owner.upper()
+>                 else:
+>                     raise exceptions.AssertionError("Specified owner %s does not own table %s"%(table.owner, table.name))
+>             else:
+>                 if len(rows)==1:
+>                     owner = rows[0][0]
+>                 else:
+>                     raise exceptions.AssertionError("There are multiple tables with name %s in the schema, you must specifie owner"%table.name)
+> 
+>         c = connection.execute ("select COLUMN_NAME, DATA_TYPE, DATA_LENGTH, DATA_PRECISION, DATA_SCALE, NULLABLE, DATA_DEFAULT from ALL_TAB_COLUMNS where TABLE_NAME = :table_name and OWNER = :owner", {'table_name':name, 'owner':owner})
+303,306c272,273
+<         if not len(table.columns):
+<            raise exceptions.AssertionError("Couldn't find any column information for table %s" % name)
+<            
+<         c = connection.execute(constraintSQL % substvars, {'table_name' : table.name.upper(), 'owner' : owner})
+---
+>        
+>         c = connection.execute(constraintSQL, {'table_name' : table.name.upper(), 'owner' : owner})
