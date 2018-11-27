@@ -1,0 +1,13 @@
+Index: lib/sqlalchemy/databases/sqlite.py
+===================================================================
+--- lib/sqlalchemy/databases/sqlite.py	(revision 3556)
++++ lib/sqlalchemy/databases/sqlite.py	(working copy)
+@@ -166,6 +166,8 @@
+     'DATETIME' : SLDateTime,
+     'DATE' : SLDate,
+     'BLOB' : SLBinary,
++	'BOOL': SLBoolean,
++	'BOOLEAN': SLBoolean,
+ }
+ 
+ def descriptor():
