@@ -1,0 +1,45 @@
+diff -r 29939f555278 lib/sqlalchemy/dialects/mssql/base.py
+--- a/lib/sqlalchemy/dialects/mssql/base.py	Sun Sep 16 21:15:55 2012 -0400
++++ b/lib/sqlalchemy/dialects/mssql/base.py	Wed Nov 07 17:05:31 2012 +0200
+@@ -1437,7 +1437,7 @@
+         return cols
+ 
+     @reflection.cache
+-    def get_primary_keys(self, connection, tablename, schema=None, **kw):
++    def _get_primary_keys(self, connection, tablename, schema=None, **kw):
+         current_schema = schema or self.default_schema_name
+         pkeys = []
+         # information_schema.referential_constraints
+@@ -1452,16 +1452,30 @@
+         R  = ischema.key_constraints.alias('R')
+ 
+         # Primary key constraints
+-        s = sql.select([C.c.column_name, TC.c.constraint_type],
++        s = sql.select([C.c.column_name, TC.c.constraint_type, C.c.constraint_name],
+             sql.and_(TC.c.constraint_name == C.c.constraint_name,
+                      C.c.table_name == tablename,
+                      C.c.table_schema == current_schema)
+         )
+         c = connection.execute(s)
++        constraint_name = None
+         for row in c:
+             if 'PRIMARY' in row[TC.c.constraint_type.name]:
+                 pkeys.append(row[0])
+-        return pkeys
++                if constraint_name is None:
++                    constraint_name = row[C.c.constraint_name.name]
++        return pkeys, constraint_name
++
++    def get_primary_keys(self, connection, table_name, schema=None, **kw):
++        return self._get_primary_keys(connection, table_name, schema, **kw)[0]
++
++    def get_pk_constraint(self, connection, table_name, schema=None, **kw):
++        cols, name = self._get_primary_keys(connection, table_name, schema=schema, **kw)
++
++        return {
++            'constrained_columns':cols,
++            'name':name
++        }
+ 
+     @reflection.cache
+     def get_foreign_keys(self, connection, tablename, schema=None, **kw):
