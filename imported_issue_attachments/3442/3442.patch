@@ -1,0 +1,228 @@
+diff --git a/lib/sqlalchemy/sql/ddl.py b/lib/sqlalchemy/sql/ddl.py
+index 71018f1..cc6be57 100644
+--- a/lib/sqlalchemy/sql/ddl.py
++++ b/lib/sqlalchemy/sql/ddl.py
+@@ -410,7 +410,7 @@ class _CreateDropBase(DDLElement):
+         self.on = on
+         self.bind = bind
+ 
+-    def _create_rule_disable(self, compiler):
++    def _create_rule_disable(self, compiler_or_ddl):
+         """Allow disable of _create_rule using a callable.
+ 
+         Pass to _create_rule using
+@@ -418,6 +418,8 @@ class _CreateDropBase(DDLElement):
+         to retain serializability.
+ 
+         """
++        if isinstance(compiler_or_ddl, SchemaDropper):
++            return True
+         return False
+ 
+ 
+@@ -631,12 +633,22 @@ class CreateIndex(_CreateDropBase):
+ 
+     __visit_name__ = "create_index"
+ 
++    def __init__(self, element, *args, **kw):
++        super(CreateIndex, self).__init__(element, *args, **kw)
++        element._create_rule = util.portable_instancemethod(
++            self._create_rule_disable)
++
+ 
+ class DropIndex(_CreateDropBase):
+     """Represent a DROP INDEX statement."""
+ 
+     __visit_name__ = "drop_index"
+ 
++    def __init__(self, element, *args, **kw):
++        super(DropIndex, self).__init__(element, *args, **kw)
++        element._create_rule = util.portable_instancemethod(
++            self._create_rule_disable)
++
+ 
+ class AddConstraint(_CreateDropBase):
+     """Represent an ALTER TABLE ADD CONSTRAINT statement."""
+@@ -730,7 +742,7 @@ class SchemaGenerator(DDLBase):
+                     _is_metadata_operation=True)
+             else:
+                 for fkc in fkcs:
+-                    self.traverse_single(fkc)
++                    self.traverse_single(fkc, _from_parent=True)
+ 
+         metadata.dispatch.after_create(metadata, self.connection,
+                                        tables=event_collection,
+@@ -766,7 +778,7 @@ class SchemaGenerator(DDLBase):
+ 
+         if hasattr(table, 'indexes'):
+             for index in table.indexes:
+-                self.traverse_single(index)
++                self.traverse_single(index, _from_parent=True)
+ 
+         table.dispatch.after_create(
+             table, self.connection,
+@@ -774,9 +786,13 @@ class SchemaGenerator(DDLBase):
+             _ddl_runner=self,
+             _is_metadata_operation=_is_metadata_operation)
+ 
+-    def visit_foreign_key_constraint(self, constraint):
++    def visit_foreign_key_constraint(self, constraint, _from_parent=False):
+         if not self.dialect.supports_alter:
+             return
++        if _from_parent and \
++                constraint._create_rule is not None and \
++                not constraint._create_rule(self):
++                return
+         self.connection.execute(AddConstraint(constraint))
+ 
+     def visit_sequence(self, sequence, create_ok=False):
+@@ -784,7 +800,12 @@ class SchemaGenerator(DDLBase):
+             return
+         self.connection.execute(CreateSequence(sequence))
+ 
+-    def visit_index(self, index):
++    def visit_index(self, index, _from_parent=False):
++        if _from_parent and \
++            index._create_rule is not None and \
++                not index._create_rule(self):
++            return
++
+         self.connection.execute(CreateIndex(index))
+ 
+ 
+@@ -871,7 +892,7 @@ class SchemaDropper(DDLBase):
+                     table, drop_ok=True, _is_metadata_operation=True)
+             else:
+                 for fkc in fkcs:
+-                    self.traverse_single(fkc)
++                    self.traverse_single(fkc, _from_parent=True)
+ 
+         for seq in seq_coll:
+             self.traverse_single(seq, drop_ok=True)
+@@ -898,7 +919,12 @@ class SchemaDropper(DDLBase):
+                      schema=sequence.schema))
+              )
+ 
+-    def visit_index(self, index):
++    def visit_index(self, index, _from_parent=False):
++        if _from_parent and \
++                index._create_rule is not None and \
++                not index._create_rule(self):
++            return
++
+         self.connection.execute(DropIndex(index))
+ 
+     def visit_table(self, table, drop_ok=False, _is_metadata_operation=False):
+@@ -923,9 +949,13 @@ class SchemaDropper(DDLBase):
+            _ddl_runner=self,
+            _is_metadata_operation=_is_metadata_operation)
+ 
+-    def visit_foreign_key_constraint(self, constraint):
++    def visit_foreign_key_constraint(self, constraint, _from_parent=False):
+         if not self.dialect.supports_alter:
+             return
++        if _from_parent and \
++                constraint._create_rule is not None and \
++                not constraint._create_rule(self):
++                return
+         self.connection.execute(DropConstraint(constraint))
+ 
+     def visit_sequence(self, sequence, drop_ok=False):
+diff --git a/lib/sqlalchemy/sql/schema.py b/lib/sqlalchemy/sql/schema.py
+index e6d1d88..7669044 100644
+--- a/lib/sqlalchemy/sql/schema.py
++++ b/lib/sqlalchemy/sql/schema.py
+@@ -3101,7 +3101,7 @@ class Index(DialectKWArgs, ColumnCollectionMixin, SchemaItem):
+         if 'info' in kw:
+             self.info = kw.pop('info')
+         self._validate_dialect_kwargs(kw)
+-
++        self._create_rule = kw.pop('_create_rule', None)
+         # will call _set_parent() if table-bound column
+         # objects are present
+         ColumnCollectionMixin.__init__(self, *columns)
+diff --git a/test/engine/test_ddlevents.py b/test/engine/test_ddlevents.py
+index 8beb255..b932118 100644
+--- a/test/engine/test_ddlevents.py
++++ b/test/engine/test_ddlevents.py
+@@ -1,9 +1,9 @@
+ 
+ from sqlalchemy.testing import assert_raises, assert_raises_message
+ from sqlalchemy.schema import DDL, CheckConstraint, AddConstraint, \
+-    DropConstraint
++    DropConstraint, CreateIndex, DropIndex
+ from sqlalchemy import create_engine
+-from sqlalchemy import MetaData, Integer, String, event, exc, text
++from sqlalchemy import MetaData, Integer, String, event, exc, text, Index
+ from sqlalchemy.testing.schema import Table
+ from sqlalchemy.testing.schema import Column
+ import sqlalchemy as tsa
+@@ -520,6 +520,68 @@ class DDLExecutionTest(fixtures.TestBase):
+         strings = ' '.join(str(x) for x in pg_mock.mock)
+         assert 'my_test_constraint' in strings
+ 
++    def test_conditional_index(self):
++        # MARKMARK
++        metadata, users = self.metadata, self.users
++        nonpg_mock = engines.mock_engine(dialect_name='sqlite')
++        pg_mock = engines.mock_engine(dialect_name='postgresql')
++        idx = Index('users_idx', users.c.user_name)
++
++        event.listen(
++            users,
++            'after_create',
++            CreateIndex(idx).execute_if(dialect='postgresql'),
++        )
++
++        event.listen(
++            users,
++            'before_drop',
++            DropIndex(idx).execute_if(dialect='postgresql'),
++        )
++
++        # TODO: make these string tests more robust / simple
++        metadata.create_all(bind=nonpg_mock)
++        strings = ' '.join(str(x) for x in nonpg_mock.mock)
++        assert 'users_idx' not in strings
++        metadata.drop_all(bind=nonpg_mock)
++        strings = ' '.join(str(x) for x in nonpg_mock.mock)
++        assert 'users_idx' not in strings
++        metadata.create_all(bind=pg_mock)
++        strings = ' '.join(str(x) for x in pg_mock.mock)
++        assert 'users_idx' in strings
++        metadata.drop_all(bind=pg_mock)
++        strings = ' '.join(str(x) for x in pg_mock.mock)
++        assert 'users_idx' in strings
++
++    def test_conditional_index_standalone(self):
++        users = self.users
++        nonpg_mock = engines.mock_engine(dialect_name='sqlite')
++        idx = Index('users_idx', users.c.user_name)
++
++        event.listen(
++            users,
++            'after_create',
++            CreateIndex(idx).execute_if(dialect='postgresql'),
++        )
++
++        event.listen(
++            users,
++            'before_drop',
++            DropIndex(idx).execute_if(dialect='postgresql'),
++        )
++
++        idx.create(nonpg_mock)
++
++        # TODO: make these string tests more robust / simple
++        strings = ' '.join(str(x) for x in nonpg_mock.mock)
++        assert 'users_idx' in strings
++
++        nonpg_mock = engines.mock_engine(dialect_name='sqlite')
++        idx.drop(nonpg_mock)
++
++        strings = ' '.join(str(x) for x in nonpg_mock.mock)
++        assert 'users_idx' in strings
++
+     @testing.uses_deprecated(r'See DDLEvents')
+     def test_conditional_constraint_deprecated(self):
+         metadata, users, engine = self.metadata, self.users, self.engine
