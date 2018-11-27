@@ -1,0 +1,52 @@
+Index: test/profiling/zoomark.py
+===================================================================
+--- test/profiling/zoomark.py	(revision 5727)
++++ test/profiling/zoomark.py	(working copy)
+@@ -332,7 +332,7 @@
+     def test_profile_2_insert(self):
+         self.test_baseline_2_insert()
+ 
+-    @profiling.function_call_count(3618, {'2.4': 2347})
++    @profiling.function_call_count(3834, {'2.4': 2347})
+     def test_profile_3_properties(self):
+         self.test_baseline_3_properties()
+ 
+Index: lib/sqlalchemy/types.py
+===================================================================
+--- lib/sqlalchemy/types.py	(revision 5727)
++++ lib/sqlalchemy/types.py	(working copy)
+@@ -24,7 +24,7 @@
+ import inspect
+ import datetime as dt
+ from decimal import Decimal as _python_Decimal
+-
++import weakref
+ from sqlalchemy import exc
+ from sqlalchemy.util import pickle
+ import sqlalchemy.util as util
+@@ -125,14 +125,14 @@
+         try:
+             return self._impl_dict[dialect]
+         except AttributeError:
+-            self._impl_dict = {}
++            self._impl_dict = weakref.WeakKeyDictionary()
+             return self._impl_dict.setdefault(dialect, dialect.type_descriptor(self))
+         except KeyError:
+             return self._impl_dict.setdefault(dialect, dialect.type_descriptor(self))
+ 
+     def __getstate__(self):
+         d = self.__dict__.copy()
+-        d['_impl_dict'] = {}
++        d['_impl_dict'] = weakref.WeakKeyDictionary()
+         return d
+ 
+     def get_col_spec(self):
+@@ -223,7 +223,7 @@
+         try:
+             return self._impl_dict[dialect]
+         except AttributeError:
+-            self._impl_dict = {}
++            self._impl_dict = weakref.WeakKeyDictionary()
+         except KeyError:
+             pass
+ 
