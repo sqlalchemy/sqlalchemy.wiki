@@ -1,0 +1,47 @@
+Index: lib/sqlalchemy/databases/postgres.py
+===================================================================
+--- lib/sqlalchemy/databases/postgres.py	(revision 4873)
++++ lib/sqlalchemy/databases/postgres.py	(working copy)
+@@ -119,6 +119,13 @@
+     def get_col_spec(self):
+         return "BOOLEAN"
+ 
++class PGDoublePrecision(sqltypes.Numeric):
++    def __init__(self, asdecimal=True):
++        self.asdecimal=asdecimal
++    
++    def get_col_spec(self):
++        return "DOUBLE PRECISION"
++
+ class PGArray(sqltypes.MutableType, sqltypes.Concatenable, sqltypes.TypeEngine):
+     def __init__(self, item_type, mutable=True):
+         if isinstance(item_type, type):
+@@ -183,8 +190,8 @@
+ colspecs = {
+     sqltypes.Integer : PGInteger,
+     sqltypes.Smallinteger : PGSmallInteger,
+-    sqltypes.Numeric : PGNumeric,
+-    sqltypes.Float : PGFloat,
++#    sqltypes.Numeric : PGNumeric,
++#    sqltypes.Float : PGFloat,
+     sqltypes.DateTime : PGDateTime,
+     sqltypes.Date : PGDate,
+     sqltypes.Time : PGTime,
+@@ -207,7 +214,7 @@
+     'real' : PGFloat,
+     'inet': PGInet,
+     'macaddr': PGMacAddr,
+-    'double precision' : PGFloat,
++    'double precision' : PGDoublePrecision,
+     'timestamp' : PGDateTime,
+     'timestamp with time zone' : PGDateTime,
+     'timestamp without time zone' : PGDateTime,
+@@ -495,7 +502,7 @@
+                     numericprec, numericscale = charlen.split(',')
+                 charlen = False
+             if attype == 'double precision':
+-                numericprec, numericscale = (53, False)
++                numericprec, numericscale = (True, False)
+                 charlen = False
+             if attype == 'integer':
+                 numericprec, numericscale = (32, 0)
