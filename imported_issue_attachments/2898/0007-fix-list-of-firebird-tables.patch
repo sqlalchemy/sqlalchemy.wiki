@@ -1,0 +1,30 @@
+From 8b9277ac657d133ba01eb19327639b4e7b35ae12 Mon Sep 17 00:00:00 2001
+From: Treeve Jelbert <treeve@sourcemage.org>
+Date: Fri, 6 Dec 2013 09:52:42 +0100
+Subject: [PATCH 7/7] fix list of firebird tables as explained at
+ <http://www.firebirdfaq.org/faq174/>
+
+---
+ lib/sqlalchemy/dialects/firebird/base.py | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/lib/sqlalchemy/dialects/firebird/base.py b/lib/sqlalchemy/dialects/firebird/base.py
+index 3ff93a5..82f33d2 100644
+--- a/lib/sqlalchemy/dialects/firebird/base.py
++++ b/lib/sqlalchemy/dialects/firebird/base.py
+@@ -495,9 +495,9 @@ class FBDialect(default.DefaultDialect):
+     @reflection.cache
+     def get_table_names(self, connection, schema=None, **kw):
+         s = """
+-        SELECT DISTINCT rdb$relation_name
+-        FROM rdb$relation_fields
+-        WHERE rdb$system_flag=0 AND rdb$view_context IS NULL
++        SELECT rdb$relation_name
++        FROM rdb$relations
++        WHERE rdb$view_blr is null and rdb$system_flag=0
+         """
+         return [self.normalize_name(row[0]) for row in connection.execute(s)]
+ 
+-- 
+1.8.5.1
+
