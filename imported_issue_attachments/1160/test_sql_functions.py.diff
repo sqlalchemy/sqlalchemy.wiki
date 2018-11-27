@@ -1,0 +1,17 @@
+Index: functions.py
+===================================================================
+--- functions.py	(révision 5070)
++++ functions.py	(copie de travail)
+@@ -97,6 +97,12 @@
+ 
+         assert isinstance(func.concat("foo", "bar").type, sqltypes.String)
+ 
++        assert isinstance(func.max(datetime.date(2007, 10, 5), datetime.date(2005, 10, 15)).type, sqltypes.Date)
++        assert isinstance(func.min(datetime.date(2007, 10, 5), datetime.date(2005, 10, 15)).type, sqltypes.Date)
++
++        assert isinstance(func.max(datetime.datetime(2007, 10, 5, 8, 3, 34), datetime.datetime(2005, 10, 15, 14, 45, 33)).type, sqltypes.DateTime)
++
++
+     def test_assorted(self):
+         table1 = table('mytable',
+             column('myid', Integer),
