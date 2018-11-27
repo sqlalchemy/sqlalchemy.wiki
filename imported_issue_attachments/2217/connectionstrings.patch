@@ -1,0 +1,18 @@
+diff --git a/lib/sqlalchemy/dialects/mssql/pyodbc.py b/lib/sqlalchemy/dialects/mssql/pyodbc.py
+--- a/lib/sqlalchemy/dialects/mssql/pyodbc.py
++++ b/lib/sqlalchemy/dialects/mssql/pyodbc.py
+@@ -56,6 +56,14 @@
+ 
+     DRIVER={SQL Server};Server=host;Database=db;UID=user;PWD=pass;port=123
+ 
++* ``mssql+pyodbc://user:pass@host/db?driver=MyDriver`` - connects using a connection
++  string that is dynamically created that includes the odbc driver
++  information as a separate ``driver`` keyword. This will create the
++  following connection string::
++
++    DRIVER={MyDriver};Server=host;Database=db;UID=user;PWD=pass
++
++
+ If you require a connection string that is outside the options
+ presented above, use the ``odbc_connect`` keyword to pass in a
+ urlencoded connection string. What gets passed in will be urldecoded
