@@ -1,0 +1,111 @@
+diff -r 3d49ee968393 test/orm/test_eager_relations.py
+--- a/test/orm/test_eager_relations.py	Mon Mar 14 15:08:47 2011 -0400
++++ b/test/orm/test_eager_relations.py	Tue Mar 15 01:09:33 2011 -0400
+@@ -4,7 +4,7 @@
+ import sqlalchemy as sa
+ from test.lib import testing
+ from sqlalchemy.orm import joinedload, deferred, undefer, \
+-    joinedload_all, backref
++    joinedload_all, backref, eagerload
+ from sqlalchemy import Integer, String, Date, ForeignKey, and_, select, \
+     func
+ from test.lib.schema import Table, Column
+@@ -343,6 +343,98 @@
+         self.assert_sql_count(testing.db, go, 1)
+ 
+     @testing.resolve_artifact_names
++    def test_eager_with_mapper_and_basestring(self):
++        mapper(Keyword, keywords)
++        mapper(Item, items, properties = dict(
++                keywords = relationship(Keyword, secondary=item_keywords, lazy='select',
++                                    order_by=keywords.c.id)))
++
++        q = create_session().query(Item).options(eagerload('keywords'))
++
++    @testing.resolve_artifact_names
++    def test_eager_with_mapper_and_PropCompatator(self):
++        mapper(Keyword, keywords)
++        mapper(Item, items, properties = dict(
++                keywords = relationship(Keyword, secondary=item_keywords, lazy='select',
++                                    order_by=keywords.c.id)))
++
++        q = create_session().query(Item).options(eagerload(Item.keywords))
++
++    @testing.resolve_artifact_names
++    def test_eager_with_mapper_and_column_and_basestring(self):
++        mapper(Keyword, keywords)
++        mapper(Item, items, properties = dict(
++                keywords = relationship(Keyword, secondary=item_keywords, lazy='select',
++                                    order_by=keywords.c.id)))
++
++        q = create_session().query(Keyword, Item.id).options(eagerload('keywords'))
++
++    @testing.resolve_artifact_names
++    def test_eager_with_mapper_and_column_and_PropComparator(self):
++        mapper(Keyword, keywords)
++        mapper(Item, items, properties = dict(
++                keywords = relationship(Keyword, secondary=item_keywords, lazy='select',
++                                    order_by=keywords.c.id)))
++
++        assert_raises_message(
++            sa.exc.ArgumentError,
++            r"Can't find entity Mapper\|Item\|items in Query\.  Current list: \['Mapper\|Keyword\|keywords', 'items\.id'\]",
++            create_session().query(Keyword, Item.id).options,
++            eagerload(Item.keywords)
++        )
++
++    @testing.resolve_artifact_names
++    def test_eager_with_column_and_mapper_and_basestring(self):
++        mapper(Keyword, keywords)
++        mapper(Item, items, properties = dict(
++                keywords = relationship(Keyword, secondary=item_keywords, lazy='select',
++                                    order_by=keywords.c.id)))
++
++        q = create_session().query(Item.id, Keyword).options(eagerload('keywords'))
++
++    @testing.resolve_artifact_names
++    def test_eager_with_column_and_mapper_and_PropComparator(self):
++        mapper(Keyword, keywords)
++        mapper(Item, items, properties = dict(
++                keywords = relationship(Keyword, secondary=item_keywords, lazy='select',
++                                    order_by=keywords.c.id)))
++
++        assert_raises_message(
++            sa.exc.ArgumentError,
++            r"Can't find entity Mapper\|Item\|items in Query\.  Current list: \['items\.id', 'Mapper\|Keyword\|keywords'\]",
++            create_session().query(Item.id, Keyword).options,
++            eagerload(Item.keywords)
++        )
++
++    @testing.resolve_artifact_names
++    def test_eager_with_column_and_basestring(self):
++        mapper(Keyword, keywords)
++        mapper(Item, items, properties = dict(
++                keywords = relationship(Keyword, secondary=item_keywords, lazy='select',
++                                    order_by=keywords.c.id)))
++
++        assert_raises_message(
++            sa.exc.ArgumentError,
++            r"Can't find entity keywords in Query\.  Current list: \['items\.id'\]",
++            create_session().query(Item.id).options,
++            eagerload('keywords')
++        )
++
++    @testing.resolve_artifact_names
++    def test_eager_with_column_and_PropComparator(self):
++        mapper(Keyword, keywords)
++        mapper(Item, items, properties = dict(
++                keywords = relationship(Keyword, secondary=item_keywords, lazy='select',
++                                    order_by=keywords.c.id)))
++
++        assert_raises_message(
++            sa.exc.ArgumentError,
++            r"Can't find entity Mapper\|Item\|items in Query\.  Current list: \['items\.id'\]",
++            create_session().query(Item.id).options,
++            eagerload(Item.keywords)
++        )
++
++    @testing.resolve_artifact_names
+     def test_cyclical(self):
+         """A circular eager relationship breaks the cycle with a lazy loader"""
+ 

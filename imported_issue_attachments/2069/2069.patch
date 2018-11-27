@@ -1,0 +1,89 @@
+# HG changeset patch
+# User diana
+# Date 1298944120 18000
+# Node ID d066b27250a2ba99e5c94bb32a89b6d38de1b83d
+# Parent  3efd245c60d8a09a5195144e8381b8a584e80614
+see #2069
+
+diff --git a/lib/sqlalchemy/orm/interfaces.py b/lib/sqlalchemy/orm/interfaces.py
+--- a/lib/sqlalchemy/orm/interfaces.py
++++ b/lib/sqlalchemy/orm/interfaces.py
+@@ -422,7 +422,7 @@
+         state['key'] = tuple(ret)
+         self.__dict__ = state
+ 
+-    def _find_entity( self, query, mapper, raiseerr):
++    def _find_entity_prop_comparator(self, query, mapper, raiseerr):
+         if mapperutil._is_aliased_class(mapper):
+             searchfor = mapper
+             isa = False
+@@ -435,12 +435,26 @@
+                 return ent
+         else:
+             if raiseerr:
+-                raise sa_exc.ArgumentError("Can't find entity %s in "
+-                        "Query.  Current list: %r" % (searchfor,
+-                        [str(m.path_entity) for m in query._entities]))
++                raise self._find_entity_exception(searchfor, query)
+             else:
+                 return None
+ 
++    def _find_entity_basestring(self, query, token, raiseerr):
++        for ent in query._mapper_entities:
++            # TODO: for now just return the first _MapperEntity 
++            # -- not sure how to determine if it's the right mapper
++            # -- probably need a parent in addition to the token
++            return ent
++        else:
++            if raiseerr:
++                raise self._find_entity_exception(token, query)
++            else:
++                return None
++
++    def _find_entity_exception(self, searchfor, query):
++        return sa_exc.ArgumentError("Can't find entity %s in Query.  Current "
++                "list: %r" % (searchfor, [str(m) for m in query._entities]))
++
+     def _get_paths(self, query, raiseerr):
+         path = None
+         entity = None
+@@ -459,13 +473,13 @@
+                 sub_tokens = token.split(".", 1)
+                 token = sub_tokens[0]
+                 tokens.extendleft(sub_tokens[1:])
+-
+                 if not entity:
+                     if current_path:
+                         if current_path[1] == token:
+                             current_path = current_path[2:]
+                             continue
+-                    entity = query._entity_zero()
++                    entity = self._find_entity_basestring(query, 
++                            token, raiseerr)
+                     path_element = entity.path_entity
+                     mapper = entity.mapper
+                 mappers.append(mapper)
+@@ -473,7 +487,6 @@
+                     prop = mapper.get_property(token)
+                 else:
+                     prop = None
+-                key = token
+             elif isinstance(token, PropComparator):
+                 prop = token.property
+                 if not entity:
+@@ -482,14 +495,13 @@
+                                 prop.key]:
+                             current_path = current_path[2:]
+                             continue
+-                    entity = self._find_entity(query,
++                    entity = self._find_entity_prop_comparator(query,
+                             token.parententity, raiseerr)
+                     if not entity:
+                         return [], []
+                     path_element = entity.path_entity
+                     mapper = entity.mapper
+                 mappers.append(prop.parent)
+-                key = prop.key
+             else:
+                 raise sa_exc.ArgumentError('mapper option expects '
+                         'string key or list of attributes')
