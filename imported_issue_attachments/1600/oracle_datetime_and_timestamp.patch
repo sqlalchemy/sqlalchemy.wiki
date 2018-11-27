@@ -1,0 +1,38 @@
+Index: oracle/cx_oracle.py
+===================================================================
+--- oracle/cx_oracle.py	(revision 6454)
++++ oracle/cx_oracle.py	(working copy)
+@@ -93,15 +93,7 @@
+         return process
+ 
+ class _OracleDateTime(sqltypes.DateTime):
+-    def result_processor(self, dialect):
+-        def process(value):
+-            if value is None or isinstance(value, datetime):
+-                return value
+-            else:
+-                # convert cx_oracle datetime object returned pre-python 2.4
+-                return datetime(value.year, value.month,
+-                    value.day,value.hour, value.minute, value.second)
+-        return process
++    pass
+ 
+ # Note:
+ # Oracle DATE == DATETIME
+@@ -110,15 +102,7 @@
+ 
+ # only if cx_oracle contains TIMESTAMP
+ class _OracleTimestamp(sqltypes.TIMESTAMP):
+-    def result_processor(self, dialect):
+-        def process(value):
+-            if value is None or isinstance(value, datetime):
+-                return value
+-            else:
+-                # convert cx_oracle datetime object returned pre-python 2.4
+-                return datetime(value.year, value.month,
+-                    value.day,value.hour, value.minute, value.second)
+-        return process
++    pass
+ 
+ class _LOBMixin(object):
+     def result_processor(self, dialect):

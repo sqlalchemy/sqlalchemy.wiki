@@ -1,0 +1,91 @@
+Index: test/sql/testtypes.py
+===================================================================
+--- test/sql/testtypes.py	(revision 2672)
++++ test/sql/testtypes.py	(working copy)
+@@ -178,7 +178,10 @@
+             self.assert_(isinstance(x['plain_data'], unicode) and x['plain_data'] == unicodedata)
+         finally:
+             db.engine.dialect.convert_unicode = prev_unicode
+-    
++    def testlength(self):
++        """checks the database correctly understands the length of a unicode string"""
++        teststr = u'aaa\x1234'
++        self.assert_(db.func.length(teststr).scalar() == len(teststr))
+ 
+ 
+ class BinaryTest(AssertMixin):
+Index: test/sql/query.py
+===================================================================
+--- test/sql/query.py	(revision 2672)
++++ test/sql/query.py	(working copy)
+@@ -402,6 +402,19 @@
+             con.execute("""drop trigger paj""")
+             meta.drop_all()
+ 
++    @testbase.supported('mssql')
++    def test_insertid_schema(self):
++        meta = BoundMetaData(testbase.db)
++        con = testbase.db.connect()
++        con.execute('create schema paj')
++        tbl = Table('test', meta, Column('id', Integer, primary_key=True), schema='paj')
++        tbl.create()        
++        try:
++            tbl.insert().execute({'id':1})        
++        finally:
++            tbl.drop()
++            con.execute('drop schema paj')
++        
+ 
+ class CompoundTest(PersistTest):
+     """test compound statements like UNION, INTERSECT, particularly their ability to nest on
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 2672)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -143,7 +143,7 @@
+     def get_col_spec(self):
+         return "VARCHAR(%(length)s)" % {'length' : self.length}
+ 
+-class MSNVarchar(MSString):
++class MSNVarchar(sqltypes.Unicode):
+     def get_col_spec(self):
+         if self.length:
+             return "NVARCHAR(%(length)s)" % {'length' : self.length}
+@@ -240,7 +240,7 @@
+ 
+             if self.IINSERT:
+                 # TODO: quoting rules for table name here ?
+-                self.cursor.execute("SET IDENTITY_INSERT %s ON" % self.compiled.statement.table.name)
++                self.cursor.execute("SET IDENTITY_INSERT %s ON" % self.compiled.statement.table.fullname)
+ 
+         super(MSSQLExecutionContext, self).pre_exec()
+ 
+@@ -253,7 +253,7 @@
+         if self.compiled.isinsert:
+             if self.IINSERT:
+                 # TODO: quoting rules for table name here ?
+-                self.cursor.execute("SET IDENTITY_INSERT %s OFF" % self.compiled.statement.table.name)
++                self.cursor.execute("SET IDENTITY_INSERT %s OFF" % self.compiled.statement.table.fullname)
+                 self.IINSERT = False
+             elif self.HASIDENT:
+                 if self.dialect.use_scope_identity:
+@@ -330,7 +330,7 @@
+         super(MSSQLDialect, self).__init__(**params)
+         self.auto_identity_insert = auto_identity_insert
+         self.text_as_varchar = False
+-        self.use_scope_identity = True
++        self.use_scope_identity = False
+         self.set_default_schema_name("dbo")
+ 
+     def dbapi(cls, module_name=None):
+@@ -570,6 +570,10 @@
+         return module
+     import_dbapi = classmethod(import_dbapi)
+     
++    def __init__(self, **params):
++        super(MSSQLDialect_pymssql, self).__init__(**params)
++        self.use_scope_identity = True
++
+     def supports_sane_rowcount(self):
+         return True
+ 

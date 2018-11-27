@@ -1,0 +1,13 @@
+--- /Users/terry/toys/SQLAlchemy-0.4.0beta4/examples/sharding/attribute_shard.py	2007-08-22 12:47:41.000000000 -0700
++++ sabug3.py	2007-08-30 14:02:52.000000000 -0700
+@@ -160,7 +160,9 @@
+ 
+ # step 7.  mappers
+ mapper(WeatherLocation, weather_locations, properties={
+-    'reports':relation(Report, backref='location')
++    'reports':relation(Report, backref='location'),
++    'city': deferred(weather_locations.c.city),
++    
+ })
+ 
+ mapper(Report, weather_reports)    

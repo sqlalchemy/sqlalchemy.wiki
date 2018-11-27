@@ -1,0 +1,21 @@
+--- sqlalchemy/databases/postgres.py	2008-07-01 10:13:02.000000000 -0600
++++ sqlalchemy/databases/postgres.py	2008-07-01 10:14:10.000000000 -0600
+@@ -32,6 +32,10 @@
+     def get_col_spec(self):
+         return "INET"
+ 
++class PGCidr(sqltypes.TypeEngine):
++    def get_col_spec(self):
++        return "CIDR"
++
+ class PGMacAddr(sqltypes.TypeEngine):
+     def get_col_spec(self):
+         return "MACADDR"
+@@ -200,6 +204,7 @@
+     'float' : PGFloat,
+     'real' : PGFloat,
+     'inet': PGInet,
++    'cidr': PGCidr,
+     'macaddr': PGMacAddr,
+     'double precision' : PGFloat,
+     'timestamp' : PGDateTime,

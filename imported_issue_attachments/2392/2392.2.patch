@@ -1,0 +1,111 @@
+diff -r e7f727ce2a9c lib/sqlalchemy/engine/base.py
+--- a/lib/sqlalchemy/engine/base.py	Wed Feb 01 12:09:47 2012 -0500
++++ b/lib/sqlalchemy/engine/base.py	Sat Feb 04 11:57:52 2012 -0500
+@@ -2613,10 +2613,11 @@
+             if dialect.requires_name_normalize:
+                 colname = dialect.normalize_name(colname)
+ 
+-            self.keys.append(colname)
++            self.keys.append(name)
+             if obj:
+                 for o in obj:
+-                    keymap[o] = rec
++                    if keymap.setdefault(o, rec) is not rec:
++                        keymap[o] = (processor, obj, None)
+ 
+         if parent._echo:
+             context.engine.logger.debug(
+diff -r e7f727ce2a9c lib/sqlalchemy/sql/compiler.py
+--- a/lib/sqlalchemy/sql/compiler.py	Wed Feb 01 12:09:47 2012 -0500
++++ b/lib/sqlalchemy/sql/compiler.py	Sat Feb 04 11:57:52 2012 -0500
+@@ -380,13 +380,14 @@
+         if name is None:
+             raise exc.CompileError("Cannot compile Column object until "
+                                    "it's 'name' is assigned.")
++        key = column.key
+ 
+         is_literal = column.is_literal
+         if not is_literal and isinstance(name, sql._generated_label):
+             name = self._truncated_identifier("colident", name)
+ 
+         if result_map is not None:
+-            result_map[name.lower()] = (name, (column, ), column.type)
++            result_map[name.lower()] = (key, (column, name), column.type)
+ 
+         if is_literal:
+             name = self.escape_literal_column(name)
+diff -r e7f727ce2a9c test/sql/test_query.py
+--- a/test/sql/test_query.py	Wed Feb 01 12:09:47 2012 -0500
++++ b/test/sql/test_query.py	Sat Feb 04 11:57:52 2012 -0500
+@@ -29,6 +29,7 @@
+             Column('user_name', VARCHAR(20)),
+             test_needs_acid=True
+         )
++
+         metadata.create_all()
+ 
+     @engines.close_first
+@@ -1181,7 +1182,63 @@
+             ]
+         )
+ 
++class KeyTargetingTest(fixtures.TablesTest):
++    run_inserts = 'once'
++    run_deletes = None
+ 
++    @classmethod
++    def define_tables(cls, metadata):
++        keyed1 = Table('keyed1', metadata,
++                Column("a", CHAR(1), key="b"),
++                Column("c", CHAR(1), key="q")
++        )
++        keyed2 = Table('keyed2', metadata,
++                Column("a", CHAR(1)),
++                Column("b", CHAR(1)),
++        )
++
++    @classmethod
++    def insert_data(cls):
++        self.tables.keyed1.insert().execute(dict(b="a1", q="c1"))
++        self.tables.keyed2.insert().execute(dict(a="a2", b="b2"))
++
++    def test_keyed_accessor_single(self):
++        keyed1 = self.tables.keyed1
++        row = testing.db.execute(keyed1.select()).first()
++
++        eq_(row.b, "a1")
++        eq_(row.q, "c1")
++        eq_(row.a, "a1")
++        eq_(row.c, "c1")
++
++    def test_keyed_accessor_single_labeled(self):
++        keyed1 = self.tables.keyed1
++        row = testing.db.execute(keyed1.select().apply_labels()).first()
++
++        eq_(row.b, "a1")
++        eq_(row.q, "c1")
++        eq_(row.a, "a1")
++        eq_(row.c, "c1")
++
++    def test_keyed_accessor_composite(self):
++        keyed1 = self.tables.keyed1
++        keyed2 = self.tables.keyed2
++
++        row = testing.db.execute(select([keyed1, keyed2])).first()
++        eq_(row.b, "a1")
++        eq_(row.q, "c1")
++        eq_(row.a, "a1")
++        eq_(row.c, "c1")
++
++    def test_keyed_accessor_composite_labeled(self):
++        keyed1 = self.tables.keyed1
++        keyed2 = self.tables.keyed2
++
++        row = testing.db.execute(select([keyed1, keyed2]).apply_labels()).first()
++        eq_(row.b, "a1")
++        eq_(row.q, "c1")
++        eq_(row.a, "a1")
++        eq_(row.c, "c1")
+ 
+ class LimitTest(fixtures.TestBase):
+ 

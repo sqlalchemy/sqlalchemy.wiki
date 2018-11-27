@@ -1,0 +1,198 @@
+2007-06-06 20:42:29,196 INFO sqlalchemy.engine.base.Engine.0x..8c DESCRIBE `msg`
+2007-06-06 20:42:29,197 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,200 INFO sqlalchemy.engine.base.Engine.0x..8c DESCRIBE `msg_type`
+2007-06-06 20:42:29,201 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,202 INFO sqlalchemy.engine.base.Engine.0x..8c DESCRIBE `task`
+2007-06-06 20:42:29,203 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,204 INFO sqlalchemy.engine.base.Engine.0x..8c DESCRIBE `task_type`
+2007-06-06 20:42:29,205 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,206 INFO sqlalchemy.engine.base.Engine.0x..8c DESCRIBE `prj`
+2007-06-06 20:42:29,206 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,208 INFO sqlalchemy.engine.base.Engine.0x..8c DESCRIBE `task_status`
+2007-06-06 20:42:29,208 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,210 INFO sqlalchemy.engine.base.Engine.0x..8c 
+DROP TABLE msg
+2007-06-06 20:42:29,210 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,249 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,250 INFO sqlalchemy.engine.base.Engine.0x..8c 
+DROP TABLE msg_type
+2007-06-06 20:42:29,250 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,285 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,285 INFO sqlalchemy.engine.base.Engine.0x..8c 
+DROP TABLE task
+2007-06-06 20:42:29,285 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,288 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,288 INFO sqlalchemy.engine.base.Engine.0x..8c 
+DROP TABLE task_type
+2007-06-06 20:42:29,289 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,290 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,291 INFO sqlalchemy.engine.base.Engine.0x..8c 
+DROP TABLE prj
+2007-06-06 20:42:29,291 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,293 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,294 INFO sqlalchemy.engine.base.Engine.0x..8c 
+DROP TABLE task_status
+2007-06-06 20:42:29,294 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,295 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,298 INFO sqlalchemy.engine.base.Engine.0x..8c DESCRIBE `task_status`
+2007-06-06 20:42:29,298 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,300 INFO sqlalchemy.engine.base.Engine.0x..8c ROLLBACK
+2007-06-06 20:42:29,300 INFO sqlalchemy.engine.base.Engine.0x..8c DESCRIBE `prj`
+2007-06-06 20:42:29,300 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,301 INFO sqlalchemy.engine.base.Engine.0x..8c ROLLBACK
+2007-06-06 20:42:29,302 INFO sqlalchemy.engine.base.Engine.0x..8c DESCRIBE `task_type`
+2007-06-06 20:42:29,302 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,303 INFO sqlalchemy.engine.base.Engine.0x..8c ROLLBACK
+2007-06-06 20:42:29,304 INFO sqlalchemy.engine.base.Engine.0x..8c DESCRIBE `task`
+2007-06-06 20:42:29,304 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,305 INFO sqlalchemy.engine.base.Engine.0x..8c ROLLBACK
+2007-06-06 20:42:29,306 INFO sqlalchemy.engine.base.Engine.0x..8c DESCRIBE `msg_type`
+2007-06-06 20:42:29,306 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,307 INFO sqlalchemy.engine.base.Engine.0x..8c ROLLBACK
+2007-06-06 20:42:29,308 INFO sqlalchemy.engine.base.Engine.0x..8c DESCRIBE `msg`
+2007-06-06 20:42:29,308 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,309 INFO sqlalchemy.engine.base.Engine.0x..8c ROLLBACK
+2007-06-06 20:42:29,310 INFO sqlalchemy.engine.base.Engine.0x..8c 
+CREATE TABLE task_status (
+	id INTEGER NOT NULL AUTO_INCREMENT, 
+	PRIMARY KEY (id)
+) ENGINE=InnoDB
+
+
+2007-06-06 20:42:29,310 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,320 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,322 INFO sqlalchemy.engine.base.Engine.0x..8c 
+CREATE TABLE prj (
+	id INTEGER NOT NULL AUTO_INCREMENT, 
+	created DATETIME NOT NULL, 
+	title VARCHAR(100) NOT NULL, 
+	PRIMARY KEY (id)
+) ENGINE=InnoDB
+
+
+2007-06-06 20:42:29,322 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,328 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,329 INFO sqlalchemy.engine.base.Engine.0x..8c 
+CREATE TABLE task_type (
+	id INTEGER NOT NULL AUTO_INCREMENT, 
+	PRIMARY KEY (id)
+) ENGINE=InnoDB
+
+
+2007-06-06 20:42:29,329 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,336 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,338 INFO sqlalchemy.engine.base.Engine.0x..8c 
+CREATE TABLE task (
+	id INTEGER NOT NULL AUTO_INCREMENT, 
+	status_id INTEGER NOT NULL, 
+	title VARCHAR(100) NOT NULL, 
+	task_type_id INTEGER NOT NULL, 
+	prj_id INTEGER NOT NULL, 
+	PRIMARY KEY (id), 
+	 FOREIGN KEY(status_id) REFERENCES task_status (id), 
+	 FOREIGN KEY(task_type_id) REFERENCES task_type (id), 
+	 FOREIGN KEY(prj_id) REFERENCES prj (id)
+) ENGINE=InnoDB
+
+
+2007-06-06 20:42:29,338 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,363 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,365 INFO sqlalchemy.engine.base.Engine.0x..8c 
+CREATE TABLE msg_type (
+	id INTEGER NOT NULL AUTO_INCREMENT, 
+	name VARCHAR(20) NOT NULL, 
+	display_name VARCHAR(20) NOT NULL, 
+	PRIMARY KEY (id), 
+	 UNIQUE (name), 
+	 UNIQUE (display_name)
+) ENGINE=InnoDB
+
+
+2007-06-06 20:42:29,365 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,368 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,372 INFO sqlalchemy.engine.base.Engine.0x..8c 
+CREATE TABLE msg (
+	id INTEGER NOT NULL AUTO_INCREMENT, 
+	posted DATETIME NOT NULL, 
+	type_id INTEGER NOT NULL, 
+	from_uid INTEGER NOT NULL, 
+	to_uid INTEGER NOT NULL, 
+	task_id INTEGER, 
+	time_est_days INTEGER, 
+	subject VARCHAR(60), 
+	body TEXT, 
+	new BOOL NOT NULL, 
+	removed_by_sender BOOL NOT NULL, 
+	removed_by_recipient BOOL NOT NULL, 
+	PRIMARY KEY (id), 
+	 FOREIGN KEY(type_id) REFERENCES msg_type (id), 
+	 FOREIGN KEY(task_id) REFERENCES task (id)
+) ENGINE=InnoDB
+
+
+2007-06-06 20:42:29,372 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,379 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,379 INFO sqlalchemy.engine.base.Engine.0x..8c CREATE INDEX ix_msg_type_id ON msg (type_id)
+2007-06-06 20:42:29,380 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,399 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,400 INFO sqlalchemy.engine.base.Engine.0x..8c CREATE INDEX ix_msg_to_uid ON msg (to_uid)
+2007-06-06 20:42:29,400 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,421 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,422 INFO sqlalchemy.engine.base.Engine.0x..8c CREATE INDEX ix_msg_posted ON msg (posted)
+2007-06-06 20:42:29,422 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,442 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,443 INFO sqlalchemy.engine.base.Engine.0x..8c CREATE INDEX ix_msg_from_uid ON msg (from_uid)
+2007-06-06 20:42:29,443 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,467 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,467 INFO sqlalchemy.engine.base.Engine.0x..8c CREATE INDEX ix_msg_task_id ON msg (task_id)
+2007-06-06 20:42:29,467 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,477 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,479 INFO sqlalchemy.engine.base.Engine.0x..8c INSERT INTO prj (title) values('project 1');
+2007-06-06 20:42:29,479 INFO sqlalchemy.engine.base.Engine.0x..8c None
+/usr/lib/python2.5/site-packages/SQLAlchemy-0.3.8-py2.5.egg/sqlalchemy/databases/mysql.py:1025: Warning: Field 'created' doesn't have a default value
+  cursor.execute(statement, parameters)
+2007-06-06 20:42:29,482 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,484 INFO sqlalchemy.engine.base.Engine.0x..8c INSERT INTO task_status (id) values(1);
+2007-06-06 20:42:29,484 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,485 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,486 INFO sqlalchemy.engine.base.Engine.0x..8c INSERT INTO task_type(id) values(1);
+2007-06-06 20:42:29,486 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,487 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,488 INFO sqlalchemy.engine.base.Engine.0x..8c INSERT INTO task (title, task_type_id, status_id, prj_id) values('task 1',1,1,1);
+2007-06-06 20:42:29,488 INFO sqlalchemy.engine.base.Engine.0x..8c None
+2007-06-06 20:42:29,489 INFO sqlalchemy.engine.base.Engine.0x..8c COMMIT
+2007-06-06 20:42:29,515 INFO sqlalchemy.engine.base.Engine.0x..8c SELECT task.title AS task_title, task.prj_id AS task_prj_id, task.status_id AS task_status_id, prop_c_s.props_cnt AS prop_c_s_props_cnt, task.task_type_id AS task_task_type_id, task.id AS task_id 
+FROM task JOIN (SELECT task.id AS task_id, count(msg.id) AS props_cnt 
+FROM task LEFT OUTER JOIN msg ON task.id = msg.task_id GROUP BY task.id) AS prop_c_s ON task.id = prop_c_s.task_id ORDER BY task.id 
+ LIMIT 10 OFFSET 0
+2007-06-06 20:42:29,515 INFO sqlalchemy.engine.base.Engine.0x..8c []
+1 task 1 0
+2007-06-06 20:42:29,525 INFO sqlalchemy.engine.base.Engine.0x..8c SELECT task.id, task.status_id, task.title, task.task_type_id, task.prj_id, prop_c_s.task_id, prop_c_s.props_cnt 
+FROM task JOIN (SELECT task.id AS task_id, count(msg.id) AS props_cnt 
+FROM task LEFT OUTER JOIN msg ON task.id = msg.task_id GROUP BY task.id) AS prop_c_s ON task.id = prop_c_s.task_id 
+ LIMIT 10 OFFSET 0
+2007-06-06 20:42:29,525 INFO sqlalchemy.engine.base.Engine.0x..8c []
+1 task 1 0
+2007-06-06 20:42:29,558 INFO sqlalchemy.engine.base.Engine.0x..8c SELECT task.title AS task_title, task.prj_id AS task_prj_id, task.status_id AS task_status_id, prop_c_s.props_cnt AS prop_c_s_props_cnt, task.task_type_id AS task_task_type_id, anon_fe68.id AS anon_fe68_id, task.id AS task_id 
+FROM (SELECT task.id AS task_id, prop_c_s.task_id AS prop_c_s_task_id, task.id AS task_oid 
+FROM task JOIN (SELECT task.id AS task_id, count(msg.id) AS props_cnt 
+FROM task LEFT OUTER JOIN msg ON task.id = msg.task_id GROUP BY task.id) AS prop_c_s ON task.id = prop_c_s.task_id ORDER BY task.id 
+ LIMIT 10 OFFSET 0) AS tbl_row_count, task JOIN (SELECT task.id AS task_id, count(msg.id) AS props_cnt 
+FROM task LEFT OUTER JOIN msg ON task.id = msg.task_id GROUP BY task.id) AS prop_c_s ON task.id = prop_c_s.task_id LEFT OUTER JOIN task_type AS anon_fe68 ON anon_fe68.id = task.task_type_id 
+WHERE task.id = tbl_row_count.task_id AND task.id = tbl_row_count.prop_c_s_task_id AND prop_c_s.task_id = tbl_row_count.task_id AND prop_c_s.task_id = tbl_row_count.prop_c_s_task_id ORDER BY tbl_row_count.task_id, anon_fe68.id
+2007-06-06 20:42:29,558 INFO sqlalchemy.engine.base.Engine.0x..8c []
+Traceback (most recent call last):
+  File "./qqq.py", line 123, in <module>
+    for t in session.query(cls.mapper).limit(10).offset(0).list():
+  File "build/bdist.linux-i686/egg/sqlalchemy/orm/query.py", line 829, in list
+  File "build/bdist.linux-i686/egg/sqlalchemy/orm/query.py", line 842, in __iter__
+  File "build/bdist.linux-i686/egg/sqlalchemy/orm/query.py", line 326, in select_whereclause
+  File "build/bdist.linux-i686/egg/sqlalchemy/orm/query.py", line 955, in _select_statement
+  File "build/bdist.linux-i686/egg/sqlalchemy/orm/query.py", line 857, in execute
+  File "build/bdist.linux-i686/egg/sqlalchemy/orm/query.py", line 916, in instances
+  File "build/bdist.linux-i686/egg/sqlalchemy/orm/mapper.py", line 1414, in _instance
+  File "build/bdist.linux-i686/egg/sqlalchemy/orm/mapper.py", line 924, in identity_key_from_row
+  File "build/bdist.linux-i686/egg/sqlalchemy/engine/base.py", line 1173, in __getitem__
+  File "build/bdist.linux-i686/egg/sqlalchemy/engine/base.py", line 994, in _get_col
+  File "build/bdist.linux-i686/egg/sqlalchemy/engine/base.py", line 931, in _convert_key
+sqlalchemy.exceptions.NoSuchColumnError: "Could not locate column in row for column 'Column('task_id',Integer(),primary_key=True,nullable=False)'"

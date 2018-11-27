@@ -1,0 +1,111 @@
+Index: test/sql/test_query.py
+===================================================================
+--- test/sql/test_query.py	(revision 6520)
++++ test/sql/test_query.py	(working copy)
+@@ -721,6 +721,7 @@
+         finally:
+             shadowed.drop(checkfirst=True)
+ 
++    @testing.emits_warning('.*empty sequence.*')
+     def test_in_filtering(self):
+         """test the behavior of the in_() function."""
+ 
+@@ -747,6 +748,7 @@
+         # Null values are not outside any set
+         assert len(r) == 0
+ 
++    @testing.emits_warning('.*empty sequence.*')
+     @testing.fails_on('firebird', "kinterbasdb doesn't send full type information")
+     def test_bind_in(self):
+         users.insert().execute(user_id = 7, user_name = 'jack')
+@@ -761,6 +763,7 @@
+         r = s.execute(search_key=None).fetchall()
+         assert len(r) == 0
+ 
++    @testing.emits_warning('.*empty sequence.*')
+     @testing.fails_on('firebird', 'FIXME: unknown')
+     @testing.fails_on('maxdb', 'FIXME: unknown')
+     @testing.fails_on('oracle', 'FIXME: unknown')
+@@ -772,15 +775,9 @@
+         users.insert().execute(user_id = 8, user_name = 'fred')
+         users.insert().execute(user_id = 9, user_name = None)
+ 
+-        s = users.select(users.c.user_name.in_([]) == True)
++        s = users.select(users.c.user_name.in_([]))
+         r = s.execute().fetchall()
+         assert len(r) == 0
+-        s = users.select(users.c.user_name.in_([]) == False)
+-        r = s.execute().fetchall()
+-        assert len(r) == 2
+-        s = users.select(users.c.user_name.in_([]) == None)
+-        r = s.execute().fetchall()
+-        assert len(r) == 1
+ 
+ class PercentSchemaNamesTest(TestBase):
+     """tests using percent signs, spaces in table and column names.
+Index: test/sql/test_select.py
+===================================================================
+--- test/sql/test_select.py	(revision 6520)
++++ test/sql/test_select.py	(working copy)
+@@ -1254,6 +1254,7 @@
+         
+         assert [str(c) for c in s.c] == ["id", "hoho"]
+ 
++    @testing.emits_warning('.*empty sequence.*')
+     def test_in(self):
+         self.assert_compile(select([table1], table1.c.myid.in_(['a'])),
+         "SELECT mytable.myid, mytable.name, mytable.description FROM mytable WHERE mytable.myid IN (:myid_1)")
+Index: test/dialect/test_postgresql.py
+===================================================================
+--- test/dialect/test_postgresql.py	(revision 6520)
++++ test/dialect/test_postgresql.py	(working copy)
+@@ -985,6 +985,18 @@
+             'SELECT DISTINCT ON (mytable.id, mytable.a) mytable.id, mytable.a \n'
+             'FROM mytable')
+ 
++    @testing.emits_warning('.*empty sequence.*')
++    def test_in_with_empty_sequence(self):
++        t = Table('mytable', MetaData(testing.db),
++                  Column('id', Integer, primary_key=True),
++                  Column('a', String(8)))
++
++        eq_(
++            str(t.select().where(t.c.id.in_([]))),
++            'SELECT mytable.id, mytable.a \n'
++            'FROM mytable \n'
++            'WHERE false')
++
+     def test_schema_reflection(self):
+         """note: this test requires that the 'test_schema' schema be separate and accessible by the test user"""
+ 
+Index: lib/sqlalchemy/dialects/postgresql/base.py
+===================================================================
+--- lib/sqlalchemy/dialects/postgresql/base.py	(revision 6520)
++++ lib/sqlalchemy/dialects/postgresql/base.py	(working copy)
+@@ -325,6 +325,11 @@
+         return "EXTRACT(%s FROM %s)" % (
+             field, self.process(extract.expr.op('::')(sql.literal_column('timestamp'))))
+ 
++    def visit_ne(self, element, **kw):
++        if element.left is element.right:
++            return "false"
++        return '%s != %s' % (self.process(element.left), self.process(element.right))
++
+ class PGDDLCompiler(compiler.DDLCompiler):
+     def get_column_specification(self, column, **kwargs):
+         colspec = self.preparer.format_column(column)
+Index: lib/sqlalchemy/sql/expression.py
+===================================================================
+--- lib/sqlalchemy/sql/expression.py	(revision 6520)
++++ lib/sqlalchemy/sql/expression.py	(working copy)
+@@ -1499,6 +1507,10 @@
+ 
+         if len(args) == 0:
+             # Special case handling for empty IN's, behave like comparison against zero row selectable
++            # We use != to build the contradiction, as that's a relatively database independent way to do it.
++            util.warn(("The IN-predicate on \"%s\" was invoked with an empty sequence. "
++                       "This results in a contradiction, which nonetheless can be "
++                       "expensive to evaluate.") % self)
+             return self != self
+ 
+         return self.__compare(op, ClauseList(*args).self_group(against=op), negate=negate_op)

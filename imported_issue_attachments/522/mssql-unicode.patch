@@ -1,0 +1,156 @@
+Index: test/sql/testtypes.py
+===================================================================
+--- test/sql/testtypes.py	(revision 2425)
++++ test/sql/testtypes.py	(working copy)
+@@ -29,13 +29,14 @@
+     def copy(self):
+         return MyDecoratedType()
+         
+-class MyUnicodeType(types.Unicode):
++class MyUnicodeType(types.TypeDecorator):
++    impl = Unicode
+     def convert_bind_param(self, value, engine):
+         return "UNI_BIND_IN"+ value
+     def convert_result_value(self, value, engine):
+         return value + "UNI_BIND_OUT"
+     def copy(self):
+-        return MyUnicodeType(self.impl.length)
++        return MyUnicodeType()
+ 
+ class AdaptTest(PersistTest):
+     def testadapt(self):
+@@ -52,9 +53,9 @@
+         assert t2 != t3
+         assert t3 != t1
+     
+-    def testdecorator(self):
+-        t1 = Unicode(20)
+-        t2 = Unicode()
++    def testdecorator(self):    
++        t1 = MyDecoratedType(20)
++        t2 = MyDecoratedType()
+         assert isinstance(t1.impl, String)
+         assert not isinstance(t1.impl, TEXT)
+         assert (t1.impl.length == 20)
+@@ -62,18 +63,6 @@
+         assert t2.impl.length is None
+ 
+ 
+-    def testdialecttypedecorators(self):
+-        """test that a a Dialect can provide a dialect-specific subclass of a TypeDecorator subclass."""
+-        import sqlalchemy.databases.mssql as mssql
+-        dialect = mssql.MSSQLDialect()
+-        # run the test twice to insure the caching step works too
+-        for x in range(0, 1):
+-            col = Column('', Unicode(length=10))
+-            dialect_type = col.type.dialect_impl(dialect)
+-            assert isinstance(dialect_type, mssql.MSUnicode)
+-            assert dialect_type.get_col_spec() == 'NVARCHAR(10)'
+-            assert isinstance(dialect_type.impl, mssql.MSString)
+-            
+ class OverrideTest(PersistTest):
+     """tests user-defined types, including a full type as well as a TypeDecorator"""
+ 
+Index: test/engine/reflection.py
+===================================================================
+--- test/engine/reflection.py	(revision 2425)
++++ test/engine/reflection.py	(working copy)
+@@ -423,7 +423,7 @@
+         try:
+             table = Table(
+                 'override_test', meta2,
+-                Column('col2', Unicode()),
++                Column('col2', Unicode(20)),
+                 Column('col4', String(30)), autoload=True)
+         
+             print repr(table)
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 2425)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -220,40 +220,25 @@
+             return value.date()
+         return value
+ 
+-class MSText(sqltypes.TEXT):
+-    def get_col_spec(self):
+-        return "TEXT"
+-
+ class MSString(sqltypes.String):
+     def get_col_spec(self):
+         return "VARCHAR(%(length)s)" % {'length' : self.length}
+ 
+-class MSNVarchar(MSString):
+-    """NVARCHAR string, does Unicode conversion if `dialect.convert_encoding` is True.
+-    """
+-
+-    impl = sqltypes.Unicode
+-
++class MSText(sqltypes.TEXT):
+     def get_col_spec(self):
+-        if self.length:
+-            return "NVARCHAR(%(length)s)" % {'length' : self.length}
+-        else:
+-            return "NTEXT"
++        return "TEXT"
+ 
+-class AdoMSNVarchar(MSNVarchar):
+-    def convert_bind_param(self, value, dialect):
+-        return value
+-
+-    def convert_result_value(self, value, dialect):
+-        return value        
+-
+ class MSUnicode(sqltypes.Unicode):
+-    """Unicode subclass, does Unicode conversion in all cases, uses NVARCHAR impl."""
++    """Unicode subclass, does Unicode conversion in all cases."""
++    def get_col_spec(self):
++        return "NVARCHAR(%(length)s)" % {'length' : self.length}
+ 
+-    impl = MSNVarchar
++class MSNText(sqltypes.NTEXT):
++    def get_col_spec(self):
++        return "NTEXT"
+ 
+ class AdoMSUnicode(MSUnicode):
+-    impl = AdoMSNVarchar
++    """adodbapi/pyodbc Unicode subclass; keeps unicode as Python Unicode objects."""
+ 
+     def convert_bind_param(self, value, dialect):
+         return value
+Index: lib/sqlalchemy/types.py
+===================================================================
+--- lib/sqlalchemy/types.py	(revision 2425)
++++ lib/sqlalchemy/types.py	(working copy)
+@@ -202,7 +202,7 @@
+         if cls is not String or len(args) > 0 or kwargs.has_key('length'):
+             return super(String, cls).__new__(cls, *args, **kwargs)
+         else:
+-            return super(String, TEXT).__new__(TEXT, *args, **kwargs)
++            return TEXT(*args, **kwargs)
+ 
+     def __init__(self, length = None):
+         self.length = length
+@@ -228,8 +228,12 @@
+     def compare_values(self, x, y):
+         return x == y
+ 
+-class Unicode(TypeDecorator):
+-    impl = String
++class Unicode(String):
++    def __new__(cls, *args, **kwargs):
++        if cls is not Unicode or len(args) > 0 or kwargs.has_key('length'):
++            return super(Unicode, cls).__new__(cls, *args, **kwargs)
++        else:
++            return NTEXT(*args, **kwargs)
+ 
+     def convert_bind_param(self, value, dialect):
+          if value is not None and isinstance(value, unicode):
+@@ -363,6 +367,7 @@
+ 
+ class FLOAT(Float):pass
+ class TEXT(String):pass
++class NTEXT(Unicode):pass
+ class DECIMAL(Numeric):pass
+ class INT(Integer):pass
+ INTEGER = INT

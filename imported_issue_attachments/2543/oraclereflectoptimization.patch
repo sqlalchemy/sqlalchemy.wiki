@@ -1,0 +1,47 @@
+diff -r 56f472e56563 lib/sqlalchemy/dialects/oracle/base.py
+--- a/lib/sqlalchemy/dialects/oracle/base.py	Thu Aug 09 17:38:59 2012 -0400
++++ b/lib/sqlalchemy/dialects/oracle/base.py	Fri Aug 10 09:38:12 2012 -0400
+@@ -987,6 +987,23 @@
+              ac.constraint_name,
+              ac.constraint_type,
+              loc.column_name AS local_column,
++             CAST(NULL AS CHAR) AS remote_table,
++             CAST(NULL AS CHAR) AS remote_column,
++             CAST(NULL AS CHAR) AS remote_owner,
++             loc.position as loc_pos,
++             CAST(NULL AS NUMBER) as rem_pos
++           FROM all_constraints%(dblink)s ac,
++             all_cons_columns%(dblink)s loc
++           WHERE ac.table_name = :table_name
++           AND ac.constraint_type = 'P'
++           AND ac.owner = :owner
++           AND ac.owner = loc.owner
++           AND ac.constraint_name = loc.constraint_name
++        UNION ALL
++        SELECT
++             ac.constraint_name,
++             ac.constraint_type,
++             loc.column_name AS local_column,
+              rem.table_name AS remote_table,
+              rem.column_name AS remote_column,
+              rem.owner AS remote_owner,
+@@ -996,14 +1013,14 @@
+              all_cons_columns%(dblink)s loc,
+              all_cons_columns%(dblink)s rem
+            WHERE ac.table_name = :table_name
+-           AND ac.constraint_type IN ('R','P')
++           AND ac.constraint_type = 'R'
+            AND ac.owner = :owner
+            AND ac.owner = loc.owner
+            AND ac.constraint_name = loc.constraint_name
+-           AND ac.r_owner = rem.owner(+)
+-           AND ac.r_constraint_name = rem.constraint_name(+)
+-           AND (rem.position IS NULL or loc.position=rem.position)
+-           ORDER BY ac.constraint_name, loc.position""" % {'dblink': dblink}),
++           AND ac.r_owner = rem.owner
++           AND ac.r_constraint_name = rem.constraint_name
++           AND loc.position=rem.position
++        ORDER BY constraint_name, loc_pos""" % {'dblink': dblink}),
+             table_name=table_name, owner=schema)
+         constraint_data = rp.fetchall()
+         return constraint_data

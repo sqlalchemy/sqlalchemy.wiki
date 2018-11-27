@@ -1,0 +1,33 @@
+Index: test/orm/inheritance/test_basic.py
+===================================================================
+--- test/orm/inheritance/test_basic.py	(revision 6130)
++++ test/orm/inheritance/test_basic.py	(working copy)
+@@ -71,8 +71,9 @@
+ class FalseDiscriminatorTest(_base.MappedTest):
+     @classmethod
+     def define_tables(cls, metadata):
+-        global t1
++        global t1, t2
+         t1 = Table('t1', metadata, Column('id', Integer, primary_key=True), Column('type', Integer, nullable=False))
++        t2 = Table('t2', metadata, Column('id', Integer, primary_key=True), Column('type', Boolean, nullable=False))
+         
+     def test_false_discriminator(self):
+         class Foo(object):pass
+@@ -87,6 +88,17 @@
+         sess.expunge_all()
+         assert isinstance(sess.query(Foo).one(), Bar)
+         
++        class Ding(object):pass
++        class Bat(Ding):pass
++        mapper(Ding, t2, polymorphic_on=t2.c.type, polymorphic_identity=False)
++        mapper(Bat, inherits=Ding, polymorphic_identity=True)
++        f1 = Ding()
++        sess.add(f1)
++        sess.flush()
++        assert f1.type == False
++        sess.expunge_all()
++        assert sess.query(Ding).one()!=None
++        
+ class PolymorphicSynonymTest(_base.MappedTest):
+     @classmethod
+     def define_tables(cls, metadata):

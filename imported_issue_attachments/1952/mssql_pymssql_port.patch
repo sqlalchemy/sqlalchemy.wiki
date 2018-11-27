@@ -1,0 +1,32 @@
+diff -r 675ed2304a65 lib/sqlalchemy/dialects/mssql/pymssql.py
+--- a/lib/sqlalchemy/dialects/mssql/pymssql.py	Sat Oct 23 18:09:36 2010 -0400
++++ b/lib/sqlalchemy/dialects/mssql/pymssql.py	Sat Oct 23 23:30:25 2010 -0400
+@@ -80,23 +80,25 @@ class MSDialect_pymssql(MSDialect):
+         if m:
+             return tuple(int(x) for x in m.group(1, 2, 3, 4))
+         else:
+             return None
+ 
+     def create_connect_args(self, url):
+         opts = url.translate_connect_args(username='user')
+         opts.update(url.query)
+-        opts.pop('port', None)
++        port = opts.pop('port', None)
++        if port and 'host' in opts:
++            opts['host'] += ',' + str(port)
+         return [[], opts]
+ 
+     def is_disconnect(self, e):
+         for msg in (
+             "Error 10054",
+             "Not connected to any MS SQL server",
+             "Connection is closed"
+         ):
+             if msg in str(e):
+                 return True
+         else:
+             return False
+ 
+-dialect = MSDialect_pymssql
+\ No newline at end of file
++dialect = MSDialect_pymssql

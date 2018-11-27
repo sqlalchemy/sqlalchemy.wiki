@@ -1,0 +1,45 @@
+diff -r a98001d03a2f lib/sqlalchemy/dialects/mssql/base.py
+--- a/lib/sqlalchemy/dialects/mssql/base.py	Thu Apr 05 14:31:28 2012 -0400
++++ b/lib/sqlalchemy/dialects/mssql/base.py	Tue Apr 17 08:23:27 2012 +0800
+@@ -985,6 +985,19 @@
+         else:
+             return ""
+ 
++    def update_from_clause(self, update_stmt,
++                                from_table, extra_froms,
++                                from_hints,
++                                **kw):
++        """In MSSQL, if the UPDATE statement involves an alias of the table to
++        be updated, then the table itself must be added to the FROM list as
++        well. Otherwise, it is optional. Here, we add it regardless.
++        """
++        return "FROM " + ', '.join(
++                    t._compiler_dispatch(self, asfrom=True,
++                                    fromhints=from_hints, **kw)
++                    for t in [from_table] + extra_froms)
++
+ class MSSQLStrictCompiler(MSSQLCompiler):
+     """A subclass of MSSQLCompiler which disables the usage of bind
+     parameters where not allowed natively by MS-SQL.
+diff -r a98001d03a2f test/sql/test_compiler.py
+--- a/test/sql/test_compiler.py	Thu Apr 05 14:31:28 2012 -0400
++++ b/test/sql/test_compiler.py	Tue Apr 17 08:23:27 2012 +0800
+@@ -2926,6 +2926,18 @@
+                 "UPDATE mytable SET name=:name "
+                 "FROM myothertable WHERE myothertable.otherid = mytable.myid")
+ 
++        self.assert_compile(u,
++                "UPDATE mytable SET name=:name "
++                "FROM mytable, myothertable WHERE myothertable.otherid = mytable.myid",
++                dialect=mssql.dialect())
++
++        self.assert_compile(u.where(table2.c.othername == mt.c.name),
++                "UPDATE mytable SET name=:name "
++                "FROM mytable, myothertable, mytable AS mytable_1 "
++                "WHERE myothertable.otherid = mytable.myid "
++                "AND myothertable.othername = mytable_1.name",
++                dialect=mssql.dialect())
++
+     def test_delete(self):
+         self.assert_compile(
+                         delete(table1, table1.c.myid == 7), 

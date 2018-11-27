@@ -1,0 +1,232 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 2477)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -588,7 +588,12 @@
+             del keys['port']
+         return [[], keys]
+ 
++    def get_disconnect_checker(self):
++        def disconnect_checker(e):
++            return isinstance(e, self.module.DatabaseError) and "Error 10054" in str(e)
++        return disconnect_checker
+ 
++
+ ##    This code is leftover from the initial implementation, for reference
+ ##    def do_begin(self, connection):
+ ##        """implementations might want to put logic here for turning autocommit on/off, etc."""
+@@ -646,7 +651,12 @@
+             connectors.append ("TrustedConnection=Yes")
+         return [[";".join (connectors)], {}]
+ 
++    def get_disconnect_checker(self):
++        def disconnect_checker(e):
++            return isinstance(e, self.module.Error) and '[08S01]' in e.args[1]
++        return disconnect_checker
+ 
++
+ class MSSQLDialect_adodbapi(MSSQLDialect):
+     try:
+         import adodbapi as module
+@@ -676,7 +686,12 @@
+             connectors.append("Integrated Security=SSPI")
+         return [[";".join (connectors)], {}]
+ 
++    def get_disconnect_checker(self):
++        def disconnect_checker(e):
++            return isinstance(e, self.module.adodbapi.DatabaseError) and "'connection failure'" in str(e)
++        return disconnect_checker
+ 
++
+ dialect_mapping = {
+     'pymssql':  MSSQLDialect_pymssql,
+     'pyodbc':   MSSQLDialect_pyodbc,
+Index: lib/sqlalchemy/databases/mysql.py
+===================================================================
+--- lib/sqlalchemy/databases/mysql.py	(revision 2477)
++++ lib/sqlalchemy/databases/mysql.py	(working copy)
+@@ -333,22 +333,15 @@
+         return MySQLIdentifierPreparer(self)
+ 
+     def do_executemany(self, cursor, statement, parameters, context=None, **kwargs):
+-        try:
+-            rowcount = cursor.executemany(statement, parameters)
+-            if context is not None:
+-                context._rowcount = rowcount
+-        except mysql.OperationalError, o:
+-            if o.args[0] == 2006 or o.args[0] == 2014:
+-                cursor.invalidate()
+-            raise o
+-    def do_execute(self, cursor, statement, parameters, **kwargs):
+-        try:
+-            cursor.execute(statement, parameters)
+-        except mysql.OperationalError, o:
+-            if o.args[0] == 2006 or o.args[0] == 2014:
+-                cursor.invalidate()
+-            raise o
++        rowcount = cursor.executemany(statement, parameters)
++        if context is not None:
++            context._rowcount = rowcount
+ 
++    def get_disconnect_checker(self):
++        def disconnect_checker(e):
++            return isinstance(e, mysql.OperationalError) and e.args[0] in (2006, 2014)
++        return disconnect_checker            
++    
+     def do_rollback(self, connection):
+         # MySQL without InnoDB doesnt support rollback()
+         try:
+Index: lib/sqlalchemy/databases/postgres.py
+===================================================================
+--- lib/sqlalchemy/databases/postgres.py	(revision 2477)
++++ lib/sqlalchemy/databases/postgres.py	(working copy)
+@@ -349,6 +349,16 @@
+         cursor = connection.execute('''SELECT relname FROM pg_class WHERE relkind = 'S' AND relnamespace IN ( SELECT oid FROM pg_namespace WHERE nspname NOT LIKE 'pg_%%' AND nspname != 'information_schema' AND relname = %(seqname)s);''', {'seqname': sequence_name})
+         return bool(not not cursor.rowcount)
+ 
++    def get_disconnect_checker(self):
++        def disconnect_checker(e):
++            if isinstance(e, psycopg2.OperationalError):
++                return 'closed the connection' in str(e) or 'connection not open' in str(e)
++            elif isinstance(e, psycopg2.InterfaceError):
++                return 'connection already closed' in str(e)
++            else:
++                return False
++        return disconnect_checker
++
+     def reflecttable(self, connection, table):
+         if self.version == 2:
+             ischema_names = pg2_ischema_names
+Index: lib/sqlalchemy/pool.py
+===================================================================
+--- lib/sqlalchemy/pool.py	(revision 2477)
++++ lib/sqlalchemy/pool.py	(working copy)
+@@ -125,7 +125,8 @@
+     False, then no cursor processing occurs upon checkin.
+     """
+ 
+-    def __init__(self, creator, recycle=-1, echo=None, use_threadlocal=False, auto_close_cursors=True, disallow_open_cursors=False):
++    def __init__(self, creator, recycle=-1, echo=None, use_threadlocal=False, auto_close_cursors=True,
++                 disallow_open_cursors=False, disconnect_checker=None):
+         self.logger = logging.instance_logger(self)
+         self._threadconns = weakref.WeakValueDictionary()
+         self._creator = creator
+@@ -134,6 +135,10 @@
+         self.auto_close_cursors = auto_close_cursors
+         self.disallow_open_cursors = disallow_open_cursors
+         self.echo = echo
++        if disconnect_checker:
++            self.disconnect_checker = disconnect_checker
++        else:
++            self.disconnect_checker = lambda x: False
+     echo = logging.echo_property()
+ 
+     def unique_connection(self):
+@@ -226,7 +231,7 @@
+     def __init__(self, pool):
+         self._threadfairy = _ThreadFairy(self)
+         self._cursors = weakref.WeakKeyDictionary()
+-        self.__pool = pool
++        self._pool = pool
+         self.__counter = 0
+         try:
+             self._connection_record = pool.get()
+@@ -235,8 +240,8 @@
+             self.connection = None # helps with endless __getattr__ loops later on
+             self._connection_record = None
+             raise
+-        if self.__pool.echo:
+-            self.__pool.log("Connection %s checked out from pool" % repr(self.connection))
++        if self._pool.echo:
++            self._pool.log("Connection %s checked out from pool" % repr(self.connection))
+ 
+     def invalidate(self):
+         if self.connection is None:
+@@ -279,9 +284,9 @@
+         if self._cursors is not None:
+             # cursors should be closed before connection is returned to the pool.  some dbapis like
+             # mysql have real issues if they are not.
+-            if self.__pool.auto_close_cursors:
++            if self._pool.auto_close_cursors:
+                 self.close_open_cursors()
+-            elif self.__pool.disallow_open_cursors:
++            elif self._pool.disallow_open_cursors:
+                 if len(self._cursors):
+                     raise exceptions.InvalidRequestError("This connection still has %d open cursors" % len(self._cursors))
+         if self.connection is not None:
+@@ -291,9 +296,9 @@
+                 if self._connection_record is not None:
+                     self._connection_record.invalidate()
+         if self._connection_record is not None:
+-            if self.__pool.echo:
+-                self.__pool.log("Connection %s being returned to pool" % repr(self.connection))
+-            self.__pool.return_conn(self)
++            if self._pool.echo:
++                self._pool.log("Connection %s being returned to pool" % repr(self.connection))
++            self._pool.return_conn(self)
+         self.connection = None
+         self._connection_record = None
+         self._threadfairy = None
+@@ -305,6 +310,22 @@
+         self.__parent._cursors[self]=True
+         self.cursor = cursor
+ 
++    def execute(self, *args, **kwargs):
++        try:
++            self.cursor.execute(*args, **kwargs)
++        except Exception, e:
++            if self.__parent._pool.disconnect_checker(e):
++                self.invalidate()
++            raise
++
++    def executemany(self, *args, **kwargs):
++        try:
++            self.cursor.executemany(*args, **kwargs)
++        except Exception, e:
++            if self.__parent._pool.disconnect_checker(e):
++                self.invalidate()
++            raise
++
+     def invalidate(self):
+         self.__parent.invalidate()
+ 
+Index: lib/sqlalchemy/engine/base.py
+===================================================================
+--- lib/sqlalchemy/engine/base.py	(revision 2477)
++++ lib/sqlalchemy/engine/base.py	(working copy)
+@@ -251,7 +251,12 @@
+ 
+         return clauseelement.compile(dialect=self, parameters=parameters)
+ 
++    def get_disconnect_checker(self):
++        """Return a callable that determines if an SQLError is caused by a database disconnection."""
+ 
++        return lambda x: False
++
++
+ class ExecutionContext(object):
+     """A messenger object for a Dialect that corresponds to a single execution.
+ 
+@@ -569,7 +574,8 @@
+         try:
+             self.__engine.dialect.do_execute(c, statement, parameters, context=context)
+         except Exception, e:
+-            self._autorollback()
++            if self.connection.connection:
++                self._autorollback()
+             #self._rollback_impl()
+             if self.__close_with_result:
+                 self.close()
+Index: lib/sqlalchemy/engine/strategies.py
+===================================================================
+--- lib/sqlalchemy/engine/strategies.py	(revision 2477)
++++ lib/sqlalchemy/engine/strategies.py	(working copy)
+@@ -79,7 +79,7 @@
+                 if tk in kwargs:
+                     pool_args[k] = kwargs.pop(tk)
+             pool_args['use_threadlocal'] = self.pool_threadlocal()
+-            pool = poolclass(creator, **pool_args)
++            pool = poolclass(creator, disconnect_checker=dialect.get_disconnect_checker(), **pool_args)
+         else:
+             if isinstance(pool, poollib._DBProxy):
+                 pool = pool.get_pool(*cargs, **cparams)

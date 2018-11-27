@@ -1,0 +1,15 @@
+Index: sqlalchemy/engine/base.py
+===================================================================
+--- sqlalchemy/engine/base.py	(revision 2115)
++++ sqlalchemy/engine/base.py	(working copy)
+@@ -626,7 +626,9 @@
+             return True
+         except exceptions.NoSuchColumnError:
+             return False
+-        
++        except KeyError:
++            return False
++            
+     def _get_col(self, row, key):
+         rec = self._convert_key(key)
+         return rec[0].dialect_impl(self.dialect).convert_result_value(row[rec[1]], self.dialect)

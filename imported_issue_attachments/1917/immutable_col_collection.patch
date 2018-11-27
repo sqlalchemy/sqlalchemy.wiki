@@ -1,0 +1,502 @@
+diff -r b7341aadab89 lib/sqlalchemy/orm/mapper.py
+--- a/lib/sqlalchemy/orm/mapper.py	Fri Sep 24 11:11:43 2010 -0400
++++ b/lib/sqlalchemy/orm/mapper.py	Sat Sep 25 16:09:39 2010 -0400
+@@ -167,7 +167,7 @@
+         else:
+             self.with_polymorphic = None
+ 
+-        if isinstance(self.local_table, expression._SelectBaseMixin):
++        if isinstance(self.local_table, expression._SelectBase):
+             raise sa_exc.InvalidRequestError(
+                 "When mapping against a select() construct, map against "
+                 "an alias() of the construct instead."
+@@ -177,7 +177,7 @@
+ 
+         if self.with_polymorphic and \
+                     isinstance(self.with_polymorphic[1],
+-                                expression._SelectBaseMixin):
++                                expression._SelectBase):
+             self.with_polymorphic = (self.with_polymorphic[0],
+                                 self.with_polymorphic[1].alias())
+ 
+diff -r b7341aadab89 lib/sqlalchemy/orm/query.py
+--- a/lib/sqlalchemy/orm/query.py	Fri Sep 24 11:11:43 2010 -0400
++++ b/lib/sqlalchemy/orm/query.py	Sat Sep 25 16:09:39 2010 -0400
+@@ -162,7 +162,7 @@
+ 
+         fa = []
+         for from_obj in obj:
+-            if isinstance(from_obj, expression._SelectBaseMixin):
++            if isinstance(from_obj, expression._SelectBase):
+                 from_obj = from_obj.alias()
+             fa.append(from_obj)
+ 
+@@ -815,7 +815,7 @@
+                 opt.process_query(self)
+ 
+     @_generative()
+-    def with_hint(self, selectable, text, dialect_name=None):
++    def with_hint(self, selectable, text, dialect_name='*'):
+         """Add an indexing hint for the given entity or selectable to 
+         this :class:`Query`.
+         
+@@ -1539,7 +1539,7 @@
+ 
+         if not isinstance(statement, 
+                             (expression._TextClause,
+-                            expression._SelectBaseMixin)):
++                            expression._SelectBase)):
+             raise sa_exc.ArgumentError(
+                             "from_statement accepts text(), select(), "
+                             "and union() objects only.")
+@@ -2412,7 +2412,7 @@
+ 
+             for hint in self._with_hints:
+                 statement = statement.with_hint(*hint)
+-                        
++                    
+             if self._execution_options:
+                 statement = statement.execution_options(
+                                             **self._execution_options)
+@@ -2747,7 +2747,7 @@
+     def __init__(self, query):
+ 
+         if query._statement is not None:
+-            if isinstance(query._statement, expression._SelectBaseMixin) and \
++            if isinstance(query._statement, expression._SelectBase) and \
+                                 not query._statement.use_labels:
+                 self.statement = query._statement.apply_labels()
+             else:
+diff -r b7341aadab89 lib/sqlalchemy/schema.py
+--- a/lib/sqlalchemy/schema.py	Fri Sep 24 11:11:43 2010 -0400
++++ b/lib/sqlalchemy/schema.py	Sat Sep 25 16:09:39 2010 -0400
+@@ -225,7 +225,7 @@
+         self.constraints = set()
+         self._columns = expression.ColumnCollection()
+         self._set_primary_key(PrimaryKeyConstraint())
+-        self._foreign_keys = util.OrderedSet()
++        self.foreign_keys = util.OrderedSet()
+         self._extra_dependencies = set()
+         self.ddl_listeners = util.defaultdict(list)
+         self.kwargs = {}
+@@ -281,7 +281,7 @@
+         if include_columns:
+             for c in self.c:
+                 if c.name not in include_columns:
+-                    self.c.remove(c)
++                    self._columns.remove(c)
+ 
+         for key in ('quote', 'quote_schema'):
+             if key in kwargs:
+@@ -305,10 +305,13 @@
+                 "Invalid argument(s) for Table: %r" % kwargs.keys())
+         self.kwargs.update(kwargs)
+ 
++    def _init_collections(self):
++        pass
++        
+     def _set_primary_key(self, pk):
+-        if getattr(self, '_primary_key', None) in self.constraints:
+-            self.constraints.remove(self._primary_key)
+-        self._primary_key = pk
++        if self.primary_key in self.constraints:
++            self.constraints.remove(self.primary_key)
++        self.primary_key = pk
+         self.constraints.add(pk)
+ 
+         for c in pk.columns:
+@@ -328,10 +331,6 @@
+     def key(self):
+         return _get_table_key(self.name, self.schema)
+ 
+-    @property
+-    def primary_key(self):
+-        return self._primary_key
+-
+     def __repr__(self):
+         return "Table(%s)" % ', '.join(
+             [repr(self.name)] + [repr(self.metadata)] +
+@@ -934,7 +933,7 @@
+             nullable = self.nullable, 
+             quote=self.quote, _proxies=[self], *fk)
+         c.table = selectable
+-        selectable.columns.add(c)
++        selectable._columns.add(c)
+         if self.primary_key:
+             selectable.primary_key.add(c)
+         for fn in c._table_events:
+diff -r b7341aadab89 lib/sqlalchemy/sql/expression.py
+--- a/lib/sqlalchemy/sql/expression.py	Fri Sep 24 11:11:43 2010 -0400
++++ b/lib/sqlalchemy/sql/expression.py	Sat Sep 25 16:09:39 2010 -0400
+@@ -1617,7 +1617,7 @@
+         if isinstance(seq_or_selectable, _ScalarSelect):
+             return self.__compare(op, seq_or_selectable,
+                                   negate=negate_op)
+-        elif isinstance(seq_or_selectable, _SelectBaseMixin):
++        elif isinstance(seq_or_selectable, _SelectBase):
+ 
+             # TODO: if we ever want to support (x, y, z) IN (select x,
+             # y, z from table), we would need a multi-column version of
+@@ -1789,7 +1789,7 @@
+             return other.__clause_element__()
+         elif not isinstance(other, ClauseElement):
+             return self._bind_param(operator, other)
+-        elif isinstance(other, (_SelectBaseMixin, Alias)):
++        elif isinstance(other, (_SelectBase, Alias)):
+             return other.as_scalar()
+         else:
+             return other
+@@ -1864,7 +1864,7 @@
+         co = ColumnClause(name, selectable, type_=getattr(self,
+                           'type', None))
+         co.proxies = [self]
+-        selectable.columns[key] = co
++        selectable._columns[key] = co
+         return co
+ 
+     def compare(self, other, use_proxies=False, equivalents=None, **kw):
+@@ -2003,6 +2003,16 @@
+         # always return a "True" value (i.e. a BinaryClause...)
+ 
+         return col in util.column_set(self)
++    
++    def as_immutable(self):
++        return ImmutableColumnCollection(self._data)
++        
++class ImmutableColumnCollection(util.ImmutableProperties, ColumnCollection):
++    def __init__(self, data):
++        util.ImmutableProperties.__init__(self, data)
++    
++    extend = remove = util.ImmutableProperties._blocked_attribute
++
+ 
+ class ColumnSet(util.ordered_column_set):
+     def contains_column(self, col):
+@@ -2201,52 +2211,50 @@
+     def _reset_exported(self):
+         """delete memoized collections when a FromClause is cloned."""
+ 
+-        for attr in '_columns', '_primary_key_foreign_keys', \
+-            'locate_all_froms':
+-            self.__dict__.pop(attr, None)
++        for name in 'primary_key', '_columns', 'columns', \
++            'foreign_keys', 'locate_all_froms':
++            self.__dict__.pop(name, None)
+ 
+     @util.memoized_property
+-    def _columns(self):
++    def columns(self):
+         """Return the collection of Column objects contained by this
+         FromClause."""
+-
+-        self._export_columns()
+-        return self._columns
+-
++        
++        if '_columns' not in self.__dict__:
++            self._init_collections()
++            self._populate_column_collection()
++        return self._columns.as_immutable()
++    
+     @util.memoized_property
+-    def _primary_key(self):
++    def primary_key(self):
+         """Return the collection of Column objects which comprise the
+         primary key of this FromClause."""
+-
+-        self._export_columns()
+-        return self._primary_key
+-
++        
++        self._init_collections()
++        self._populate_column_collection()
++        return self.primary_key
++    
+     @util.memoized_property
+-    def _foreign_keys(self):
++    def foreign_keys(self):
+         """Return the collection of ForeignKey objects which this
+         FromClause references."""
+-
+-        self._export_columns()
+-        return self._foreign_keys
+-    columns = property(attrgetter('_columns'), doc=_columns.__doc__)
+-    primary_key = property(attrgetter('_primary_key'),
+-                           doc=_primary_key.__doc__)
+-    foreign_keys = property(attrgetter('_foreign_keys'),
+-                            doc=_foreign_keys.__doc__)
+-
+-    # synonyms for 'columns'
+-
+-    c = _select_iterable = property(attrgetter('columns'),
+-                                    doc=_columns.__doc__)
+-
+-    def _export_columns(self):
+-        """Initialize column collections."""
+-
++        
++        self._init_collections()
++        self._populate_column_collection()
++        return self.foreign_keys
++
++    c = property(attrgetter('columns'))
++    _select_iterable = property(attrgetter('columns'))
++    
++    def _init_collections(self):
++        assert '_columns' not in self.__dict__
++        assert 'primary_key' not in self.__dict__
++        assert 'foreign_keys' not in self.__dict__
++            
+         self._columns = ColumnCollection()
+-        self._primary_key = ColumnSet()
+-        self._foreign_keys = set()
+-        self._populate_column_collection()
+-
++        self.primary_key = ColumnSet()
++        self.foreign_keys = set()
++        
+     def _populate_column_collection(self):
+         pass
+ 
+@@ -2971,7 +2979,7 @@
+     _from_objects = []
+ 
+     def __init__(self, *args, **kwargs):
+-        if args and isinstance(args[0], (_SelectBaseMixin, _ScalarSelect)):
++        if args and isinstance(args[0], (_SelectBase, _ScalarSelect)):
+             s = args[0]
+         else:
+             if not args:
+@@ -3053,10 +3061,10 @@
+         global sql_util
+         if not sql_util:
+             from sqlalchemy.sql import util as sql_util
+-        self._primary_key.extend(sql_util.reduce_columns(
++        self.primary_key.extend(sql_util.reduce_columns(
+                 (c for c in columns if c.primary_key), self.onclause))
+         self._columns.update((col._label, col) for col in columns)
+-        self._foreign_keys.update(itertools.chain(
++        self.foreign_keys.update(itertools.chain(
+                         *[col.foreign_keys for col in columns]))
+ 
+     def _copy_internals(self, clone=_clone):
+@@ -3252,12 +3260,26 @@
+ 
+     def __init__(self, element):
+         self.element = element
+-
++    
++    def _init_collections(self):
++        pass
++        
+     @property
+     def columns(self):
+         return self.element.columns
+ 
+     @property
++    def primary_key(self):
++        return self.element.primary_key
++
++    @property
++    def foreign_keys(self):
++        # this could be
++        # self.element.foreign_keys
++        # see SelectableTest.test_join_condition
++        return set()
++
++    @property
+     def _hide_froms(self):
+         return self.element._hide_froms
+ 
+@@ -3447,7 +3469,7 @@
+                 )
+         c.proxies = [self]
+         if attach:
+-            selectable.columns[c.name] = c
++            selectable._columns[c.name] = c
+         return c
+ 
+ class TableClause(_Immutable, FromClause):
+@@ -3467,11 +3489,14 @@
+         super(TableClause, self).__init__()
+         self.name = self.fullname = name
+         self._columns = ColumnCollection()
+-        self._primary_key = ColumnSet()
+-        self._foreign_keys = set()
++        self.primary_key = ColumnSet()
++        self.foreign_keys = set()
+         for c in columns:
+             self.append_column(c)
+-
++    
++    def _init_collections(self):
++        pass
++        
+     def _export_columns(self):
+         raise NotImplementedError()
+ 
+@@ -3527,7 +3552,7 @@
+     def _from_objects(self):
+         return [self]
+ 
+-class _SelectBaseMixin(Executable):
++class _SelectBase(Executable, FromClause):
+     """Base class for :class:`Select` and ``CompoundSelects``."""
+ 
+     def __init__(self,
+@@ -3554,7 +3579,7 @@
+ 
+         self._order_by_clause = ClauseList(*util.to_list(order_by) or [])
+         self._group_by_clause = ClauseList(*util.to_list(group_by) or [])
+-
++    
+     def as_scalar(self):
+         """return a 'scalar' representation of this selectable, which can be
+         used as a column expression.
+@@ -3700,7 +3725,7 @@
+     def _make_proxy(self, selectable, name):
+         return list(self.inner_columns)[0]._make_proxy(selectable, name)
+ 
+-class CompoundSelect(_SelectBaseMixin, FromClause):
++class CompoundSelect(_SelectBase):
+     """Forms the basis of ``UNION``, ``UNION ALL``, and other 
+         SELECT-based set operations."""
+ 
+@@ -3735,7 +3760,7 @@
+ 
+             self.selects.append(s.self_group(self))
+ 
+-        _SelectBaseMixin.__init__(self, **kwargs)
++        _SelectBase.__init__(self, **kwargs)
+     
+     def _scalar_type(self):
+         return self.selects[0]._scalar_type()
+@@ -3801,7 +3826,7 @@
+         self._bind = bind
+     bind = property(bind, _set_bind)
+ 
+-class Select(_SelectBaseMixin, FromClause):
++class Select(_SelectBase):
+     """Represents a ``SELECT`` statement.
+ 
+     Select statements support appendable clauses, as well as the
+@@ -3830,7 +3855,7 @@
+         argument descriptions.
+ 
+         Additional generative and mutator methods are available on the
+-        :class:`_SelectBaseMixin` superclass.
++        :class:`_SelectBase` superclass.
+ 
+         """
+         self._should_correlate = correlate
+@@ -3878,7 +3903,7 @@
+         if prefixes:
+             self._prefixes = tuple([_literal_as_text(p) for p in prefixes])
+ 
+-        _SelectBaseMixin.__init__(self, **kwargs)
++        _SelectBase.__init__(self, **kwargs)
+ 
+     def _get_display_froms(self, existing_froms=None):
+         """Return the full list of 'from' clauses to be displayed.
+diff -r b7341aadab89 lib/sqlalchemy/sql/operators.py
+--- a/lib/sqlalchemy/sql/operators.py	Fri Sep 24 11:11:43 2010 -0400
++++ b/lib/sqlalchemy/sql/operators.py	Sat Sep 25 16:09:39 2010 -0400
+@@ -83,7 +83,7 @@
+ def asc_op(a):
+     return a.asc()
+ 
+-_commutative = set([eq, ne, add, mul])
++_commutative = set([eq, ne, add, mul, and_])
+ def is_commutative(op):
+     return op in _commutative
+ 
+diff -r b7341aadab89 lib/sqlalchemy/util.py
+--- a/lib/sqlalchemy/util.py	Fri Sep 24 11:11:43 2010 -0400
++++ b/lib/sqlalchemy/util.py	Sat Sep 25 16:09:39 2010 -0400
+@@ -747,20 +747,11 @@
+     def keys(self):
+         return self._labels
+ 
++class Properties(object):
++    """Provide a __getattr__/__setattr__ interface over a dict."""
+ 
+-class OrderedProperties(object):
+-    """An object that maintains the order in which attributes are set upon it.
+-
+-    Also provides an iterator and a very basic getitem/setitem
+-    interface to those attributes.
+-
+-    (Not really a dict, since it iterates over values, not keys.  Not really
+-    a list, either, since each value must have a key associated; hence there is
+-    no append or extend.)
+-    """
+-
+-    def __init__(self):
+-        self.__dict__['_data'] = OrderedDict()
++    def __init__(self, data):
++        self.__dict__['_data'] = data
+ 
+     def __len__(self):
+         return len(self._data)
+@@ -797,7 +788,12 @@
+ 
+     def __contains__(self, key):
+         return key in self._data
+-
++    
++    def as_immutable(self):
++        """Return an immutable proxy for this :class:`.Properties`."""
++        
++        return ImmutableProperties(self._data)
++        
+     def update(self, value):
+         self._data.update(value)
+ 
+@@ -816,6 +812,24 @@
+     def clear(self):
+         self._data.clear()
+ 
++class OrderedProperties(Properties):
++    """Provide a __getattr__/__setattr__ interface with an OrderedDict
++    as backing store."""
++    def __init__(self):
++        Properties.__init__(self, OrderedDict())
++    
++
++class ImmutableProperties(Properties):
++    """Provide immutable dict/object attribute to an underlying dictionary."""
++
++    @property
++    def _blocked_attribute(obj):
++        raise AttributeError, "ImmutableProperties does not allow direct modification."
++
++    __delitem__ = __setitem__ = clear = \
++    pop = popitem = setdefault = update = _blocked_attribute
++    
++    
+ class OrderedDict(dict):
+     """A dict that returns keys/values/items in the order they were added."""
+ 
+diff -r b7341aadab89 test/engine/test_reflection.py
+--- a/test/engine/test_reflection.py	Fri Sep 24 11:11:43 2010 -0400
++++ b/test/engine/test_reflection.py	Sat Sep 25 16:09:39 2010 -0400
+@@ -611,6 +611,7 @@
+             self.assert_tables_equal(multi, table)
+             self.assert_tables_equal(multi2, table2)
+             j = sa.join(table, table2)
++
+             self.assert_(sa.and_(table.c.multi_id == table2.c.foo,
+                          table.c.multi_rev == table2.c.bar,
+                          table.c.multi_hoho
+diff -r b7341aadab89 test/sql/test_compiler.py
+--- a/test/sql/test_compiler.py	Fri Sep 24 11:11:43 2010 -0400
++++ b/test/sql/test_compiler.py	Sat Sep 25 16:09:39 2010 -0400
+@@ -1482,7 +1482,7 @@
+             "SELECT foo, bar FROM bat UNION SELECT foo, bar "
+             "FROM bat UNION SELECT foo, bar FROM bat UNION SELECT foo, bar FROM bat"
+         )
+-
++        
+         self.assert_compile(
+             union(s, union(s, union(s, s))),
+             "SELECT foo, bar FROM bat UNION (SELECT foo, bar FROM bat "

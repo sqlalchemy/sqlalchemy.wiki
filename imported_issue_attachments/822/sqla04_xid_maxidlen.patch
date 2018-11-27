@@ -1,0 +1,18 @@
+Index: lib/sqlalchemy/engine/default.py
+===================================================================
+--- lib/sqlalchemy/engine/default.py	(revision 3643)
++++ lib/sqlalchemy/engine/default.py	(working copy)
+@@ -98,9 +98,11 @@
+         
+         This id will be passed to do_begin_twophase(), do_rollback_twophase(),
+         do_commit_twophase().  Its format is unspecified."""
++        tid = "sa%032x" % random.randint(0,2**128)
++        if len(tid) > self.max_identifier_length:
++            tid = tid[:self.max_identifier_length]
++        return tid
+         
+-        return "_sa_%032x" % random.randint(0,2**128)
+-        
+     def do_savepoint(self, connection, name):
+         connection.execute(expression.SavepointClause(name))
+ 

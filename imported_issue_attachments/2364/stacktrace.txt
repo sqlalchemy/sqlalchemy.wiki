@@ -1,0 +1,57 @@
+  File "D:\ontwikkel\git\buildbot\master\buildbot\db\migrate\versions\018_add_sourcestampset.py", line 106, in upgrade
+    cons.create()
+  File "C:\ServerFiles\Python27\lib\site-packages\migrate\changeset\constraint.py", line 44, in create
+    self.__do_imports('constraintgenerator', *a, **kw)
+  File "C:\ServerFiles\Python27\lib\site-packages\migrate\changeset\constraint.py", line 32, in __do_imports
+    run_single_visitor(engine, visitorcallable, self, *a, **kw)
+  File "C:\ServerFiles\Python27\lib\site-packages\migrate\changeset\databases\visitor.py", line 75, in run_single_visitor
+    fn(element, **kwargs)
+  File "C:\ServerFiles\Python27\lib\site-packages\migrate\changeset\databases\sqlite.py", line 119, in visit_migrate_foreign_key_constraint
+    self.recreate_table(p[0].table)
+  File "C:\ServerFiles\Python27\lib\site-packages\migrate\changeset\databases\sqlite.py", line 40, in recreate_table
+    table.create(bind=self.connection)
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\schema.py", line 527, in create
+    checkfirst=checkfirst)
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\engine\base.py", line 1898, in _run_visitor
+    **kwargs).traverse_single(element)
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\sql\visitors.py", line 86, in traverse_single
+    return meth(obj, **kw)
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\engine\ddl.py", line 82, in visit_table
+    self.connection.execute(schema.CreateTable(table))
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\engine\base.py", line 1399, in execute
+    params)
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\engine\base.py", line 1484, in _execute_ddl
+    compiled = ddl.compile(dialect=dialect)
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\sql\expression.py", line 1655, in compile
+    return self._compiler(dialect, bind=bind, **kw)
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\schema.py", line 2771, in _compiler
+    return dialect.ddl_compiler(dialect, self, **kw)
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\engine\base.py", line 699, in __init__
+    self.string = self.process(self.statement)
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\engine\base.py", line 718, in process
+    return obj._compiler_dispatch(self, **kwargs)
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\sql\visitors.py", line 59, in _compiler_dispatch
+    return getter(visitor)(self, **kw)
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\sql\compiler.py", line 1278, in visit_create_table
+    const = self.create_table_constraints(table)
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\sql\compiler.py", line 1298, in create_table_constraints
+    for constraint in constraints
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\sql\compiler.py", line 1296, in <genexpr>
+    return ", \n\t".join(p for p in
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\sql\compiler.py", line 1304, in <genexpr>
+    not getattr(constraint, 'use_alter', False)
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\engine\base.py", line 718, in process
+    return obj._compiler_dispatch(self, **kwargs)
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\sql\visitors.py", line 59, in _compiler_dispatch
+    return getter(visitor)(self, **kw)
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\dialects\sqlite\base.py", line 380, in visit_foreign_key_constraint
+    return super(SQLiteDDLCompiler, self).visit_foreign_key_constraint(constraint)
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\sql\compiler.py", line 1428, in visit_foreign_key_constraint
+    preparer.format_constraint(constraint)
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\sql\compiler.py", line 1722, in format_constraint
+    return self.quote(constraint.name, constraint.quote)
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\sql\compiler.py", line 1693, in quote
+    if self._requires_quotes(ident):
+  File "C:\ServerFiles\Python27\lib\site-packages\sqlalchemy\sql\compiler.py", line 1674, in _requires_quotes
+    lc_value = value.lower()
+exceptions.AttributeError: 'int' object has no attribute 'lower'

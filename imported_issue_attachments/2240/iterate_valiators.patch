@@ -1,0 +1,98 @@
+diff -r 87a1dc569235 lib/sqlalchemy/orm/mapper.py
+--- a/lib/sqlalchemy/orm/mapper.py	Thu Jul 28 11:53:18 2011 -0400
++++ b/lib/sqlalchemy/orm/mapper.py	Sat Jul 30 12:27:18 2011 +0200
+@@ -1140,16 +1140,26 @@ class Mapper(object):
+ 
+     @property
+     def iterate_properties(self):
+         """return an iterator of all MapperProperty objects."""
+         if _new_mappers:
+             configure_mappers()
+         return self._props.itervalues()
+ 
++    @property
++    def iterate_validators(self):
++        """Return an iterator of methods objects in the mapped class
++           decorated using :func:`~sqlalchemy.orm.validates`.
++
++        """
++        for attr in self.class_.__dict__.itervalues():
++            if hasattr(attr, '__sa_validators__'):
++                yield attr
++
+     def _mappers_from_spec(self, spec, selectable):
+         """given a with_polymorphic() argument, return the set of mappers it
+         represents.
+ 
+         Trims the list of mappers to just those represented within the given
+         selectable, if present. This helps some more legacy-ish mappings.
+ 
+         """
+diff -r 87a1dc569235 test/orm/test_mapper.py
+--- a/test/orm/test_mapper.py	Thu Jul 28 11:53:18 2011 -0400
++++ b/test/orm/test_mapper.py	Sat Jul 30 12:27:18 2011 +0200
+@@ -1829,17 +1829,16 @@ class ValidatorTest(_fixtures.FixtureTes
+         eq_(u1.name, 'ed modified')
+         assert_raises(AssertionError, setattr, u1, "name", "fred")
+         eq_(u1.name, 'ed modified')
+         sess.add(u1)
+         sess.flush()
+         sess.expunge_all()
+         eq_(sess.query(User).filter_by(name='ed modified').one(), User(name='ed'))
+ 
+-
+     def test_collection(self):
+         users, addresses, Address = (self.tables.users,
+                                 self.tables.addresses,
+                                 self.classes.Address)
+ 
+         class User(fixtures.ComparableEntity):
+             @validates('addresses')
+             def validate_address(self, key, ad):
+@@ -1855,16 +1854,46 @@ class ValidatorTest(_fixtures.FixtureTes
+         sess.add(u1)
+         sess.flush()
+         sess.expunge_all()
+         eq_(
+             sess.query(User).filter_by(name='edward').one(), 
+             User(name='edward', addresses=[Address(email_address='foo@bar.com')])
+         )
+ 
++    def test_iterate_validators(self):
++        users, addresses, Address = (self.tables.users,
++                                     self.tables.addresses,
++                                     self.classes.Address)
++
++        class User(fixtures.ComparableEntity):
++
++            @validates('name')
++            def validate_name(self, key, name):
++                assert name != 'fred'
++                return name + ' modified'
++
++            @validates('addresses')
++            def validate_address(self, key, ad):
++                assert '@' in ad.email_address
++                return ad
++
++            def simple_function(self, key, value):
++                return key, value
++
++        user = mapper(User,
++                      users,
++                      properties={'addresses':relationship(Address)})
++        mapper(Address, addresses)
++
++        eq_(
++            set([fn.__name__ for fn in user.iterate_validators]), 
++            set(['validate_name', 'validate_address'])
++        )
++
+ class ComparatorFactoryTest(_fixtures.FixtureTest, AssertsCompiledSQL):
+     def test_kwarg_accepted(self):
+         users, Address = self.tables.users, self.classes.Address
+ 
+         class DummyComposite(object):
+             def __init__(self, x, y):
+                 pass
+ 

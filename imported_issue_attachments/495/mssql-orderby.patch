@@ -1,0 +1,157 @@
+Index: test/orm/eagertest3.py
+===================================================================
+--- test/orm/eagertest3.py	(revision 2406)
++++ test/orm/eagertest3.py	(working copy)
+@@ -416,6 +416,55 @@
+         # eager load had to succeed
+         assert len([c for c in d2.comments]) == 1
+         
++
++class EagerTestOrderBy(AssertMixin):
++
++    def setUpAll(self):
++        global meta, t1, t2, t1_t2
++        meta = BoundMetaData(testbase.db)
++        t1 = Table('t1', meta,
++                Column('id_t1', Integer, primary_key=True),
++                Column('descricao', String(200), nullable=False, unique=True))
++
++        t2 = Table('t2', meta,
++                Column('id_t2', Integer, primary_key=True),
++                Column('descricao', String(200), nullable=False, unique=True))
++
++        t1_t2 = Table('t1_t2', meta,
++                Column('id_t1', Integer, ForeignKey('t1.id_t1'), primary_key=True),
++                Column('id_t2', Integer, ForeignKey('t2.id_t2'), primary_key=True),
++                )
++        meta.create_all()
++        
++    def testorderby(self):
++        global meta, t1, t2, t1_t2
++        class T1(object):
++            pass
++        class T2(object):
++            pass
++
++        mapper(T2, t2, properties={'t1s': relation(mapper(T1, t1), secondary=t1_t2, lazy=False, backref='t2s')})
++
++        # Create Tables
++        meta.create_all()
++
++        # New Data
++        s = create_session(bind_to=testbase.db)
++        x = T1()
++        x.descricao = 'teste de t1'
++        s.save(x)
++        s.flush()
++
++        # Test
++        s.clear()
++        y = s.get(T1, 1)
++        x = len(y.t2s)
++
++    def tearDownAll(self):
++        global meta
++        clear_mappers()
++        meta.drop_all()
++
+     
+ if __name__ == "__main__":    
+     testbase.main()
+Index: lib/sqlalchemy/sql.py
+===================================================================
+--- lib/sqlalchemy/sql.py	(revision 2406)
++++ lib/sqlalchemy/sql.py	(working copy)
+@@ -1412,6 +1412,11 @@
+                 return True
+         else:
+             return False
++    def remove_dupes(self):
++        clauses = {}
++        for c in self.clauses:
++            clauses[c] = 1
++        self.clauses = clauses.keys()
+ 
+ class _CompoundClause(ClauseList):
+     """Represent a list of clauses joined by an operator, such as ``AND`` or ``OR``.
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 2406)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -699,6 +699,18 @@
+         # "FOR UPDATE" is only allowed on "DECLARE CURSOR" which SQLAlchemy doesn't use
+         return ''
+ 
++    def order_by_clause(self, select):
++        # MSSQL does not allow duplicate columns in ORDER BY
++        select.order_by_clause.remove_dupes()
++        order_by = str(select.order_by_clause)
++                
++        # MSSQL only allows ORDER BY in subqueries if there is a LIMIT
++        if order_by and (not select.is_subquery or select.limit):
++            return " ORDER BY " + order_by
++        else:
++            return ""
++
++
+ class MSSQLSchemaGenerator(ansisql.ANSISchemaGenerator):
+     def get_column_specification(self, column, **kwargs):
+         colspec = self.preparer.format_column(column) + " " + column.type.engine_impl(self.engine).get_col_spec()
+Index: lib/sqlalchemy/ansisql.py
+===================================================================
+--- lib/sqlalchemy/ansisql.py	(revision 2406)
++++ lib/sqlalchemy/ansisql.py	(working copy)
+@@ -330,9 +330,7 @@
+         group_by = self.get_str(cs.group_by_clause)
+         if group_by:
+             text += " GROUP BY " + group_by
+-        order_by = self.get_str(cs.order_by_clause)
+-        if order_by:
+-            text += " ORDER BY " + order_by
++        text += self.order_by_clause(cs)            
+         text += self.visit_select_postclauses(cs)
+         if cs.parens:
+             self.strings[cs] = "(" + text + ")"
+@@ -480,12 +478,8 @@
+             if t:
+                 text += " \nHAVING " + t
+ 
+-        order_by = self.get_str(select.order_by_clause)
+-        if order_by:
+-            text += " ORDER BY " + order_by
+-
++        text += self.order_by_clause(select)
+         text += self.visit_select_postclauses(select)
+-
+         text += self.for_update_clause(select)
+ 
+         if getattr(select, 'parens', False):
+@@ -507,6 +501,13 @@
+ 
+         return (select.limit or select.offset) and self.limit_clause(select) or ""
+ 
++    def order_by_clause(self, select):
++        order_by = self.get_str(select.order_by_clause)
++        if order_by:
++            return " ORDER BY " + order_by
++        else:
++            return ""
++
+     def for_update_clause(self, select):
+         if select.for_update:
+             return " FOR UPDATE"
+Index: CHANGES
+===================================================================
+--- CHANGES	(revision 2406)
++++ CHANGES	(working copy)
+@@ -53,6 +53,10 @@
+     - auto_setinputsizes defaults to True for Oracle, fixed cases where
+       it improperly propigated bad types.
+ 
++- mssql:
++    - ORDER BY generation updated to avoid duplicate columns and ORDER BY in
++      subqueries, which MSSQL doesn't allow.
++
+ - orm:
+     - the full featureset of the SelectResults extension has been merged
+       into a new set of methods available off of Query.  These methods

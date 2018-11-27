@@ -1,0 +1,23 @@
+diff --git a/test/ext/declarative/test_basic.py b/test/ext/declarative/test_basic.py
+index 540f162..2719c2f 100644
+--- a/test/ext/declarative/test_basic.py
++++ b/test/ext/declarative/test_basic.py
+@@ -1445,6 +1445,18 @@ class DeclarativeTest(DeclarativeTestBase):
+             ))
+         )
+ 
++    def test_functional_index(self):
++        from sqlalchemy import func
++        class FuncIndex(Base):
++            __tablename__ = 'funcindex'
++            __table_args__ = (
++                Index('funcindex_idx', func.lower('tag')),
++            )
++            tag = Column(String(20))
++
++        Base.metadata.create_all()
++        sess = create_session()
++
+ 
+ 
+ def _produce_test(inline, stringbased):

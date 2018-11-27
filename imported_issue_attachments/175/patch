@@ -1,0 +1,19 @@
+--- mssql.py	2006-05-09 14:41:49.178661800 -0500
++++ mssql_new.py	2006-05-09 14:42:12.365601500 -0500
+@@ -396,11 +396,11 @@
+             if row is None:
+                 break
+             (type, constrained_column, referred_schema, referred_table, referred_column) = (
+-                row[colmap[0]],
+-                row[colmap[3]],
+-                row[colmap[4]],
+-                row[colmap[5]],
+-                row[colmap[6]]
++                row[0],
++                row[3],
++                row[4],
++                row[5],
++                row[6]
+                 )
+ 
+             if type=='PRIMARY KEY':

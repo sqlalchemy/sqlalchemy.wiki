@@ -1,0 +1,285 @@
+diff --git a/lib/sqlalchemy/ext/associationproxy.py b/lib/sqlalchemy/ext/associationproxy.py
+index d837aab..e62e605 100644
+--- a/lib/sqlalchemy/ext/associationproxy.py
++++ b/lib/sqlalchemy/ext/associationproxy.py
+@@ -146,99 +146,67 @@ class AssociationProxy(interfaces.InspectionAttrInfo):
+         self.proxy_factory = proxy_factory
+         self.proxy_bulk_set = proxy_bulk_set
+ 
+-        self.owning_class = None
+         self.key = '_%s_%s_%s' % (
+             type(self).__name__, target_collection, id(self))
+-        self.collection_class = None
+-
+-    @property
+-    def remote_attr(self):
+-        """The 'remote' :class:`.MapperProperty` referenced by this
+-        :class:`.AssociationProxy`.
+-
+-        .. versionadded:: 0.7.3
+-
+-        See also:
+-
+-        :attr:`.AssociationProxy.attr`
+-
+-        :attr:`.AssociationProxy.local_attr`
+-
+-        """
+-        return getattr(self.target_class, self.value_attr)
+-
+-    @property
+-    def local_attr(self):
+-        """The 'local' :class:`.MapperProperty` referenced by this
+-        :class:`.AssociationProxy`.
+-
+-        .. versionadded:: 0.7.3
+ 
+-        See also:
+-
+-        :attr:`.AssociationProxy.attr`
+-
+-        :attr:`.AssociationProxy.remote_attr`
+-
+-        """
+-        return getattr(self.owning_class, self.target_collection)
+-
+-    @property
+-    def attr(self):
+-        """Return a tuple of ``(local_attr, remote_attr)``.
+-
+-        This attribute is convenient when specifying a join
+-        using :meth:`.Query.join` across two relationships::
+-
+-            sess.query(Parent).join(*Parent.proxied.attr)
+-
+-        .. versionadded:: 0.7.3
+-
+-        See also:
+-
+-        :attr:`.AssociationProxy.local_attr`
+-
+-        :attr:`.AssociationProxy.remote_attr`
++    def __get__(self, obj, class_):
++        if class_ is None:
++            return self
++        return AssociationProxyInstance(self, class_).get(obj)
+ 
+-        """
+-        return (self.local_attr, self.remote_attr)
++    def __set__(self, obj, values):
++        class_ = type(obj)
++        return AssociationProxyInstance(self, class_).set(obj, values)
+ 
+-    def _get_property(self):
+-        return (orm.class_mapper(self.owning_class).
+-                get_property(self.target_collection))
++    def __delete__(self, obj):
++        class_ = type(obj)
++        return AssociationProxyInstance(self, class_).delete(obj)
+ 
+-    @util.memoized_property
+-    def target_class(self):
+-        """The intermediary class handled by this :class:`.AssociationProxy`.
++    def _default_getset(self, collection_class):
++        attr = self.value_attr
++        _getter = operator.attrgetter(attr)
++        getter = lambda target: _getter(target) if target is not None else None
++        if collection_class is dict:
++            setter = lambda o, k, v: setattr(o, attr, v)
++        else:
++            setter = lambda o, v: setattr(o, attr, v)
++        return getter, setter
+ 
+-        Intercepted append/set/assignment events will result
+-        in the generation of new instances of this class.
+ 
+-        """
+-        return self._get_property().mapper.class_
++class AssociationProxyInstance(object):
++    def __init__(self, parent, owning_class):
++        self.parent = parent
++        self.key = parent.key
++        self.owning_class = owning_class
++        self.target_collection = parent.target_collection
++        self.value_attr = parent.value_attr
++        self.collection_class = None
+ 
+-    @util.memoized_property
+-    def scalar(self):
+-        """Return ``True`` if this :class:`.AssociationProxy` proxies a scalar
+-        relationship on the local side."""
++        self.property = orm.class_mapper(self.owning_class).\
++            get_property(self.target_collection)
+ 
+-        scalar = not self._get_property().uselist
+-        if scalar:
++        self._comparator = self.property.comparator
++        self.target_class = self.property.mapper.class_
++        self.remote_attr = getattr(self.target_class, self.value_attr)
++        self.local_attr = getattr(owning_class, self.target_collection)
++        self.scalar = not self.property.uselist
++        if self.scalar:
+             self._initialize_scalar_accessors()
+-        return scalar
+ 
+-    @util.memoized_property
+-    def _value_is_scalar(self):
+-        return not self._get_property().\
+-            mapper.get_property(self.value_attr).uselist
++        self.remote_prop = self.property.mapper.get_property(self.value_attr)
+ 
+-    @util.memoized_property
+-    def _target_is_object(self):
+-        return getattr(self.target_class, self.value_attr).impl.uses_objects
++        self._target_is_object = self.remote_attr.impl.uses_objects
++        self._value_is_scalar = self._target_is_object and \
++            not self.property.mapper.get_property(self.value_attr).uselist
+ 
+-    def __get__(self, obj, class_):
+-        if self.owning_class is None:
+-            self.owning_class = class_ and class_ or type(obj)
++    def _initialize_scalar_accessors(self):
++        if self.parent.getset_factory:
++            get, set = self.parent.getset_factory(None, self)
++        else:
++            get, set = self.parent._default_getset(None)
++        self._scalar_get, self._scalar_set = get, set
++
++    def get(self, obj):
+         if obj is None:
+             return self
+ 
+@@ -258,57 +226,58 @@ class AssociationProxy(interfaces.InspectionAttrInfo):
+             setattr(obj, self.key, (id(obj), proxy))
+             return proxy
+ 
+-    def __set__(self, obj, values):
+-        if self.owning_class is None:
+-            self.owning_class = type(obj)
+-
++    def set(self, obj, values):
+         if self.scalar:
+-            creator = self.creator and self.creator or self.target_class
++            creator = self.parent.creator \
++                if self.parent.creator else self.target_class
+             target = getattr(obj, self.target_collection)
+             if target is None:
+                 setattr(obj, self.target_collection, creator(values))
+             else:
+                 self._scalar_set(target, values)
+         else:
+-            proxy = self.__get__(obj, None)
++            proxy = self.get(obj)
+             if proxy is not values:
+                 proxy.clear()
+                 self._set(proxy, values)
+ 
+-    def __delete__(self, obj):
+-        if self.owning_class is None:
+-            self.owning_class = type(obj)
++    def delete(self, obj):
+         delattr(obj, self.key)
+ 
+-    def _initialize_scalar_accessors(self):
+-        if self.getset_factory:
+-            get, set = self.getset_factory(None, self)
+-        else:
+-            get, set = self._default_getset(None)
+-        self._scalar_get, self._scalar_set = get, set
++    @property
++    def attr(self):
++        """Return a tuple of ``(local_attr, remote_attr)``.
+ 
+-    def _default_getset(self, collection_class):
+-        attr = self.value_attr
+-        _getter = operator.attrgetter(attr)
+-        getter = lambda target: _getter(target) if target is not None else None
+-        if collection_class is dict:
+-            setter = lambda o, k, v: setattr(o, attr, v)
+-        else:
+-            setter = lambda o, v: setattr(o, attr, v)
+-        return getter, setter
++        This attribute is convenient when specifying a join
++        using :meth:`.Query.join` across two relationships::
++
++            sess.query(Parent).join(*Parent.proxied.attr)
++
++        .. versionadded:: 0.7.3
++
++        See also:
++
++        :attr:`.AssociationProxy.local_attr`
++
++        :attr:`.AssociationProxy.remote_attr`
++
++        """
++        return (self.local_attr, self.remote_attr)
+ 
+     def _new(self, lazy_collection):
+-        creator = self.creator and self.creator or self.target_class
++        creator = self.parent.creator if self.parent.creator else \
++            self.target_class
+         self.collection_class = util.duck_type_collection(lazy_collection())
+ 
+-        if self.proxy_factory:
+-            return self.proxy_factory(
++        if self.parent.proxy_factory:
++            return self.parent.proxy_factory(
+                 lazy_collection, creator, self.value_attr, self)
+ 
+-        if self.getset_factory:
+-            getter, setter = self.getset_factory(self.collection_class, self)
++        if self.parent.getset_factory:
++            getter, setter = self.parent.getset_factory(
++                self.collection_class, self)
+         else:
+-            getter, setter = self._default_getset(self.collection_class)
++            getter, setter = self.parent._default_getset(self.collection_class)
+ 
+         if self.collection_class is list:
+             return _AssociationList(
+@@ -326,21 +295,9 @@ class AssociationProxy(interfaces.InspectionAttrInfo):
+                 'proxy_factory and proxy_bulk_set manually' %
+                 (self.collection_class.__name__, self.target_collection))
+ 
+-    def _inflate(self, proxy):
+-        creator = self.creator and self.creator or self.target_class
+-
+-        if self.getset_factory:
+-            getter, setter = self.getset_factory(self.collection_class, self)
+-        else:
+-            getter, setter = self._default_getset(self.collection_class)
+-
+-        proxy.creator = creator
+-        proxy.getter = getter
+-        proxy.setter = setter
+-
+     def _set(self, proxy, values):
+-        if self.proxy_bulk_set:
+-            self.proxy_bulk_set(proxy, values)
++        if self.parent.proxy_bulk_set:
++            self.parent.proxy_bulk_set(proxy, values)
+         elif self.collection_class is list:
+             proxy.extend(values)
+         elif self.collection_class is dict:
+@@ -352,9 +309,17 @@ class AssociationProxy(interfaces.InspectionAttrInfo):
+                 'no proxy_bulk_set supplied for custom '
+                 'collection_class implementation')
+ 
+-    @property
+-    def _comparator(self):
+-        return self._get_property().comparator
++    def _inflate(self, proxy):
++        creator = self.creator and self.creator or self.target_class
++
++        if self.getset_factory:
++            getter, setter = self.getset_factory(self.collection_class, self)
++        else:
++            getter, setter = self.parent._default_getset(self.collection_class)
++
++        proxy.creator = creator
++        proxy.getter = getter
++        proxy.setter = setter
+ 
+     def any(self, criterion=None, **kwargs):
+         """Produce a proxied 'any' expression using EXISTS.

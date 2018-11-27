@@ -1,0 +1,319 @@
+diff -r 3efd245c60d8 lib/sqlalchemy/dialects/oracle/base.py
+--- a/lib/sqlalchemy/dialects/oracle/base.py	Mon Feb 28 12:47:04 2011 -0500
++++ b/lib/sqlalchemy/dialects/oracle/base.py	Thu Mar 03 12:52:43 2011 -0500
+@@ -392,7 +392,8 @@
+             return ""
+ 
+     def default_from(self):
+-        """Called when a ``SELECT`` statement has no froms, and no ``FROM`` clause is to be appended.
++        """Called when a ``SELECT`` statement has no froms, 
++        and no ``FROM`` clause is to be appended.
+ 
+         The Oracle compiler tacks a "FROM DUAL" to the statement.
+         """
+diff -r 3efd245c60d8 lib/sqlalchemy/dialects/postgresql/base.py
+--- a/lib/sqlalchemy/dialects/postgresql/base.py	Mon Feb 28 12:47:04 2011 -0500
++++ b/lib/sqlalchemy/dialects/postgresql/base.py	Thu Mar 03 12:52:43 2011 -0500
+@@ -436,10 +436,7 @@
+         return value
+ 
+     def visit_sequence(self, seq):
+-        if seq.optional:
+-            return None
+-        else:
+-            return "nextval('%s')" % self.preparer.format_sequence(seq)
++        return "nextval('%s')" % self.preparer.format_sequence(seq)
+ 
+     def limit_clause(self, select):
+         text = ""
+@@ -683,23 +680,19 @@
+ 
+ class PGExecutionContext(default.DefaultExecutionContext):
+     def fire_sequence(self, seq, type_):
+-        if not seq.optional:
+-            return self._execute_scalar(("select nextval('%s')" % \
+-                    self.dialect.identifier_preparer.format_sequence(seq)), type_)
+-        else:
+-            return None
++        return self._execute_scalar(("select nextval('%s')" % \
++                self.dialect.identifier_preparer.format_sequence(seq)), type_)
+ 
+     def get_insert_default(self, column):
+         if column.primary_key and column is column.table._autoincrement_column:
+-            if (isinstance(column.server_default, schema.DefaultClause) and
+-                column.server_default.arg is not None):
++            if column.server_default and column.server_default.has_argument:
+ 
+                 # pre-execute passive defaults on primary key columns
+                 return self._execute_scalar("select %s" %
+-                                        column.server_default.arg, column.type)
++                                    column.server_default.arg, column.type)
+ 
+             elif (column.default is None or 
+-                        (isinstance(column.default, schema.Sequence) and
++                        (column.default.is_sequence and
+                         column.default.optional)):
+ 
+                 # execute the sequence associated with a SERIAL primary 
+diff -r 3efd245c60d8 lib/sqlalchemy/schema.py
+--- a/lib/sqlalchemy/schema.py	Mon Feb 28 12:47:04 2011 -0500
++++ b/lib/sqlalchemy/schema.py	Thu Mar 03 12:52:43 2011 -0500
+@@ -1272,6 +1272,13 @@
+     def __repr__(self):
+         return "DefaultGenerator()"
+ 
++    def _not_a_column_expr(self):
++        raise exc.InvalidRequestError(
++                "This %s cannot be used directly "
++                "as a column expression." % self.__class__.__name__)
++
++    __clause_element__ = self_group = lambda self: self._not_a_column_expr()
++    _from_objects = property(lambda self: self._not_a_column_expr())
+ 
+ class ColumnDefault(DefaultGenerator):
+     """A plain default value on a column.
+@@ -1363,26 +1370,26 @@
+ 
+ class Sequence(DefaultGenerator):
+     """Represents a named database sequence.
+-    
++
+     The :class:`.Sequence` object represents the name and configurational
+     parameters of a database sequence.   It also represents
+     a construct that can be "executed" by a SQLAlchemy :class:`.Engine`
+     or :class:`.Connection`, rendering the appropriate "next value" function
+     for the target database and returning a result.
+-    
++
+     The :class:`.Sequence` is typically associated with a primary key column::
+-    
++
+         some_table = Table('some_table', metadata,
+             Column('id', Integer, Sequence('some_table_seq'), primary_key=True)
+         )
+-        
++
+     When CREATE TABLE is emitted for the above :class:`.Table`, if the
+     target platform supports sequences, a CREATE SEQUENCE statement will
+     be emitted as well.   For platforms that don't support sequences,
+     the :class:`.Sequence` construct is ignored.
+-    
++
+     See also: :class:`.CreateSequence` :class:`.DropSequence`
+-    
++
+     """
+ 
+     __visit_name__ = 'sequence'
+@@ -1393,7 +1400,7 @@
+                  optional=False, quote=None, metadata=None, 
+                  for_update=False):
+         """Construct a :class:`.Sequence` object.
+-        
++
+         :param name: The name of the sequence.
+         :param start: the starting index of the sequence.  This value is
+          used when the CREATE SEQUENCE command is emitted to the database
+@@ -1426,7 +1433,7 @@
+          DROP SEQUENCE DDL commands will be emitted corresponding to this
+          :class:`.Sequence` when :meth:`.MetaData.create_all` and 
+          :meth:`.MetaData.drop_all` are invoked (new in 0.7).
+-         
++
+          Note that when a :class:`.Sequence` is applied to a :class:`.Column`, 
+          the :class:`.Sequence` is automatically associated with the 
+          :class:`.MetaData` object of that column's parent :class:`.Table`, 
+@@ -1438,7 +1445,7 @@
+          with a :class:`.Column`, should be invoked for UPDATE statements
+          on that column's table, rather than for INSERT statements, when
+          no value is otherwise present for that column in the statement.
+-         
++
+         """
+         super(Sequence, self).__init__(for_update=for_update)
+         self.name = name
+@@ -1459,6 +1466,14 @@
+     def is_clause_element(self):
+         return False
+ 
++    def next_value(self):
++        """Return a :class:`.next_value` function element
++        which will render the appropriate increment function
++        for this :class:`.Sequence` within any SQL expression.
++        
++        """
++        return expression.func.next_value(self)
++
+     def __repr__(self):
+         return "Sequence(%s)" % ', '.join(
+             [repr(self.name)] +
+@@ -1497,6 +1512,14 @@
+             bind = _bind_or_error(self)
+         bind.drop(self, checkfirst=checkfirst)
+ 
++    def _not_a_column_expr(self):
++        raise exc.InvalidRequestError(
++                "This %s cannot be used directly "
++                "as a column expression.  Use func.next_value(sequence) "
++                "to produce a 'next value' function that's usable "
++                "as a column element." 
++                % self.__class__.__name__)
++
+ 
+ class FetchedValue(events.SchemaEventTarget):
+     """A marker for a transparent database-side default.
+@@ -1515,6 +1538,7 @@
+     """
+     is_server_default = True
+     reflected = False
++    has_argument = False
+ 
+     def __init__(self, for_update=False):
+         self.for_update = for_update
+@@ -1552,6 +1576,8 @@
+ 
+     """
+ 
++    has_argument = True
++
+     def __init__(self, arg, for_update=False, _reflected=False):
+         util.assert_arg_type(arg, (basestring,
+                                    expression.ClauseElement,
+@@ -2479,7 +2505,7 @@
+               Optional keyword argument - a list of Table objects which are to
+               be created/ dropped within a MetaData.create_all() or drop_all()
+               method call.
+-              
++
+             :state:
+               Optional keyword argument - will be the ``state`` argument
+               passed to this function.
+@@ -2488,13 +2514,13 @@
+              Keyword argument, will be True if the 'checkfirst' flag was
+              set during the call to ``create()``, ``create_all()``, 
+              ``drop()``, ``drop_all()``.
+-             
++
+           If the callable returns a true value, the DDL statement will be
+           executed.
+ 
+         :param state: any value which will be passed to the callable_ 
+           as the ``state`` keyword argument.
+-          
++
+         See also:
+ 
+             :class:`.DDLEvents`
+diff -r 3efd245c60d8 lib/sqlalchemy/sql/compiler.py
+--- a/lib/sqlalchemy/sql/compiler.py	Mon Feb 28 12:47:04 2011 -0500
++++ b/lib/sqlalchemy/sql/compiler.py	Thu Mar 03 12:52:43 2011 -0500
+@@ -492,6 +492,14 @@
+             return ".".join(func.packagenames + [name]) % \
+                             {'expr':self.function_argspec(func, **kwargs)}
+ 
++    def visit_next_value_func(self, next_value, **kw):
++        return self.visit_sequence(next_value.sequence)
++
++    def visit_sequence(self, sequence):
++        raise NotImplementedError(
++            "The default dialect does not support sequence increments."
++        )
++
+     def function_argspec(self, func, **kwargs):
+         return func.clause_expr._compiler_dispatch(self, **kwargs)
+ 
+@@ -926,9 +934,6 @@
+             join.onclause._compiler_dispatch(self, **kwargs)
+         )
+ 
+-    def visit_sequence(self, seq):
+-        return None
+-
+     def visit_insert(self, insert_stmt):
+         self.isinsert = True
+         colparams = self._get_colparams(insert_stmt)
+@@ -1075,6 +1080,9 @@
+                 if sql._is_literal(value):
+                     value = self._create_crud_bind_param(
+                                     c, value, required=value is required)
++                elif c.primary_key and implicit_returning:
++                    self.returning.append(c)
++                    value = self.process(value.self_group())
+                 else:
+                     self.postfetch.append(c)
+                     value = self.process(value.self_group())
+@@ -1092,8 +1100,10 @@
+                     if implicit_returning:
+                         if c.default is not None:
+                             if c.default.is_sequence:
+-                                proc = self.process(c.default)
+-                                if proc is not None:
++                                if self.dialect.supports_sequences and \
++                                    (not c.default.optional or \
++                                    not self.dialect.sequences_optional):
++                                    proc = self.process(c.default)
+                                     values.append((c, proc))
+                                 self.returning.append(c)
+                             elif c.default.is_clause_element:
+@@ -1124,8 +1134,10 @@
+ 
+                 elif c.default is not None:
+                     if c.default.is_sequence:
+-                        proc = self.process(c.default)
+-                        if proc is not None:
++                        if self.dialect.supports_sequences and \
++                            (not c.default.optional or \
++                            not self.dialect.sequences_optional):
++                            proc = self.process(c.default)
+                             values.append((c, proc))
+                             if not c.primary_key:
+                                 self.postfetch.append(c)
+diff -r 3efd245c60d8 lib/sqlalchemy/sql/functions.py
+--- a/lib/sqlalchemy/sql/functions.py	Mon Feb 28 12:47:04 2011 -0500
++++ b/lib/sqlalchemy/sql/functions.py	Thu Mar 03 12:52:43 2011 -0500
+@@ -4,7 +4,7 @@
+ # This module is part of SQLAlchemy and is released under
+ # the MIT License: http://www.opensource.org/licenses/mit-license.php
+ 
+-from sqlalchemy import types as sqltypes
++from sqlalchemy import types as sqltypes, schema
+ from sqlalchemy.sql.expression import (
+     ClauseList, Function, _literal_as_binds, text, _type_from_args
+     )
+@@ -29,6 +29,28 @@
+         self.type = sqltypes.to_instance(
+             type_ or getattr(self, '__return_type__', None))
+ 
++
++class next_value(Function):
++    """Represent the 'next value', given a :class:`.Sequence`
++    as it's single argument.
++    
++    Compiles into the appropriate function on each backend,
++    or will raise NotImplementedError if used on a backend
++    that does not provide support for sequences.
++    
++    """
++    type = sqltypes.Integer()
++    name = "next_value"
++
++    def __init__(self, seq):
++        assert isinstance(seq, schema.Sequence), \
++                "next_value() accepts a Sequence object as input."
++        self.sequence = seq
++
++    @property
++    def _from_objects(self):
++        return []
++
+ class AnsiFunction(GenericFunction):
+     def __init__(self, **kwargs):
+         GenericFunction.__init__(self, **kwargs)
+@@ -52,6 +74,7 @@
+ class sum(ReturnTypeFromArgs):
+     pass
+ 
++
+ class now(GenericFunction):
+     __return_type__ = sqltypes.DateTime
+ 

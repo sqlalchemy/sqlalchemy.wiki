@@ -1,0 +1,55 @@
+diff -r 1adbbfddc979 lib/sqlalchemy/__init__.py
+--- a/lib/sqlalchemy/__init__.py	Fri Sep 09 15:40:59 2011 -0400
++++ b/lib/sqlalchemy/__init__.py	Wed Sep 21 10:42:55 2011 -0400
+@@ -118,3 +118,6 @@
+ __version__ = '0.6.9'
+ 
+ del inspect, sys
++
++from sqlalchemy import util as _sa_util
++_sa_util.importlater.resolve_all()
+diff -r 1adbbfddc979 lib/sqlalchemy/orm/__init__.py
+--- a/lib/sqlalchemy/orm/__init__.py	Fri Sep 09 15:40:59 2011 -0400
++++ b/lib/sqlalchemy/orm/__init__.py	Wed Sep 21 10:42:55 2011 -0400
+@@ -1315,3 +1315,5 @@
+ 
+     """
+     return strategies.UndeferGroupOption(name)
++
++sa_util.importlater.resolve_all()
+\ No newline at end of file
+diff -r 1adbbfddc979 lib/sqlalchemy/util.py
+--- a/lib/sqlalchemy/util.py	Fri Sep 09 15:40:59 2011 -0400
++++ b/lib/sqlalchemy/util.py	Wed Sep 21 10:42:55 2011 -0400
+@@ -1586,12 +1586,21 @@
+     except evaluted upon attribute access to "somesubmod".
+ 
+     """
++    _unresolved = set()
++
+     def __init__(self, path, addtl=None):
+         self._il_path = path
+         self._il_addtl = addtl
++        importlater._unresolved.add(self)
++
++    @classmethod
++    def resolve_all(cls):
++        for im in list(importlater._unresolved):
++            im.module
+ 
+     @memoized_property
+-    def _il_module(self):
++    def module(self):
++        importlater._unresolved.discard(self)
+         if self._il_addtl:
+             m = __import__(self._il_path, globals(), locals(), 
+                                 [self._il_addtl])
+@@ -1610,7 +1619,7 @@
+ 
+     def __getattr__(self, key):
+         try:
+-            attr = getattr(self._il_module, key)
++            attr = getattr(self.module, key)
+         except AttributeError:
+             raise AttributeError(
+                         "Module %s has no attribute '%s'" % 

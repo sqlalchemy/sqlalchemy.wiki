@@ -1,0 +1,48 @@
+diff -r ec01e05c9a1c lib/sqlalchemy/dialects/sqlite/base.py
+--- a/lib/sqlalchemy/dialects/sqlite/base.py	Sun Nov 13 14:30:04 2011 -0500
++++ b/lib/sqlalchemy/dialects/sqlite/base.py	Tue Nov 15 11:12:12 2011 +1100
+@@ -122,6 +122,8 @@
+             if value is None:
+                 return None
+             elif isinstance(value, datetime_datetime):
++                if self.timezone and value.tzinfo:
++                    value = value.astimezone(self.timezone)
+                 return format % (value.year, value.month, value.day,
+                                  value.hour, value.minute, value.second,
+                                  value.microsecond)
+@@ -135,10 +137,18 @@
+ 
+     def result_processor(self, dialect, coltype):
+         if self._reg:
+-            return processors.str_to_datetime_processor_factory(
++            processor = processors.str_to_datetime_processor_factory(
+                 self._reg, datetime.datetime)
+         else:
+-            return processors.str_to_datetime
++            processor = processors.str_to_datetime
++
++        def process(value):
++            value = processor(value)
++            if value and self.timezone:
++                value = value.replace(tzinfo=self.timezone)
++            return value
++        
++        return process
+ 
+ class DATE(_DateTimeMixin, sqltypes.Date):
+     """Represent a Python date object in SQLite using a string.
+diff -r ec01e05c9a1c lib/sqlalchemy/types.py
+--- a/lib/sqlalchemy/types.py	Sun Nov 13 14:30:04 2011 -0500
++++ b/lib/sqlalchemy/types.py	Tue Nov 15 11:12:12 2011 +1100
+@@ -1493,6 +1493,11 @@
+     def get_dbapi_type(self, dbapi):
+         return dbapi.DATETIME
+ 
++    def adapt(self, impltype, **kw):
++        if 'timezone' not in kw:
++            kw['timezone'] = self.timezone
++        return super(DateTime, self).adapt(impltype, **kw)
++
+     @property
+     def python_type(self):
+         return dt.datetime

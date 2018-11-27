@@ -1,0 +1,14 @@
+Index: lib/sqlalchemy/util.py
+===================================================================
+--- lib/sqlalchemy/util.py	(révision 5851)
++++ lib/sqlalchemy/util.py	(copie de travail)
+@@ -751,6 +751,9 @@
+         self._list.remove(item[0])
+         return item
+ 
++    def copy(self):
++        return OrderedDict(self)
++
+ class OrderedSet(set):
+     def __init__(self, d=None):
+         set.__init__(self)

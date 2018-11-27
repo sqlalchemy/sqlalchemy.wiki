@@ -1,0 +1,15 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 5453)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -1064,7 +1064,9 @@
+ 
+         if not column.nullable:
+             colspec += " NOT NULL"
+-
++        else:
++            colspec += " NULL"
++        
+         if hasattr(column, 'sequence'):
+             column.table.has_sequence = column
+             colspec += " IDENTITY(%s,%s)" % (column.sequence.start or 1, column.sequence.increment or 1)

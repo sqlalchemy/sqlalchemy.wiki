@@ -1,0 +1,118 @@
+diff -r d1c7b3df098a lib/sqlalchemy/cextension/resultproxy.c
+--- a/lib/sqlalchemy/cextension/resultproxy.c	Wed Jan 18 12:42:54 2012 -0500
++++ b/lib/sqlalchemy/cextension/resultproxy.c	Wed Jan 18 15:24:30 2012 -0500
+@@ -278,7 +278,7 @@
+                 return NULL;
+         }
+ 
+-        indexobject = PyTuple_GetItem(record, 1);
++        indexobject = PyTuple_GetItem(record, 2);
+         if (indexobject == NULL)
+             return NULL;
+ 
+diff -r d1c7b3df098a lib/sqlalchemy/engine/base.py
+--- a/lib/sqlalchemy/engine/base.py	Wed Jan 18 12:42:54 2012 -0500
++++ b/lib/sqlalchemy/engine/base.py	Wed Jan 18 15:24:30 2012 -0500
+@@ -2461,9 +2461,9 @@
+ 
+         def __getitem__(self, key):
+             try:
+-                processor, index = self._keymap[key]
++                processor, obj, index = self._keymap[key]
+             except KeyError:
+-                processor, index = self._parent._key_fallback(key)
++                processor, obj, index = self._parent._key_fallback(key)
+             except TypeError:
+                 if isinstance(key, slice):
+                     l = []
+@@ -2592,11 +2592,12 @@
+             else:
+                 name, obj, type_ = \
+                         colname, None, typemap.get(coltype, types.NULLTYPE)
+-
++                
++#            assert isinstance(obj, tuple) or obj is None
+             processor = type_._cached_result_processor(dialect, coltype)
+ 
+             processors.append(processor)
+-            rec = (processor, i)
++            rec = (processor, obj, i)
+ 
+             # indexes as keys. This is only needed for the Python version of
+             # RowProxy (the C version uses a faster path for integer indexes).
+@@ -2608,7 +2609,7 @@
+                 # columns colliding by name is not a problem as long as the
+                 # user does not try to access them (ie use an index directly,
+                 # or the more precise ColumnElement)
+-                keymap[name.lower()] = (processor, None)
++                keymap[name.lower()] = (processor, obj, None)
+ 
+             if dialect.requires_name_normalize:
+                 colname = dialect.normalize_name(colname)
+@@ -2630,9 +2631,9 @@
+         row.
+ 
+         """
+-        rec = (processor, i) = self._keymap[origname.lower()]
++        rec = (processor, obj, i) = self._keymap[origname.lower()]
+         if self._keymap.setdefault(name, rec) is not rec:
+-            self._keymap[name] = (processor, None)
++            self._keymap[name] = (processor, obj, None)
+ 
+     def _key_fallback(self, key, raiseerr=True):
+         map = self._keymap
+@@ -2647,6 +2648,23 @@
+                 result = map[key._label.lower()]
+             elif hasattr(key, 'name') and key.name.lower() in map:
+                 result = map[key.name.lower()]
++
++                # search through the origin of this key
++                # to make sure this is not a conflict
++                if result[1] is not None:
++                    for obj in result[1]:
++                        # TODO: need to add a method to 
++                        # ColumnElement here that does this comparison,
++                        # rules need to be different for labels, etc.
++                        if (
++                            hasattr(obj, 'proxy_set') and \
++                            obj.proxy_set.intersection(key.proxy_set)
++                        ) or (
++                            isinstance(obj, expression._Label)
++                        ):
++                            break
++                    else:
++                        result = None
+         if result is None:
+             if raiseerr:
+                 raise exc.NoSuchColumnError(
+@@ -2668,7 +2686,7 @@
+         return {
+             '_pickled_keymap': dict(
+                 (key, index)
+-                for key, (processor, index) in self._keymap.iteritems()
++                for key, (processor, obj, index) in self._keymap.iteritems()
+                 if isinstance(key, (basestring, int))
+             ),
+             'keys': self.keys
+@@ -2680,7 +2698,9 @@
+         self._processors = [None for _ in xrange(len(state['keys']))]
+         self._keymap = keymap = {}
+         for key, index in state['_pickled_keymap'].iteritems():
+-            keymap[key] = (None, index)
++            # not preserving "obj" here, unfortunately our
++            # proxy comparison fails with the unpickle
++            keymap[key] = (None, None, index)
+         self.keys = state['keys']
+         self._echo = False
+ 
+@@ -3213,8 +3233,8 @@
+         # replace the all type processors by None processors.
+         metadata._processors = [None for _ in xrange(len(metadata.keys))]
+         keymap = {}
+-        for k, (func, index) in metadata._keymap.iteritems():
+-            keymap[k] = (None, index)
++        for k, (func, obj, index) in metadata._keymap.iteritems():
++            keymap[k] = (None, obj, index)
+         self._metadata._keymap = keymap
+ 
+     def fetchall(self):

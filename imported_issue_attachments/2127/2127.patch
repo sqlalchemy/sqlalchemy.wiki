@@ -1,0 +1,275 @@
+diff -r d906c558ee46 lib/sqlalchemy/orm/attributes.py
+--- a/lib/sqlalchemy/orm/attributes.py	Sun Apr 10 10:47:34 2011 -0400
++++ b/lib/sqlalchemy/orm/attributes.py	Sun Apr 10 12:15:25 2011 -0400
+@@ -28,6 +28,12 @@
+ NO_VALUE = util.symbol('NO_VALUE')
+ NEVER_SET = util.symbol('NEVER_SET')
+ 
++PASSIVE_RETURN_NEVER_SET = util.symbol('PASSIVE_RETURN_NEVER_SET'
++"""Symbol indicating that a 'default' value, i.e. None or blank
++collection, should not be assigned to an attribute when a get()
++is performed and no value was present.  NEVER_SET is returned
++instead.
++""")
+ 
+ PASSIVE_NO_INITIALIZE = util.symbol('PASSIVE_NO_INITIALIZE',
+ """Symbol indicating that loader callables should
+@@ -429,8 +435,11 @@
+                 elif value is not ATTR_EMPTY:
+                     return self.set_committed_value(state, dict_, value)
+ 
+-            # Return a new, empty value
+-            return self.initialize(state, dict_)
++            if passive is PASSIVE_RETURN_NEVER_SET:
++                return NEVER_SET
++            else:
++                # Return a new, empty value
++                return self.initialize(state, dict_)
+ 
+     def append(self, state, dict_, value, initiator, passive=PASSIVE_OFF):
+         self.set(state, dict_, value, initiator, passive=passive)
+@@ -471,7 +480,7 @@
+ 
+         # TODO: catch key errors, convert to attributeerror?
+         if self.dispatch._active_history:
+-            old = self.get(state, dict_)
++            old = self.get(state, dict_, PASSIVE_RETURN_NEVER_SET)
+         else:
+             old = dict_.get(self.key, NO_VALUE)
+ 
+@@ -489,7 +498,7 @@
+             return
+ 
+         if self.dispatch._active_history:
+-            old = self.get(state, dict_)
++            old = self.get(state, dict_, PASSIVE_RETURN_NEVER_SET)
+         else:
+             old = dict_.get(self.key, NO_VALUE)
+ 
+@@ -968,6 +977,7 @@
+                     emit_backref_from_collection_remove_event, 
+                     retval=True, raw=True)
+ 
++_NO_HISTORY = util.symbol('NO_HISTORY')
+ class History(tuple):
+     """A 3-tuple of added, unchanged and deleted values,
+     representing the changes which have occurred on an instrumented
+@@ -1048,51 +1058,48 @@
+ 
+     @classmethod
+     def from_scalar_attribute(cls, attribute, state, current):
+-        original = state.committed_state.get(attribute.key, NEVER_SET)
+-        if current is NO_VALUE:
+-            if (original is not None and
+-                original is not NEVER_SET and
+-                original is not NO_VALUE):
+-                deleted = [original]
++        original = state.committed_state.get(attribute.key, _NO_HISTORY)
++
++        if original is _NO_HISTORY:
++            if current is NO_VALUE:
++                return cls((), (), ())
+             else:
+-                deleted = ()
+-            return cls((), (), deleted)
+-        elif original is NO_VALUE:
+-            return cls([current], (), ())
+-        elif (original is NEVER_SET or
+-              attribute.is_equal(current, original) is True):
+-            # dont let ClauseElement expressions here trip things up
++                return cls((), [current], ())
++        # dont let ClauseElement expressions here trip things up
++        elif attribute.is_equal(current, original) is True:
+             return cls((), [current], ())
+         else:
+-            if original is not None:
++            if original in (NO_VALUE, NEVER_SET):
++                deleted = ()
++            else:
+                 deleted = [original]
++
++            if current is NO_VALUE:
++                return cls((), (), deleted)
+             else:
+-                deleted = ()
+-            return cls([current], (), deleted)
++                return cls([current], (), deleted)
+ 
+     @classmethod
+     def from_object_attribute(cls, attribute, state, current):
+-        original = state.committed_state.get(attribute.key, NEVER_SET)
++        original = state.committed_state.get(attribute.key, _NO_HISTORY)
+ 
+-        if current is NO_VALUE:
+-            if (original is not None and
+-                original is not NEVER_SET and
+-                original is not NO_VALUE):
+-                deleted = [original]
++        if original is _NO_HISTORY:
++            if current is NO_VALUE:
++                return cls((), (), ())
+             else:
+-                deleted = ()
+-            return cls((), (), deleted)
+-        elif original is NO_VALUE:
+-            return cls([current], (), ())
+-        elif (original is NEVER_SET or
+-                current is original):
++                return cls((), [current], ())
++        elif current is original:
+             return cls((), [current], ())
+         else:
+-            if original is not None:
++            if original in  (NO_VALUE, None):
++                deleted = ()
++            else:
+                 deleted = [original]
++
++            if current is NO_VALUE:
++                return cls((), (), deleted)
+             else:
+-                deleted = ()
+-            return cls([current], (), deleted)
++                return cls([current], (), deleted)
+ 
+     @classmethod
+     def from_collection(cls, attribute, state, current):
+diff -r d906c558ee46 lib/sqlalchemy/orm/mapper.py
+--- a/lib/sqlalchemy/orm/mapper.py	Sun Apr 10 10:47:34 2011 -0400
++++ b/lib/sqlalchemy/orm/mapper.py	Sun Apr 10 12:15:25 2011 -0400
+@@ -1955,7 +1955,7 @@
+                                     params[col.key] = value
+ 
+                                 if col in pks:
+-                                    if history.deleted:
++                                    if history.deleted and not row_switch:
+                                         # if passive_updates and sync detected
+                                         # this was a  pk->pk sync, use the new
+                                         # value to locate the row, since the
+@@ -1980,11 +1980,21 @@
+                                         del params[col.key]
+                                         value = history.added[0]
+                                         params[col._label] = value
++                                    if value is None and hasdata:
++                                        raise sa_exc.InvalidRequestError(
++                                                "Can't update table "
++                                                "using NULL for primary key "
++                                                "value")
+                                 else:
+                                     hasdata = True
+                             elif col in pks:
+                                 value = state.manager[prop.key].\
+                                             impl.get(state, state_dict)
++                                if value is None:
++                                    raise sa_exc.InvalidRequestError(
++                                                "Can't update table "
++                                                "using NULL for primary "
++                                                "key value")
+                                 params[col._label] = value
+                     if hasdata:
+                         update.append((state, state_dict, params, mapper, 
+diff -r d906c558ee46 lib/sqlalchemy/orm/state.py
+--- a/lib/sqlalchemy/orm/state.py	Sun Apr 10 10:47:34 2011 -0400
++++ b/lib/sqlalchemy/orm/state.py	Sun Apr 10 12:15:25 2011 -0400
+@@ -521,7 +521,6 @@
+ 
+         # store strong ref'ed version of the object; will revert
+         # to weakref when changes are persisted
+-
+         obj = self.manager.new_instance(state=self)
+         self.obj = weakref.ref(obj, self._cleanup)
+         self._strong_obj = obj
+diff -r d906c558ee46 test/orm/test_attributes.py
+--- a/test/orm/test_attributes.py	Sun Apr 10 10:47:34 2011 -0400
++++ b/test/orm/test_attributes.py	Sun Apr 10 12:15:25 2011 -0400
+@@ -456,10 +456,10 @@
+         del f.y
+ 
+         eq_(results, [
+-            ('set', f, 5, None),
++            ('set', f, 5, attributes.NEVER_SET),
+             ('set', f, 17, 5),
+             ('remove', f, 17),
+-            ('set', f, [1,2,3], None),
++            ('set', f, [1,2,3], attributes.NEVER_SET),
+             ('set', f, [4,5,6], [1,2,3]),
+             ('remove', f, [4,5,6])
+         ])
+@@ -1197,6 +1197,77 @@
+         eq_(attributes.get_state_history(attributes.instance_state(f),
+             'someattr'), (['two'], (), ()))
+ 
++    def test_scalar_active_history(self):
++        class Foo(fixtures.BasicEntity):
++            pass
++
++        instrumentation.register_class(Foo)
++        attributes.register_attribute(Foo, 'someattr', uselist=False,
++                useobject=False, active_history=True)
++
++        # case 1.  new object
++
++        f = Foo()
++        eq_(attributes.get_state_history(attributes.instance_state(f),
++            'someattr'), ((), (), ()))
++        f.someattr = 'hi'
++        eq_(attributes.get_state_history(attributes.instance_state(f),
++            'someattr'), (['hi'], (), ()))
++        attributes.instance_state(f).commit(attributes.instance_dict(f),
++                ['someattr'])
++        eq_(attributes.get_state_history(attributes.instance_state(f),
++            'someattr'), ((), ['hi'], ()))
++        f.someattr = 'there'
++        eq_(attributes.get_state_history(attributes.instance_state(f),
++            'someattr'), (['there'], (), ['hi']))
++        attributes.instance_state(f).commit(attributes.instance_dict(f),
++                ['someattr'])
++        eq_(attributes.get_state_history(attributes.instance_state(f),
++            'someattr'), ((), ['there'], ()))
++        del f.someattr
++        eq_(attributes.get_state_history(attributes.instance_state(f),
++            'someattr'), ((), (), ['there']))
++
++        # case 2.  object with direct dictionary settings (similar to a
++        # load operation)
++
++        f = Foo()
++        f.__dict__['someattr'] = 'new'
++        eq_(attributes.get_state_history(attributes.instance_state(f),
++            'someattr'), ((), ['new'], ()))
++        f.someattr = 'old'
++        eq_(attributes.get_state_history(attributes.instance_state(f),
++            'someattr'), (['old'], (), ['new']))
++        attributes.instance_state(f).commit(attributes.instance_dict(f),
++                ['someattr'])
++        eq_(attributes.get_state_history(attributes.instance_state(f),
++            'someattr'), ((), ['old'], ()))
++
++        f = Foo()
++        eq_(attributes.get_state_history(attributes.instance_state(f),
++            'someattr'), ((), (), ()))
++        f.someattr = None
++        eq_(attributes.get_state_history(attributes.instance_state(f),
++            'someattr'), ([None], (), ()))
++        f = Foo()
++        f.__dict__['someattr'] = 'new'
++        eq_(attributes.get_state_history(attributes.instance_state(f),
++            'someattr'), ((), ['new'], ()))
++        f.someattr = None
++        eq_(attributes.get_state_history(attributes.instance_state(f),
++            'someattr'), ([None], (), ['new']))
++
++        # set same value twice
++
++        f = Foo()
++        attributes.instance_state(f).commit(attributes.instance_dict(f),
++                ['someattr'])
++        f.someattr = 'one'
++        eq_(attributes.get_state_history(attributes.instance_state(f),
++            'someattr'), (['one'], (), ()))
++        f.someattr = 'two'
++        eq_(attributes.get_state_history(attributes.instance_state(f),
++            'someattr'), (['two'], (), ()))
+ 
+     def test_mutable_scalar(self):
+         class Foo(fixtures.BasicEntity):

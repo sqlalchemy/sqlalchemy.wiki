@@ -1,0 +1,93 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 2497)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -60,7 +60,7 @@
+         except KeyError:
+             raise exceptions.InvalidRequestError("Unsupported MSSQL module '%s' requested (must be adodbpi, pymssql or pyodbc)" % module_name)
+     else:
+-        for dialect_cls in [MSSQLDialect_adodbapi, MSSQLDialect_pymssql, MSSQLDialect_pyodbc]:
++        for dialect_cls in [MSSQLDialect_pyodbc, MSSQLDialect_adodbapi, MSSQLDialect_pymssql]:
+             try:
+                 return dialect_cls.import_dbapi()
+             except ImportError, e:
+@@ -260,17 +260,12 @@
+         super(MSSQLExecutionContext, self).pre_exec()
+ 
+     def post_exec(self):
+-        """Turn off the INDENTITY_INSERT mode if it's been activated,
+-        and fetch recently inserted IDENTIFY values (works only for
++        """Fetch recently inserted IDENTIFY values (works only for
+         one column).
+         """
+         
+         if self.compiled.isinsert:
+-            if self.IINSERT:
+-                # TODO: quoting rules for table name here ?
+-                self.cursor.execute("SET IDENTITY_INSERT %s OFF" % self.compiled.statement.table.name)
+-                self.IINSERT = False
+-            elif self.HASIDENT:
++            if self.HASIDENT and not self.IINSERT:
+                 self.cursor.execute("SELECT @@IDENTITY AS lastrowid")
+                 row = self.cursor.fetchone()
+                 self._last_inserted_ids = [int(row[0])]
+@@ -278,7 +273,15 @@
+             self.HASIDENT = False
+         super(MSSQLExecutionContext, self).post_exec()
+ 
++    def post_exec_finally(self):
++        """Turn off the INDENTITY_INSERT mode if it's been activated."""
++                
++        if self.compiled.isinsert and self.IINSERT:
++            # TODO: quoting rules for table name here ?
++            self.connection.engine.contextual_connect().execute("SET IDENTITY_INSERT %s OFF" % self.compiled.statement.table.name)
++            self.IINSERT = False
+ 
++
+ class MSSQLDialect(ansisql.ANSIDialect):
+     colspecs = {
+         sqltypes.Unicode : MSNVarchar,
+Index: lib/sqlalchemy/engine/base.py
+===================================================================
+--- lib/sqlalchemy/engine/base.py	(revision 2497)
++++ lib/sqlalchemy/engine/base.py	(working copy)
+@@ -316,6 +316,13 @@
+ 
+         raise NotImplementedError()
+     
++    def post_exec_finally(self):
++        """Always called after the execution of a compiled statement.
++        
++        Unlike post_exec, this is called even if execution of the statement fails.
++        """
++        raise NotImplementedError()
++    
+     def get_result_proxy(self):
+         """return a ResultProxy corresponding to this ExecutionContext."""
+         raise NotImplementedError()
+@@ -550,7 +557,10 @@
+             parameters = parameters[0]
+         context = self._create_execution_context(compiled=compiled, compiled_parameters=parameters)
+         context.pre_exec()
+-        self._execute_raw(context)
++        try:
++            self._execute_raw(context)
++        finally:
++            context.post_exec_finally()
+         context.post_exec()
+         return context.get_result_proxy()
+     
+Index: lib/sqlalchemy/engine/default.py
+===================================================================
+--- lib/sqlalchemy/engine/default.py	(revision 2497)
++++ lib/sqlalchemy/engine/default.py	(working copy)
+@@ -188,6 +188,9 @@
+     def post_exec(self):
+         pass
+ 
++    def post_exec_finally(self):
++        pass
++
+     def get_result_proxy(self):
+         return base.ResultProxy(self)
+ 

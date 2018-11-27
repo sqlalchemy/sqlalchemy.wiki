@@ -1,0 +1,129 @@
+diff --git a/README.unittests b/README.unittests
+--- a/README.unittests
++++ b/README.unittests
+@@ -192,10 +192,15 @@
+ MSSQL: Tests that involve multiple connections require Snapshot Isolation
+ ability implented on the test database in order to prevent deadlocks that will
+ occur with record locking isolation. This feature is only available with
+-MSSQL 2005 and greater. For example::
++MSSQL 2005 and greater. You must enable snapshot isolation at the database level
++and set the default cursor isolation with two SQL commands ::
+ 
+     ALTER DATABASE MyDatabase
+     SET ALLOW_SNAPSHOT_ISOLATION ON
+     
+     ALTER DATABASE MyDatabase
+     SET READ_COMMITTED_SNAPSHOT ON
++
++MSSQL+zxJDBC: Trying to run the unit tests on Windows against SQL Server
++requires using a test.cfg configuration file as the cmd.exe shell won't properly
++pass the URL arguments into the nose test runner.
+diff --git a/lib/sqlalchemy/dialects/mssql/__init__.py b/lib/sqlalchemy/dialects/mssql/__init__.py
+--- a/lib/sqlalchemy/dialects/mssql/__init__.py
++++ b/lib/sqlalchemy/dialects/mssql/__init__.py
+@@ -1,3 +1,3 @@
+-from sqlalchemy.dialects.mssql import base, pyodbc, adodbapi, pymssql
++from sqlalchemy.dialects.mssql import base, pyodbc, adodbapi, pymssql, zxjdbc
+ 
+-base.dialect = pyodbc.dialect
+\ No newline at end of file
++base.dialect = pyodbc.dialect
+diff --git a/lib/sqlalchemy/dialects/mssql/base.py b/lib/sqlalchemy/dialects/mssql/base.py
+--- a/lib/sqlalchemy/dialects/mssql/base.py
++++ b/lib/sqlalchemy/dialects/mssql/base.py
+@@ -1163,6 +1163,9 @@
+         super(MSDialect, self).initialize(connection)
+         if self.server_version_info >= MS_2005_VERSION and 'implicit_returning' not in self.__dict__:
+             self.implicit_returning = True
++
++        if self.server_version_info <= MS_2008_VERSION:
++            self.use_scope_identity = False
+         
+     def get_default_schema_name(self, connection):
+         return self.default_schema_name
+diff --git a/lib/sqlalchemy/dialects/mssql/zxjdbc.py b/lib/sqlalchemy/dialects/mssql/zxjdbc.py
+new file mode 100644
+--- /dev/null
++++ b/lib/sqlalchemy/dialects/mssql/zxjdbc.py
+@@ -0,0 +1,68 @@
++from sqlalchemy import types as sqltypes, util
++from sqlalchemy.connectors.zxJDBC import ZxJDBCConnector
++from sqlalchemy.dialects.mssql.base import MSDialect
++
++class MSDialect_zxJDBC(ZxJDBCConnector, MSDialect):
++    """
++    This dialect provides SQL Server support for SQL2005 and higher with Jython.  SQL 2000
++    is supported partially, but independant connections (MVCC) won't work.  The jTDS driver
++    is required to support this driver - you can obtain it from:
++
++        http://jtds.sf.net/faq.html
++
++    This was tested against jTDS 1.2.2 and SQL2k5 express.
++
++    Example configuration (from test.cfg):
++
++        [db]
++        mssql=mssql+zxjdbc://localhost:1600/demodb?domain=NTDOMAIN&user=USERNAME&password=PASSSWORD
++
++    """
++
++    jdbc_db_name = 'jtds:sqlserver' # need to hint jTDS that we're talking to mssql and not Sybase
++    jdbc_driver_name = 'net.sourceforge.jtds.jdbc.Driver'
++
++    supports_sane_rowcount = False
++    max_identifier_length = 30
++
++    def __init__(self, *args, **kwargs):
++        super(MSDialect_zxJDBC, self).__init__(*args, **kwargs)
++
++    def _get_server_version_info(self, connection):
++        return tuple(map(int, connection.connection.dbversion.split('.')))
++
++    def create_connect_args(self, url):
++        """
++        Need to overload the create_connect_args from the ZxJDBCConnector
++        to enable the use of domain and useCursors arguments when binding to jTDS.
++
++        The domain argument is used to specify the NT domain to authenticate
++        in.  If present and no username and password are provided, jTDS uses it's
++        native Single-Sign-On library and logs in with the users credentials on
++        Windows.
++
++        useCursors is required to support server side cursors instead of direct
++        selects (aka firehose cursors).  This can affect fetching of results
++        from a stored procedure.
++
++        See the jTDS documentation for more information:
++            http://jtds.sf.net/faq.html
++        """
++        hostname = url.host
++        port = url.port
++        dbname = url.database
++        jdbc_url = "jdbc:%s://%s:%s/%s" % (self.jdbc_db_name, hostname, port, dbname)
++
++        extras = []
++        for k, v in url.query.items():
++            if k not in ('domain', 'user', 'password', 'useCursors'):
++                raise SyntaxError, "Unrecognized URL parameter [%s]" % k
++            extras.append("%s=%s" % (k, v))
++        if extras:
++            jdbc_url += ";" + ";".join(extras)
++        d, u, p, v = (jdbc_url, url.username, url.password, self.jdbc_driver_name)
++
++        return [[d, u, p, v], self._driver_kwargs()]
++
++
++dialect = MSDialect_zxJDBC
+diff --git a/lib/sqlalchemy/test/requires.py b/lib/sqlalchemy/test/requires.py
+--- a/lib/sqlalchemy/test/requires.py
++++ b/lib/sqlalchemy/test/requires.py
+@@ -70,7 +70,8 @@
+     # ODBC as well.
+     return _chain_decorators_on(
+         fn,
+-        no_support('sqlite', 'no driver support')
++        no_support('sqlite', 'no driver support'),
++        exclude('mssql', '<', (9, 0, 0), 'SQL Server 2005+ is required for independent connections'),
+         )
+ 
+ def row_triggers(fn):

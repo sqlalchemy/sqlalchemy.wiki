@@ -1,0 +1,15 @@
+0.5.4p3
+Traceback (most recent call last):
+  File "test.py", line 34, in <module>
+    x = s.merge(x, dont_load=True)
+  File "/home/florian/ubuntuusers/staging-sa/lib/python2.6/site-packages/sqlalchemy/orm/session.py", line 1162, in merge
+    return self._merge(instance, dont_load=dont_load, _recursive=_recursive)
+  File "/home/florian/ubuntuusers/staging-sa/lib/python2.6/site-packages/sqlalchemy/orm/session.py", line 1211, in _merge
+    prop.merge(self, instance, merged, dont_load, _recursive)
+  File "/home/florian/ubuntuusers/staging-sa/lib/python2.6/site-packages/sqlalchemy/orm/properties.py", line 109, in merge
+    self.key, passive=True)
+  File "/home/florian/ubuntuusers/staging-sa/lib/python2.6/site-packages/sqlalchemy/orm/state.py", line 109, in value_as_iterable
+    x = impl.get(self, dict_, passive=passive)
+  File "/home/florian/ubuntuusers/staging-sa/lib/python2.6/site-packages/sqlalchemy/orm/attributes.py", line 502, in get
+    if self.key not in state.mutable_dict:
+TypeError: argument of type 'NoneType' is not iterable

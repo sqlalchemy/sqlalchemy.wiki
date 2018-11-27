@@ -1,0 +1,74 @@
+diff -r 5a3be7842013 README.unittests
+--- a/README.unittests	Sun May 22 16:42:20 2011 -0400
++++ b/README.unittests	Tue May 24 14:59:09 2011 +0000
+@@ -151,6 +151,12 @@
+     requires using a test.cfg configuration file as the cmd.exe shell won't
+     properly pass the URL arguments into the nose test runner.
+ 
++    POSTGRESQL: Several unit tests of text matching depend on the PostgreSQL
++    cluster having an English locale (SHOW LC_COLLATE should yield something
++    starting with 'en') and will be skipped on clusters in other locales.
++    The locale is fixed when a PostgreSQL cluster is created, see
++    http://www.postgresql.org/docs/8.4/static/app-initdb.html
++
+ If you'll be running the tests frequently, database aliases can save a lot of
+ typing.  The --dbs option lists the built-in aliases and their matching URLs:
+ 
+diff -r 5a3be7842013 test/dialect/test_postgresql.py
+--- a/test/dialect/test_postgresql.py	Sun May 22 16:42:20 2011 -0400
++++ b/test/dialect/test_postgresql.py	Tue May 24 14:59:09 2011 +0000
+@@ -296,7 +296,7 @@
+             Column('q', postgresql.ARRAY(Numeric))
+         )
+         metadata.create_all()
+-        t1.insert().execute(x=[5], y=[5], z=[6], q=[6.4])
++        t1.insert().execute(x=[5], y=[5], z=[6], q=[decimal.Decimal("6.4")])
+         row = t1.select().execute().first()
+         eq_(
+             row, 
+@@ -2240,12 +2240,14 @@
+                 )).execute().fetchall()
+         eq_([3], [r.id for r in results])
+ 
++    @testing.requires.english_locale_on_postgresql
+     def test_simple_derivative_match(self):
+         results = \
+             matchtable.select().where(matchtable.c.title.match('nutshells'
+                 )).execute().fetchall()
+         eq_([5], [r.id for r in results])
+ 
++    @testing.requires.english_locale_on_postgresql
+     def test_or_match(self):
+         results1 = \
+             matchtable.select().where(or_(matchtable.c.title.match('nutshells'
+@@ -2258,6 +2260,7 @@
+                 )).order_by(matchtable.c.id).execute().fetchall()
+         eq_([3, 5], [r.id for r in results2])
+ 
++    @testing.requires.english_locale_on_postgresql
+     def test_and_match(self):
+         results1 = \
+             matchtable.select().where(and_(matchtable.c.title.match('python'
+@@ -2270,6 +2273,7 @@
+                 )).execute().fetchall()
+         eq_([5], [r.id for r in results2])
+ 
++    @testing.requires.english_locale_on_postgresql
+     def test_match_across_joins(self):
+         results = matchtable.select().where(and_(cattable.c.id
+                 == matchtable.c.category_id,
+diff -r 5a3be7842013 test/lib/requires.py
+--- a/test/lib/requires.py	Sun May 22 16:42:20 2011 -0400
++++ b/test/lib/requires.py	Tue May 24 14:59:09 2011 +0000
+@@ -387,3 +387,11 @@
+         fn,
+         skip_if(lambda: config.options.low_connections)
+     )
++
++def english_locale_on_postgresql(fn):
++    return _chain_decorators_on(
++        fn,
++        skip_if(lambda: testing.db.dialect.name == 'postgresql' \
++                and not testing.db.execute('SHOW LC_COLLATE').scalar().startswith('en'))
++    )
++

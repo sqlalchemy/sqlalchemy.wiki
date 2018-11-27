@@ -1,0 +1,16 @@
+--- mysql.py.orig	2007-07-17 13:30:07.000000000 +0200
++++ mysql.py	2007-07-17 13:42:24.000000000 +0200
+@@ -1156,6 +1156,13 @@
+             constraint = schema.ForeignKeyConstraint(columns, refcols, name=match.group('name'))
+             table.append_constraint(constraint)
+ 
++        kpat = r'(?P<unique>UNIQUE ?)?KEY [`"\x27](?P<name>.+?)[`"\x27] \((?P<columns>.+?)\)'
++        for match in re.finditer(kpat, desc):
++            columns = re.findall(r'''[`"\x27](.+?)[`"\x27]''', match.group('columns'))
++            name = match.group('name')
++            unique = match.group('unique') is not None
++            index = schema.Index(name, *[table.columns[c] for c in columns], **dict(unique=unique))
++
+         return tabletype
+ 
+     def _escape_table_name(self, table):

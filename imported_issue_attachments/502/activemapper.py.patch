@@ -1,0 +1,373 @@
+Index: activemapper.py
+===================================================================
+--- activemapper.py	(Revision 2369)
++++ activemapper.py	(Arbeitskopie)
+@@ -2,10 +2,11 @@
+                                    join, DynamicMetaData, class_mapper, \
+                                    util, Integer
+ from sqlalchemy             import and_, or_
+-from sqlalchemy             import Table, Column, ForeignKey
++from sqlalchemy             import Table, Column, ForeignKey, Alias
+ from sqlalchemy.ext.sessioncontext import SessionContext
+ from sqlalchemy.ext.assignmapper import assign_mapper
+ from sqlalchemy import backref as create_backref
++from sqlalchemy.exceptions import ArgumentError
+ import sqlalchemy
+ 
+ import inspect
+@@ -26,19 +27,35 @@
+         def __getattr__(self, name):
+             return getattr(self.context.current, name)
+         session = property(lambda s:s.context.current)
+-    
++
+     objectstore = Objectstore(create_session)
+ 
+ 
++def _col_by_name(table, col):
++    if isinstance(col, basestring):
++        if not table.c[col]:
++            raise ArgumentError("column (%s) does not exist" % col)
++        return table.c[col]
++    return col
++
++
++def _cols_by_names(table, cols):
++    if isinstance(cols, basestring):
++        cols = [cols]
++    if isinstance(cols, list):
++        return [_col_by_name(table, c) for c in cols]
++    return cols
++
++
+ #
+ # declarative column declaration - this is so that we can infer the colname
+ #
+ class column(object):
+     def __init__(self, coltype, colname=None, foreign_key=None,
+                  primary_key=False, *args, **kwargs):
+-        if isinstance(foreign_key, basestring): 
++        if isinstance(foreign_key, basestring):
+             foreign_key = ForeignKey(foreign_key)
+-        
++
+         self.coltype     = coltype
+         self.colname     = colname
+         self.foreign_key = foreign_key
+@@ -60,66 +77,55 @@
+         self.uselist   = uselist
+         self.secondary = secondary
+         self.order_by  = order_by
+-    
+-    def process(self, klass, propname, relations):
+-        relclass = ActiveMapperMeta.classes[self.classname]
+-        
+-        if isinstance(self.order_by, str):
+-            self.order_by = [ self.order_by ]
+-        
+-        if isinstance(self.order_by, list):
+-            for itemno in range(len(self.order_by)):
+-                if isinstance(self.order_by[itemno], str):
+-                    self.order_by[itemno] = \
+-                        getattr(relclass.c, self.order_by[itemno])
+-        
+-        backref = self.create_backref(klass)
+-        relations[propname] = relation(relclass.mapper,
+-                                       secondary=self.secondary,
+-                                       backref=backref, 
+-                                       private=self.private, 
+-                                       lazy=self.lazy, 
+-                                       uselist=self.uselist,
+-                                       order_by=self.order_by)
+-    
++
++    def process(self, klass):
++        return relation(ActiveMapperMeta.classes[self.classname],
++                        secondary=self.secondary,
++                        backref=self.create_backref(klass),
++                        private=self.private,
++                        lazy=self.lazy,
++                        uselist=self.uselist,
++                        order_by=_cols_by_names(ActiveMapperMeta.classes[self.classname],
++                                                self.order_by))
++
+     def create_backref(self, klass):
+         if self.backref is None:
+             return None
+-        
++
+         relclass = ActiveMapperMeta.classes[self.classname]
+-        
++
+         if klass.__name__ == self.classname:
+             br_fkey = getattr(relclass.c, self.colname)
+         else:
+             br_fkey = None
+-        
++
+         return create_backref(self.backref, remote_side=br_fkey)
+ 
+ 
+ class one_to_many(relationship):
+     def __init__(self, classname, colname=None, backref=None, private=False,
+                  lazy=True, order_by=False):
+-        relationship.__init__(self, classname, colname, backref, private, 
++        relationship.__init__(self, classname, colname, backref, private,
+                               lazy, uselist=True, order_by=order_by)
+ 
+ 
+ class one_to_one(relationship):
+     def __init__(self, classname, colname=None, backref=None, private=False,
+                  lazy=True, order_by=False):
+-        relationship.__init__(self, classname, colname, backref, private, 
++        relationship.__init__(self, classname, colname, backref, private,
+                               lazy, uselist=False, order_by=order_by)
+-    
++
+     def create_backref(self, klass):
+         if self.backref is None:
+             return None
+-        
++
+         relclass = ActiveMapperMeta.classes[self.classname]
+-        
++
+         if klass.__name__ == self.classname:
+             br_fkey = getattr(relclass.c, self.colname)
+         else:
+             br_fkey = None
+-        
++
+         return create_backref(self.backref, foreignkey=br_fkey, uselist=False)
+ 
+ 
+@@ -131,12 +137,12 @@
+                               order_by=order_by)
+ 
+ 
+-# 
+-# SQLAlchemy metaclass and superclass that can be used to do SQLAlchemy 
+-# mapping in a declarative way, along with a function to process the 
++#
++# SQLAlchemy metaclass and superclass that can be used to do SQLAlchemy
++# mapping in a declarative way, along with a function to process the
+ # relationships between dependent objects as they come in, without blowing
+ # up if the classes aren't specified in a proper order
+-# 
++#
+ 
+ __deferred_classes__ = {}
+ __processed_classes__ = {}
+@@ -150,39 +156,41 @@
+         if not found:
+             defer = True
+             break
+-    
++
+     # next, we loop through all the columns looking for foreign keys
+-    # and make sure that we can find the related tables (they do not 
+-    # have to be processed yet, just defined), and we defer if we are 
++    # and make sure that we can find the related tables (they do not
++    # have to be processed yet, just defined), and we defer if we are
+     # not able to find any of the related tables
+     if not defer:
+-        for col in klass.columns:
+-            if col.foreign_key is not None:
++        for col in klass.table.c:
++            if hasattr(col, 'foreign_key') and col.foreign_key is not None:
+                 found = False
+-                table_name = col.foreign_key._colspec.rsplit('.', 1)[0]
++                table_name = col.foreign_key._colspec.rsplit('.', 1)[0].lower()
+                 for other_klass in ActiveMapperMeta.classes.values():
+-                    if other_klass.table.fullname.lower() == table_name.lower():
+-                        found = True
+-                        
++                    if isinstance(other_klass.table, Table):
++                        if other_klass.table.fullname.lower() == table_name:
++                            found = True
++                            break
++
+                 if not found:
+                     defer = True
+                     break
+ 
+     if defer and not was_deferred:
+         __deferred_classes__[klass.__name__] = klass
+-        
++
+     # if we are able to find all related and referred to tables, then
+     # we can go ahead and assign the relationships to the class
+     if not defer:
+         relations = {}
+         for propname, reldesc in klass.relations.items():
+-            reldesc.process(klass, propname, relations)
+-        
++            relations[propname] = reldesc.process(klass)
++
+         class_mapper(klass).add_properties(relations)
+-        if klass.__name__ in __deferred_classes__: 
++        if klass.__name__ in __deferred_classes__:
+             del __deferred_classes__[klass.__name__]
+         __processed_classes__[klass.__name__] = klass
+-    
++
+     # finally, loop through the deferred classes and attempt to process
+     # relationships for them
+     if not was_deferred:
+@@ -199,49 +207,56 @@
+ class ActiveMapperMeta(type):
+     classes = {}
+     metadatas = util.Set()
+-    def __init__(cls, clsname, bases, dict):
+-        table_name = clsname.lower()
++    def __init__(cls, clsname, bases, dict_):
++        table = clsname.lower()
+         columns    = []
+         relations  = {}
+-        autoload   = False
+-        _metadata  = getattr(sys.modules[cls.__module__], 
++        _metadata  = getattr(sys.modules[cls.__module__],
+                              "__metadata__", metadata)
+-        version_id_col = None
+-        version_id_col_object = None
+         table_opts = {}
+ 
+-        if 'mapping' in dict:
++        def identity(table, option):
++            return option
++
++        # dict of form: option:[map_func,value]
++        # map_func takes two arguments: a table and the value.
++        # This can be used to convert column names to Column objects.
++        mapper_opts = dict(version_id_col=[_col_by_name, None],
++                           primary_key=[_cols_by_names, None],
++                           order_by=[_cols_by_names, False],
++                           extension=[identity, None])
++
++        if 'mapping' in dict_:
+             found_pk = False
+-            
+-            members = inspect.getmembers(dict.get('mapping'))
++
++            members = inspect.getmembers(dict_.get('mapping'))
+             for name, value in members:
+                 if name == '__table__':
+-                    table_name = value
++                    table = value
+                     continue
+-                
++
+                 if '__metadata__' == name:
+-                    _metadata= value
++                    _metadata = value
+                     continue
+-                
++
+                 if '__autoload__' == name:
+-                    autoload = True
+-                    continue
+-                
+-                if '__version_id_col__' == name:
+-                    version_id_col = value
+-                
++                    table_opts.update(autoload=value)
++
+                 if '__table_opts__' == name:
+-                    table_opts = value
++                    table_opts.update(value)
+ 
+-                if name.startswith('__'): continue
+-                
++                if name.startswith('__') and name.endswith('__'):
++                    if name.strip('__') in mapper_opts:
++                        mapper_opts[name.strip('__')][1] = value
++                    continue
++
+                 if isinstance(value, column):
+                     if value.primary_key == True: found_pk = True
+-                        
++
+                     if value.foreign_key:
+-                        col = Column(value.colname or name, 
++                        col = Column(value.colname or name,
+                                      value.coltype,
+-                                     value.foreign_key, 
++                                     value.foreign_key,
+                                      primary_key=value.primary_key,
+                                      *value.args, **value.kwargs)
+                     else:
+@@ -251,49 +266,46 @@
+                                      *value.args, **value.kwargs)
+                     columns.append(col)
+                     continue
+-                
++
+                 if isinstance(value, relationship):
+                     relations[name] = value
+-            
+-            if not found_pk and not autoload:
+-                col = Column('id', Integer, primary_key=True)
+-                cls.mapping.id = col
+-                columns.append(col)
+-            
++
++
++            if isinstance(table, basestring):
++                if not found_pk and not table_opts.get('autoload', False):
++                    col = Column('id', Integer, primary_key=True)
++                    cls.mapping.id = col
++                    columns.append(col)
++            elif columns or table_opts:
++                raise ArgumentError("[column, __table_opts__] and [Table, Alias] are mutually exclusive")
++
+             assert _metadata is not None, "No MetaData specified"
+-            
++
+             ActiveMapperMeta.metadatas.add(_metadata)
+-            
+-            if not autoload:
+-                cls.table = Table(table_name, _metadata, *columns, **table_opts)
+-                cls.columns = columns
++
++            if isinstance(table, basestring):
++                cls.table = Table(table, _metadata, *columns, **table_opts)
+             else:
+-                cls.table = Table(table_name, _metadata, autoload=True, **table_opts)
+-                cls.columns = cls.table._columns
+-            
++                cls.table = table
++
+             # check for inheritence
+-            if version_id_col is not None:
+-                version_id_col_object = getattr(cls.table.c, version_id_col, None)
+-                assert(version_id_col_object is not None, "version_id_col (%s) does not exist." % version_id_col)
++            if hasattr(bases[0], "mapping"):
++                mapper_opts['inherits'] = [identity, bases[0].mapper]
+ 
+-            if hasattr(bases[0], "mapping"):
+-                cls._base_mapper= bases[0].mapper
+-                assign_mapper(objectstore.context, cls, cls.table, 
+-                              inherits=cls._base_mapper, version_id_col=version_id_col_object)
+-            else:
+-                assign_mapper(objectstore.context, cls, cls.table, version_id_col=version_id_col_object)
++            assign_mapper(objectstore.context, cls, cls.table,
++                          **dict([(k,func(cls.table, value))
++                                  for k,(func, value) in mapper_opts.items()]))
+             cls.relations = relations
+             ActiveMapperMeta.classes[clsname] = cls
+-            
++
+             process_relationships(cls)
+-        
+-        super(ActiveMapperMeta, cls).__init__(clsname, bases, dict)
+ 
++        super(ActiveMapperMeta, cls).__init__(clsname, bases, dict_)
+ 
+ 
+ class ActiveMapper(object):
+     __metaclass__ = ActiveMapperMeta
+-    
++
+     def set(self, **kwargs):
+         for key, value in kwargs.items():
+             setattr(self, key, value)

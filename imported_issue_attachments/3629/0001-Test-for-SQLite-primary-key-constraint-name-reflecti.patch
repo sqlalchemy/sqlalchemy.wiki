@@ -1,0 +1,52 @@
+From 2740851f864862aa9af8f687e72e35fb45cc59ef Mon Sep 17 00:00:00 2001
+From: Michal Petrucha <michal.petrucha@combine.se>
+Date: Mon, 18 Jan 2016 14:18:02 +0100
+Subject: [PATCH] Test for SQLite primary key constraint name reflection
+
+---
+ test/dialect/test_sqlite.py | 15 ++++++++++++++-
+ 1 file changed, 14 insertions(+), 1 deletion(-)
+
+diff --git a/test/dialect/test_sqlite.py b/test/dialect/test_sqlite.py
+index 33903ff..de8c7ac 100644
+--- a/test/dialect/test_sqlite.py
++++ b/test/dialect/test_sqlite.py
+@@ -8,7 +8,7 @@ from sqlalchemy.testing import eq_, assert_raises, \
+     assert_raises_message, is_
+ from sqlalchemy import Table, select, bindparam, Column,\
+     MetaData, func, extract, ForeignKey, text, DefaultClause, and_, \
+-    create_engine, UniqueConstraint, Index
++    create_engine, UniqueConstraint, Index, PrimaryKeyConstraint
+ from sqlalchemy.types import Integer, String, Boolean, DateTime, Date, Time
+ from sqlalchemy import types as sqltypes
+ from sqlalchemy import event, inspect
+@@ -1130,6 +1130,12 @@ class ConstraintReflectionTest(fixtures.TestBase):
+                 prefixes=['TEMPORARY']
+             )
+ 
++            Table(
++                'p', meta,
++                Column('id', Integer),
++                PrimaryKeyConstraint('id', name='pk_p'),
++            )
++
+             meta.create_all(conn)
+ 
+             # will contain an "autoindex"
+@@ -1342,6 +1348,13 @@ class ConstraintReflectionTest(fixtures.TestBase):
+             [{'column_names': ['x'], 'name': None}]
+         )
+ 
++    def test_primary_key_constraint_named(self):
++        inspector = Inspector(testing.db)
++        eq_(
++            inspector.get_pk_constraint("p"),
++            {'constrained_columns': ['id'], 'name': 'pk_p'}
++        )
++
+ 
+ class SavepointTest(fixtures.TablesTest):
+ 
+-- 
+2.4.10
+

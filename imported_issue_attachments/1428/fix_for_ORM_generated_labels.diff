@@ -1,0 +1,13 @@
+Index: base.py
+===================================================================
+--- base.py	(revision 6022)
++++ base.py	(working copy)
+@@ -1450,7 +1450,7 @@
+             if self.dialect.description_encoding:
+                 colname = colname.decode(self.dialect.description_encoding)
+ 
+-            if '.' in colname:
++            if '.' in colname and self.dialect.name == 'sqlite':
+                 # sqlite will in some circumstances prepend table name to colnames, so strip
+                 origname = colname
+                 colname = colname.split('.')[-1]

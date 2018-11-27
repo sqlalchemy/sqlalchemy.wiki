@@ -1,0 +1,14 @@
+diff -r 13b4089d2f81 lib/sqlalchemy/types.py
+--- a/lib/sqlalchemy/types.py	Mon Mar 14 18:43:24 2011 -0400
++++ b/lib/sqlalchemy/types.py	Mon Mar 14 18:43:51 2011 -0400
+@@ -867,7 +867,9 @@
+ 
+     In SQL, usually corresponds to CLOB or TEXT. Can also take Python
+     unicode objects and encode to the database's encoding in bind
+-    params (and the reverse for result sets.)
++    params (and the reverse for result sets.) In general, TEXT objects
++    do not have a length, some databases will give an error if you try
++    passing in a length.
+ 
+     """
+     __visit_name__ = 'text'

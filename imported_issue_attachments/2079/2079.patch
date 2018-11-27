@@ -1,0 +1,25 @@
+# HG changeset patch
+# User diana
+# Date 1298949625 18000
+# Node ID 181dacb5834599e1a825a7260621d07ce9a66b57
+# Parent  d066b27250a2ba99e5c94bb32a89b6d38de1b83d
+see #2079
+
+diff --git a/lib/sqlalchemy/schema.py b/lib/sqlalchemy/schema.py
+--- a/lib/sqlalchemy/schema.py
++++ b/lib/sqlalchemy/schema.py
+@@ -722,6 +722,14 @@
+             if isinstance(self.default, (ColumnDefault, Sequence)):
+                 args.append(self.default)
+             else:
++                if self.type._warn_on_bytestring:
++                        # Py3K
++                        #if isinstance(self.default, bytes):
++                        # Py2K
++                        if isinstance(self.default, str):
++                        # end Py2K
++                            util.warn("Unicode column received non-unicode "
++                                      "default value.")                    
+                 args.append(ColumnDefault(self.default))
+ 
+         if self.server_default is not None:

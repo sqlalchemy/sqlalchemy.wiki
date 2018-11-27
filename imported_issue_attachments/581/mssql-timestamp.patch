@@ -1,0 +1,33 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 2672)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -191,6 +191,10 @@
+         else:
+             return value and True or False
+         
++class MSTimeStamp(sqltypes.TIMESTAMP):
++    def get_col_spec(self):
++        return "TIMESTAMP"
++        
+ def descriptor():
+     return {'name':'mssql',
+     'description':'MSSQL',
+@@ -294,6 +298,7 @@
+         sqltypes.TEXT : MSText,
+         sqltypes.CHAR: MSChar,
+         sqltypes.NCHAR: MSNChar,
++        sqltypes.TIMESTAMP: MSTimeStamp,
+     }
+ 
+     ischema_names = {
+@@ -314,7 +319,8 @@
+         'binary' : MSBinary,
+         'bit': MSBoolean,
+         'real' : MSFloat,
+-        'image' : MSBinary
++        'image' : MSBinary,
++        'timestamp': MSTimeStamp,
+     }
+ 
+     def __new__(cls, dbapi=None, *args, **kwargs):

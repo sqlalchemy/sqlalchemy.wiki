@@ -1,0 +1,20 @@
+diff --git a/test/orm/test_query.py b/test/orm/test_query.py
+index be763f0..6982cc7 100644
+--- a/test/orm/test_query.py
++++ b/test/orm/test_query.py
+@@ -921,6 +921,15 @@ class FromSelfTest(QueryTest, AssertsCompiledSQL):
+             #    order_by(User.id, Address.id).first(),
+             (User(id=8, addresses=[Address(), Address(), Address()]), Address(id=2)),
+         )
++
++    def test_multiple_with_column_entities(self):
++        sess = create_session()
++
++        eq_(
++            sess.query(User).from_self().join(User.addresses).add_entity(Address).group_by(Address.id).add_column(func.count()).from_self().all(),
++            [(User(id=9, name=u'fred'), Address(email_address=u'fred@fred.com',
++                                                id=5, user_id=9), 5)]
++        )
+     
+ class SetOpsTest(QueryTest, AssertsCompiledSQL):
+     

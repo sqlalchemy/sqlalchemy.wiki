@@ -1,0 +1,21 @@
+--- lib/sqlalchemy/databases/postgres.py.orig	2007-05-25 11:51:06.000000000 -0700
++++ lib/sqlalchemy/databases/postgres.py	2007-05-25 11:52:41.000000000 -0700
+@@ -20,6 +20,10 @@
+ class PGInet(sqltypes.TypeEngine):
+     def get_col_spec(self):
+         return "INET"
++    
++class PGMacAddr(sqltypes.TypeEngine):
++    def get_col_spec(self):
++        return "MACADDR"
+ 
+ class PGNumeric(sqltypes.Numeric):
+     def get_col_spec(self):
+@@ -174,6 +178,7 @@
+     'float' : PGFloat,
+     'real' : PGFloat,
+     'inet': PGInet,
++    'macaddr': PGMacAddr,
+     'double precision' : PGFloat,
+     'timestamp' : PG2DateTime,
+     'timestamp with time zone' : PG2DateTime,

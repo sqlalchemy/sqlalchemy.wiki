@@ -1,0 +1,10 @@
+--- mysql.py~	2006-09-02 13:33:08.000000000 +0000
++++ mysql.py	2006-09-15 11:27:02.000000000 +0000
+@@ -204,6 +204,7 @@
+ }
+ 
+ ischema_names = {
++    'boolean': MSBoolean,
+     'bigint' : MSBigInteger,
+     'int' : MSInteger,
+     'mediumint' : MSInteger,

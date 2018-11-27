@@ -1,0 +1,12 @@
+diff -r 1b19763d9fd7 lib/sqlalchemy/dialects/mysql/base.py
+--- a/lib/sqlalchemy/dialects/mysql/base.py	Mon Nov 01 16:07:47 2010 -0400
++++ b/lib/sqlalchemy/dialects/mysql/base.py	Tue Nov 02 22:36:05 2010 -0700
+@@ -1744,7 +1744,7 @@
+                 rs.close()
+                 return have
+             except exc.SQLError, e:
+-                if self._extract_error_code(e.orig) == 1146:
++                if self._extract_error_code(e) == 1146:
+                     return False
+                 raise
+         finally:

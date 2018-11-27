@@ -1,0 +1,89 @@
+diff -r e42476d876cc lib/sqlalchemy/dialects/postgresql/base.py
+--- a/lib/sqlalchemy/dialects/postgresql/base.py	Wed Sep 28 13:04:42 2011 -0400
++++ b/lib/sqlalchemy/dialects/postgresql/base.py	Sun Oct 02 16:50:00 2011 -0400
+@@ -139,10 +139,24 @@
+ Note that the keys in the ``postgresql_ops`` dictionary are the "key" name of
+ the :class:`.Column`, i.e. the name used to access it from the ``.c`` collection
+ of :class:`.Table`, which can be configured to be different than the actual
+ name of the column as expressed in the database.
+ 
++Index Types
++~~~~~~~~~~~
++
++PostgreSQL provides several index types: B-Tree, Hash, GiST, and GIN, as well as
++the ability for users to create their own (see
++http://www.postgresql.org/docs/8.3/static/indexes-types.html). These can be
++specified on :class:`.Index` using the ``postgresql_using`` keyword argument::
++
++    Index('my_index', my_table.c.data, postgresql_using='gin')
++
++The value passed to the keyword argument will be simply passed through to the
++underlying CREATE INDEX command, so it *must* be a valid index type for your
++version of PostgreSQL.
++
+ """
+ 
+ import re
+ 
+ from sqlalchemy import sql, schema, exc, util
+@@ -627,15 +641,22 @@
+         index = create.element
+         text = "CREATE "
+         if index.unique:
+             text += "UNIQUE "
+         ops = index.kwargs.get('postgresql_ops', {})
+-        text += "INDEX %s ON %s (%s)" \
+-                % (
++        text += "INDEX %s ON %s " % (
+                     preparer.quote(
+                         self._index_identifier(index.name), index.quote),
+-                    preparer.format_table(index.table),
++                    preparer.format_table(index.table)
++                )
++
++        if 'postgresql_using' in index.kwargs:
++            using = index.kwargs['postgresql_using']
++            text += "USING %s " % preparer.quote(using, index.quote)
++
++        text += "(%s)" \
++                % (
+                     ', '.join([
+                         preparer.format_column(c) + 
+                         (c.key in ops and (' ' + ops[c.key]) or '')
+                         for c in index.columns])
+                     )
+diff -r e42476d876cc test/dialect/test_postgresql.py
+--- a/test/dialect/test_postgresql.py	Wed Sep 28 13:04:42 2011 -0400
++++ b/test/dialect/test_postgresql.py	Sun Oct 02 16:50:00 2011 -0400
+@@ -172,10 +172,31 @@
+         self.assert_compile(schema.CreateIndex(idx2),
+                             'CREATE INDEX test_idx2 ON testtbl '
+                             '(data text_pattern_ops, data2 int4_ops)',
+                             dialect=postgresql.dialect())
+ 
++    def test_create_index_with_using(self):
++        m = MetaData()
++        tbl = Table('testtbl', m, Column('data', String))
++
++        idx1 = Index('test_idx1', tbl.c.data)
++        idx2 = Index('test_idx2', tbl.c.data, postgresql_using='btree')
++        idx3 = Index('test_idx3', tbl.c.data, postgresql_using='hash')
++
++        self.assert_compile(schema.CreateIndex(idx1),
++                            'CREATE INDEX test_idx1 ON testtbl '
++                            '(data)',
++                            dialect=postgresql.dialect())
++        self.assert_compile(schema.CreateIndex(idx2),
++                            'CREATE INDEX test_idx2 ON testtbl '
++                            'USING btree (data)',
++                            dialect=postgresql.dialect())
++        self.assert_compile(schema.CreateIndex(idx3),
++                            'CREATE INDEX test_idx3 ON testtbl '
++                            'USING hash (data)',
++                            dialect=postgresql.dialect())
++
+     @testing.uses_deprecated(r".*'postgres_where' argument has been "
+                              "renamed.*")
+     def test_old_create_partial_index(self):
+         tbl = Table('testtbl', MetaData(), Column('data', Integer))
+         idx = Index('test_idx1', tbl.c.data,

@@ -1,0 +1,15 @@
+diff -r 7f6023c9511c lib/sqlalchemy/orm/properties.py
+--- a/lib/sqlalchemy/orm/properties.py	Mon Apr 25 11:33:06 2011 -0400
++++ b/lib/sqlalchemy/orm/properties.py	Mon Apr 25 22:18:42 2011 -0400
+@@ -1135,8 +1135,9 @@
+         for c, f in self.synchronize_pairs:
+             if c.table is f.table:
+                 return True
+-        else:
+-            return False
++        if self.parent.mapped_table is self.mapper.mapped_table:
++            return True
++        return False
+ 
+     def _is_self_referential(self):
+         return self.mapper.common_parent(self.parent)

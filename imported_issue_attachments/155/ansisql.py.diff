@@ -1,0 +1,45 @@
+Index: /sqlalchemy/lib/sqlalchemy/ansisql.py
+===================================================================
+--- /sqlalchemy/lib/sqlalchemy/ansisql.py	(revision 1275)
++++ /sqlalchemy/lib/sqlalchemy/ansisql.py	(working copy)
+@@ -179,10 +179,9 @@
+             # for this column which is used to translate result set values
+             self.typemap.setdefault(column.key.lower(), column.type)
+         if column.table is None or column.table.name is None:
+-            self.strings[column] = column.name
++            self.strings[column] = self._quote_string(column.name)
+         else:
+-            self.strings[column] = "%s.%s" % (column.table.name, column.name)
+-
++            self.strings[column] = "%s.%s" % (self._quote_string(column.table.name), self._quote_string(column.name))
+ 
+     def visit_fromclause(self, fromclause):
+         self.froms[fromclause] = fromclause.from_name
+@@ -281,7 +280,7 @@
+         return self.bindtemplate % name
+         
+     def visit_alias(self, alias):
+-        self.froms[alias] = self.get_from_text(alias.original) + " AS " + alias.name
++        self.froms[alias] = self.get_from_text(alias.original) + " AS " + self._quote_string(alias.name)
+         self.strings[alias] = self.get_str(alias.original)
+ 
+     def visit_select(self, select):
+@@ -409,7 +408,7 @@
+             return " OFFSET " + str(select.offset)
+ 
+     def visit_table(self, table):
+-        self.froms[table] = table.fullname
++        self.froms[table] = self._quote_string(table.fullname)
+         self.strings[table] = ""
+ 
+     def visit_join(self, join):
+@@ -578,6 +577,9 @@
+             text += " WHERE " + self.get_str(delete_stmt.whereclause)
+          
+         self.strings[delete_stmt] = text
++        
++    def _quote_string(self, value):
++        return value
+         
+     def __str__(self):
+         return self.get_str(self.statement)

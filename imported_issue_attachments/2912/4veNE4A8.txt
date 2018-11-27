@@ -1,0 +1,74 @@
+
+class MultiTableUpdateTest(fixtures.DeclarativeMappedTest):
+
+    run_inserts = 'each'
+
+    run_deletes = 'each'
+
+    @classmethod
+    def setup_classes(cls):
+        Base = cls.DeclarativeBasic
+
+        class Parent(Base):
+            __tablename__ = 'parent'
+            id = Column(Integer, primary_key=True, test_needs_autoincrement=True)
+            name = Column(String(50))
+            unique_field = Column(String(50))
+
+        class Child(Base):
+            __tablename__ = 'child'
+            id = Column(Integer, primary_key=True, test_needs_autoincrement=True)
+            parent_id = Column(Integer)
+            name = Column(String(50))
+            other_field = Column(String(50))
+
+    @classmethod
+    def insert_data(cls):
+        Parent = cls.classes.Parent
+        Child = cls.classes.Child
+        s = Session(testing.db)
+        s.add_all([
+            Parent(id=1, name='parentname'),
+            Child(parent_id=1, name='childname'),
+        ])
+        s.commit()
+
+    @testing.only_on('mysql', 'Multi table update')
+    def test_update_from_multitable(self):
+        Parent = self.classes.Parent
+        Child = self.classes.Child
+        s = Session(testing.db)
+        s.query(Parent).filter(Parent.id == Child.parent_id).\
+            filter(Parent.id == 1).update({Parent.name: 'newparentname',
+                                Parent.unique_field: 'works',
+                                Child.name: 'newchildname',
+                                Child.other_field: 'also works'})
+
+        eq_(
+            set(s.query(Parent.name, Parent.unique_field, Child.name, Child.other_field)),
+            set([('newparentname', 'works', 'newchildname', 'also_works')]),
+        )
+
+Output:
+
+test.orm.test_update_delete.MultiTableUpdateTest.test_update_from_multitable ... FAIL
+
+======================================================================
+FAIL: test.orm.test_update_delete.MultiTableUpdateTest.test_update_from_multitable
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/usr/lib/python2.6/site-packages/nose/case.py", line 197, in runTest
+    self.test(*self.arg)
+  File "<string>", line 2, in test_update_from_multitable
+  File "/home/shnavid/sqlalchemy/./lib/sqlalchemy/testing/exclusions.py", line 67, in decorate
+    return fn(*args, **kw)
+  File "/home/shnavid/sqlalchemy/test/orm/test_update_delete.py", line 837, in test_update_from_multitable
+    set([('newparentname', 'works', 'newchildname', 'also_works')]),
+  File "/home/shnavid/sqlalchemy/./lib/sqlalchemy/testing/assertions.py", line 147, in eq_
+    assert a == b, msg or "%r != %r" % (a, b)
+AssertionError: set([('parentname', 'works', 'newchildname', 'also works')]) != set([('newparentname', 'works', 'newchildname', 'also_works')])
+
+----------------------------------------------------------------------
+Ran 1 test in 0.266s
+
+FAILED (failures=1)

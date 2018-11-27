@@ -1,0 +1,13 @@
+Index: engine.py
+===================================================================
+--- engine.py	(revision 1236)
++++ engine.py	(working copy)
+@@ -241,7 +241,7 @@
+             params['use_threadlocal'] = True
+             self._pool = sqlalchemy.pool.manage(self.dbapi(), **params).get_pool(*cargs, **cparams)
+         else:
+-            self._pool = pool
++            self._pool = pool.get_pool(*cargs, **cparams)
+         self.default_ordering=default_ordering
+         self.echo = echo
+         self.echo_uow = echo_uow

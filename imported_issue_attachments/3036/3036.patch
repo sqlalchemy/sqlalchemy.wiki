@@ -1,0 +1,22 @@
+diff --git a/lib/sqlalchemy/sql/selectable.py b/lib/sqlalchemy/sql/selectable.py
+index 61abe81..1cf96c8 100644
+--- a/lib/sqlalchemy/sql/selectable.py
++++ b/lib/sqlalchemy/sql/selectable.py
+@@ -2326,7 +2326,7 @@ class Select(HasPrefixes, GenerativeSelect):
+         following::
+ 
+             select([mytable]).\\
+-                with_hint(mytable, "+ index(%(name)s ix_mytable)")
++                with_hint(mytable, "index(%(name)s ix_mytable)")
+ 
+         Would render SQL as::
+ 
+@@ -2337,7 +2337,7 @@ class Select(HasPrefixes, GenerativeSelect):
+         and Sybase simultaneously::
+ 
+             select([mytable]).\\
+-                with_hint(mytable, "+ index(%(name)s ix_mytable)", 'oracle').\\
++                with_hint(mytable, "index(%(name)s ix_mytable)", 'oracle').\\
+                 with_hint(mytable, "WITH INDEX ix_mytable", 'sybase')
+ 
+         """

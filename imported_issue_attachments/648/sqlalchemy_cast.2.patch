@@ -1,0 +1,133 @@
+Index: test/orm/inheritance.py
+===================================================================
+--- test/orm/inheritance.py	(revisão 2890)
++++ test/orm/inheritance.py	(cópia de trabalho)
+@@ -481,6 +481,67 @@
+         a.password = 'sadmin'
+         sess.flush()
+         assert user_roles.count().scalar() == 1
++
++class InheritTest8(testbase.ORMTest):
++    """test inheritance's cast from superclass"""
++    def define_tables(self, metadata):
++        global person
++        global employee
++        global email
++
++        person = Table (    'tbl_person', metadata,
++                            Column('id', Integer, Sequence('person_seq'), primary_key = True),
++                            Column('name', String(255)) )
++
++        employee = Table (  'tbl_employee', metadata,
++                            Column('id', Integer, ForeignKey(person.c.id), primary_key = True),
++                            Column('working', Boolean, default = False) )
++
++        email = Table (     'tbl_email', metadata,
++                            Column('id', Integer, Sequence('mail_seq'), primary_key = True),
++                            Column('address', String(255), unique = True),
++                            Column('person_id', Integer, ForeignKey(person.c.id)) )
++
++    def testbasic(self):
++        class Email(object):
++            pass
++        class Person(object):
++            pass
++        class Employee(Person):
++            pass 
++
++        mapper_email = mapper(Email, email)
++        mapper_person = mapper(Person, person)
++        mapper_email.add_property('owner', relation(Person, backref='emails'))
++        mapper_employee = mapper(Employee, employee, inherits = mapper_person)
++
++        session = create_session()
++
++        mymail1 = Email()
++        mymail1.address = 'foo@bar.com'
++        mymail2 = Email()
++        mymail2.address = 'bar@foo.com'
++
++        thiago = Person()
++        thiago.name = 'Thiago F Pappacena'
++        thiago.emails = [mymail1, mymail2]
++        session.save(thiago)
++        session.flush()
++
++
++        assert person.count().scalar() == 1
++        assert email.count().scalar() == 2
++        assert employee.count().scalar() == 0
++
++        thiago = session.cast(thiago, Employee)
++        thiago.working = True
++        session.flush()
++
++        assert person.count().scalar() == 1
++        assert email.count().scalar() == 2
++        assert employee.count().scalar() == 1
++        assert len(thiago.emails) == 2
++
+         
+ if __name__ == "__main__":    
+     testbase.main()
+Index: lib/sqlalchemy/orm/session.py
+===================================================================
+--- lib/sqlalchemy/orm/session.py	(revisão 2890)
++++ lib/sqlalchemy/orm/session.py	(cópia de trabalho)
+@@ -449,6 +449,22 @@
+         for c in [object] + list(_object_mapper(object).cascade_iterator('delete', object)):
+             self.uow.register_deleted(c)
+ 
++    def cast(self, object, destination_class):
++        """Cast an object to another class
++
++        @param      object              The object to be casted
++        @param      destination_class   The target class (must be a subclass of the object.__class__)
++        """
++        assert issubclass(destination_class, object.__class__), '%s is not a valid subclass of %s' % (destination_class.__name__, object.__class__.__name__)
++        from copy import copy
++        c = copy(object)
++        c._sa_casted_from = object
++        c.__class__ = destination_class
++        
++        del c._instance_key
++        self.save_or_update(c)
++        return c
++
+     def merge(self, object, entity_name=None, _recursive=None):
+         """Copy the state of the given `object` onto the persistent
+         object with the same identifier.
+Index: lib/sqlalchemy/orm/mapper.py
+===================================================================
+--- lib/sqlalchemy/orm/mapper.py	(revisão 2890)
++++ lib/sqlalchemy/orm/mapper.py	(cópia de trabalho)
+@@ -1096,7 +1096,12 @@
+                 if self.__should_log_debug:
+                     self.__log_debug("save_obj() table '%s' instance %s identity %s" % (table.name, mapperutil.instance_str(obj), str(instance_key)))
+ 
+-                isinsert = not instance_key in uowtransaction.uow.identity_map and not postupdate and not has_identity(obj)
++                # if the object was casted from another one, do not insert into the actual table if it's from the base object. Do an update!
++                if hasattr(obj, '_sa_casted_from') and table in object_mapper(obj._sa_casted_from).tables:
++                    isinsert = False
++                else:
++                    isinsert = not instance_key in uowtransaction.uow.identity_map and not postupdate and not has_identity(obj)
++
+                 params = {}
+                 hasdata = False
+                 for col in table.columns:
+Index: lib/sqlalchemy/orm/unitofwork.py
+===================================================================
+--- lib/sqlalchemy/orm/unitofwork.py	(revisão 2890)
++++ lib/sqlalchemy/orm/unitofwork.py	(cópia de trabalho)
+@@ -213,6 +213,11 @@
+             raise
+         trans.commit()
+ 
++        # after flushing, must remove _sa_casted_from to enable saving the inherited attributes
++        for o in objset:
++            if hasattr(o, '_sa_casted_from'):
++                del o._sa_casted_from
++
+         flush_context.post_exec()
+ 
+ class UOWTransaction(object):

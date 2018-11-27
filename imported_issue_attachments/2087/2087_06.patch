@@ -1,0 +1,94 @@
+diff -r 3898c13f6e7c lib/sqlalchemy/orm/identity.py
+--- a/lib/sqlalchemy/orm/identity.py	Sat Feb 19 12:59:12 2011 -0500
++++ b/lib/sqlalchemy/orm/identity.py	Fri Mar 04 18:11:47 2011 -0500
+@@ -140,7 +140,9 @@
+         self._remove_mutex.acquire()
+         try:
+             if dict.pop(self, state.key) is not state:
+-                raise AssertionError("State %s is not present in this identity map" % state)
++                raise AssertionError(
++                        "State %s is not present in this identity map" % state
++                    )
+         finally:
+             self._remove_mutex.release()
+ 
+@@ -162,49 +164,46 @@
+             return default
+         return o
+ 
++    def _items(self):
++        values = self.all_states()
++        result = []
++        for state in values:
++            value = state.obj()
++            if value is not None:
++                result.append((state.key, value))
++        return result
+ 
+-    def items(self):
++    def _values(self):
++        values = self.all_states()
++        result = []
++        for state in values:
++            value = state.obj()
++            if value is not None:
++                result.append(value)
++
++        return result
++
++    # Py3K
++    #def items(self):
++    #    return iter(self.items())
++    #
++    #def values(self):
++    #    return iter(self.values())
+     # Py2K
+-        return list(self.iteritems())
++    items = _items
++    def iteritems(self):
++        return iter(self.items())
+ 
+-    def iteritems(self):
++    values = _values
++    def itervalues(self):
++        return iter(self.values())
+     # end Py2K
+-        self._remove_mutex.acquire()
+-        try:
+-            result = []
+-            for state in dict.values(self):
+-                value = state.obj()
+-                if value is not None:
+-                    result.append((state.key, value))
+-
+-            return iter(result)
+-        finally:
+-            self._remove_mutex.release()
+-
+-    def values(self):
+-    # Py2K
+-        return list(self.itervalues())
+-
+-    def itervalues(self):
+-    # end Py2K
+-        self._remove_mutex.acquire()
+-        try:
+-            result = []
+-            for state in dict.values(self):
+-                value = state.obj()
+-                if value is not None:
+-                    result.append(value)
+-
+-            return iter(result)
+-        finally:
+-            self._remove_mutex.release()
+ 
+     def all_states(self):
+         self._remove_mutex.acquire()
+         try:
+             # Py3K
+             # return list(dict.values(self))
+-
+             # Py2K
+             return dict.values(self)
+             # end Py2K

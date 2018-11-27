@@ -1,0 +1,28 @@
+BEGIN
+SELECT gmasl_security.security_role_id AS gmasl_security_security__1, gmasl_security.security_desc AS gmasl_security_security_desc FROM gmas.gmasl_security ORDER BY gmasl_security.rowid
+SELECT gmasl_security_security__1, gmasl_security_security_desc FROM (SELECT gmasl_security.security_role_id AS gmasl_security_security__1, gmasl_security.security_desc AS gmasl_security_security_desc, ROW_NUMBER() OVER (ORDER BY gmasl_security.rowid) AS ora_rn FROM gmas.gmasl_security) WHERE ora_rn>0 AND ora_rn<=1
+
+Traceback (most recent call last):
+  File "D:\work\chatterbox\chatterbox\model\dbschema\test_case.py", line 38, in <module>
+    test_oracle_limit_query(engine)
+  File "D:\work\chatterbox\chatterbox\model\dbschema\test_case.py", line 30, in test_oracle_limit_query
+    res = qry.first()
+  File "C:\python\Python25\lib\site-packages\sqlalchemy\orm\query.py", line 733, in first
+    ret = list(self[0:1])
+  File "C:\python\Python25\lib\site-packages\sqlalchemy\orm\query.py", line 842, in iterate_instances
+    rows.append(main(context, row))
+  File "C:\python\Python25\lib\site-packages\sqlalchemy\orm\query.py", line 791, in main
+    extension=context.extension, only_load_props=context.only_load_props, refresh_instance=context.refresh_instance
+  File "C:\python\Python25\lib\site-packages\sqlalchemy\orm\mapper.py", line 1297, in _instance
+    identitykey = self.identity_key_from_row(row)
+  File "C:\python\Python25\lib\site-packages\sqlalchemy\orm\mapper.py", line 859, in identity_key_from_row
+    return (self._identity_class, tuple([row[column] for column in self.primary_key]), self.entity_name)
+  File "C:\python\Python25\lib\site-packages\sqlalchemy\engine\base.py", line 1328, in __getitem__
+    return self.__parent._get_col(self.__row, key)
+  File "C:\python\Python25\lib\site-packages\sqlalchemy\engine\base.py", line 1579, in _get_col
+    type_, processor, index = self._key_cache[key]
+  File "C:\python\Python25\Lib\site-packages\sqlalchemy\util.py", line 72, in __missing__
+    self[key] = val = self.creator(key)
+  File "C:\python\Python25\lib\site-packages\sqlalchemy\engine\base.py", line 1479, in lookup_key
+    raise exceptions.NoSuchColumnError("Could not locate column in row for column '%s'" % (str(key)))
+sqlalchemy.exceptions.NoSuchColumnError: "Could not locate column in row for column 'gmasl_security.security_role_id'"

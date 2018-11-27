@@ -1,0 +1,49 @@
+# HG changeset patch
+# User John Trammell <johntrammell@gmail.com>
+# Date 1269451554 18000
+# Node ID 25238470d58f70ee3bbead852239e1ec17ee19b5
+# Parent  7223f803acd76f22e2d6e914f53e987d84280028
+added test_missing_attributes to address
+http://www.sqlalchemy.org/trac/ticket/1746
+
+diff -r 7223f803acd7 -r 25238470d58f test/ext/test_declarative.py
+--- a/test/ext/test_declarative.py	Tue Mar 23 10:43:54 2010 -0500
++++ b/test/ext/test_declarative.py	Wed Mar 24 12:25:54 2010 -0500
+@@ -916,6 +916,32 @@
+         rt = sess.query(User).filter(User.uc_name.startswith('SOMEUSE')).one()
+         eq_(rt, u1)
+ 
++    def test_missing_attributes(self):
++        """http://www.sqlalchemy.org/trac/ticket/1746"""
++
++        # metaclass to mock the way zope.interface breaks getattr()
++        class BrokenMeta(type):
++            def __getattribute__(self, attr):
++                if attr == 'xyzzy':
++                    raise AttributeError, 'xyzzy'
++                else:
++                    return object.__getattribute__(self,attr)
++
++        # even though this class has an xyzzy attribute, getattr(cls,"xyzzy")
++        # fails
++        class BrokenParent(object):
++            __metaclass__ = BrokenMeta
++            xyzzy = "magic"
++
++        # _as_declarative() inspects obj.__class__.__bases__
++        class User(BrokenParent,ComparableEntity):
++            __tablename__ = 'users'
++            id = Column('id', Integer, primary_key=True,
++                test_needs_autoincrement=True)
++            name = Column('name', String(50))
++
++        decl.instrument_declarative(User,{},Base.metadata)
++
+ 
+ class DeclarativeInheritanceTest(DeclarativeTestBase):
+     
+@@ -2088,3 +2114,4 @@
+         assert col.table is not None
+         
+         eq_(MyModel.__mapper__.always_refresh,True)
++

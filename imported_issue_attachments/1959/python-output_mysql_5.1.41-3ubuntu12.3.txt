@@ -1,0 +1,101 @@
+2010-10-27 14:32:45,465 INFO sqlalchemy.engine.base.Engine.0x...892c SELECT DATABASE()
+2010-10-27 14:32:45,465 INFO sqlalchemy.engine.base.Engine.0x...892c ()
+2010-10-27 14:32:45,467 INFO sqlalchemy.engine.base.Engine.0x...892c SHOW VARIABLES LIKE 'character_set%%'
+2010-10-27 14:32:45,467 INFO sqlalchemy.engine.base.Engine.0x...892c ()
+2010-10-27 14:32:45,468 INFO sqlalchemy.engine.base.Engine.0x...892c SHOW VARIABLES LIKE 'lower_case_table_names'
+2010-10-27 14:32:45,469 INFO sqlalchemy.engine.base.Engine.0x...892c ()
+2010-10-27 14:32:45,470 INFO sqlalchemy.engine.base.Engine.0x...892c SHOW COLLATION
+2010-10-27 14:32:45,470 INFO sqlalchemy.engine.base.Engine.0x...892c ()
+2010-10-27 14:32:45,473 INFO sqlalchemy.engine.base.Engine.0x...892c SHOW VARIABLES LIKE 'sql_mode'
+2010-10-27 14:32:45,473 INFO sqlalchemy.engine.base.Engine.0x...892c ()
+2010-10-27 14:32:45,474 INFO sqlalchemy.engine.base.Engine.0x...892c BEGIN (implicit)
+2010-10-27 14:32:45,475 INFO sqlalchemy.engine.base.Engine.0x...892c select version();
+2010-10-27 14:32:45,475 INFO sqlalchemy.engine.base.Engine.0x...892c ()
+Python version: 2.6.5 (r265:79063, Apr 16 2010, 13:09:56) 
+[GCC 4.4.3]
+SQLAlchemy version: 0.6.5
+MySQL version: 5.1.41-3ubuntu12.3
+2010-10-27 14:32:45,479 INFO sqlalchemy.engine.base.Engine.0x...892c DESCRIBE `activity_participant`
+2010-10-27 14:32:45,479 INFO sqlalchemy.engine.base.Engine.0x...892c ()
+2010-10-27 14:32:45,480 INFO sqlalchemy.engine.base.Engine.0x...892c DESCRIBE `activity`
+2010-10-27 14:32:45,480 INFO sqlalchemy.engine.base.Engine.0x...892c ()
+2010-10-27 14:32:45,481 INFO sqlalchemy.engine.base.Engine.0x...892c DESCRIBE `user`
+2010-10-27 14:32:45,481 INFO sqlalchemy.engine.base.Engine.0x...892c ()
+2010-10-27 14:32:45,482 INFO sqlalchemy.engine.base.Engine.0x...892c 
+DROP TABLE activity_participant
+2010-10-27 14:32:45,483 INFO sqlalchemy.engine.base.Engine.0x...892c ()
+2010-10-27 14:32:45,493 INFO sqlalchemy.engine.base.Engine.0x...892c COMMIT
+2010-10-27 14:32:45,494 INFO sqlalchemy.engine.base.Engine.0x...892c 
+DROP TABLE activity
+2010-10-27 14:32:45,494 INFO sqlalchemy.engine.base.Engine.0x...892c ()
+2010-10-27 14:32:45,495 INFO sqlalchemy.engine.base.Engine.0x...892c COMMIT
+2010-10-27 14:32:45,495 INFO sqlalchemy.engine.base.Engine.0x...892c 
+DROP TABLE user
+2010-10-27 14:32:45,495 INFO sqlalchemy.engine.base.Engine.0x...892c ()
+2010-10-27 14:32:45,497 INFO sqlalchemy.engine.base.Engine.0x...892c COMMIT
+2010-10-27 14:32:45,498 INFO sqlalchemy.engine.base.Engine.0x...892c DESCRIBE `user`
+2010-10-27 14:32:45,499 INFO sqlalchemy.engine.base.Engine.0x...892c ()
+2010-10-27 14:32:45,500 INFO sqlalchemy.engine.base.Engine.0x...892c ROLLBACK
+2010-10-27 14:32:45,501 INFO sqlalchemy.engine.base.Engine.0x...892c DESCRIBE `activity`
+2010-10-27 14:32:45,501 INFO sqlalchemy.engine.base.Engine.0x...892c ()
+2010-10-27 14:32:45,501 INFO sqlalchemy.engine.base.Engine.0x...892c ROLLBACK
+2010-10-27 14:32:45,502 INFO sqlalchemy.engine.base.Engine.0x...892c DESCRIBE `activity_participant`
+2010-10-27 14:32:45,502 INFO sqlalchemy.engine.base.Engine.0x...892c ()
+2010-10-27 14:32:45,502 INFO sqlalchemy.engine.base.Engine.0x...892c ROLLBACK
+2010-10-27 14:32:45,503 INFO sqlalchemy.engine.base.Engine.0x...892c 
+CREATE TABLE user (
+	user_id INTEGER NOT NULL AUTO_INCREMENT, 
+	name VARCHAR(50), 
+	PRIMARY KEY (user_id)
+)ENGINE=InnoDB
+
+
+2010-10-27 14:32:45,503 INFO sqlalchemy.engine.base.Engine.0x...892c ()
+2010-10-27 14:32:45,518 INFO sqlalchemy.engine.base.Engine.0x...892c COMMIT
+2010-10-27 14:32:45,519 INFO sqlalchemy.engine.base.Engine.0x...892c 
+CREATE TABLE activity (
+	activity_id INTEGER NOT NULL AUTO_INCREMENT, 
+	name VARCHAR(50), 
+	PRIMARY KEY (activity_id)
+)ENGINE=InnoDB
+
+
+2010-10-27 14:32:45,519 INFO sqlalchemy.engine.base.Engine.0x...892c ()
+2010-10-27 14:32:45,530 INFO sqlalchemy.engine.base.Engine.0x...892c COMMIT
+2010-10-27 14:32:45,531 INFO sqlalchemy.engine.base.Engine.0x...892c 
+CREATE TABLE activity_participant (
+	activity_id INTEGER, 
+	user_id INTEGER, 
+	FOREIGN KEY(activity_id) REFERENCES activity (activity_id), 
+	FOREIGN KEY(user_id) REFERENCES user (user_id)
+)ENGINE=InnoDB
+
+
+2010-10-27 14:32:45,531 INFO sqlalchemy.engine.base.Engine.0x...892c ()
+2010-10-27 14:32:45,543 INFO sqlalchemy.engine.base.Engine.0x...892c COMMIT
+2010-10-27 14:32:45,556 INFO sqlalchemy.engine.base.Engine.0x...892c INSERT INTO activity (name) VALUES (%s)
+2010-10-27 14:32:45,556 INFO sqlalchemy.engine.base.Engine.0x...892c ('writing #0',)
+2010-10-27 14:32:45,557 INFO sqlalchemy.engine.base.Engine.0x...892c INSERT INTO activity (name) VALUES (%s)
+2010-10-27 14:32:45,558 INFO sqlalchemy.engine.base.Engine.0x...892c ('writing #1',)
+2010-10-27 14:32:45,560 INFO sqlalchemy.engine.base.Engine.0x...892c INSERT INTO activity (name) VALUES (%s)
+2010-10-27 14:32:45,561 INFO sqlalchemy.engine.base.Engine.0x...892c ('writing #2',)
+2010-10-27 14:32:45,562 INFO sqlalchemy.engine.base.Engine.0x...892c INSERT INTO activity (name) VALUES (%s)
+2010-10-27 14:32:45,562 INFO sqlalchemy.engine.base.Engine.0x...892c ('writing #3',)
+2010-10-27 14:32:45,566 INFO sqlalchemy.engine.base.Engine.0x...892c INSERT INTO user (name) VALUES (%s)
+2010-10-27 14:32:45,567 INFO sqlalchemy.engine.base.Engine.0x...892c ('Demo',)
+2010-10-27 14:32:45,569 INFO sqlalchemy.engine.base.Engine.0x...892c INSERT INTO user (name) VALUES (%s)
+2010-10-27 14:32:45,569 INFO sqlalchemy.engine.base.Engine.0x...892c ('Demo',)
+2010-10-27 14:32:45,571 INFO sqlalchemy.engine.base.Engine.0x...892c INSERT INTO activity_participant (activity_id, user_id) VALUES (%s, %s)
+2010-10-27 14:32:45,571 INFO sqlalchemy.engine.base.Engine.0x...892c ((1L, 2L), (2L, 2L), (3L, 2L), (4L, 2L), (2L, 1L), (4L, 1L))
+2010-10-27 14:32:45,573 INFO sqlalchemy.engine.base.Engine.0x...892c COMMIT
+2010-10-27 14:32:45,575 INFO sqlalchemy.engine.base.Engine.0x...892c BEGIN (implicit)
+2010-10-27 14:32:45,575 INFO sqlalchemy.engine.base.Engine.0x...892c SELECT user.user_id AS user_user_id, user.name AS user_name 
+FROM user 
+WHERE user.name = %s 
+ LIMIT 0, 1
+2010-10-27 14:32:45,576 INFO sqlalchemy.engine.base.Engine.0x...892c ('Demo',)
+2010-10-27 14:32:45,580 INFO sqlalchemy.engine.base.Engine.0x...892c SELECT activity.activity_id AS activity_activity_id, activity.name AS activity_name 
+FROM activity, activity_participant AS activity_participant_1 
+WHERE activity.activity_id = %s AND activity.activity_id = activity_participant_1.activity_id AND %s = activity_participant_1.user_id
+2010-10-27 14:32:45,581 INFO sqlalchemy.engine.base.Engine.0x...892c (2, 1L)
+[Activity(activity_id=2L, name='writing #1')]

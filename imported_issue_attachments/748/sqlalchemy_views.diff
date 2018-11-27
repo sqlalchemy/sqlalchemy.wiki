@@ -1,0 +1,124 @@
+Index: test/dialect/mysql.py
+===================================================================
+--- test/dialect/mysql.py	(revision 3341)
++++ test/dialect/mysql.py	(working copy)
+@@ -557,7 +557,7 @@
+         enum_table.drop()
+ 
+     @testing.supported('mysql')
+-    @testing.exclude('mysql', '<', (5, 0, 0))
++    @testing.exclude('mysql', '<', (4, 1, 0))
+     def test_type_reflection(self):
+         # (ask_for, roundtripped_as_if_different)
+         specs = [( String(), mysql.MSText(), ),
+@@ -590,14 +590,24 @@
+         t_table = Table('mysql_types', m, *columns)
+         m.drop_all()
+         m.create_all()
++        m.bind.execute("CREATE OR REPLACE VIEW mysql_types_view AS SELECT * FROM mysql_types")
+         
+         m2 = MetaData(testbase.db)
+         rt = Table('mysql_types', m2, autoload=True)
+ 
+         expected = [len(c) > 1 and c[1] or c[0] for c in specs]
++        self.assertEquals(len(expected), len(rt.c))
+         for i, reflected in enumerate(rt.c):
+             assert isinstance(reflected.type, type(expected[i]))
++        
++        rt2 = Table('mysql_types_view', m2, autoload=True)
+ 
++        self.assertEquals('mysql_types_view', rt2.name)
++        self.assertEquals(len(expected), len(rt2.c))
++        for i, reflected in enumerate(rt2.c):
++            assert isinstance(reflected.type, type(expected[i]))
++
++        rt2.drop()
+         m.drop_all()
+ 
+     @testing.supported('mysql')
+Index: lib/sqlalchemy/databases/mysql.py
+===================================================================
+--- lib/sqlalchemy/databases/mysql.py	(revision 3341)
++++ lib/sqlalchemy/databases/mysql.py	(working copy)
+@@ -1824,6 +1824,14 @@
+                      self.preparer.format_table(index.table)))
+         self.execute()
+ 
++    def visit_table(self, table):
++        try:
++            if table._mysql_isview:
++                self.append("DROP VIEW " + self.preparer.format_table(table))
++                self.execute()
++        except AttributeError:
++            super(MySQLSchemaDropper, self).visit_table(table)
++
+     def drop_foreignkey(self, constraint):
+         self.append("ALTER TABLE %s DROP FOREIGN KEY %s" %
+                     (self.preparer.format_table(constraint.table),
+@@ -1875,9 +1883,12 @@
+ 
+         for line in re.split(r'\r?\n', show_create):
+             if line.startswith('  ' + self.preparer.initial_quote):
+-                self._add_column(table, line, charset, only)
++                self._parse_and_add(table, line, charset, only)
+             elif line.startswith(') '):
+                 self._set_options(table, line)
++            elif line.startswith('CREATE ALGORITHM='):
++                self._reflect_view(connection, table, charset, only)
++                table._mysql_isview = True
+             elif line.startswith('CREATE '):
+                 self._set_name(table, line)
+             # Not present in real reflection, but may be if loading from a file.
+@@ -1898,6 +1909,32 @@
+ 
+         self._set_keys(table, keys, only)
+         self._set_constraints(table, constraints, connection, only)
++    
++    def _reflect_view(self, connection, table, charset, only):
++        """Makes reflection of view
++        
++        Views can't be reflected with SHOW CREATE TABLE, so
++        using DESCRIBE.
++        
++        connection is database connection to execute query.
++        Other arguments are directly passed to _add_column.
++        """
++        fullname = '.'.join(connection.dialect.identifier_preparer._quote_free_identifiers(
++            table.schema, table.name))
++        for row in connection.execute("DESCRIBE %s" % fullname):
++            tp = row['Type']
++            if '(' in tp:
++                tp, arg = tp.split('(', 1)
++                arg = '(' + arg
++            else:
++                arg = None
++            self._add_column(table, {
++                'name': row['Field'],
++                'coltype': tp,
++                'arg': arg,
++                'notnull': row['Null'] == 'Yes',
++                'full': False,
++                }, charset, only)
+ 
+     def _set_name(self, table, line):
+         """Override a Table name with the reflected name.
+@@ -1913,7 +1950,7 @@
+         if table.name is None:
+             table.name = self.name(line)
+ 
+-    def _add_column(self, table, line, charset, only=None):
++    def _parse_and_add(self, table, line, charset, only=None):
+         spec = self.column(line)
+         if not spec:
+             warnings.warn(RuntimeWarning(
+@@ -1922,7 +1959,10 @@
+         if not spec['full']:
+             warnings.warn(RuntimeWarning(
+                 "Incomplete reflection of column definition %s" % line))
++        self._add_column(table, spec, charset, only)
+ 
++    def _add_column(self, table, spec, charset, only=None):
++
+         name, type_, args, notnull = \
+               spec['name'], spec['coltype'], spec['arg'], spec['notnull']
+ 

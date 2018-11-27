@@ -1,0 +1,644 @@
+diff -r 153766332a6a doc/build/testdocs.py
+--- a/doc/build/testdocs.py	Thu Sep 09 19:21:23 2010 -0400
++++ b/doc/build/testdocs.py	Sat Sep 11 20:10:15 2010 -0400
+@@ -62,7 +62,7 @@
+         raise ValueError("Couldn't find suitable create_engine call to replace '%s' in it" % oldfile)
+     return s
+ 
+-for filename in ('ormtutorial', 'sqlexpression'):
++for filename in ('orm/tutorial', 'core/tutorial'):
+ 	filename = '%s.rst' % filename
+ 	s = open(filename).read()
+ 	#s = replace_file(s, ':memory:')
+diff -r 153766332a6a lib/sqlalchemy/orm/attributes.py
+--- a/lib/sqlalchemy/orm/attributes.py	Thu Sep 09 19:21:23 2010 -0400
++++ b/lib/sqlalchemy/orm/attributes.py	Sat Sep 11 20:10:15 2010 -0400
+@@ -42,9 +42,16 @@
+ 
+ # this is used by backrefs.
+ PASSIVE_NO_FETCH = util.symbol('PASSIVE_NO_FETCH')
+-"""Symbol indicating that loader callables should not boe fired off.
++"""Symbol indicating that loader callables should not be fired off.
+    Non-initialized attributes should be initialized to an empty value."""
+ 
++PASSIVE_ONLY_PERSISTENT = util.symbol('PASSIVE_ONLY_PERSISTENT')
++"""Symbol indicating that loader callables should only fire off for
++persistent objects.
++
++Loads of "previous" values during change events use this flag.
++"""
++
+ PASSIVE_OFF = False #util.symbol('PASSIVE_OFF')
+ """Symbol indicating that loader callables should be executed."""
+ 
+@@ -593,10 +600,10 @@
+             return
+ 
+         if self.active_history:
+-            old = self.get(state, dict_)
++            old = self.get(state, dict_, passive=PASSIVE_ONLY_PERSISTENT)
+         else:
+             old = self.get(state, dict_, passive=PASSIVE_NO_FETCH)
+-             
++        
+         value = self.fire_replace_event(state, dict_, value, old, initiator)
+         dict_[self.key] = value
+ 
+@@ -777,7 +784,7 @@
+         else:
+             new_values = list(iterable)
+ 
+-        old = self.get(state, dict_)
++        old = self.get(state, dict_, passive=PASSIVE_ONLY_PERSISTENT)
+ 
+         # ignore re-assignment of the current collection, as happens
+         # implicitly with in-place operators (foo.collection |= other)
+@@ -853,8 +860,22 @@
+         self.key = key
+ 
+     def set(self, state, child, oldchild, initiator):
+-        if oldchild is child:
+-            return child
++        if child is not None:
++            child_state, child_dict = instance_state(child),\
++                                        instance_dict(child)
++            
++            # TODO
++            # if oldchild == child, we can usually ignore it.
++            # here we are checking if the child is also in the collection,
++            # however in an autoflush situation this is usually not needed.
++            # need to decide if we want the extra expense of this check.
++            if oldchild is child:
++                collection = child_state.get_impl(self.key).\
++                                get_collection(child_state, child_dict, passive=PASSIVE_NO_FETCH)
++                
++                if collection is not PASSIVE_NO_RESULT and \
++                    child in collection:
++                    return child
+             
+         if oldchild is not None and oldchild is not PASSIVE_NO_RESULT:
+             # With lazy=None, there's no guarantee that the full collection is
+@@ -871,8 +892,6 @@
+                 pass
+                 
+         if child is not None:
+-            child_state, child_dict = instance_state(child),\
+-                                        instance_dict(child)
+             child_state.get_impl(self.key).append(
+                                             child_state, 
+                                             child_dict, 
+diff -r 153766332a6a lib/sqlalchemy/orm/collections.py
+--- a/lib/sqlalchemy/orm/collections.py	Thu Sep 09 19:21:23 2010 -0400
++++ b/lib/sqlalchemy/orm/collections.py	Sat Sep 11 20:10:15 2010 -0400
+@@ -546,6 +546,7 @@
+ 
+     def append_with_event(self, item, initiator=None):
+         """Add an entity to the collection, firing mutation events."""
++        
+         getattr(self._data(), '_sa_appender')(item, _sa_initiator=initiator)
+ 
+     def append_without_event(self, item):
+diff -r 153766332a6a lib/sqlalchemy/orm/mapper.py
+--- a/lib/sqlalchemy/orm/mapper.py	Thu Sep 09 19:21:23 2010 -0400
++++ b/lib/sqlalchemy/orm/mapper.py	Sat Sep 11 20:10:15 2010 -0400
+@@ -1295,8 +1295,8 @@
+                 column in self.primary_key]
+ 
+     # TODO: improve names?
+-    def _get_state_attr_by_column(self, state, dict_, column):
+-        return self._columntoproperty[column]._getattr(state, dict_, column)
++    def _get_state_attr_by_column(self, state, dict_, column, passive=False):
++        return self._columntoproperty[column]._getattr(state, dict_, column, passive=passive)
+ 
+     def _set_state_attr_by_column(self, state, dict_, column, value):
+         return self._columntoproperty[column]._setattr(state, dict_, value, column)
+diff -r 153766332a6a lib/sqlalchemy/orm/properties.py
+--- a/lib/sqlalchemy/orm/properties.py	Thu Sep 09 19:21:23 2010 -0400
++++ b/lib/sqlalchemy/orm/properties.py	Sat Sep 11 20:10:15 2010 -0400
+@@ -116,8 +116,8 @@
+                         group=self.group, 
+                         *self.columns)
+ 
+-    def _getattr(self, state, dict_, column):
+-        return state.get_impl(self.key).get(state, dict_)
++    def _getattr(self, state, dict_, column, passive=False):
++        return state.get_impl(self.key).get(state, dict_, passive=passive)
+ 
+     def _getcommitted(self, state, dict_, column, passive=False):
+         return state.get_impl(self.key).\
+@@ -191,8 +191,8 @@
+         # which issues assertions that do not apply to CompositeColumnProperty
+         super(ColumnProperty, self).do_init()
+ 
+-    def _getattr(self, state, dict_, column):
+-        obj = state.get_impl(self.key).get(state, dict_)
++    def _getattr(self, state, dict_, column, passive=False):
++        obj = state.get_impl(self.key).get(state, dict_, passive=passive)
+         return self.get_col_value(column, obj)
+ 
+     def _getcommitted(self, state, dict_, column, passive=False):
+@@ -444,6 +444,7 @@
+         comparator_factory=None,
+         single_parent=False, innerjoin=False,
+         doc=None,
++        load_on_pending=False,
+         strategy_class=None, _local_remote_pairs=None, query_class=None):
+ 
+         self.uselist = uselist
+@@ -468,6 +469,7 @@
+         self.join_depth = join_depth
+         self.local_remote_pairs = _local_remote_pairs
+         self.extension = extension
++        self.load_on_pending = load_on_pending
+         self.comparator_factory = comparator_factory or \
+                                     RelationshipProperty.Comparator
+         self.comparator = self.comparator_factory(self, None)
+@@ -722,8 +724,7 @@
+ 
+     def compare(self, op, value, 
+                             value_is_parent=False, 
+-                            alias_secondary=True,
+-                            detect_transient_pending=False):
++                            alias_secondary=True):
+         if op == operators.eq:
+             if value is None:
+                 if self.uselist:
+@@ -731,26 +732,22 @@
+                 else:
+                     return self._optimized_compare(None, 
+                                     value_is_parent=value_is_parent,
+-                                    detect_transient_pending=detect_transient_pending,
+                                     alias_secondary=alias_secondary)
+             else:
+                 return self._optimized_compare(value, 
+                                 value_is_parent=value_is_parent,
+-                                detect_transient_pending=detect_transient_pending,
+                                 alias_secondary=alias_secondary)
+         else:
+             return op(self.comparator, value)
+ 
+     def _optimized_compare(self, value, value_is_parent=False, 
+                                     adapt_source=None, 
+-                                    detect_transient_pending=False,
+                                     alias_secondary=True):
+         if value is not None:
+             value = attributes.instance_state(value)
+         return self._get_strategy(strategies.LazyLoader).lazy_clause(value,
+                 reverse_direction=not value_is_parent,
+                 alias_secondary=alias_secondary,
+-                detect_transient_pending=detect_transient_pending,
+                 adapt_source=adapt_source)
+ 
+     def __str__(self):
+diff -r 153766332a6a lib/sqlalchemy/orm/strategies.py
+--- a/lib/sqlalchemy/orm/strategies.py	Thu Sep 09 19:21:23 2010 -0400
++++ b/lib/sqlalchemy/orm/strategies.py	Sat Sep 11 20:10:15 2010 -0400
+@@ -406,7 +406,7 @@
+     def lazy_clause(self, state, reverse_direction=False, 
+                                 alias_secondary=False, 
+                                 adapt_source=None,
+-                                detect_transient_pending=False):
++                                reject_nulls_on_pending=False):
+         if state is None:
+             return self._lazy_none_clause(
+                                         reverse_direction, 
+@@ -431,27 +431,31 @@
+         o = state.obj() # strong ref
+         dict_ = attributes.instance_dict(o)
+         
+-        def visit_bindparam(bindparam):
+-            if bindparam.key in bind_to_col:
+-                # using a flag to enable "detect transient pending" so that
+-                # the slightly different usage paradigm of "dynamic" loaders
+-                # continue to work as expected, i.e. that all pending objects
+-                # should use the "post flush" attributes, and to limit this 
+-                # newer behavior to the query.with_parent() method.  
+-                # It would be nice to do away with this flag.
+-                
+-                if detect_transient_pending and \
+-                    (not state.key or not state.session_id):
+-                    bindparam.value = mapper._get_state_attr_by_column(
+-                                        state, dict_, bind_to_col[bindparam.key])
+-                else:
+-                    # send value as a lambda so that the value is
+-                    # acquired after any autoflush occurs.
++        # use the "committed state" only if we're in a flush
++        # for this state.
++        
++        sess = sessionlib._state_session(state)
++        if sess is not None and sess._flushing:
++            def visit_bindparam(bindparam):
++                if bindparam.key in bind_to_col:
+                     bindparam.value = \
+                                 lambda: mapper._get_committed_state_attr_by_column(
+                                         state, dict_, bind_to_col[bindparam.key])
+-                    
+-
++        elif reject_nulls_on_pending and not state.key:
++            # pending or transient state....raise the bar !
++            values = set()
++            def visit_bindparam(bindparam):
++                if bindparam.key in bind_to_col:
++                    val = bindparam.value = mapper._get_state_attr_by_column(
++                                            state, dict_, bind_to_col[bindparam.key])
++                    values.add(val)
++        else:
++            def visit_bindparam(bindparam):
++                if bindparam.key in bind_to_col:
++                    bindparam.value = lambda: mapper._get_state_attr_by_column(
++                                            state, dict_, bind_to_col[bindparam.key])
++        
++            
+         if self.parent_property.secondary is not None and alias_secondary:
+             criterion = sql_util.ClauseAdapter(
+                                 self.parent_property.secondary.alias()).\
+@@ -459,6 +463,13 @@
+ 
+         criterion = visitors.cloned_traverse(
+                                 criterion, {}, {'bindparam':visit_bindparam})
++
++        # TODO: the problem here is, the lazy load primaryjoin/secondaryjoin
++        # might be one that actually wants "None" in it.  The "None" here can
++        # potentially be reconciled against fk/pk attributes to limit it
++        if reject_nulls_on_pending and not state.key and None in values:
++            return None
++
+         if adapt_source:
+             criterion = adapt_source(criterion)
+         return criterion
+@@ -482,7 +493,8 @@
+         return criterion
+         
+     def _class_level_loader(self, state):
+-        if not state.has_identity:
++        if not state.has_identity and \
++            (not self.parent_property.load_on_pending or not state.session_id):
+             return None
+ 
+         return LoadLazyAttribute(state, self.key)
+@@ -581,7 +593,13 @@
+         if kw.get('passive') is attributes.PASSIVE_NO_FETCH and \
+                                     not strategy.use_get:
+             return attributes.PASSIVE_NO_RESULT
+-
++        
++        if kw.get('passive') is attributes.PASSIVE_ONLY_PERSISTENT and \
++                                    not state.key:
++            # this should be PASSIVE_NO_RESULT,
++            # need to modify receivers for this
++            return None #attributes.PASSIVE_NO_RESULT
++            
+         if strategy._should_log_debug():
+             strategy.logger.debug("loading %s", 
+                                     mapperutil.state_attribute_str(
+@@ -597,17 +615,27 @@
+         
+         q = session.query(prop.mapper)._adapt_all_clauses()
+         
++        # don't autoflush on pending
++        # this would be something that's prominent in the 
++        # docs and such
++        if not state.key:
++            q = q.autoflush(False)
++            
+         if state.load_path:
+             q = q._with_current_path(state.load_path + (self.key,))
+-            
++
+         # if we have a simple primary key load, use mapper.get()
+         # to possibly save a DB round trip
+         if strategy.use_get:
+             ident = []
+             allnulls = True
++            if session._flushing:
++                get_attr = instance_mapper._get_committed_state_attr_by_column
++            else:
++                get_attr = instance_mapper._get_state_attr_by_column
++
+             for primary_key in prop.mapper.primary_key: 
+-                val = instance_mapper.\
+-                                _get_committed_state_attr_by_column(
++                val = get_attr(
+                                     state,
+                                     state.dict,
+                                     strategy._equated_columns[primary_key],
+@@ -640,8 +668,12 @@
+ 
+         if state.load_options:
+             q = q._conditional_options(*state.load_options)
++        
++        lazy_clause = strategy.lazy_clause(state, reject_nulls_on_pending=True)
++        if lazy_clause is None:
++            return None
+             
+-        q = q.filter(strategy.lazy_clause(state))
++        q = q.filter(lazy_clause)
+ 
+         result = q.all()
+         if strategy.uselist:
+diff -r 153766332a6a lib/sqlalchemy/orm/util.py
+--- a/lib/sqlalchemy/orm/util.py	Thu Sep 09 19:21:23 2010 -0400
++++ b/lib/sqlalchemy/orm/util.py	Sat Sep 11 20:10:15 2010 -0400
+@@ -515,8 +515,7 @@
+ 
+     return prop.compare(operators.eq, 
+                         instance, 
+-                        value_is_parent=True, 
+-                        detect_transient_pending=True)
++                        value_is_parent=True)
+ 
+ 
+ def _entity_info(entity, compile=True):
+diff -r 153766332a6a test/orm/test_load_on_fks.py
+--- /dev/null	Thu Jan 01 00:00:00 1970 +0000
++++ b/test/orm/test_load_on_fks.py	Sat Sep 11 20:10:15 2010 -0400
+@@ -0,0 +1,250 @@
++from sqlalchemy import *
++from sqlalchemy.orm import *
++
++from sqlalchemy.ext.declarative import declarative_base
++from sqlalchemy.test.testing import TestBase, eq_, AssertsExecutionResults, assert_raises
++from sqlalchemy.test import testing
++from sqlalchemy.orm.attributes import instance_state
++from sqlalchemy.orm.exc import FlushError
++
++engine = testing.db
++
++
++class FlushOnPendingTest(AssertsExecutionResults, TestBase):
++    def setUp(self):
++        global Parent, Child, Base
++        Base= declarative_base()
++        
++        class Parent(Base):
++            __tablename__ = 'parent'
++    
++            id= Column(Integer, primary_key=True)
++            name = Column(String(50), nullable=False)
++            children = relationship("Child", load_on_pending=True)
++            
++        class Child(Base):
++            __tablename__ = 'child'
++            id= Column(Integer, primary_key=True)
++            parent_id = Column(Integer, ForeignKey('parent.id'))
++    
++        Base.metadata.create_all(engine)
++
++    def tearDown(self):
++        Base.metadata.drop_all(engine)
++
++    def test_annoying_autoflush_one(self):
++        sess = Session(engine)
++        
++        p1 = Parent()
++        sess.add(p1)
++        p1.children = []
++
++    def test_annoying_autoflush_two(self):
++        sess = Session(engine)
++        
++        p1 = Parent()
++        sess.add(p1)
++        assert p1.children == []
++
++    def test_dont_load_if_no_keys(self):
++        sess = Session(engine)
++        
++        p1 = Parent()
++        sess.add(p1)
++        
++        def go():
++            assert p1.children == []
++        self.assert_sql_count(testing.db, go, 0)
++    
++class LoadOnFKsTest(AssertsExecutionResults, TestBase):
++    
++    def setUp(self):
++        global Parent, Child, Base
++        Base= declarative_base()
++        
++        class Parent(Base):
++            __tablename__ = 'parent'
++    
++            id= Column(Integer, primary_key=True)
++
++        class Child(Base):
++            __tablename__ = 'child'
++            id= Column(Integer, primary_key=True)
++            parent_id = Column(Integer, ForeignKey('parent.id'))
++    
++            parent = relationship(Parent, backref=backref("children", cascade='all, delete-orphan'))
++    
++        Base.metadata.create_all(engine)
++
++        global sess, p1, p2, c1, c2
++        sess = Session(bind=engine)
++
++        p1 = Parent()
++        p2 = Parent()
++        c1, c2 = Child(), Child()
++        c1.parent = p1
++        sess.add_all([p1, p2])
++        assert c1 in sess
++
++        sess.commit()
++    
++    def tearDown(self):
++        Base.metadata.drop_all(engine)
++
++    def test_load_on_pending_allows_events(self):
++        sess.autoflush = False
++        c3 = Child()
++        sess.add(c3)
++        c3.parent_id = p1.id
++        c3.parent = p1
++        
++        # the change in GenericAttributeExtension to double
++        # check the collection allows this
++        assert c3 in p1.children
++
++    def test_load_on_pending_breaks_this(self):
++
++        p1.children
++
++        c3 = Child()
++        sess.add(c3)
++        
++        c3.parent_id = p1.id
++        
++        # this set event causes the "old" value to be
++        # loaded, autoflushes since c3.parent_id is present,
++        # raises.  this is a change from the old behavior
++        c3.parent = p1
++        
++        #assert_raises(FlushError, setattr, c3, 'parent', p1)
++        
++    def test_backref_doesnt_double(self):
++        sess.autoflush = False
++        p1.children
++        c3 = Child()
++        sess.add(c3)
++        c3.parent = p1
++        c3.parent = p1
++        c3.parent = p1
++        c3.parent = p1
++        assert len(p1.children)== 2
++        
++    def test_expired_normal_transient_normal(self):
++        
++        c1.parent_id = p2.id
++        c2.parent_id = p2.id
++
++        assert c1.parent is p2
++        
++        # transient, returns None.
++        assert c2.parent is None
++
++    def test_unexpired_normal_transient_normal(self):
++        # trigger a load of c1.parent
++        c1.parent
++        
++        c1.parent_id = p2.id
++        c2.parent_id = p2.id
++        
++        # c1.parent doesn't "autoexpire" yet
++        assert c1.parent is p1
++        
++        assert c2.parent is None
++        
++        # if it did "autoexpire", then we'd get p2
++        sess.expire(c1, ['parent'])
++        assert c1.parent is p2
++
++    def test_expired_normal_transient_magic_noload(self):
++        instance_state(c2).session_id=id(sess)
++        
++        c1.parent_id = p2.id
++        c2.parent_id = p2.id
++
++        assert c1.parent is p2
++        assert c2.parent is None
++
++    def test_unexpired_normal_transient_magic_noload(self):
++        instance_state(c2).session_id=id(sess)
++        
++        # trigger a load of c1.parent
++        c1.parent
++        
++        c1.parent_id = p2.id
++        c2.parent_id = p2.id
++        
++        assert c1.parent is p1
++        assert c2.parent is None
++
++    def test_expired_normal_transient_magic_load(self):
++        Child.parent.property.load_on_pending = True
++        instance_state(c2).session_id=id(sess)
++        
++        c1.parent_id = p2.id
++        c2.parent_id = p2.id
++
++        assert c1.parent is p2
++        assert c2.parent is p2
++
++    def test_unexpired_normal_transient_magic_load(self):
++        Child.parent.property.load_on_pending = True
++        instance_state(c2).session_id=id(sess)
++        
++        # trigger a load of c1.parent
++        c1.parent
++        
++        c1.parent_id = p2.id
++        c2.parent_id = p2.id
++        
++        assert c1.parent is p1
++        assert c2.parent is p2
++
++    def test_expired_normal_pending_noload(self):
++        
++        sess.autoflush = False
++        sess.add(c2)
++        
++        c1.parent_id = p2.id
++        c2.parent_id = p2.id
++
++        assert c1.parent is p2
++        assert c2.parent is None
++
++    def test_expired_normal_pending_load(self):
++        Child.parent.property.load_on_pending = True
++        sess.autoflush = False
++        sess.add(c2)
++        
++        c1.parent_id = p2.id
++        c2.parent_id = p2.id
++
++        assert c1.parent is p2
++        assert c2.parent is p2
++
++    def test_unexpired_normal_pending_noload(self):
++        sess.autoflush = False
++        sess.add(c2)
++        
++        # trigger a load of c1.parent
++        c1.parent
++        
++        c1.parent_id = p2.id
++        c2.parent_id = p2.id
++        
++        assert c1.parent is p1
++        assert c2.parent is None
++
++    def test_unexpired_normal_pending_load(self):
++        Child.parent.property.load_on_pending = True
++        sess.autoflush = False
++        sess.add(c2)
++        
++        # trigger a load of c1.parent
++        c1.parent
++        
++        c1.parent_id = p2.id
++        c2.parent_id = p2.id
++        
++        assert c1.parent is p1
++        assert c2.parent is p2
++
+diff -r 153766332a6a test/zblog/test_zblog.py
+--- a/test/zblog/test_zblog.py	Thu Sep 09 19:21:23 2010 -0400
++++ b/test/zblog/test_zblog.py	Sat Sep 11 20:10:15 2010 -0400
+@@ -52,16 +52,29 @@
+         clear_mappers()
+         super(SavePostTest, cls).teardown_class()
+ 
+-    def testattach(self):
+-        """test that a transient/pending instance has proper bi-directional behavior.
+-
+-        this requires that lazy loaders do not fire off for a transient/pending instance."""
+-        s = create_session(bind=testing.db)
++    def test_attach_noautoflush(self):
++        s = create_session(bind=testing.db, autoflush=False)
+ 
+         s.begin()
+         try:
+             blog = s.query(Blog).get(blog_id)
+-            post = Post(headline="asdf asdf", summary="asdfasfd")
++            user = s.query(User).get(user_id)
++            post = Post(headline="asdf asdf", summary="asdfasfd", user=user)
++            s.add(post)
++            post.blog_id=blog_id
++            post.blog = blog
++            assert post in blog.posts
++        finally:
++            s.rollback()
++
++    def test_attach_autoflush(self):
++        s = create_session(bind=testing.db, autoflush=True)
++
++        s.begin()
++        try:
++            blog = s.query(Blog).get(blog_id)
++            user = s.query(User).get(user_id)
++            post = Post(headline="asdf asdf", summary="asdfasfd", user=user)
+             s.add(post)
+             post.blog_id=blog_id
+             post.blog = blog

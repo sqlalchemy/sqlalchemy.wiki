@@ -1,0 +1,90 @@
+Index: test/orm/session.py
+===================================================================
+--- test/orm/session.py	(revision 2198)
++++ test/orm/session.py	(working copy)
+@@ -145,7 +145,22 @@
+         s.clear()
+         assert s.query(Address).selectone().address_id == a.address_id
+         assert s.query(User).selectfirst() is None
++
++    def test_fetchid(self):
++        # this is necessary to ensure the test fails on old versions of mssql        
++        if hasattr(autoseq.columns['autoseq_id'], 'sequence'):
++            del autoseq.columns['autoseq_id'].sequence
+         
++        mapper(Autoseq, autoseq)
++        s = create_session()
++        u = Autoseq()
++        s.save(u)
++        s.flush()
++        assert u.autoseq_id is not None
++        s.clear()
++        
++
++        
+ class OrphanDeletionTest(AssertMixin):
+ 
+     def setUpAll(self):
+Index: test/tables.py
+===================================================================
+--- test/tables.py	(revision 2198)
++++ test/tables.py	(working copy)
+@@ -53,6 +53,11 @@
+ #    Column('foo', Boolean, default=True)
+ )
+ 
++autoseq = Table('autoseq', metadata,
++    Column('autoseq_id', Integer, primary_key = True),
++    Column('name', String)
++)
++
+ def create():
+     metadata.create_all()
+ def drop():
+@@ -165,6 +170,9 @@
+     def __repr__(self):
+         return "Keyword: %s/%s" % (repr(getattr(self, 'keyword_id', None)),repr(self.name))
+ 
++class Autoseq(object):
++    def __init__(self):
++        self.autoseq_id = None
+ 
+ user_result = [{'user_id' : 7}, {'user_id' : 8}, {'user_id' : 9}]
+ 
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 2198)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -233,7 +233,8 @@
+             self.IINSERT = False
+             self.HASIDENT = False
+             for c in compiled.statement.table.c:
+-                if hasattr(c,'sequence'):
++                if hasattr(c,'sequence') or \
++                        (c.primary_key and c.autoincrement and isinstance(c.type, sqltypes.Integer)):
+                     self.HASIDENT = True
+                     if engine.dialect.auto_identity_insert:
+                         if  isinstance(parameters, list) and parameters[0].has_key(c.name):
+@@ -546,17 +547,15 @@
+ class MSSQLSchemaGenerator(ansisql.ANSISchemaGenerator):
+     def get_column_specification(self, column, **kwargs):
+         colspec = self.preparer.format_column(column) + " " + column.type.engine_impl(self.engine).get_col_spec()
+-
+-        # install a IDENTITY Sequence if we have an implicit IDENTITY column
+-        if column.primary_key and column.autoincrement and isinstance(column.type, sqltypes.Integer) and not column.foreign_key:
+-            if column.default is None or (isinstance(column.default, schema.Sequence) and column.default.optional):
+-                column.sequence = schema.Sequence(column.name + '_seq')
+-
++        
+         if not column.nullable:
+             colspec += " NOT NULL"
+ 
+-        if hasattr(column, 'sequence'):
++        if hasattr(column,'sequence'):
+             colspec += " IDENTITY(%s,%s)" % (column.sequence.start or 1, column.sequence.increment or 1)
++        # install a IDENTITY Sequence if we have an implicit IDENTITY column
++        elif column.primary_key and column.autoincrement and isinstance(column.type, sqltypes.Integer):
++            colspec += " IDENTITY(1,1)"        
+         else:
+             default = self.get_column_default_string(column)
+             if default is not None:

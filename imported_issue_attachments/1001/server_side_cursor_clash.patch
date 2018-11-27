@@ -1,0 +1,23 @@
+Index: lib/sqlalchemy/databases/postgres.py
+===================================================================
+--- lib/sqlalchemy/databases/postgres.py	(revision 4391)
++++ lib/sqlalchemy/databases/postgres.py	(working copy)
+@@ -253,6 +253,7 @@
+         \sRETURNING\s""", re.I | re.UNICODE | re.VERBOSE)
+ 
+ class PGExecutionContext(default.DefaultExecutionContext):
++    __server_side_cursor_id = 0 # Must be class variable or we'll get a potential name clash
+ 
+     def returns_rows_text(self, statement):
+         m = SELECT_RE.match(statement)
+@@ -278,8 +279,8 @@
+         if self.__is_server_side:
+             # use server-side cursors:
+             # http://lists.initd.org/pipermail/psycopg/2007-January/005251.html
+-            ident = "c" + hex(random.randint(0, 65535))[2:]
+-            return self._connection.connection.cursor(ident)
++            PGExecutionContext.__server_side_cursor_id += 1
++            return self._connection.connection.cursor("c%s" % PGExecutionContext.__server_side_cursor_id)
+         else:
+             return self._connection.connection.cursor()
+ 

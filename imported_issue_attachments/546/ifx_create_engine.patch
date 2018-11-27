@@ -1,0 +1,26 @@
+Index: lib/sqlalchemy/databases/informix.py
+===================================================================
+--- lib/sqlalchemy/databases/informix.py	(revision 2530)
++++ lib/sqlalchemy/databases/informix.py	(working copy)
+@@ -20,9 +20,6 @@
+ import sqlalchemy.exceptions as exceptions
+ import sqlalchemy.pool as pool
+ 
+-def dbapi():
+-    import informixdb
+-    return informixdb
+ 
+ # for offset
+ 
+@@ -207,6 +204,11 @@
+         ansisql.ANSIDialect.__init__(self, **kwargs)
+         self.paramstyle = 'qmark'
+ 
++    def dbapi(cls):
++        import informixdb
++        return informixdb
++    dbapi = classmethod(dbapi)
++
+     def max_identifier_length( self ):
+         # for informix 7.31
+         return 18

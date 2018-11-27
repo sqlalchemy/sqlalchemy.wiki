@@ -1,0 +1,278 @@
+diff -r ff9b1c6acb80 lib/sqlalchemy/orm/mapper.py
+--- a/lib/sqlalchemy/orm/mapper.py	Sat Jul 14 14:24:51 2012 -0400
++++ b/lib/sqlalchemy/orm/mapper.py	Sat Jul 14 14:24:58 2012 -0400
+@@ -164,7 +164,7 @@
+         # names with Mappers that will be used to construct object instances
+         # upon a select operation.
+         if _polymorphic_map is None:
+-            self.polymorphic_map = {}
++            self.polymorphic_map = weakref.WeakValueDictionary()
+         else:
+             self.polymorphic_map = _polymorphic_map
+ 
+@@ -431,7 +431,7 @@
+         being present."""
+ 
+         # a set of all mappers which inherit from this one.
+-        self._inheriting_mappers = set()
++        self._inheriting_mappers = util.WeakSet()
+ 
+         if self.inherits:
+             if isinstance(self.inherits, type):
+@@ -1309,7 +1309,7 @@
+                             include_aliases=True))
+             mappers = [m for m in mappers if m.local_table in tables]
+ 
+-        return mappers
++        return util.WeakSequence(mappers)
+ 
+     def _selectable_from_mappers(self, mappers, innerjoin):
+         """given a list of mappers (assumed to be within this mapper's
+@@ -1349,7 +1349,7 @@
+     @_memoized_configured_property
+     def _with_polymorphic_mappers(self):
+         if not self.with_polymorphic:
+-            return [self]
++            return set([self])
+         return self._mappers_from_spec(*self.with_polymorphic)
+ 
+     @_memoized_configured_property
+@@ -1383,7 +1383,7 @@
+ 
+     @_memoized_configured_property
+     def _polymorphic_properties(self):
+-        return tuple(self._iterate_polymorphic_properties(
++        return util.WeakSequence(self._iterate_polymorphic_properties(
+             self._with_polymorphic_mappers))
+ 
+     def _iterate_polymorphic_properties(self, mappers=None):
+@@ -1401,8 +1401,10 @@
+             # from other mappers, as these are sometimes dependent on that
+             # mapper's polymorphic selectable (which we don't want rendered)
+             for c in util.unique_list(
+-                chain(*[list(mapper.iterate_properties) for mapper in [self] +
+-                        mappers])
++                chain(*[
++                        list(mapper.iterate_properties) for mapper in
++                        ([self] + list(mappers))
++                    ])
+             ):
+                 if getattr(c, '_is_polymorphic_discriminator', False) and \
+                         (self.polymorphic_on is None or
+@@ -1587,7 +1589,7 @@
+             item = stack.popleft()
+             descendants.append(item)
+             stack.extend(item._inheriting_mappers)
+-        return tuple(descendants)
++        return util.WeakSequence(descendants)
+ 
+     def polymorphic_iterator(self):
+         """Iterate through the collection including this mapper and
+diff -r ff9b1c6acb80 lib/sqlalchemy/util/__init__.py
+--- a/lib/sqlalchemy/util/__init__.py	Sat Jul 14 14:24:51 2012 -0400
++++ b/lib/sqlalchemy/util/__init__.py	Sat Jul 14 14:24:58 2012 -0400
+@@ -7,7 +7,7 @@
+ from compat import callable, cmp, reduce, defaultdict, py25_dict, \
+     threading, py3k_warning, jython, pypy, win32, set_types, buffer, pickle, \
+     update_wrapper, partial, md5_hex, decode_slice, dottedgetter,\
+-    parse_qsl, any, contextmanager, namedtuple, next
++    parse_qsl, any, contextmanager, namedtuple, next, WeakSet
+ 
+ from _collections import NamedTuple, ImmutableContainer, immutabledict, \
+     Properties, OrderedProperties, ImmutableProperties, OrderedDict, \
+@@ -15,7 +15,7 @@
+     column_dict, ordered_column_set, populate_column_dict, unique_list, \
+     UniqueAppender, PopulateDict, EMPTY_SET, to_list, to_set, \
+     to_column_set, update_copy, flatten_iterator, \
+-    LRUCache, ScopedRegistry, ThreadLocalRegistry
++    LRUCache, ScopedRegistry, ThreadLocalRegistry, WeakSequence
+ 
+ from langhelpers import iterate_attributes, class_hierarchy, \
+     portable_instancemethod, unbound_method_to_callable, \
+diff -r ff9b1c6acb80 lib/sqlalchemy/util/_collections.py
+--- a/lib/sqlalchemy/util/_collections.py	Sat Jul 14 14:24:51 2012 -0400
++++ b/lib/sqlalchemy/util/_collections.py	Sat Jul 14 14:24:58 2012 -0400
+@@ -539,6 +539,20 @@
+     def __repr__(self):
+         return '%s(%r)' % (type(self).__name__, self._members.values())
+ 
++class WeakSequence(object):
++    def __init__(self, elements):
++        self._storage = weakref.WeakValueDictionary(
++            (idx, element) for idx, element in enumerate(elements)
++        )
++
++    def __iter__(self):
++        return iter(self._storage.values()) #itervalues()
++
++    def __getitem__(self, index):
++        try:
++            return self._storage[index]
++        except KeyError:
++            raise IndexError("Index %s out of range" % index)
+ 
+ class OrderedIdentitySet(IdentitySet):
+     class _working_set(OrderedSet):
+diff -r ff9b1c6acb80 lib/sqlalchemy/util/compat.py
+--- a/lib/sqlalchemy/util/compat.py	Sat Jul 14 14:24:51 2012 -0400
++++ b/lib/sqlalchemy/util/compat.py	Sat Jul 14 14:24:58 2012 -0400
+@@ -166,6 +166,27 @@
+             return 'defaultdict(%s, %s)' % (self.default_factory,
+                                             dict.__repr__(self))
+ 
++try:
++    from weakref import WeakSet
++except:
++    import weakref
++
++    class WeakSet(object):
++        """Implement the small subset of set() which SQLAlchemy needs
++        here. """
++        def __init__(self, values=None):
++            self._storage = weakref.WeakKeyDictionary()
++            if values is not None:
++                self._storage.update((value, None) for value in values)
++
++        def __iter__(self):
++            return iter(self._storage)
++
++        def union(self, other):
++            return WeakSet(set(self).union(other))
++
++        def add(self, other):
++            self._storage[other] = True
+ 
+ # find or create a dict implementation that supports __missing__
+ class _probe(dict):
+diff -r ff9b1c6acb80 test/orm/inheritance/test_abc_polymorphic.py
+--- a/test/orm/inheritance/test_abc_polymorphic.py	Sat Jul 14 14:24:51 2012 -0400
++++ b/test/orm/inheritance/test_abc_polymorphic.py	Sat Jul 14 14:24:58 2012 -0400
+@@ -5,6 +5,7 @@
+ from test.lib.util import function_named
+ from test.lib import fixtures
+ from test.orm import _fixtures
++from test.lib.testing import eq_
+ from test.lib.schema import Table, Column
+ 
+ class ABCTest(fixtures.MappedTest):
+@@ -55,7 +56,8 @@
+ 
+             #for obj in sess.query(A).all():
+             #    print obj
+-            assert [
++            eq_(
++                [
+                 A(adata='a1'),
+                 B(bdata='b1', adata='b1'),
+                 B(bdata='b2', adata='b2'),
+@@ -63,22 +65,22 @@
+                 C(cdata='c1', bdata='c1', adata='c1'),
+                 C(cdata='c2', bdata='c2', adata='c2'),
+                 C(cdata='c2', bdata='c2', adata='c2'),
+-            ] == sess.query(A).order_by(A.id).all()
++            ], sess.query(A).order_by(A.id).all())
+ 
+-            assert [
++            eq_([
+                 B(bdata='b1', adata='b1'),
+                 B(bdata='b2', adata='b2'),
+                 B(bdata='b3', adata='b3'),
+                 C(cdata='c1', bdata='c1', adata='c1'),
+                 C(cdata='c2', bdata='c2', adata='c2'),
+                 C(cdata='c2', bdata='c2', adata='c2'),
+-            ] == sess.query(B).all()
++            ], sess.query(B).all())
+ 
+-            assert [
++            eq_([
+                 C(cdata='c1', bdata='c1', adata='c1'),
+                 C(cdata='c2', bdata='c2', adata='c2'),
+                 C(cdata='c2', bdata='c2', adata='c2'),
+-            ] == sess.query(C).all()
++            ], sess.query(C).all())
+ 
+         test_roundtrip = function_named(
+             test_roundtrip, 'test_%s' % fetchtype)
+diff -r ff9b1c6acb80 test/orm/inheritance/test_basic.py
+--- a/test/orm/inheritance/test_basic.py	Sat Jul 14 14:24:51 2012 -0400
++++ b/test/orm/inheritance/test_basic.py	Sat Jul 14 14:24:58 2012 -0400
+@@ -11,6 +11,7 @@
+ from test.orm import _fixtures
+ from test.lib.schema import Table, Column
+ from sqlalchemy.ext.declarative import declarative_base
++from test.lib.util import gc_collect
+ 
+ class O2MTest(fixtures.MappedTest):
+     """deals with inheritance and one-to-many relationships"""
+@@ -1695,6 +1696,71 @@
+             ),
+         )
+ 
++class TransientInheritingGCTest(fixtures.TestBase):
++    def _fixture(self):
++        Base = declarative_base()
++        class A(Base):
++            __tablename__ = 'a'
++            id = Column(Integer, primary_key=True, test_needs_pk=True)
++            type = Column(String(10))
++            data = Column(String(10))
++            __mapper_args__ = {
++                'polymorphic_on':type,
++                'polymorphic_identity':'A',
++            }
++        self.A = A
++        return Base
++
++    def setUp(self):
++        self.Base = self._fixture()
++
++    def tearDown(self):
++        self.Base.metadata.drop_all(testing.db)
++        #clear_mappers()
++        self.Base = None
++
++    def _do_test(self, go):
++        B = go()
++        self.Base.metadata.create_all(testing.db)
++        sess = Session(testing.db)
++        sess.add(B(data='some b'))
++        sess.commit()
++
++        b1 = sess.query(self.A).with_polymorphic(B).one()
++        assert isinstance(b1, B)
++        sess.close()
++        del sess
++        del b1
++        del B
++        mp = self.A.__mapper__.polymorphic_map
++
++        gc_collect()
++
++        eq_(
++            len(mp),
++            1)
++
++    def test_single(self):
++        def go():
++            class B(self.A):
++                __mapper_args__ = {
++                    'polymorphic_identity': 'B'
++                }
++            return B
++        self._do_test(go)
++
++
++    def test_joined(self):
++        def go():
++            class B(self.A):
++                __tablename__ = 'b'
++                id = Column(Integer, ForeignKey('a.id'), primary_key=True)
++                __mapper_args__ = {
++                    'polymorphic_identity': 'B'
++                }
++            return B
++        self._do_test(go)
++
+ class NoPKOnSubTableWarningTest(fixtures.TestBase):
+ 
+     def _fixture(self):

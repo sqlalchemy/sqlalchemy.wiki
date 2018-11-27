@@ -1,0 +1,93 @@
+diff -r 45928167747e lib/sqlalchemy/cextension/resultproxy.c
+--- a/lib/sqlalchemy/cextension/resultproxy.c	Fri Nov 05 01:02:48 2010 -0400
++++ b/lib/sqlalchemy/cextension/resultproxy.c	Tue Nov 09 06:49:36 2010 +0500
+@@ -327,6 +327,12 @@
+ }
+ 
+ static PyObject *
++BaseRowProxy_getitem(PyObject *self, Py_ssize_t i)
++{
++    return BaseRowProxy_subscript((BaseRowProxy*)self, PyInt_FromSsize_t(i));
++}
++
++static PyObject *
+ BaseRowProxy_getattro(BaseRowProxy *self, PyObject *name)
+ {
+     PyObject *tmp;
+@@ -506,7 +512,7 @@
+     (lenfunc)BaseRowProxy_length,   /* sq_length */
+     0,                              /* sq_concat */
+     0,                              /* sq_repeat */
+-    0,                              /* sq_item */
++    (ssizeargfunc)BaseRowProxy_getitem,          /* sq_item */
+     0,                              /* sq_slice */
+     0,                              /* sq_ass_item */
+     0,                              /* sq_ass_slice */
+diff -r 45928167747e lib/sqlalchemy/engine/base.py
+--- a/lib/sqlalchemy/engine/base.py	Fri Nov 05 01:02:48 2010 -0400
++++ b/lib/sqlalchemy/engine/base.py	Tue Nov 09 06:49:36 2010 +0500
+@@ -21,6 +21,10 @@
+     'connection_memoize']
+ 
+ import inspect, StringIO, sys, operator
++try:
++    import collections
++except ImportError:
++    collections = false
+ from itertools import izip
+ from sqlalchemy import exc, schema, util, types, log
+ from sqlalchemy.sql import expression
+@@ -2090,6 +2094,11 @@
+     def itervalues(self):
+         return iter(self)
+ 
++# Registering row proxy as Sequence type.
++# Methods '__init__', '__getitem__', '__len__' are provided,
++# so sequence protocol is implemented
++if collections:
++    collections.Sequence.register(RowProxy)
+ 
+ class ResultMetaData(object):
+     """Handle cursor.description, applying additional info from an execution
+diff -r 45928167747e test/engine/test_execute.py
+--- a/test/engine/test_execute.py	Fri Nov 05 01:02:48 2010 -0400
++++ b/test/engine/test_execute.py	Tue Nov 09 06:49:36 2010 +0500
+@@ -289,6 +289,38 @@
+             assert_raises(AssertionError, t.delete().execute)
+         finally:
+             engine.dialect.execution_ctx_cls = execution_ctx_cls
++
++    def test_rowproxy_is_sequence(self):
++        import collections
++        from sqlalchemy.engine import RowProxy
++
++        row = RowProxy(object(), ['value'], [None], {'key'
++                         : (None, 0), 0: (None, 0)})
++        assert isinstance(row, collections.Sequence)
++
++    def test_row_c_sequence_check(self):
++        import csv
++        import collections
++        from StringIO import StringIO
++
++        #from sqlalchemy import *
++
++        metadata = MetaData()
++        metadata.bind = 'sqlite://'
++        users = Table('users', metadata,
++            Column('id', Integer, primary_key=True),
++            Column('name', String(40)),
++        )
++        users.create()
++
++        users.insert().execute(name='Test')
++        row = users.select().execute().fetchone()
++
++        s = StringIO()
++        writer = csv.writer(s)
++        # csv performs PySequenceCheck call
++        writer.writerow(row)
++        assert s.getvalue().strip() == '1,Test'
+         
+ class ProxyConnectionTest(TestBase):
+ 

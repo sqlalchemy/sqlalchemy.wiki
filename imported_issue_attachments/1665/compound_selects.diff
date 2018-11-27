@@ -1,0 +1,13 @@
+diff -ru SQLAlchemy-r6685/lib/sqlalchemy/sql/expression.py SQLAlchemy-r6685.compound_selects/lib/sqlalchemy/sql/expression.py
+--- SQLAlchemy-r6685/lib/sqlalchemy/sql/expression.py	2010-01-24 11:18:55.000000000 -0800
++++ SQLAlchemy-r6685.compound_selects/lib/sqlalchemy/sql/expression.py	2010-01-24 13:19:12.000000000 -0800
+@@ -3363,6 +3363,9 @@
+             # unions group from left to right, so don't group first select
+             if n:
+                 self.selects.append(s.self_group(self))
++            elif (keyword == 'INTERSECT' and isinstance (s, CompoundSelect)
++                  and s.keyword != 'INTERSECT'):
++                self.selects.append(s.self_group(self))
+             else:
+                 self.selects.append(s)
+ 

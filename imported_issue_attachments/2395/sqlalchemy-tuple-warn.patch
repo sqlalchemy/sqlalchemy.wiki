@@ -1,0 +1,20 @@
+changeset:   8081:de1c5f128083
+tag:         tip
+user:        Priit Laes <plaes@plaes.org>
+date:        Sat Feb 04 20:53:06 2012 +0200
+summary:     DOCS: Warn about possible incompatibilites using tuple_().in_()
+
+diff -r e7f727ce2a9c -r de1c5f128083 lib/sqlalchemy/sql/expression.py
+--- a/lib/sqlalchemy/sql/expression.py	Wed Feb 01 12:09:47 2012 -0500
++++ b/lib/sqlalchemy/sql/expression.py	Sat Feb 04 20:53:06 2012 +0200
+@@ -832,6 +832,9 @@
+             [(1, 2), (5, 12), (10, 19)]
+         )
+ 
++    .. warning::
++        Composite IN construct is not supported on all DBAPIs (including
++        SQLite) raising `OperationalError` during SQL compilation phase.
+     """
+     return _Tuple(*expr)
+ 
+

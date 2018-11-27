@@ -1,0 +1,25 @@
+extracellular region GO:0005576
+Traceback (most recent call last):
+  File "broken.py", line 47, in <module>
+    test()
+  File "broken.py", line 43, in test
+    for a in go.broken:
+  File "/usr/local/lib/python2.5/site-packages/SQLAlchemy-0.5.5-py2.5.egg/sqlalchemy/orm/dynamic.py", line 198, in __iter__
+    return iter(self._clone(sess))
+  File "/usr/local/lib/python2.5/site-packages/SQLAlchemy-0.5.5-py2.5.egg/sqlalchemy/orm/query.py", line 1292, in __iter__
+    return self._execute_and_instances(context)
+  File "/usr/local/lib/python2.5/site-packages/SQLAlchemy-0.5.5-py2.5.egg/sqlalchemy/orm/query.py", line 1295, in _execute_and_instances
+    result = self.session.execute(querycontext.statement, params=self._params, mapper=self._mapper_zero_or_none())
+  File "/usr/local/lib/python2.5/site-packages/SQLAlchemy-0.5.5-py2.5.egg/sqlalchemy/orm/session.py", line 755, in execute
+    clause, params or {})
+  File "/usr/local/lib/python2.5/site-packages/SQLAlchemy-0.5.5-py2.5.egg/sqlalchemy/engine/base.py", line 824, in execute
+    return Connection.executors[c](self, object, multiparams, params)
+  File "/usr/local/lib/python2.5/site-packages/SQLAlchemy-0.5.5-py2.5.egg/sqlalchemy/engine/base.py", line 874, in _execute_clauseelement
+    return self.__execute_context(context)
+  File "/usr/local/lib/python2.5/site-packages/SQLAlchemy-0.5.5-py2.5.egg/sqlalchemy/engine/base.py", line 896, in __execute_context
+    self._cursor_execute(context.cursor, context.statement, context.parameters[0], context=context)
+  File "/usr/local/lib/python2.5/site-packages/SQLAlchemy-0.5.5-py2.5.egg/sqlalchemy/engine/base.py", line 950, in _cursor_execute
+    self._handle_dbapi_exception(e, statement, parameters, cursor, context)
+  File "/usr/local/lib/python2.5/site-packages/SQLAlchemy-0.5.5-py2.5.egg/sqlalchemy/engine/base.py", line 931, in _handle_dbapi_exception
+    raise exc.DBAPIError.instance(statement, parameters, e, connection_invalidated=is_disconnect)
+sqlalchemy.exc.OperationalError: (OperationalError) (1054, "Unknown column 'graph_path.distance' in 'order clause'") u'SELECT term.id AS term_id, term.name AS term_name, term.term_type AS term_term_type, term.acc AS term_acc, term.is_obsolete AS term_is_obsolete, term.is_root AS term_is_root, term.is_relation AS term_is_relation \nFROM term, graph_path AS graph_path_1 \nWHERE %s = graph_path_1.term1_id AND term.id = graph_path_1.term2_id ORDER BY graph_path.distance ASC' [3156L]

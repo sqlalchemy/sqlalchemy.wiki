@@ -1,0 +1,13 @@
+2009-09-21 15:42:13,750 INFO sqlalchemy.engine.base.Engine.0x...a930 SELECT user_name() as user_name;
+2009-09-21 15:42:13,750 INFO sqlalchemy.engine.base.Engine.0x...a930 []
+2009-09-21 15:42:13,750 INFO sqlalchemy.engine.base.Engine.0x...a930 
+            SELECT default_schema_name FROM
+            sys.database_principals
+            WHERE name = ?
+            AND type = 'S'
+            
+2009-09-21 15:42:13,750 INFO sqlalchemy.engine.base.Engine.0x...a930 [u'username']
+2009-09-21 15:42:13,750 INFO sqlalchemy.engine.base.Engine.0x...a930 SELECT [COLUMNS_1].[TABLE_SCHEMA], [COLUMNS_1].[TABLE_NAME], [COLUMNS_1].[COLUMN_NAME], [COLUMNS_1].[IS_NULLABLE], [COLUMNS_1].[DATA_TYPE], [COLUMNS_1].[ORDINAL_POSITION], [COLUMNS_1].[CHARACTER_MAXIMUM_LENGTH], [COLUMNS_1].[NUMERIC_PRECISION], [COLUMNS_1].[NUMERIC_SCALE], [COLUMNS_1].[COLUMN_DEFAULT], [COLUMNS_1].[COLLATION_NAME] 
+FROM [INFORMATION_SCHEMA].[COLUMNS] AS [COLUMNS_1] 
+WHERE [COLUMNS_1].[TABLE_NAME] = ? AND [COLUMNS_1].[TABLE_SCHEMA] = ? ORDER BY [COLUMNS_1].[ORDINAL_POSITION]
+2009-09-21 15:42:13,750 INFO sqlalchemy.engine.base.Engine.0x...a930 ['TABLENAME', u'username']

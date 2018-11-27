@@ -1,0 +1,304 @@
+diff -r 6a8e1182be4b lib/sqlalchemy/orm/mapper.py
+--- a/lib/sqlalchemy/orm/mapper.py	Sun Aug 29 18:13:44 2010 -0400
++++ b/lib/sqlalchemy/orm/mapper.py	Mon Aug 30 14:05:20 2010 -0400
+@@ -192,8 +192,14 @@
+         else:
+             self.polymorphic_map = _polymorphic_map
+ 
+-        self.include_properties = include_properties
+-        self.exclude_properties = exclude_properties
++        if include_properties:
++            self.include_properties = util.to_set(include_properties)
++        else:
++            self.include_properties = None
++        if exclude_properties:
++            self.exclude_properties = util.to_set(exclude_properties)
++        else:
++            self.exclude_properties = None
+ 
+         self.compiled = False
+         
+@@ -479,13 +485,14 @@
+                 if k.table not in self._pks_by_table:
+                     self._pks_by_table[k.table] = util.OrderedSet()
+                 self._pks_by_table[k.table].add(k)
+-
+-        if self.mapped_table not in self._pks_by_table or \
+-                len(self._pks_by_table[self.mapped_table]) == 0:
+-            raise sa_exc.ArgumentError(
+-                    "Mapper %s could not assemble any primary "
+-                    "key columns for mapped table '%s'" % 
+-                    (self, self.mapped_table.description))
++        
++        # otherwise, see that we got a full PK for the mapped table
++        elif self.mapped_table not in self._pks_by_table or \
++                    len(self._pks_by_table[self.mapped_table]) == 0:
++                raise sa_exc.ArgumentError(
++                        "Mapper %s could not assemble any primary "
++                        "key columns for mapped table '%s'" % 
++                        (self, self.mapped_table.description))
+ 
+         if self.inherits and \
+                 not self.concrete and \
+@@ -537,7 +544,7 @@
+         if self.inherits:
+             for key, prop in self.inherits._props.iteritems():
+                 if key not in self._props and \
+-                    not self._should_exclude(key, key, local=False):
++                    not self._should_exclude(key, key, local=False, column=None):
+                     self._adapt_inherited_property(key, prop, False)
+ 
+         # create properties for each column in the mapped table,
+@@ -550,7 +557,8 @@
+ 
+             if self._should_exclude(
+                             column.key, column_key,
+-                             local=self.local_table.c.contains_column(column)
++                             local=self.local_table.c.contains_column(column),
++                             column=column
+                             ):
+                 continue
+ 
+@@ -583,7 +591,7 @@
+                               % col.description)
+             else:
+                 instrument = True
+-            if self._should_exclude(col.key, col.key, local=False):
++            if self._should_exclude(col.key, col.key, local=False, column=col):
+                 raise sa_exc.InvalidRequestError(
+                     "Cannot exclude or override the discriminator column %r" %
+                     col.key)
+@@ -625,8 +633,16 @@
+                     # existing ColumnProperty from an inheriting mapper.
+                     # make a copy and append our column to it
+                     prop = prop.copy()
+-                prop.columns.append(column)
+-                self._log("appending to existing ColumnProperty %s" % (key))
++                    prop.columns.append(column)
++                    self._log("appending to existing ColumnProperty %s" % (key))
++                else:
++                    raise sa_exc.InvalidRequestError(
++                            "Not implicitly combining column %s to column "
++                            "%s under attribute %s.  Please configure one "
++                            "or more attributes for these same-named columns "
++                            "explicitly."
++                             % (prop.columns[-1], column, key))
++                             
+             elif prop is None or isinstance(prop, ConcreteInheritedProperty):
+                 mapped_column = []
+                 for c in columns:
+@@ -1099,7 +1115,7 @@
+                     (MapperProperty, attributes.InstrumentedAttribute)) and \
+                     hasattr(obj, '__get__')
+ 
+-    def _should_exclude(self, name, assigned_name, local):
++    def _should_exclude(self, name, assigned_name, local, column):
+         """determine whether a particular property should be implicitly
+         present on the class.
+ 
+@@ -1121,13 +1137,17 @@
+                             getattr(self.class_, assigned_name)):
+                 return True
+ 
+-        if (self.include_properties is not None and
+-            name not in self.include_properties):
++        if self.include_properties is not None and \
++                name not in self.include_properties and \
++                (column is None or column not in self.include_properties):
+             self._log("not including property %s" % (name))
+             return True
+ 
+-        if (self.exclude_properties is not None and
+-            name in self.exclude_properties):
++        if self.exclude_properties is not None and \
++            (
++                name in self.exclude_properties or \
++                (column is not None and column in self.exclude_properties)
++            ):
+             self._log("excluding property %s" % (name))
+             return True
+ 
+diff -r 6a8e1182be4b lib/sqlalchemy/orm/properties.py
+--- a/lib/sqlalchemy/orm/properties.py	Sun Aug 29 18:13:44 2010 -0400
++++ b/lib/sqlalchemy/orm/properties.py	Mon Aug 30 14:05:20 2010 -0400
+@@ -60,7 +60,14 @@
+                                             self.__class__.Comparator)
+         self.descriptor = kwargs.pop('descriptor', None)
+         self.extension = kwargs.pop('extension', None)
+-        self.doc = kwargs.pop('doc', getattr(columns[0], 'doc', None))
++        
++        for col in reversed(self.columns):
++            doc = getattr(col, 'doc', None)
++            if doc is not None:
++                self.doc = doc
++                break
++        else:
++            self.doc = None
+         
+         if kwargs:
+             raise TypeError(
+@@ -137,9 +144,9 @@
+         @util.memoized_instancemethod
+         def __clause_element__(self):
+             if self.adapter:
+-                return self.adapter(self.prop.columns[0])
++                return self.adapter(self.prop.columns[-1])
+             else:
+-                return self.prop.columns[0]._annotate({
++                return self.prop.columns[-1]._annotate({
+                                                 "parententity": self.mapper,
+                                                 "parentmapper":self.mapper})
+                 
+diff -r 6a8e1182be4b lib/sqlalchemy/orm/strategies.py
+--- a/lib/sqlalchemy/orm/strategies.py	Sun Aug 29 18:13:44 2010 -0400
++++ b/lib/sqlalchemy/orm/strategies.py	Mon Aug 30 14:05:20 2010 -0400
+@@ -118,17 +118,20 @@
+        )
+         
+     def create_row_processor(self, selectcontext, path, mapper, row, adapter):
+-        key, col = self.key, self.columns[0]
+-        if adapter:
+-            col = adapter.columns[col]
+-            
+-        if col is not None and col in row:
+-            def new_execute(state, dict_, row):
+-                dict_[key] = row[col]
++        key = self.key
++        # look through list of columns represented here
++        # to see which, if any, is present in the row.
++        for col in self.columns:
++            if adapter:
++                col = adapter.columns[col]
++            if col is not None and col in row:
++                def new_execute(state, dict_, row):
++                    dict_[key] = row[col]
++                return new_execute, None
+         else:
+             def new_execute(state, dict_, row):
+                 state.expire_attribute_pre_commit(dict_, key)
+-        return new_execute, None
++            return new_execute, None
+ 
+ log.class_logger(ColumnLoader)
+ 
+diff -r 6a8e1182be4b test/ext/test_declarative.py
+--- a/test/ext/test_declarative.py	Sun Aug 29 18:13:44 2010 -0400
++++ b/test/ext/test_declarative.py	Mon Aug 30 14:05:20 2010 -0400
+@@ -1316,7 +1316,41 @@
+             primary_language = Column('primary_language', String(50))
+ 
+         assert class_mapper(Engineer).inherits is class_mapper(Person)
+-
++    
++    def test_foreign_keys_with_col(self):
++        """Test that foreign keys that reference a literal 'id' subclass 
++        'id' attribute behave intuitively.  
++        
++        See ticket 1892.
++        
++        """
++        class Booking(Base):
++            __tablename__ = 'booking'
++            id = Column(Integer, primary_key=True)
++
++        class PlanBooking(Booking):
++            __tablename__ = 'plan_booking'
++            id = Column(Integer, ForeignKey(Booking.id),
++                            primary_key=True)
++
++        # referencing PlanBooking.id gives us the column
++        # on plan_booking, not booking
++        class FeatureBooking(Booking):
++            __tablename__ = 'feature_booking'
++            id = Column(Integer, ForeignKey(Booking.id),
++                                        primary_key=True)
++            plan_booking_id = Column(Integer,
++                                ForeignKey(PlanBooking.id))
++            
++            plan_booking = relationship(PlanBooking,
++                        backref='feature_bookings')
++        
++        assert FeatureBooking.__table__.c.plan_booking_id.\
++                    references(PlanBooking.__table__.c.id)
++
++        assert FeatureBooking.__table__.c.id.\
++                    references(Booking.__table__.c.id)
++      
+     def test_with_undefined_foreignkey(self):
+ 
+         class Parent(Base):
+diff -r 6a8e1182be4b test/orm/inheritance/test_query.py
+--- a/test/orm/inheritance/test_query.py	Sun Aug 29 18:13:44 2010 -0400
++++ b/test/orm/inheritance/test_query.py	Mon Aug 30 14:05:20 2010 -0400
+@@ -366,12 +366,28 @@
+                 sess.query(Person.name).join((Paperwork, Person.paperwork)).order_by(Person.name).all(),
+                 [(u'dilbert',), (u'dilbert',), (u'dogbert',), (u'dogbert',), (u'pointy haired boss',), (u'vlad',), (u'wally',), (u'wally',)]
+             )
+-            
+-            eq_(
+-                sess.query(Person.name).join((paperwork, Manager.person_id==paperwork.c.person_id)).order_by(Person.name).all(),
+-                [(u'dilbert',), (u'dilbert',), (u'dogbert',), (u'dogbert',), (u'pointy haired boss',), (u'vlad',), (u'wally',), (u'wally',)]
+-            )
+-            
++
++            if select_type == '':
++                # this now raises, due to [ticket:1892].  Manager.person_id is now the "person_id" column on Manager.
++                # the SQL is incorrect.
++                assert_raises(
++                    sa_exc.DBAPIError,
++                    sess.query(Person.name).join((paperwork, Manager.person_id==paperwork.c.person_id)).order_by(Person.name).all,
++                )
++            elif select_type == 'Unions':
++                # with the union, not something anyone would really be using here, it joins to 
++                # the full result set.  This is 0.6's behavior and is more or less wrong.
++                eq_(
++                    sess.query(Person.name).join((paperwork, Manager.person_id==paperwork.c.person_id)).order_by(Person.name).all(),
++                    [(u'dilbert',), (u'dilbert',), (u'dogbert',), (u'dogbert',), (u'pointy haired boss',), (u'vlad',), (u'wally',), (u'wally',)]
++                )
++            else:
++                # when a join is present and managers.person_id is available, you get the managers.
++                eq_(
++                    sess.query(Person.name).join((paperwork, Manager.person_id==paperwork.c.person_id)).order_by(Person.name).all(),
++                    [(u'dogbert',), (u'dogbert',), (u'pointy haired boss',)]
++                )
++                    
+             eq_(
+                 sess.query(Manager).join((Paperwork, Manager.paperwork)).order_by(Manager.name).all(),
+                 [m1, b1]
+diff -r 6a8e1182be4b test/orm/test_mapper.py
+--- a/test/orm/test_mapper.py	Sun Aug 29 18:13:44 2010 -0400
++++ b/test/orm/test_mapper.py	Mon Aug 30 14:05:20 2010 -0400
+@@ -542,17 +542,31 @@
+         assert_raises(sa.exc.InvalidRequestError, mapper, Foo, inherits=Person, polymorphic_identity='foo', exclude_properties=('type',) )
+     
+     @testing.resolve_artifact_names
++    def test_mapping_to_join_raises(self):
++        """Test implicit merging of two cols fails."""
++        usersaddresses = sa.join(users, addresses,
++                                 users.c.id == addresses.c.user_id)
++        assert_raises_message(
++            sa.exc.InvalidRequestError,
++            "Not implicitly",
++            mapper, User, usersaddresses, primary_key=[users.c.id]
++        )
++
++    @testing.resolve_artifact_names
+     def test_mapping_to_join(self):
+         """Mapping to a join"""
+         usersaddresses = sa.join(users, addresses,
+                                  users.c.id == addresses.c.user_id)
+-        mapper(User, usersaddresses, primary_key=[users.c.id])
++        mapper(User, usersaddresses, primary_key=[users.c.id], exclude_properties=[addresses.c.id])
+         l = create_session().query(User).order_by(users.c.id).all()
+         eq_(l, self.static.user_result[:3])
+ 
+     @testing.resolve_artifact_names
+     def test_mapping_to_join_no_pk(self):
+-        m = mapper(Address, addresses.join(email_bounces))
++        m = mapper(Address, 
++                    addresses.join(email_bounces), 
++                    properties={'id':[addresses.c.id, email_bounces.c.id]}
++                )
+         m.compile()
+         assert addresses in m._pks_by_table
+         assert email_bounces not in m._pks_by_table

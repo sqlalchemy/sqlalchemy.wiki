@@ -1,0 +1,33 @@
+diff -r --normal SQLAlchemy-0.5.0beta3-py2.5.egg.modified/sqlalchemy/__init__.py SQLAlchemy-0.5.0beta3-py2.5.egg/sqlalchemy/__init__.py
+16,17d15
+<     BigInt,
+<     BigInteger,
+diff -r --normal SQLAlchemy-0.5.0beta3-py2.5.egg.modified/sqlalchemy/databases/mysql.py SQLAlchemy-0.5.0beta3-py2.5.egg/sqlalchemy/databases/mysql.py
+525c525
+< class MSBigInteger(sqltypes.BigInteger,MSInteger):
+---
+> class MSBigInteger(MSInteger):
+1364d1363
+<     sqltypes.BigInteger:MSBigInteger,
+diff -r --normal SQLAlchemy-0.5.0beta3-py2.5.egg.modified/sqlalchemy/databases/sqlite.py SQLAlchemy-0.5.0beta3-py2.5.egg/sqlalchemy/databases/sqlite.py
+48,51d47
+< class SLBigInteger(sqltypes.BigInteger):
+<     def get_col_spec(self):
+<         return "BIGINT"
+< 
+167d162
+<     sqltypes.BigInteger: SLBigInteger,
+184d178
+<     'BIGINT': SLBigInteger,
+diff -r --normal SQLAlchemy-0.5.0beta3-py2.5.egg.modified/sqlalchemy/types.py SQLAlchemy-0.5.0beta3-py2.5.egg/sqlalchemy/types.py
+21,22c21
+<             'type_map',
+<             'BigInt','BigInteger'
+---
+>             'type_map'
+446,450d444
+< class BigInteger(Integer):
+<     """Bigint datatype."""
+< 
+< BigInt = BigInteger
+< 

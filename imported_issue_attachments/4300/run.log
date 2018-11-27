@@ -1,0 +1,88 @@
+2018-07-10 13:19:42,469 INFO sqlalchemy.engine.base.Engine select version()
+2018-07-10 13:19:42,470 INFO sqlalchemy.engine.base.Engine {}
+2018-07-10 13:19:42,472 INFO sqlalchemy.engine.base.Engine select current_schema()
+2018-07-10 13:19:42,472 INFO sqlalchemy.engine.base.Engine {}
+2018-07-10 13:19:42,473 INFO sqlalchemy.engine.base.Engine SELECT CAST('test plain returns' AS VARCHAR(60)) AS anon_1
+2018-07-10 13:19:42,473 INFO sqlalchemy.engine.base.Engine {}
+2018-07-10 13:19:42,474 INFO sqlalchemy.engine.base.Engine SELECT CAST('test unicode returns' AS VARCHAR(60)) AS anon_1
+2018-07-10 13:19:42,475 INFO sqlalchemy.engine.base.Engine {}
+2018-07-10 13:19:42,475 INFO sqlalchemy.engine.base.Engine show standard_conforming_strings
+2018-07-10 13:19:42,476 INFO sqlalchemy.engine.base.Engine {}
+2018-07-10 13:19:42,477 INFO sqlalchemy.engine.base.Engine select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where pg_catalog.pg_table_is_visible(c.oid) and relname=%(name)s
+2018-07-10 13:19:42,477 INFO sqlalchemy.engine.base.Engine {'name': 'table'}
+2018-07-10 13:19:42,485 INFO sqlalchemy.engine.base.Engine SELECT relname FROM pg_class c join pg_namespace n on n.oid=c.relnamespace where relkind='S' and n.nspname=current_schema() and relname=%(name)s
+2018-07-10 13:19:42,485 INFO sqlalchemy.engine.base.Engine {'name': 'table_id_seq'}
+2018-07-10 13:19:42,490 INFO sqlalchemy.engine.base.Engine CREATE SEQUENCE table_id_seq
+2018-07-10 13:19:42,490 INFO sqlalchemy.engine.base.Engine {}
+2018-07-10 13:19:42,495 INFO sqlalchemy.engine.base.Engine COMMIT
+2018-07-10 13:19:42,498 INFO sqlalchemy.engine.base.Engine
+CREATE TABLE "table" (
+        id INTEGER DEFAULT nextval('table_id_seq') NOT NULL,
+        PRIMARY KEY (id)
+)
+
+
+2018-07-10 13:19:42,498 INFO sqlalchemy.engine.base.Engine {}
+2018-07-10 13:19:42,508 INFO sqlalchemy.engine.base.Engine COMMIT
+2018-07-10 13:19:42,511 INFO sqlalchemy.engine.base.Engine select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where pg_catalog.pg_table_is_visible(c.oid) and relname=%(name)s
+2018-07-10 13:19:42,511 INFO sqlalchemy.engine.base.Engine {'name': 'table'}
+2018-07-10 13:19:42,513 INFO sqlalchemy.engine.base.Engine SELECT relname FROM pg_class c join pg_namespace n on n.oid=c.relnamespace where relkind='S' and n.nspname=current_schema() and relname=%(name)s
+2018-07-10 13:19:42,513 INFO sqlalchemy.engine.base.Engine {'name': 'table_id_seq'}
+2018-07-10 13:19:42,514 INFO sqlalchemy.engine.base.Engine DROP SEQUENCE table_id_seq
+2018-07-10 13:19:42,514 INFO sqlalchemy.engine.base.Engine {}
+2018-07-10 13:19:42,517 INFO sqlalchemy.engine.base.Engine ROLLBACK
+Traceback (most recent call last):
+  File "/Users/sandhose/Documents/sqla-bug/.venv/lib/python3.6/site-packages/sqlalchemy/engine/base.py", line 1193, in _execute_context
+    context)
+  File "/Users/sandhose/Documents/sqla-bug/.venv/lib/python3.6/site-packages/sqlalchemy/engine/default.py", line 509, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.InternalError: cannot drop sequence table_id_seq because other objects depend on it
+DETAIL:  default for table "table" column id depends on sequence table_id_seq
+HINT:  Use DROP ... CASCADE to drop the dependent objects too.
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "main.py", line 21, in <module>
+    metadata.drop_all(bind=engine)
+  File "/Users/sandhose/Documents/sqla-bug/.venv/lib/python3.6/site-packages/sqlalchemy/sql/schema.py", line 4032, in drop_all
+    tables=tables)
+  File "/Users/sandhose/Documents/sqla-bug/.venv/lib/python3.6/site-packages/sqlalchemy/engine/base.py", line 1940, in _run_visitor
+    conn._run_visitor(visitorcallable, element, **kwargs)
+  File "/Users/sandhose/Documents/sqla-bug/.venv/lib/python3.6/site-packages/sqlalchemy/engine/base.py", line 1549, in _run_visitor
+    **kwargs).traverse_single(element)
+  File "/Users/sandhose/Documents/sqla-bug/.venv/lib/python3.6/site-packages/sqlalchemy/sql/visitors.py", line 121, in traverse_single
+    return meth(obj, **kw)
+  File "/Users/sandhose/Documents/sqla-bug/.venv/lib/python3.6/site-packages/sqlalchemy/sql/ddl.py", line 906, in visit_metadata
+    table, drop_ok=True, _is_metadata_operation=True)
+  File "/Users/sandhose/Documents/sqla-bug/.venv/lib/python3.6/site-packages/sqlalchemy/sql/visitors.py", line 121, in traverse_single
+    return meth(obj, **kw)
+  File "/Users/sandhose/Documents/sqla-bug/.venv/lib/python3.6/site-packages/sqlalchemy/sql/ddl.py", line 953, in visit_table
+    self.traverse_single(column.default)
+  File "/Users/sandhose/Documents/sqla-bug/.venv/lib/python3.6/site-packages/sqlalchemy/sql/visitors.py", line 121, in traverse_single
+    return meth(obj, **kw)
+  File "/Users/sandhose/Documents/sqla-bug/.venv/lib/python3.6/site-packages/sqlalchemy/sql/ddl.py", line 971, in visit_sequence
+    self.connection.execute(DropSequence(sequence))
+  File "/Users/sandhose/Documents/sqla-bug/.venv/lib/python3.6/site-packages/sqlalchemy/engine/base.py", line 948, in execute
+    return meth(self, multiparams, params)
+  File "/Users/sandhose/Documents/sqla-bug/.venv/lib/python3.6/site-packages/sqlalchemy/sql/ddl.py", line 68, in _execute_on_connection
+    return connection._execute_ddl(self, multiparams, params)
+  File "/Users/sandhose/Documents/sqla-bug/.venv/lib/python3.6/site-packages/sqlalchemy/engine/base.py", line 1009, in _execute_ddl
+    compiled
+  File "/Users/sandhose/Documents/sqla-bug/.venv/lib/python3.6/site-packages/sqlalchemy/engine/base.py", line 1200, in _execute_context
+    context)
+  File "/Users/sandhose/Documents/sqla-bug/.venv/lib/python3.6/site-packages/sqlalchemy/engine/base.py", line 1413, in _handle_dbapi_exception
+    exc_info
+  File "/Users/sandhose/Documents/sqla-bug/.venv/lib/python3.6/site-packages/sqlalchemy/util/compat.py", line 265, in raise_from_cause
+    reraise(type(exception), exception, tb=exc_tb, cause=cause)
+  File "/Users/sandhose/Documents/sqla-bug/.venv/lib/python3.6/site-packages/sqlalchemy/util/compat.py", line 248, in reraise
+    raise value.with_traceback(tb)
+  File "/Users/sandhose/Documents/sqla-bug/.venv/lib/python3.6/site-packages/sqlalchemy/engine/base.py", line 1193, in _execute_context
+    context)
+  File "/Users/sandhose/Documents/sqla-bug/.venv/lib/python3.6/site-packages/sqlalchemy/engine/default.py", line 509, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.InternalError: (psycopg2.InternalError) cannot drop sequence table_id_seq because other objects depend on it
+DETAIL:  default for table "table" column id depends on sequence table_id_seq
+HINT:  Use DROP ... CASCADE to drop the dependent objects too.
+ [SQL: 'DROP SEQUENCE table_id_seq'] (Background on this error at: http://sqlalche.me/e/2j85)

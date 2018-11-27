@@ -1,0 +1,28 @@
+--- sqlite.py.orig	2008-04-04 03:05:14.000000000 +0200
++++ sqlite.py	2008-04-28 18:49:04.000000000 +0200
+@@ -444,8 +444,25 @@
+ 
+         if not column.nullable:
+             colspec += " NOT NULL"
++	    
++        if column.primary_key and column.autoincrement and \
++	    len(column.table.primary_key.columns) == 1 and \
++	    isinstance(column.type, sqltypes.Integer) and \
++	    not column.foreign_keys:
++                colspec += " PRIMARY KEY AUTOINCREMENT"
++	    
+         return colspec
+ 
++    def visit_primary_key_constraint(self, constraint):
++	if len(constraint.columns) == 1:
++	    c = [c for c in constraint].pop(0)
++	    if c.primary_key and c.autoincrement and \
++	    isinstance(c.type, sqltypes.Integer) and \
++	    not c.foreign_keys:
++		return
++        
++	super(SQLiteSchemaGenerator, self).visit_primary_key_constraint(constraint)
++    
+     # this doesnt seem to be needed, although i suspect older versions of sqlite might still
+     # not directly support composite primary keys
+     #def visit_primary_key_constraint(self, constraint):

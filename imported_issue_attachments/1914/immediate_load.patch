@@ -1,0 +1,352 @@
+diff -r 2cc844408821 lib/sqlalchemy/orm/__init__.py
+--- a/lib/sqlalchemy/orm/__init__.py	Mon Sep 13 02:39:39 2010 -0400
++++ b/lib/sqlalchemy/orm/__init__.py	Mon Sep 13 12:48:15 2010 -0400
+@@ -84,6 +84,7 @@
+     'eagerload',
+     'eagerload_all',
+     'extension',
++    'immediateload',
+     'join',
+     'joinedload',
+     'joinedload_all',
+@@ -1110,7 +1111,7 @@
+         query.options(subqueryload_all(User.orders, Order.items,
+         Item.keywords))
+ 
+-    See also:  :func:`joinedload_all`, :func:`lazyload`
++    See also:  :func:`joinedload_all`, :func:`lazyload`, :func:`immediateload`
+ 
+     """
+     return strategies.EagerLazyOption(keys, lazy="subquery", chained=True)
+@@ -1122,7 +1123,7 @@
+ 
+     Used with :meth:`~sqlalchemy.orm.query.Query.options`.
+ 
+-    See also:  :func:`eagerload`, :func:`subqueryload`
++    See also:  :func:`eagerload`, :func:`subqueryload`, :func:`immediateload`
+ 
+     """
+     return strategies.EagerLazyOption(keys, lazy=True)
+@@ -1133,11 +1134,22 @@
+ 
+     Used with :meth:`~sqlalchemy.orm.query.Query.options`.
+ 
+-    See also:  :func:`lazyload`, :func:`eagerload`, :func:`subqueryload`
++    See also:  :func:`lazyload`, :func:`eagerload`, :func:`subqueryload`, :func:`immediateload`
+ 
+     """
+     return strategies.EagerLazyOption(keys, lazy=None)
+ 
++def immediateload(*keys):
++    """Return a ``MapperOption`` that will convert the property of the given 
++    name into an immediate load.
++    
++    Used with :meth:`~sqlalchemy.orm.query.Query.options`.
++
++    See also:  :func:`lazyload`, :func:`eagerload`, :func:`subqueryload`
++    
++    """
++    return strategies.EagerLazyOption(keys, lazy='immediate')
++    
+ def contains_alias(alias):
+     """Return a ``MapperOption`` that will indicate to the query that
+     the main table has been aliased.
+diff -r 2cc844408821 lib/sqlalchemy/orm/dynamic.py
+--- a/lib/sqlalchemy/orm/dynamic.py	Mon Sep 13 02:39:39 2010 -0400
++++ b/lib/sqlalchemy/orm/dynamic.py	Mon Sep 13 12:48:15 2010 -0400
+@@ -36,7 +36,7 @@
+         )
+ 
+     def create_row_processor(self, selectcontext, path, mapper, row, adapter):
+-        return (None, None)
++        return None, None, None
+ 
+ log.class_logger(DynaLoader)
+ 
+diff -r 2cc844408821 lib/sqlalchemy/orm/interfaces.py
+--- a/lib/sqlalchemy/orm/interfaces.py	Mon Sep 13 02:39:39 2010 -0400
++++ b/lib/sqlalchemy/orm/interfaces.py	Mon Sep 13 12:48:15 2010 -0400
+@@ -429,38 +429,8 @@
+         pass
+ 
+     def create_row_processor(self, selectcontext, path, mapper, row, adapter):
+-        """Return a 2-tuple consiting of two row processing functions and 
+-           an instance post-processing function.
+-
+-        Input arguments are the query.SelectionContext and the *first*
+-        applicable row of a result set obtained within
+-        query.Query.instances(), called only the first time a particular
+-        mapper's populate_instance() method is invoked for the overall result.
+-
+-        The settings contained within the SelectionContext as well as the
+-        columns present in the row (which will be the same columns present in
+-        all rows) are used to determine the presence and behavior of the
+-        returned callables.  The callables will then be used to process all
+-        rows and instances.
+-
+-        Callables are of the following form::
+-
+-            def new_execute(state, dict_, row, isnew):
+-                # process incoming instance state and given row.  
+-                # the instance is
+-                # "new" and was just created upon receipt of this row.
+-                "isnew" indicates if the instance was newly created as a
+-                result of reading this row
+-
+-            def existing_execute(state, dict_, row):
+-                # process incoming instance state and given row.  the 
+-                # instance is
+-                # "existing" and was created based on a previous row.
+-
+-            return (new_execute, existing_execute)
+-
+-        Either of the three tuples can be ``None`` in which case no function
+-        is called.
++        """Return a 3-tuple consisting of three row processing functions.
++        
+         """
+ 
+         raise NotImplementedError()
+diff -r 2cc844408821 lib/sqlalchemy/orm/mapper.py
+--- a/lib/sqlalchemy/orm/mapper.py	Mon Sep 13 02:39:39 2010 -0400
++++ b/lib/sqlalchemy/orm/mapper.py	Mon Sep 13 12:48:15 2010 -0400
+@@ -2126,10 +2126,11 @@
+                     state.load_path = load_path
+ 
+             if not new_populators:
+-                new_populators[:], existing_populators[:] = \
+-                                    self._populators(context, path, row,
+-                                                        adapter)
+-
++                self._populators(context, path, row, adapter,
++                                new_populators,
++                                existing_populators
++                )
++                
+             if isnew:
+                 populators = new_populators
+             else:
+@@ -2300,20 +2301,24 @@
+             return instance
+         return _instance
+ 
+-    def _populators(self, context, path, row, adapter):
++    def _populators(self, context, path, row, adapter,
++            new_populators, existing_populators):
+         """Produce a collection of attribute level row processor callables."""
+         
+-        new_populators, existing_populators = [], []
++        delayed_populators = []
+         for prop in self._props.itervalues():
+-            newpop, existingpop = prop.create_row_processor(
++            newpop, existingpop, delayedpop = prop.create_row_processor(
+                                                     context, path, 
+                                                     self, row, adapter)
+             if newpop:
+                 new_populators.append((prop.key, newpop))
+             if existingpop:
+                 existing_populators.append((prop.key, existingpop))
+-        return new_populators, existing_populators
+-
++            if delayedpop:
++                delayed_populators.append((prop.key, delayedpop))
++        if delayed_populators:
++            new_populators.extend(delayed_populators)
++            
+     def _configure_subclass_mapper(self, context, path, adapter):
+         """Produce a mapper level row processor callable factory for mappers
+         inheriting this one."""
+diff -r 2cc844408821 lib/sqlalchemy/orm/properties.py
+--- a/lib/sqlalchemy/orm/properties.py	Mon Sep 13 02:39:39 2010 -0400
++++ b/lib/sqlalchemy/orm/properties.py	Mon Sep 13 12:48:15 2010 -0400
+@@ -255,7 +255,7 @@
+         pass
+ 
+     def create_row_processor(self, selectcontext, path, mapper, row, adapter):
+-        return (None, None)
++        return None, None, None
+ 
+     def merge(self, session, source_state, source_dict, 
+                 dest_state, dest_dict, load, _recursive):
+diff -r 2cc844408821 lib/sqlalchemy/orm/strategies.py
+--- a/lib/sqlalchemy/orm/strategies.py	Mon Sep 13 02:39:39 2010 -0400
++++ b/lib/sqlalchemy/orm/strategies.py	Mon Sep 13 12:48:15 2010 -0400
+@@ -88,7 +88,7 @@
+             column_collection.append(c)
+ 
+     def create_row_processor(self, selectcontext, path, mapper, row, adapter):
+-        return None, None
++        return None, None, None
+ 
+ class ColumnLoader(LoaderStrategy):
+     """Strategize the loading of a plain column-based MapperProperty."""
+@@ -127,11 +127,11 @@
+             if col is not None and col in row:
+                 def new_execute(state, dict_, row):
+                     dict_[key] = row[col]
+-                return new_execute, None
++                return new_execute, None, None
+         else:
+             def new_execute(state, dict_, row):
+                 state.expire_attribute_pre_commit(dict_, key)
+-            return new_execute, None
++            return new_execute, None, None
+ 
+ log.class_logger(ColumnLoader)
+ 
+@@ -184,7 +184,7 @@
+             def new_execute(state, dict_, row):
+                 dict_[key] = composite_class(*[row[c] for c in columns])
+ 
+-        return new_execute, None
++        return new_execute, None, None
+ 
+ log.class_logger(CompositeColumnLoader)
+     
+@@ -211,7 +211,7 @@
+                 # fire off on next access.
+                 state.reset(dict_, key)
+ 
+-        return new_execute, None
++        return new_execute, None, None
+ 
+     def init(self):
+         if hasattr(self.parent_property, 'composite_class'):
+@@ -348,7 +348,7 @@
+     def create_row_processor(self, selectcontext, path, mapper, row, adapter):
+         def new_execute(state, dict_, row):
+             state.initialize(self.key)
+-        return new_execute, None
++        return new_execute, None, None
+ 
+ log.class_logger(NoLoader)
+         
+@@ -509,7 +509,7 @@
+                 # any existing state.
+                 state.reset(dict_, key)
+ 
+-        return new_execute, None
++        return new_execute, None, None
+     
+     @classmethod
+     def _create_lazy_clause(cls, prop, reverse_direction=False):
+@@ -683,6 +683,23 @@
+             else:
+                 return None
+ 
++class ImmediateLoader(AbstractRelationshipLoader):
++    def init_class_attribute(self, mapper):
++        self.parent_property.\
++                _get_strategy(LazyLoader).\
++                init_class_attribute(mapper)
++                
++    def setup_query(self, context, entity, 
++                        path, adapter, column_collection=None,
++                        parentmapper=None, **kwargs):
++        pass
++
++    def create_row_processor(self, context, path, mapper, row, adapter):
++        def execute(state, dict_, row):
++            state.get_impl(self.key).get(state, dict_)
++        
++        return None, None, execute
++        
+ class SubqueryLoader(AbstractRelationshipLoader):
+     def init(self):
+         super(SubqueryLoader, self).init()
+@@ -858,7 +875,7 @@
+         path = interfaces._reduce_path(path)
+         
+         if ('subquery', path) not in context.attributes:
+-            return None, None
++            return None, None, None
+             
+         local_cols, remote_cols = self._local_remote_columns(self.parent_property)
+ 
+@@ -902,7 +919,7 @@
+                 state.get_impl(self.key).\
+                         set_committed_value(state, dict_, scalar)
+             
+-        return execute, None
++        return execute, None, None
+ 
+ log.class_logger(SubqueryLoader)
+ 
+@@ -1155,7 +1172,7 @@
+                             "Multiple rows returned with "
+                             "uselist=False for eagerly-loaded attribute '%s' "
+                             % self)
+-                return new_execute, existing_execute
++                return new_execute, existing_execute, None
+             else:
+                 def new_execute(state, dict_, row):
+                     collection = attributes.init_state_collection(
+@@ -1180,7 +1197,7 @@
+                                                 'append_without_event')
+                         context.attributes[(state, key)] = result_list
+                     _instance(row, result_list)
+-            return new_execute, existing_execute
++            return new_execute, existing_execute, None
+         else:
+             return self.parent_property.\
+                             _get_strategy(LazyLoader).\
+@@ -1220,6 +1237,8 @@
+         return LazyLoader
+     elif identifier == 'subquery':
+         return SubqueryLoader
++    elif identifier == 'immediate':
++        return ImmediateLoader
+     else:
+         return LazyLoader
+     
+diff -r 2cc844408821 test/orm/test_immediate_load.py
+--- /dev/null	Thu Jan 01 00:00:00 1970 +0000
++++ b/test/orm/test_immediate_load.py	Mon Sep 13 12:48:15 2010 -0400
+@@ -0,0 +1,47 @@
++"""basic tests of lazy loaded attributes"""
++
++from sqlalchemy.test.testing import assert_raises, assert_raises_message
++import datetime
++from sqlalchemy import exc as sa_exc
++from sqlalchemy.orm import attributes, exc as orm_exc
++import sqlalchemy as sa
++from sqlalchemy.test import testing
++from sqlalchemy import Integer, String, ForeignKey, SmallInteger
++from sqlalchemy.types import TypeDecorator
++from sqlalchemy.test.schema import Table
++from sqlalchemy.test.schema import Column
++from sqlalchemy.orm import mapper, relationship, create_session, immediateload
++from sqlalchemy.test.testing import eq_
++from test.orm import _base, _fixtures
++
++
++class ImmediateTest(_fixtures.FixtureTest):
++    run_inserts = 'once'
++    run_deletes = None
++
++    @testing.resolve_artifact_names
++    def test_basic_option(self):
++        mapper(Address, addresses)
++        mapper(User, users, properties={
++            'addresses':relationship(Address)
++        })
++        sess = create_session()
++        
++        l = sess.query(User).options(immediateload(User.addresses)).filter(users.c.id==7).all()
++        sess.close()
++        
++        assert [User(id=7, addresses=[Address(id=1, email_address='jack@bean.com')])] == l
++
++    @testing.resolve_artifact_names
++    def test_basic(self):
++        mapper(Address, addresses)
++        mapper(User, users, properties={
++            'addresses':relationship(Address, lazy='immediate')
++        })
++        sess = create_session()
++        
++        l = sess.query(User).filter(users.c.id==7).all()
++        sess.close()
++        
++        assert [User(id=7, addresses=[Address(id=1, email_address='jack@bean.com')])] == l
++

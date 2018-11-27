@@ -1,0 +1,21 @@
+Index: attributes.py
+===================================================================
+--- attributes.py	(revision 1121)
++++ attributes.py	(working copy)
+@@ -28,6 +28,7 @@
+ """
+ 
+ import util
++import exceptions
+ 
+ class SmartProperty(object):
+     """Provides a property object that will communicate set/get/delete operations
+@@ -85,7 +86,7 @@
+         return self.obj.__dict__[self.key]
+     def setattr(self, value):
+         if isinstance(value, list):
+-            raise InvalidRequestError("assigning a list to scalar property '%s' on '%s' instance %d" % (self.key, self.obj.__class__.__name__, id(self.obj)))
++            raise exceptions.InvalidRequestError("assigning a list to scalar property '%s' on '%s' instance %d" % (self.key, self.obj.__class__.__name__, id(self.obj)))
+         orig = self.obj.__dict__.get(self.key, None)
+         if orig is value:
+             return

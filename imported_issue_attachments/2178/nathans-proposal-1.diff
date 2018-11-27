@@ -1,0 +1,45 @@
+# HG changeset patch
+# User Nathan Wright <thatnateguy@gmail.com>
+# Date 1306523700 25200
+# Node ID 047e4363f689c857b440c34162d2ba9b3b75736e
+# Parent  3a6f06216a66c5836a9ec24362b3292c71b01ff3
+Avoid compiling deferred ColumnProperty's when fetching the parent class
+
+Depending on the value of 'key', the NoSuchColumnError message can be
+expensive to build, and since ResultMetaData._has_key simply ignores
+the message, it's safe to not generate it in the first place. This can
+result in a 30%-40% speed increase when querying for a mapped class
+which has two nontrivial SELECT expressions as deferred properties.
+
+diff -r 3a6f06216a66 -r 047e4363f689 lib/sqlalchemy/engine/base.py
+--- a/lib/sqlalchemy/engine/base.py	Thu May 26 13:30:26 2011 -0400
++++ b/lib/sqlalchemy/engine/base.py	Fri May 27 12:15:00 2011 -0700
+@@ -2369,7 +2369,7 @@
+         if self._keymap.setdefault(name, rec) is not rec:
+             self._keymap[name] = (processor, None)
+ 
+-    def _key_fallback(self, key):
++    def _key_fallback(self, key, omit_exc_msg=False):
+         map = self._keymap
+         result = None
+         if isinstance(key, basestring):
+@@ -2383,6 +2383,8 @@
+             elif hasattr(key, 'name') and key.name.lower() in map:
+                 result = map[key.name.lower()]
+         if result is None:
++            if omit_exc_msg:
++                raise exc.NoSuchColumnError()
+             raise exc.NoSuchColumnError(
+                 "Could not locate column in row for column '%s'" % key)
+         else:
+@@ -2394,7 +2396,7 @@
+             return True
+         else:
+             try:
+-                self._key_fallback(key)
++                self._key_fallback(key, omit_exc_msg=True)
+                 return True
+             except exc.NoSuchColumnError:
+                 return False
+exporting patch:
+<fdopen>

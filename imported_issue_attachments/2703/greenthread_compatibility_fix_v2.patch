@@ -1,0 +1,138 @@
+diff -r 85ff28126280 lib/sqlalchemy/engine/base.py
+--- a/lib/sqlalchemy/engine/base.py	Tue Apr 09 14:48:59 2013 -0400
++++ b/lib/sqlalchemy/engine/base.py	Mon Apr 15 23:04:22 2013 +0800
+@@ -1772,6 +1772,7 @@
+         try:
+             cursor.close()
+         except Exception, e:
++            exc_info = sys.exc_info()
+             try:
+                 ex_text = str(e)
+             except TypeError:
+@@ -1779,7 +1780,9 @@
+             self.connection._logger.warn("Error closing cursor: %s", ex_text)
+ 
+             if isinstance(e, (SystemExit, KeyboardInterrupt)):
+-                raise
++                raise exc_info[0], exc_info[1], exc_info[2]
++        finally:
++            exc_info = None
+ 
+     def _handle_dbapi_exception(self,
+                                     e,
+@@ -1949,8 +1952,8 @@
+             trans.commit()
+             return ret
+         except:
+-            trans.rollback()
+-            raise
++            with util.safe_raise():
++                trans.rollback()
+ 
+     def run_callable(self, callable_, *args, **kwargs):
+         """Given a callable object or function, execute it, passing
+@@ -2056,8 +2059,8 @@
+             try:
+                 self.commit()
+             except:
+-                self.rollback()
+-                raise
++                with util.safe_raise():
++                    self.rollback()
+         else:
+             self.rollback()
+ 
+diff -r 85ff28126280 lib/sqlalchemy/orm/session.py
+--- a/lib/sqlalchemy/orm/session.py	Tue Apr 09 14:48:59 2013 -0400
++++ b/lib/sqlalchemy/orm/session.py	Mon Apr 15 23:04:22 2013 +0800
+@@ -356,8 +356,8 @@
+                 for t in set(self._connections.values()):
+                     t[1].prepare()
+             except:
+-                self.rollback()
+-                raise
++                with util.safe_raise():
++                    self.rollback()
+ 
+         self._deactivate()
+         self._prepared = True
+@@ -455,8 +455,8 @@
+             try:
+                 self.commit()
+             except:
+-                self.rollback()
+-                raise
++                with util.safe_raise():
++                    self.rollback()
+         else:
+             self.rollback()
+ 
+@@ -1820,8 +1820,8 @@
+             transaction.commit()
+ 
+         except:
+-            transaction.rollback(_capture_exception=True)
+-            raise
++            with util.safe_raise():
++                transaction.rollback(_capture_exception=True)
+ 
+ 
+     def is_modified(self, instance, include_collections=True,
+diff -r 85ff28126280 lib/sqlalchemy/util/__init__.py
+--- a/lib/sqlalchemy/util/__init__.py	Tue Apr 09 14:48:59 2013 -0400
++++ b/lib/sqlalchemy/util/__init__.py	Mon Apr 15 23:04:22 2013 +0800
+@@ -27,7 +27,7 @@
+     duck_type_collection, assert_arg_type, symbol, dictlike_iteritems,\
+     classproperty, set_creation_order, warn_exception, warn, NoneType,\
+     constructor_copy, methods_equivalent, chop_traceback, asint,\
+-    generic_repr, counter
++    generic_repr, counter, safe_raise
+ 
+ from deprecations import warn_deprecated, warn_pending_deprecation, \
+     deprecated, pending_deprecation
+diff -r 85ff28126280 lib/sqlalchemy/util/langhelpers.py
+--- a/lib/sqlalchemy/util/langhelpers.py	Tue Apr 09 14:48:59 2013 -0400
++++ b/lib/sqlalchemy/util/langhelpers.py	Mon Apr 15 23:04:22 2013 +0800
+@@ -886,6 +886,42 @@
+     else:
+         warnings.warn(msg, stacklevel=stacklevel)
+ 
++
++class safe_raise(object):
++    """Safely raise the former exception.
++ 
++    Make sure an exception was caught before used.
++ 
++    e.g.::
++        try:
++            do_something()
++        except Exception:
++            with safe_raise():
++                do_blocking_io()
++ 
++    .. note::
++        This context manager class provide compatibility for some
++        coroutine framework such as eventlet and gevent.
++    """
++    exc_type = None
++    exc_value = None
++    exc_traceback = None
++ 
++    def __enter__(self):
++        self.exc_type, self.exc_value, self.exc_traceback = sys.exc_info()
++        return self
++ 
++    def __exit__(self, *exc_info):
++        if exc_info != (None, None, None):
++            del self.exc_type, self.exc_value, self.exc_traceback
++            return
++ 
++        exc_type, exc_value, exc_traceback = \
++            self.exc_type, self.exc_value, self.exc_traceback
++        del self.exc_type, self.exc_value, self.exc_traceback
++        raise exc_type, exc_value, exc_traceback
++
++
+ _SQLA_RE = re.compile(r'sqlalchemy/([a-z_]+/){0,2}[a-z_]+\.py')
+ _UNITTEST_RE = re.compile(r'unit(?:2|test2?/)')
+ def chop_traceback(tb, exclude_prefix=_UNITTEST_RE, exclude_suffix=_SQLA_RE):

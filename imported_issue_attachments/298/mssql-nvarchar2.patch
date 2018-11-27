@@ -1,0 +1,58 @@
+Index: test/sql/testtypes.py
+===================================================================
+--- test/sql/testtypes.py	(revision 2193)
++++ test/sql/testtypes.py	(working copy)
+@@ -166,6 +166,12 @@
+             self.assert_(isinstance(x['plain_data'], unicode) and x['plain_data'] == unicodedata)
+         finally:
+             db.engine.dialect.convert_unicode = prev_unicode
++    
++    @testbase.supported('mssql')
++    def testmssqltype(self):
++        col = Column('', Unicode(length=10))
++        coltype = col.type.dialect_impl(db.dialect).get_col_spec()
++        self.assert_(coltype == 'NVARCHAR(10)')
+ 
+ 
+ class BinaryTest(AssertMixin):
+Index: lib/sqlalchemy/types.py
+===================================================================
+--- lib/sqlalchemy/types.py	(revision 2193)
++++ lib/sqlalchemy/types.py	(working copy)
+@@ -81,8 +81,11 @@
+     def dialect_impl(self, dialect):
+         try:
+             return self.impl_dict[dialect]
+-        except:
+-            typedesc = dialect.type_descriptor(self.impl)
++        except KeyError:
++            try:
++                typedesc = dialect.type_descriptor(self)
++            except MissingTypeError:
++                typedesc = dialect.type_descriptor(self.impl)
+             tt = self.copy()
+             if not isinstance(tt, self.__class__):
+                 raise exceptions.AssertionError("Type object %s does not properly implement the copy() method, it must return an object of type %s" % (self, self.__class__))
+@@ -139,7 +142,7 @@
+             pass
+     else:
+         # couldnt adapt...raise exception ?
+-        return typeobj
++        raise MissingTypeError()
+     # if we adapted the given generic type to a database-specific type, 
+     # but it turns out the originally given "generic" type
+     # is actually a subclass of our resulting type, then we were already
+Index: lib/sqlalchemy/exceptions.py
+===================================================================
+--- lib/sqlalchemy/exceptions.py	(revision 2193)
++++ lib/sqlalchemy/exceptions.py	(working copy)
+@@ -60,3 +60,8 @@
+     def __init__(self, message, orig):
+         SQLAlchemyError.__init__(self, "(%s) (%s) %s"% (message, orig.__class__.__name__, str(orig)))
+         self.orig = orig
++
++class MissingTypeError(SQLAlchemyError):
++    """no database type is available for the sa type"""
++    pass
++    
+\ No newline at end of file

@@ -1,0 +1,22 @@
+Index: lib/sqlalchemy/dialects/firebird/base.py
+===================================================================
+--- lib/sqlalchemy/dialects/firebird/base.py	(revision 6292)
++++ lib/sqlalchemy/dialects/firebird/base.py	(working copy)
+@@ -372,7 +372,7 @@
+         """Return ``True`` if the given table exists, ignoring the `schema`."""
+ 
+         tblqry = """
+-        SELECT 1 FROM rdb$database
++        SELECT 1 AS has_table FROM rdb$database
+         WHERE EXISTS (SELECT rdb$relation_name
+                       FROM rdb$relations
+                       WHERE rdb$relation_name=?)
+@@ -384,7 +384,7 @@
+         """Return ``True`` if the given sequence (generator) exists."""
+ 
+         genqry = """
+-        SELECT 1 FROM rdb$database
++        SELECT 1 AS has_sequence FROM rdb$database
+         WHERE EXISTS (SELECT rdb$generator_name
+                       FROM rdb$generators
+                       WHERE rdb$generator_name=?)

@@ -1,0 +1,51 @@
+diff -r d8580d6765d4 lib/sqlalchemy/dialects/mysql/base.py
+--- a/lib/sqlalchemy/dialects/mysql/base.py	Wed Oct 06 12:04:25 2010 +0100
++++ b/lib/sqlalchemy/dialects/mysql/base.py	Thu Oct 07 12:01:00 2010 -0400
+@@ -2371,8 +2371,8 @@
+             r'(?: +COLLATE +(?P<collate>[\w_]+))?'
+             r'(?: +(?P<notnull>NOT NULL))?'
+             r'(?: +DEFAULT +(?P<default>'
+-              r'(?:NULL|\x27(?:\x27\x27|[^\x27])*\x27|\w+)'
+-              r'(?:ON UPDATE \w+)?'
++              r'(?:NULL|\x27(?:\x27\x27|[^\x27])*\x27|\w+'
++              r'(?: +ON UPDATE \w+)?)'
+             r'))?'
+             r'(?: +(?P<autoincr>AUTO_INCREMENT))?'
+             r'(?: +COMMENT +(P<comment>(?:\x27\x27|[^\x27])+))?'
+diff -r d8580d6765d4 test/dialect/test_mysql.py
+--- a/test/dialect/test_mysql.py	Wed Oct 06 12:04:25 2010 +0100
++++ b/test/dialect/test_mysql.py	Thu Oct 07 12:01:00 2010 -0400
+@@ -763,6 +763,9 @@
+             Column('c4', TIMESTAMP, DefaultClause('2009-04-05 12:00:00'
+                    )),
+             Column('c5', TIMESTAMP),
++            Column('c6', TIMESTAMP,
++                   DefaultClause(sql.text("CURRENT_TIMESTAMP "
++                                          "ON UPDATE CURRENT_TIMESTAMP"))),
+             )
+         def_table.create()
+         try:
+@@ -780,6 +783,11 @@
+         assert str(reflected.c.c3.server_default.arg) == "'abc'"
+         assert str(reflected.c.c4.server_default.arg) \
+             == "'2009-04-05 12:00:00'"
++        assert reflected.c.c5.default is None
++        assert reflected.c.c5.server_default is None
++        assert reflected.c.c6.default is None
++        assert str(reflected.c.c6.server_default.arg) \
++            == "CURRENT_TIMESTAMP on update CURRENT_TIMESTAMP"
+         reflected.create()
+         try:
+             reflected2 = Table('mysql_def', MetaData(testing.db),
+@@ -791,6 +799,11 @@
+         assert str(reflected2.c.c3.server_default.arg) == "'abc'"
+         assert str(reflected2.c.c4.server_default.arg) \
+             == "'2009-04-05 12:00:00'"
++        assert reflected.c.c5.default is None
++        assert reflected.c.c5.server_default is None
++        assert reflected.c.c6.default is None
++        assert str(reflected.c.c6.server_default.arg) \
++            == "CURRENT_TIMESTAMP on update CURRENT_TIMESTAMP"
+ 
+     def test_reflection_with_table_options(self):
+         comment = r"""Comment types type speedily ' " \ '' Fun!"""

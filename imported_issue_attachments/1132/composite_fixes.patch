@@ -1,0 +1,194 @@
+Index: test/orm/mapper.py
+===================================================================
+--- test/orm/mapper.py	(revision 5017)
++++ test/orm/mapper.py	(working copy)
+@@ -1365,8 +1368,8 @@
+ 
+     def define_tables(self, metadata):
+         Table('graphs', metadata,
+-            Column('id', Integer, primary_key=True),
+-            Column('version_id', Integer, primary_key=True),
++            Column('id', Integer, primary_key=True, nullable=True),
++            Column('version_id', Integer, primary_key=True, nullable=True),
+             Column('name', String(30)))
+ 
+         Table('edges', metadata,
+@@ -1494,6 +1497,114 @@
+         eq_(g.version, g2.version)
+ 
+ 
++    @testing.resolve_artifact_names
++    def test_save_null_pk(self):
++        """test saving a null composite value as primary key"""
++        
++        class Version(object):
++            def __init__(self, id, version):
++                self.id = id
++                self.version = version
++            def __composite_values__(self):
++                # a tuple this time
++                return (self.id, self.version)
++            def __eq__(self, other):
++                return other.id == self.id and other.version == self.version
++            def __ne__(self, other):
++                return not self.__eq__(other)
++
++        class Graph(object):
++            def __init__(self, version):
++                self.version = version
++
++        mapper(Graph, graphs, properties={
++            'version':sa.orm.composite(Version, graphs.c.id, graphs.c.version_id)
++        })
++
++        sess = create_session()
++        g = Graph(None)
++        assert g.version is None
++        sess.save(g)
++        sess.flush()
++        assert g.version is not None
++
++#         # NOTE: the following fails (g2 is None). g2 is not found due to the
++#         # way CompositeProperty.setattr() works. Specifically, setattr sets
++#         # 'g.version_id' instead of 'g.version'.
++#         key = [g.version.id, g.version.version]
++#         
++#         sess.clear()
++#         g2 = sess.query(Graph).get(key)
++#         assert g.version == g2.version
++#         sess.clear()
++#         
++#         g2 = sess.query(Graph).get(Version(*key))
++#         assert g.version == g2.version
++
++
++    @testing.resolve_artifact_names
++    def test_save_null(self):
++        """test saving a null composite value
++        
++        See google groups thread for more context:
++        http://groups.google.com/group/sqlalchemy/browse_thread/thread/0c6580a1761b2c29
++        """
++        
++        # how should we reconstruct the composite on load if it was saved as None?
++        # idea 1: load from database as composite with null component values
++        #     unexpected behavior: saving a null value in a composite property
++        #         results in non-null property value on next load
++        # idea 2: load from database as None
++        #     unexpected behavior: saving a composite with null components
++        #         (i.e. composite property value is not null) results in null
++        #         property value on next load
++
++        class Point(object):
++            def __init__(self, x, y):
++                self.x = x
++                self.y = y
++            def __composite_values__(self):
++                return [self.x, self.y]
++            def __eq__(self, other):
++                return other.x == self.x and other.y == self.y
++            def __ne__(self, other):
++                return not self.__eq__(other)
++
++        class Graph(object):
++            pass
++        class Edge(object):
++            def __init__(self, start, end):
++                self.start = start
++                self.end = end
++
++        mapper(Graph, graphs, properties={
++            'edges':relation(Edge)
++        })
++        mapper(Edge, edges, properties={
++            'start':sa.orm.composite(Point, edges.c.x1, edges.c.y1),
++            'end':sa.orm.composite(Point, edges.c.x2, edges.c.y2)
++        })
++
++        sess = create_session()
++        g = Graph()
++        g.id = 1
++        g.version_id=1
++        e = Edge(None, None)
++        g.edges.append(e)
++        
++        sess.save(g)
++        sess.flush()
++        
++        sess.clear()
++        
++        g2 = sess.query(Graph).get([1, 1])
++        assert g2.edges[-1].start.x is None
++        assert g2.edges[-1].start.y is None
++
++        # test for idea 2 (see note above)
++        #assert g2.edges[-1].start is None
++
++
+ class NoLoadTest(_fixtures.FixtureTest):
+     run_inserts = 'once'
+     run_deletes = None
+Index: lib/sqlalchemy/orm/properties.py
+===================================================================
+--- lib/sqlalchemy/orm/properties.py	(revision 5017)
++++ lib/sqlalchemy/orm/properties.py	(working copy)
+@@ -124,16 +124,22 @@
+ 
+     def setattr(self, state, value, column):
+         # TODO: test coverage for this method
++        # partially tested by CompositeTypesTest.test_save_null_pk
++        # HACK: this method uses setattr() on an instance of the composite class.
++        # However, there is no guarantee that a given value has the name of its
++        # database column's key on the composite instance. The CompositeClass
++        # protocol should have an additional method: __set_composite_values__
+         obj = state.get_impl(self.key).get(state)
+         if obj is None:
+             obj = self.composite_class(*[None for c in self.columns])
+             state.get_impl(self.key).set(state, obj, None)
+-
+-        for a, b in zip(self.columns, value.__composite_values__()):
++        for a, b in zip(self.columns, obj.__composite_values__()):
+             if a is column:
+-                setattr(obj, b, value)
++                setattr(obj, column.key, value)
+ 
+     def get_col_value(self, column, value):
++        if value is None:
++            return None
+         for a, b in zip(self.columns, value.__composite_values__()):
+             if a is column:
+                 return b
+@@ -144,16 +150,12 @@
+ 
+         def __eq__(self, other):
+             if other is None:
+-                return sql.and_(*[a==None for a in self.prop.columns])
++                values = [None] * len(self.prop.columns)
+             else:
+-                return sql.and_(*[a==b for a, b in
+-                                  zip(self.prop.columns,
+-                                      other.__composite_values__())])
+-
++                values = other.__composite_values__()
++            return sql.and_(*[a==b for a, b in zip(self.prop.columns, values)])
+         def __ne__(self, other):
+-            return sql.or_(*[a!=b for a, b in
+-                             zip(self.prop.columns,
+-                                 other.__composite_values__())])
++            return sql.not_(self.__eq__(other))
+ 
+     def __str__(self):
+         return str(self.parent.class_.__name__) + "." + self.key
+Index: lib/sqlalchemy/orm/strategies.py
+===================================================================
+--- lib/sqlalchemy/orm/strategies.py	(revision 5017)
++++ lib/sqlalchemy/orm/strategies.py	(working copy)
+@@ -95,6 +95,8 @@
+         self.logger.info("%s register managed composite attribute" % self)
+ 
+         def copy(obj):
++            if obj is None:
++                return None
+             return self.parent_property.composite_class(*obj.__composite_values__())
+             
+         def compare(a, b):

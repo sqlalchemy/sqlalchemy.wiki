@@ -1,0 +1,210 @@
+Index: lib/sqlalchemy/ansisql.py
+===================================================================
+--- lib/sqlalchemy/ansisql.py	(revision 1818)
++++ lib/sqlalchemy/ansisql.py	(working copy)
+@@ -740,9 +740,6 @@
+         
+         subclassses should override this to provide database-dependent case folding behavior."""
+         return value
+-        # ANSI SQL calls for the case of all unquoted identifiers to be folded to UPPER.
+-        # some tests would need to be rewritten if this is done.
+-        #return value.upper()
+     
+     def _requires_quotes(self, value, natural_case):
+         """return true if the given identifier requires quoting."""
+@@ -753,13 +750,19 @@
+             return
+         
+         if table.quote or self._requires_quotes(table.name, table.natural_case):
+-            tablestring = self._quote_identifier(table.name)
++            name = table.name
++            if table.natural_case:
++                name = self._fold_identifier_case(name)
++            tablestring = self._quote_identifier(name)
+         else:
+             tablestring = table.name
+ 
+         if table.schema:
+             if table.quote_schema or self._requires_quotes(table.schema, table.natural_case_schema):
+-                schemastring = self._quote_identifier(table.schema)
++                name = table.schema
++                if table.natural_case_schema:
++                    name = self._fold_identifier_case(name)
++                schemastring = self._quote_identifier(name)
+             else: 
+                 schemastring = table.schema
+         else:
+@@ -771,7 +774,10 @@
+         if column in self.__visited:
+             return
+         if column.quote or self._requires_quotes(column.name, column.natural_case):
+-            self.__strings[column] = self._quote_identifier(column.name)
++            name = column.name
++            if column.natural_case:
++                name = self._fold_identifier_case(name)
++            self.__strings[column] = self._quote_identifier(name)
+         else:
+             self.__strings[column] = column.name
+     
+@@ -779,7 +785,10 @@
+         if sequence in self.__visited:
+             return
+         if sequence.quote or self._requires_quotes(sequence.name, sequence.natural_case):
+-            self.__strings[sequence] = self._quote_identifier(sequence.name)
++            name = sequence.name
++            if sequence.natural_case:
++                name = self._fold_identifier_case(name)
++            self.__strings[sequence] = self._quote_identifier(name)
+         else:
+             self.__strings[sequence] = sequence.name
+                 
+Index: lib/sqlalchemy/databases/firebird.py
+===================================================================
+--- lib/sqlalchemy/databases/firebird.py	(revision 1818)
++++ lib/sqlalchemy/databases/firebird.py	(working copy)
+@@ -6,7 +6,8 @@
+ 
+ 
+ import sys, StringIO, string, types
+-
++
++import sqlalchemy.util as util
+ import sqlalchemy.engine.default as default
+ import sqlalchemy.sql as sql
+ import sqlalchemy.schema as schema
+@@ -69,6 +70,11 @@
+     sqltypes.CHAR: FBChar,
+ }
+ 
++reserved_words = util.Set(['ACTION', 'ACTIVE', 'ADD', 'ADMIN', 'AFTER', 'ALL', 'ALTER', 'AND', 'ANY', 'ARE', 'AS', 'ASC', 'ASCENDING', 'AT', 'AUTO', 'AUTODDL', 'AVG', 'BASED', 'BASENAME', 'BASE_NAME', 'BEFORE', 'BEGIN', 'BETWEEN', 'BLOB', 'BLOBEDIT', 'BUFFER', 'BY', 'CACHE', 'CASCADE', 'CAST', 'CHAR', 'CHARACTER', 'CHARACTER_LENGTH', 'CHAR_LENGTH', 'CHECK', 'CHECK_POINT_LEN', 'CHECK_POINT_LENGTH', 'CLOSE', 'COLLATE', 'COLLATION', 'COLUMN', 'COMMIT', 'COMMITTED', 'COMPILETIME', 'COMPUTED', 'CONDITIONAL', 'CONNECT', 'CONSTRAINT', 'CONTAINING', 'CONTINUE', 'COUNT', 'CREATE', 'CSTRING', 'CURRENT', 'CURRENT_DATE', 'CURRENT_TIME', 'CURRENT_TIMESTAMP', 'DATABASE', 'DATE', 'DAY', 'DB_KEY', 'DEBUG', 'DEC', 'DECIMAL', 'DECLARE', 'DEFAULT', 'DELETE', 'DESC', 'DESCENDING', 'DESCRIBE', 'DESCRIPTOR', 'DISCONNECT', 'DISPLAY', 'DISTINCT', 'DO', 'DOMAIN', 'DOUBLE', 'DROP', 'ECHO', 'EDIT', 'ELSE', 'END', 'ENTRY_POINT', 'ESCAPE', 'EVENT', 'EXCEPTION', 'EXECUTE', 'EXISTS', 'EXIT', 'EXTERN', 'EXTERNAL', 'EXTRACT', 'FETCH', 'FILE', 'FILTER', 'FLOAT', 'FOR', 'FOREIGN', 'FOUND', 'FREE_IT', 'FROM', 'FULL', 'FUNCTION', 'GDSCODE', 'GENERATOR', 'GEN_ID', 'GLOBAL', 'GOTO', 'GRANT', 'GROUP', 'GROUP_COMMIT_WAIT', 'GROUP_COMMIT_WAIT_TIME', 'HAVING', 'HELP', 'HOUR', 'IF', 'IMMEDIATE', 'IN', 'INACTIVE', 'INDEX', 'INDICATOR', 'INIT', 'INNER', 'INPUT', 'INPUT_TYPE', 'INSERT', 'INT', 'INTEGER', 'INTO', 'IS', 'ISOLATION', 'ISQL', 'JOIN', 'KEY', 'LC_MESSAGES', 'LC_TYPE', 'LEFT', 'LENGTH', 'LEV', 'LEVEL', 'LIKE', 'LOGFILE', 'LOG_BUFFER_SIZE', 'LOG_BUF_SIZE', 'LONG', 'MANUAL', 'MAX', 'MAXIMUM', 'MAXIMUM_SEGMENT', 'MAX_SEGMENT', 'MERGE', 'MESSAGE', 'MIN', 'MINIMUM', 'MINUTE', 'MODULE_NAME', 'MONTH', 'NAMES', 'NATIONAL', 'NATURAL', 'NCHAR', 'NO', 'NOAUTO', 'NOT', 'NULL', 'NUMERIC', 'NUM_LOG_BUFFERS', 'NUM_LOG_BUFS', 'OCTET_LENGTH', 'OF', 'ON', 'ONLY', 'OPEN', 'OPTION', 'OR', 'ORDER', 'OUTER', 'OUTPUT', 'OUTPUT_TYPE', 'OVERFLOW', 'PAGE', 'PAGELENGTH', 'PAGES', 'PAGE_SIZE', 'PARAMETER', 'PASSWORD', 'PLAN', 'POSITION', 'POST_EVENT', 'PRECISION', 'PREPARE', 'PRIMARY', 'PRIVILEGES', 'PROCEDURE', 'PUBLIC', 'QUIT', 'RAW_PARTITIONS', 'RDB$DB_KEY', 'READ', 'REAL', 'RECORD_VERSION', 'REFERENCES', 'RELEASE', 'RESERV', 'RESERVING', 'RESTRICT', 'RETAIN', 'RETURN', 'RETURNING_VALUES', 'RETURNS', 'REVOKE', 'RIGHT', 'ROLE', 'ROLLBACK', 'RUNTIME', 'SCHEMA', 'SECOND', 'SELECT', 'SET', 'SHADOW', 'SHARED', 'SHELL', 'SHOW', 'SINGULAR', 'SIZE', 'SMALLINT', 'SNAPSHOT', 'SOME', 'SORT', 'SQL', 'SQLCODE', 'SQLERROR', 'SQLWARNING', 'STABILITY', 'STARTING', 'STARTS', 'STATEMENT', 'STATIC', 'STATISTICS', 'SUB_TYPE', 'SUM', 'SUSPEND', 'TABLE', 'TERMINATOR', 'THEN', 'TIME', 'TIMESTAMP', 'TO', 'TRANSACTION', 'TRANSLATE', 'TRANSLATION', 'TRIGGER', 'TRIM', 'TYPE', 'UNCOMMITTED', 'UNION', 'UNIQUE', 'UPDATE', 'UPPER', 'USER', 'USING', 'VALUE', 'VALUES', 'VARCHAR', 'VARIABLE', 'VARYING', 'VERSION', 'VIEW', 'WAIT', 'WEEKDAY', 'WHEN', 'WHENEVER', 'WHERE', 'WHILE', 'WITH', 'WORK', 'WRITE', 'YEAR', 'YEARDAY'])
++
++legal_characters = util.Set(string.ascii_uppercase + string.digits + '_$')
++illegal_initial_characters = util.Set(string.digits + '$')
++
+ def engine(*args, **params):
+     return FBSQLEngine(*args, **params)
+ 
+@@ -156,7 +162,10 @@
+         return FBSchemaDropper(*args, **kwargs)
+ 
+     def defaultrunner(self, engine, proxy):
+-        return FBDefaultRunner(engine, proxy)
++        return FBDefaultRunner(engine, proxy)
++    
++    def preparer(self):
++        return FBIdentifierPreparer(self)
+ 
+     def has_table(self, connection, table_name):
+         tblqry = """\
+@@ -172,6 +181,7 @@
+             return False
+ 
+     def reflecttable(self, connection, table):
++        preparer = self.identifier_preparer
+         #TODO: map these better
+         column_func = {
+             14 : lambda r: sqltypes.String(r['FLEN']), # TEXT
+@@ -223,31 +233,21 @@
+                ON SE.RDB$INDEX_NAME=IX2.RDB$INDEX_NAME
+         WHERE RC.RDB$CONSTRAINT_TYPE=? AND RC.RDB$RELATION_NAME=?
+         ORDER BY SE.RDB$INDEX_NAME, SE.RDB$FIELD_POSITION"""
++
++        table_name = preparer.from_python(table.name,table.natural_case)
+ 
+         # get primary key fields
+-        c = connection.execute(keyqry, ["PRIMARY KEY", table.name.upper()])
++        c = connection.execute(keyqry, ["PRIMARY KEY", table_name])
+         pkfields =[r['SENAME'] for r in c.fetchall()]
+ 
+         # get all of the fields for this table
+-
+-        def lower_if_possible(name):
+-            # Remove trailing spaces: FB uses a CHAR() type,
+-            # that is padded with spaces
+-            name = name.rstrip()
+-            # If its composed only by upper case chars, use
+-            # the lowered version, otherwise keep the original
+-            # (even if stripped...)
+-            lname = name.lower()
+-            if lname.upper() == name and not ' ' in name:
+-                return lname
+-            return name
+-
+-        c = connection.execute(tblqry, [table.name.upper()])
++        c = connection.execute(tblqry, [table_name])
+         while True:
+             row = c.fetchone()
+             if not row: break
+-            name = row['FNAME']
+-            args = [lower_if_possible(name)]
++            name = row['FNAME']
++            natural_case = preparer._is_natural_case(name)
++            args = [preparer.to_python(name)]
+             
+             kw = {}
+             # get the data types and lengths
+@@ -259,21 +259,22 @@
+             table.append_item(schema.Column(*args, **kw))
+ 
+         # get the foreign keys
+-        c = connection.execute(fkqry, ["FOREIGN KEY", table.name.upper()])
++        c = connection.execute(fkqry, ["FOREIGN KEY", table_name])
+         fks = {}
+         while True:
+             row = c.fetchone()
+             if not row: break
+ 
+-            cname = lower_if_possible(row['CNAME'])
++            cname = preparer.to_python(row['CNAME'])
+             try:
+                 fk = fks[cname]
+             except KeyError:
+-                fks[cname] = fk = ([], [])
+-            rname = lower_if_possible(row['RNAME'])
+-            schema.Table(rname, table.metadata, autoload=True, autoload_with=connection)
+-            fname = lower_if_possible(row['FNAME'])
+-            refspec = rname + '.' + lower_if_possible(row['SENAME'])
++                fks[cname] = fk = ([], [])
++            natural_case = preparer._is_natural_case(row['RNAME'])
++            rname = preparer.to_python(row['RNAME'])
++            schema.Table(rname, table.metadata, autoload=True, autoload_with=connection, natural_case=natural_case)
++            fname = preparer.to_python(row['FNAME'])
++            refspec = rname + '.' + preparer.to_python(row['SENAME'])
+             fk[0].append(fname)
+             fk[1].append(refspec)
+ 
+@@ -383,5 +384,34 @@
+ class FBIdentifierPreparer(ansisql.ANSIIdentifierPreparer):
+     def __init__(self, dialect):
+         super(FBIdentifierPreparer,self).__init__(dialect, omit_schema=True)
++    def _fold_identifier_case(self, value):
++        return value.upper()
++    def _requires_quotes(self, value, natural_case):
++        if natural_case:
++            value = self._fold_identifier_case(str(value))
++        retval = bool(len([x for x in str(value) if x not in legal_characters]))
++        if not retval and (value[0] in illegal_initial_characters or value in reserved_words):
++            retval = True
++        return retval
++    def _unquote_identifier(self, value):
++        if value[0] == self.initial_quote:
++            value = value[1:-1].replace('""','"')
++        return value
++    def _is_natural_case(self, value):
++        return self._fold_identifier_case(value) == value
++    def to_python(self,value):
++        # Remove trailing spaces: FB uses a CHAR() type,
++        # that is padded with spaces
++        value = value.rstrip()
++        if self._is_natural_case(value):
++            value = value.lower()
++        return value
++    def from_python(self, value, natural_case):
++        if natural_case:
++            value = self._fold_identifier_case(value)
++        return value
++        
++        
++        
+ 
+ dialect = FireBirdDialect

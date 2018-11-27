@@ -1,0 +1,206 @@
+Index: test/orm/mapper.py
+===================================================================
+--- test/orm/mapper.py	(revision 5604)
++++ test/orm/mapper.py	(working copy)
+@@ -57,7 +57,7 @@
+         mapper(Address, addresses, properties={
+             'user':relation(User)
+         })
+-        hasattr(Address.id, 'in_')
++        hasattr(Address.user, 'in_')
+         self.assertRaisesMessage(sa.exc.InvalidRequestError, r"suppressed within a hasattr\(\)", compile_mappers)
+     
+     @testing.resolve_artifact_names
+@@ -761,16 +761,18 @@
+             return User
+ 
+         for User in (map_(True), map_(False)):
+-            sess = create_session()
+-            sess.begin()
+-            q = sess.query(User)
+-
+             assert hasattr(User, 'name')
+             assert hasattr(User, 'uc_name')
+ 
+             eq_(User.uc_name.method1(), "method1")
+             eq_(User.uc_name.method2('x'), "method2")
+ 
++            sess = create_session()
++            sess.begin()
++
++            q = sess.query(User)
++
++
+             self.assertRaisesMessage(
+                 AttributeError, 
+                 "Neither 'extendedproperty' object nor 'UCComparator' object has an attribute 'nonexistent'", 
+@@ -818,11 +820,19 @@
+         
+         self.assertRaisesMessage(
+             AttributeError, 
+-            "Neither 'InstrumentedAttribute' object nor 'MyComparator' object has an attribute 'nonexistent'", 
++            "Neither '_PreInstrumentedAttribute' object nor 'MyComparator' object has an attribute 'nonexistent'", 
+             getattr, User.name, "nonexistent")
+ 
+         eq_(str((User.name == 'ed').compile(dialect=sa.engine.default.DefaultDialect())) , "lower(users.name) = lower(:lower_1)")
+         eq_(str((User.name.intersects('ed')).compile(dialect=sa.engine.default.DefaultDialect())), "users.name &= :name_1")
++
++        compile_mappers()
++        self.assertRaisesMessage(
++            AttributeError, 
++            "Neither 'InstrumentedAttribute' object nor 'MyComparator' object has an attribute 'nonexistent'", 
++            getattr, User.name, "nonexistent")
++        eq_(str((User.name == 'ed').compile(dialect=sa.engine.default.DefaultDialect())) , "lower(users.name) = lower(:lower_1)")
++        eq_(str((User.name.intersects('ed')).compile(dialect=sa.engine.default.DefaultDialect())), "users.name &= :name_1")
+         
+ 
+     @testing.resolve_artifact_names
+Index: test/ext/declarative.py
+===================================================================
+--- test/ext/declarative.py	(revision 5603)
++++ test/ext/declarative.py	(working copy)
+@@ -183,7 +183,7 @@
+                 __tablename__ = 'addresses'
+ 
+                 id = Column(Integer, primary_key=True)
+-                foo = sa.orm.column_property(User.id == 5)
++                foo = User.addresses.any()
+         self.assertRaises(sa.exc.InvalidRequestError, go)
+ 
+     def test_nice_dependency_error_works_with_hasattr(self):
+@@ -195,7 +195,7 @@
+         # doesn't raise, hasattr() squashes all exceptions 
+         # (except KeybaordInterrupt/SystemException in 2.6...whoopee)
+         # TODO: determine what hasattr() does on py3K
+-        hasattr(User.id, 'in_')
++        hasattr(User.addresses, 'in_')
+         # but the exception is saved, compile_mappers tells us what it is 
+         # as well as some explaination
+         self.assertRaisesMessage(sa.exc.InvalidRequestError, r"suppressed within a hasattr\(\)", compile_mappers)
+Index: lib/sqlalchemy/orm/query.py
+===================================================================
+--- lib/sqlalchemy/orm/query.py	(revision 5604)
++++ lib/sqlalchemy/orm/query.py	(working copy)
+@@ -1793,7 +1793,7 @@
+         if isinstance(column, basestring):
+             column = sql.literal_column(column)
+             self._result_label = column.name
+-        elif isinstance(column, (attributes.QueryableAttribute, mapper.Mapper._CompileOnAttr)):
++        elif isinstance(column, (attributes.QueryableAttribute, mapper.Mapper._PreInstrumentedAttribute)):
+             self._result_label = column.impl.key
+             column = column.__clause_element__()
+         else:
+Index: lib/sqlalchemy/orm/mapper.py
+===================================================================
+--- lib/sqlalchemy/orm/mapper.py	(revision 5603)
++++ lib/sqlalchemy/orm/mapper.py	(working copy)
+@@ -516,36 +516,68 @@
+             self._compile_property(key, prop, init=False, setparent=False)
+         # TODO: concrete properties dont adapt at all right now....will require copies of relations() etc.
+ 
+-    class _CompileOnAttr(PropComparator):
++    class _PreInstrumentedAttribute(PropComparator):
+         """A placeholder descriptor which triggers compilation on access."""
+ 
+-        def __init__(self, class_, key):
+-            self.class_ = class_
+-            self.key = key
+-            self.existing_prop = getattr(class_, key, None)
++        def __init__(self, mapper, prop):
++            self.mapper = mapper
++            self.prop = prop
++            self.existing_prop = getattr(mapper.class_, prop.key, None)
++            
++        def _get_attr_after_init(self, key):
++            mapper = object.__getattribute__(self, 'mapper')
++            prop = object.__getattribute__(self, 'prop')
++            mapper.compile()
++            return getattr(getattr(mapper.class_, prop.key), key)
+ 
++        def __clause_element__(self):
++            comparator = object.__getattribute__(self, 'comparator')
++            return comparator.__clause_element__()
++
++        @property
++        def comparator(self):
++            mapper = object.__getattribute__(self, 'mapper')
++            prop = object.__getattribute__(self, 'prop')
++            return prop.comparator_factory(prop, mapper)
++
++        @property
++        def impl(self):
++            return object.__getattribute__(self, '_get_attr_after_init')('impl')
++
++        @property
++        def property(self):
++            return object.__getattribute__(self, '_get_attr_after_init')('property')
++            
++        def operate(self, op, *other, **kwargs):
++            comparator = object.__getattribute__(self, 'comparator')
++            return op(comparator, *other, **kwargs)
++
++        def reverse_operate(self, op, other, **kwargs):
++            comparator = object.__getattribute__(self, 'comparator')
++            return op(other, comparator, **kwargs)
++
++        def __getattr__(self, key):
++            comparator = object.__getattribute__(self, 'comparator')                
++            try:
++                return getattr(comparator, key)
++            except AttributeError:
++                raise AttributeError('Neither %r object nor %r object has an attribute %r' % (
++                        type(self).__name__, 
++                        type(comparator).__name__, 
++                        key)
++                )
++
+         def __getattribute__(self, key):
+-            cls = object.__getattribute__(self, 'class_')
+-            clskey = object.__getattribute__(self, 'key')
+-
+-            # ugly hack
+             if key.startswith('__') and key != '__clause_element__':
+                 return object.__getattribute__(self, key)
++            mapper = object.__getattribute__(self, 'mapper')
++            prop = object.__getattribute__(self, 'prop')
++            if isinstance(prop, ColumnProperty):
++                return object.__getattribute__(self, key)
++            else:
++                _get_attr = object.__getattribute__(self, '_get_attr_after_init')
++            return _get_attr(key)
+ 
+-            class_mapper(cls)
+-                
+-            if cls.__dict__.get(clskey) is self:
+-                # if this warning occurs, it usually means mapper
+-                # compilation has failed, but operations upon the mapped
+-                # classes have proceeded.
+-                util.warn(
+-                    ("Attribute '%s' on class '%s' was not replaced during "
+-                     "mapper compilation operation") % (clskey, cls.__name__))
+-                # clean us up explicitly
+-                delattr(cls, clskey)
+-
+-            return getattr(getattr(cls, clskey), key)
+-
+     def _compile_property(self, key, prop, init=True, setparent=True):
+         self._log("_compile_property(%s, %s)" % (key, prop.__class__.__name__))
+ 
+@@ -619,7 +651,7 @@
+         elif isinstance(prop, (ComparableProperty, SynonymProperty)) and setparent:
+             if prop.descriptor is None:
+                 desc = getattr(self.class_, key, None)
+-                if isinstance(desc, Mapper._CompileOnAttr):
++                if isinstance(desc, Mapper._PreInstrumentedAttribute):
+                     desc = object.__getattribute__(desc, 'existing_prop')
+                 if self._is_userland_descriptor(desc):
+                     prop.descriptor = desc
+@@ -638,7 +670,7 @@
+ 
+             if not self.non_primary:
+                 self.class_manager.install_descriptor(
+-                    key, Mapper._CompileOnAttr(self.class_, key))
++                    key, Mapper._PreInstrumentedAttribute(self, prop))
+ 
+         if init:
+             prop.init(key, self)

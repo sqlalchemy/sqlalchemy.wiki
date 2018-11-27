@@ -1,0 +1,104 @@
+diff -r e2a73eaab30e lib/sqlalchemy/dialects/mysql/base.py
+--- a/lib/sqlalchemy/dialects/mysql/base.py	Wed Oct 05 11:47:19 2011 -0400
++++ b/lib/sqlalchemy/dialects/mysql/base.py	Mon Oct 10 15:17:41 2011 +0200
+@@ -197,6 +197,32 @@
+ fully rendering CAST; else the internal element of the
+ construct is rendered directly.
+ 
++
++.. _mysql_indexes:
++
++MySQL Specific Index Options
++----------------------------
++
++One extension to the :class:`.Index` construct are available, specific
++to the MySQL dialect.
++
++Index Length
++^^^^^^^^^^^^^
++
++MySQL provides an option to create index entries for a certain length.
++Prefix lengths are given in characters for nonbinary string types and in 
++bytes for binary string types. That is, index entries consist of the first 
++length characters of each column value.
++
++    Index('my_index', my_table.c.data, mysql_length=10)
++
++The value passed to the keyword argument will be simply passed through to the
++underlying CREATE INDEX command, so it *must* be an integer. MySQL only
++allows a length for an index if it is for a CHAR, VARCHAR, TEXT, BINARY, 
++VARBINARY and BLOB.
++
++More information can be found at:
++http://dev.mysql.com/doc/refman/5.0/en/create-index.html
+ """
+ 
+ import datetime, inspect, re, sys
+@@ -1395,6 +1421,30 @@
+             table_opts.append(joiner.join((opt, arg)))
+         return ' '.join(table_opts)
+ 
++    def visit_create_index(self, create):
++        index = create.element
++        preparer = self.preparer
++        text = "CREATE "
++        if index.unique:
++            text += "UNIQUE "
++        text += "INDEX %s ON %s " \
++                    % (preparer.quote(self._index_identifier(index.name), 
++                        index.quote),preparer.format_table(index.table))
++        if 'mysql_length' in index.kwargs:
++            length = index.kwargs['mysql_length']
++        else:
++            length = None
++        if length is not None:
++            text+= "(%s(%d))" \
++                    % (', '.join(preparer.quote(c.name, c.quote)
++                                 for c in index.columns), length)
++        else:
++            text+= "(%s)" \
++                    % (', '.join(preparer.quote(c.name, c.quote)
++                                 for c in index.columns))
++        return text
++
++
+     def visit_drop_index(self, drop):
+         index = drop.element
+ 
+diff -r e2a73eaab30e lib/sqlalchemy/schema.py
+--- a/lib/sqlalchemy/schema.py	Wed Oct 05 11:47:19 2011 -0400
++++ b/lib/sqlalchemy/schema.py	Mon Oct 10 15:17:41 2011 +0200
+@@ -2086,6 +2086,8 @@
+     :ref:`schema_indexes` - General information on :class:`.Index`.
+ 
+     :ref:`postgresql_indexes` - PostgreSQL-specific options available for the :class:`.Index` construct.
++
++    :ref:`mysql_indexes` - MySQL-specific options available for the :class:`.Index` construct.
+     """
+ 
+     __visit_name__ = 'index'
+diff -r e2a73eaab30e test/dialect/test_mysql.py
+--- a/test/dialect/test_mysql.py	Wed Oct 05 11:47:19 2011 -0400
++++ b/test/dialect/test_mysql.py	Mon Oct 10 15:17:41 2011 +0200
+@@ -29,6 +29,21 @@
+         self.assert_compile(x, 
+             '''SELECT mysql_table.col1, mysql_table.`master_ssl_verify_server_cert` FROM mysql_table''')
+ 
++    def test_create_index_with_length(self):
++        m = MetaData()
++        tbl = Table('testtbl', m, Column('data', String(255)))
++        idx = Index('test_idx1', tbl.c.data,
++                    mysql_length=10)
++        idx2 = Index('test_idx2', tbl.c.data,
++                    mysql_length=5)
++
++        self.assert_compile(schema.CreateIndex(idx),
++                            'CREATE INDEX test_idx1 ON testtbl (data(10))',
++                            dialect=mysql.dialect())
++        self.assert_compile(schema.CreateIndex(idx2),
++                            "CREATE INDEX test_idx2 ON testtbl (data(5))",
++                            dialect=mysql.dialect())
++
+ class DialectTest(fixtures.TestBase):
+     __only_on__ = 'mysql'
+ 

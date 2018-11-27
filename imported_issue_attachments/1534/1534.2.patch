@@ -1,0 +1,472 @@
+diff -r fdfae2c65493 examples/postgis/postgis.py
+--- a/examples/postgis/postgis.py	Thu Aug 16 22:20:53 2012 -0400
++++ b/examples/postgis/postgis.py	Fri Aug 17 16:44:06 2012 -0400
+@@ -38,7 +38,6 @@
+     """
+ 
+     def __init__(self, desc, srid=-1):
+-        assert isinstance(desc, basestring)
+         self.desc = desc
+         expression.Function.__init__(self, "ST_GeomFromText", desc, srid)
+ 
+@@ -63,21 +62,30 @@
+ 
+         # override the __eq__() operator
+         def __eq__(self, other):
+-            return self.op('~=')(_to_postgis(other))
++            return self.op('~=')(other)
+ 
+         # add a custom operator
+         def intersects(self, other):
+-            return self.op('&&')(_to_postgis(other))
++            return self.op('&&')(other)
+ 
+         # any number of GIS operators can be overridden/added here
+         # using the techniques above.
+ 
++    def _coerce_compared_value(self, op, value):
++        return self
++
+     def get_col_spec(self):
+         return self.name
+ 
++    def bind_expression(self, bindvalue):
++        return TextualGisElement(bindvalue)
++
++    def column_expression(self, col):
++        return func.ST_AsText(col, type_=self)
++
+     def bind_processor(self, dialect):
+         def process(value):
+-            if value is not None:
++            if isinstance(value, GisElement):
+                 return value.desc
+             else:
+                 return value
+@@ -165,8 +173,6 @@
+             table.columns = table.info.pop('_saved_columns')
+ setup_ddl_events()
+ 
+-# ORM integration
+-
+ def _to_postgis(value):
+     """Interpret a value as a GIS-compatible construct.
+ 
+@@ -188,17 +194,6 @@
+     else:
+         raise Exception("Invalid type")
+ 
+-# without importing "orm", the "attribute_instrument"
+-# event isn't even set up.
+-from sqlalchemy import orm
+-
+-@event.listens_for(type, "attribute_instrument")
+-def attribute_instrument(cls, key, inst):
+-    type_ = getattr(inst, "type", None)
+-    if isinstance(type_, Geometry):
+-        @event.listens_for(inst, "set", retval=True)
+-        def set_value(state, value, oldvalue, initiator):
+-            return _to_postgis(value)
+ 
+ 
+ # illustrate usage
+@@ -245,7 +240,7 @@
+     session.commit()
+ 
+     # after flush and/or commit, all the TextualGisElements become PersistentGisElements.
+-    assert str(r.road_geom) == "01020000000200000000000000B832084100000000E813104100000000283208410000000088601041"
++    assert str(r.road_geom) == "LINESTRING(198231 263418,198213 268322)"
+ 
+     r1 = session.query(Road).filter(Road.road_name=='Graeme Ave').one()
+ 
+diff -r fdfae2c65493 lib/sqlalchemy/sql/compiler.py
+--- a/lib/sqlalchemy/sql/compiler.py	Thu Aug 16 22:20:53 2012 -0400
++++ b/lib/sqlalchemy/sql/compiler.py	Fri Aug 17 16:44:06 2012 -0400
+@@ -172,6 +172,7 @@
+     def quote(self):
+         return self.element.quote
+ 
++
+ class SQLCompiler(engine.Compiled):
+     """Default implementation of Compiled.
+ 
+@@ -373,7 +374,8 @@
+     def visit_grouping(self, grouping, asfrom=False, **kwargs):
+         return "(" + grouping.element._compiler_dispatch(self, **kwargs) + ")"
+ 
+-    def visit_label(self, label, result_map=None,
++    def visit_label(self, label,
++                            add_to_result_map = None,
+                             within_label_clause=False,
+                             within_columns_clause=False, **kw):
+         # only render labels within the columns clause
+@@ -385,14 +387,18 @@
+             else:
+                 labelname = label.name
+ 
+-            if result_map is not None:
+-                result_map[labelname
++            if add_to_result_map is not None:
++                self.result_map[
++                        labelname
+                             if self.dialect.case_sensitive
+-                            else labelname.lower()] = (
+-                        label.name,
+-                        (label, label.element, labelname, ) +
+-                            label._alt_names,
+-                        label.type)
++                            else labelname.lower()
++                        ] = (
++                            label.name,
++                            (label, label.element, labelname, ) +
++                                label._alt_names +
++                                add_to_result_map,
++                            label.type,
++                        )
+ 
+             return label.element._compiler_dispatch(self,
+                                     within_columns_clause=True,
+@@ -405,7 +411,7 @@
+                                     within_columns_clause=False,
+                                     **kw)
+ 
+-    def visit_column(self, column, result_map=None, **kwargs):
++    def visit_column(self, column, add_to_result_map=None, **kwargs):
+         name = orig_name = column.name
+         if name is None:
+             raise exc.CompileError("Cannot compile Column object until "
+@@ -415,12 +421,16 @@
+         if not is_literal and isinstance(name, sql._truncated_label):
+             name = self._truncated_identifier("colident", name)
+ 
+-        if result_map is not None:
+-            result_map[name
++        if add_to_result_map is not None:
++            self.result_map[
++                        name
+                         if self.dialect.case_sensitive
+-                        else name.lower()] = (orig_name,
+-                                        (column, name, column.key),
+-                                        column.type)
++                        else name.lower()
++                    ] = (
++                        orig_name,
++                        (column, name, column.key) + add_to_result_map,
++                        column.type
++                    )
+ 
+         if is_literal:
+             name = self.escape_literal_column(name)
+@@ -527,7 +537,7 @@
+                     cast.typeclause._compiler_dispatch(self, **kwargs))
+ 
+     def visit_over(self, over, **kwargs):
+-        x ="%s OVER (" % over.func._compiler_dispatch(self, **kwargs)
++        x = "%s OVER (" % over.func._compiler_dispatch(self, **kwargs)
+         if over.partition_by is not None:
+             x += "PARTITION BY %s" % \
+                 over.partition_by._compiler_dispatch(self, **kwargs)
+@@ -544,12 +554,13 @@
+         return "EXTRACT(%s FROM %s)" % (field,
+                             extract.expr._compiler_dispatch(self, **kwargs))
+ 
+-    def visit_function(self, func, result_map=None, **kwargs):
+-        if result_map is not None:
+-            result_map[func.name
++    def visit_function(self, func, add_to_result_map=None, **kwargs):
++        if add_to_result_map is not None:
++            self.result_map[
++                        func.name
+                         if self.dialect.case_sensitive
+-                        else func.name.lower()] = \
+-                        (func.name, None, func.type)
++                        else func.name.lower()
++                    ] = (func.name, add_to_result_map, func.type)
+ 
+         disp = getattr(self, "visit_%s_func" % func.name.lower(), None)
+         if disp:
+@@ -557,14 +568,15 @@
+         else:
+             name = FUNCTIONS.get(func.__class__, func.name + "%(expr)s")
+             return ".".join(list(func.packagenames) + [name]) % \
+-                            {'expr':self.function_argspec(func, **kwargs)}
++                            {'expr': self.function_argspec(func, **kwargs)}
+ 
+     def visit_next_value_func(self, next_value, **kw):
+         return self.visit_sequence(next_value.sequence)
+ 
+     def visit_sequence(self, sequence):
+         raise NotImplementedError(
+-            "Dialect '%s' does not support sequence increments." % self.dialect.name
++            "Dialect '%s' does not support sequence increments." %
++            self.dialect.name
+         )
+ 
+     def function_argspec(self, func, **kwargs):
+@@ -704,7 +716,14 @@
+ 
+ 
+     def visit_bindparam(self, bindparam, within_columns_clause=False,
+-                                            literal_binds=False, **kwargs):
++                                            literal_binds=False,
++                                            skip_bind_expression=False,
++                                            **kwargs):
++
++        if not skip_bind_expression and bindparam.type._has_bind_expression:
++            bind_expression = bindparam.type.bind_expression(bindparam)
++            return self.process(bind_expression,
++                                skip_bind_expression=True)
+ 
+         if literal_binds or \
+             (within_columns_clause and \
+@@ -912,17 +931,23 @@
+         else:
+             return alias.original._compiler_dispatch(self, **kwargs)
+ 
+-    def label_select_column(self, select, column, asfrom):
++    def label_select_column(self, select, column, asfrom,
++                                wrapper_expression=None):
+         """label columns present in a select()."""
+ 
+-        if isinstance(column, sql.Label):
+-            return column
++        if wrapper_expression is not None:
++            col_expr = wrapper_expression
++        else:
++            col_expr = column
++
++        if isinstance(col_expr, sql.Label):
++            return col_expr
+ 
+         elif select is not None and \
+                 select.use_labels and \
+                 column._label:
+             return _CompileLabel(
+-                    column,
++                    col_expr,
+                     column._label,
+                     alt_names=(column._key_label, )
+                 )
+@@ -933,15 +958,15 @@
+             not column.is_literal and \
+             column.table is not None and \
+             not isinstance(column.table, sql.Select):
+-            return _CompileLabel(column, sql._as_truncated(column.name),
++            return _CompileLabel(col_expr, sql._as_truncated(column.name),
+                                         alt_names=(column.key,))
+         elif not isinstance(column,
+                     (sql.UnaryExpression, sql.TextClause)) \
+                 and (not hasattr(column, 'name') or \
+                         isinstance(column, sql.Function)):
+-            return _CompileLabel(column, column.anon_label)
++            return _CompileLabel(col_expr, column.anon_label)
+         else:
+-            return column
++            return col_expr
+ 
+     def format_from_hint_text(self, sqltext, table, hint, iscrud):
+         hinttext = self.get_from_hint_text(table, hint)
+@@ -976,23 +1001,38 @@
+         # to outermost if existingfroms: correlate_froms =
+         # correlate_froms.union(existingfroms)
+ 
+-        self.stack.append({'from': correlate_froms, 'iswrapper'
+-                          : iswrapper})
++        self.stack.append({'from': correlate_froms,
++                            'iswrapper': iswrapper})
+ 
+-        if compound_index==1 and not entry or entry.get('iswrapper', False):
+-            column_clause_args = {'result_map':self.result_map,
+-                                    'positional_names':positional_names}
+-        else:
+-            column_clause_args = {'positional_names':positional_names}
++        populate_result_map = compound_index == 1 and not entry or \
++                                entry.get('iswrapper', False)
++        column_clause_args = {'positional_names': positional_names}
+ 
+         # the actual list of columns to print in the SELECT column list.
++        # this is highly inlined to reduce function call counts.
+         inner_columns = [
+             c for c in [
+-                self.label_select_column(select, co, asfrom=asfrom).\
+-                    _compiler_dispatch(self,
+-                        within_columns_clause=True,
+-                        **column_clause_args)
+-                for co in util.unique_list(select.inner_columns)
++                self.label_select_column(
++                    select, column, asfrom=asfrom,
++                     wrapper_expression=wrapper_expression
++                   )._compiler_dispatch(
++                       self, within_columns_clause=True,
++                        add_to_result_map=(
++                                            (column,)
++                                            if wrapper_expression is not None
++                                            else ()
++                                        ) if populate_result_map else None,
++                        **column_clause_args
++                ) for column, wrapper_expression in
++                ([
++                    (
++                        column,
++                        column.type.column_expression(column)
++                            if column.type._has_column_expression
++                            else None
++                    )
++                    for column in util.unique_list(select.inner_columns)
++                ])
+             ]
+             if c is not None
+         ]
+@@ -1059,8 +1099,8 @@
+             text += self.for_update_clause(select)
+ 
+         if self.ctes and \
+-            compound_index==1 and not entry:
+-            text  = self._render_cte_clause() + text
++            compound_index == 1 and not entry:
++            text = self._render_cte_clause() + text
+ 
+         self.stack.pop(-1)
+ 
+diff -r fdfae2c65493 lib/sqlalchemy/types.py
+--- a/lib/sqlalchemy/types.py	Thu Aug 16 22:20:53 2012 -0400
++++ b/lib/sqlalchemy/types.py	Fri Aug 17 16:44:06 2012 -0400
+@@ -25,7 +25,7 @@
+ 
+ from . import exc, schema, util, processors, events, event
+ from .sql import operators
+-from .sql.expression import _DefaultColumnComparator
++from .sql.expression import _DefaultColumnComparator, column, bindparam
+ from .util import pickle
+ from .util.compat import decimal
+ from .sql.visitors import Visitable
+@@ -163,6 +163,40 @@
+         """
+         return None
+ 
++    def column_expression(self, colexpr):
++        """Given a SELECT column expression, return a wrapping SQL expression."""
++
++        return None
++
++    @util.memoized_property
++    def _has_column_expression(self):
++        """memoized boolean, check if column_expression is implemented."""
++        return self.column_expression(column('x')) is not None
++
++    def bind_expression(self, bindvalue):
++        """"Given a bind value (i.e. a :class:`.BindParameter` instance),
++        return a SQL expression in its place.
++
++        This is typically a SQL function that wraps the existing value
++        in a bind.   It is used for special data types that require
++        literals being wrapped in some special database function in all
++        cases, such as Postgis GEOMETRY types.
++
++        The method is evaluated at statement compile time, as opposed
++        to statement construction time.
++
++        Note that this method, when implemented, should always return
++        the exact same structure, without any conditional logic, as it
++        will be used during executemany() calls as well.
++
++        """
++        return None
++
++    @util.memoized_property
++    def _has_bind_expression(self):
++        """memoized boolean, check if bind_expression is implemented."""
++        return self.bind_expression(bindparam('x')) is not None
++
+     def compare_values(self, x, y):
+         """Compare two values for equality."""
+ 
+diff -r fdfae2c65493 test/aaa_profiling/test_compiler.py
+--- a/test/aaa_profiling/test_compiler.py	Thu Aug 16 22:20:53 2012 -0400
++++ b/test/aaa_profiling/test_compiler.py	Fri Aug 17 16:44:06 2012 -0400
+@@ -34,20 +34,31 @@
+ 
+         cls.dialect = default.DefaultDialect()
+ 
+-    @profiling.function_call_count(62)
++    @profiling.function_call_count()
+     def test_insert(self):
+         t1.insert().compile(dialect=self.dialect)
+ 
+-    @profiling.function_call_count(56)
++    @profiling.function_call_count()
+     def test_update(self):
+         t1.update().compile(dialect=self.dialect)
+ 
+-    @profiling.function_call_count(110)
++    @profiling.function_call_count()
+     def test_update_whereclause(self):
+-        t1.update().where(t1.c.c2==12).compile(dialect=self.dialect)
++        t1.update().where(t1.c.c2 == 12).compile(dialect=self.dialect)
+ 
+-    @profiling.function_call_count(139)
++    @profiling.function_call_count()
+     def test_select(self):
+-        s = select([t1], t1.c.c2==t2.c.c1)
++        s = select([t1], t1.c.c2 == t2.c.c1)
+         s.compile(dialect=self.dialect)
+ 
++    def test_select_second_time(self):
++        # give some of the cached type values
++        # a chance to warm up
++        s = select([t1], t1.c.c2 == t2.c.c1)
++        s.compile(dialect=self.dialect)
++
++        @profiling.function_call_count()
++        def go():
++            s = select([t1], t1.c.c2 == t2.c.c1)
++            s.compile(dialect=self.dialect)
++        go()
+\ No newline at end of file
+diff -r fdfae2c65493 test/lib/profiles.txt
+--- a/test/lib/profiles.txt	Thu Aug 16 22:20:53 2012 -0400
++++ b/test/lib/profiles.txt	Fri Aug 17 16:44:06 2012 -0400
+@@ -1,15 +1,15 @@
+-# /Users/classic/dev/sqla_comparators/./test/lib/profiles.txt
++# /Users/classic/dev/sqlalchemy/./test/lib/profiles.txt
+ # This file is written out on a per-environment basis.
+-# For each test in aaa_profiling, the corresponding function and
++# For each test in aaa_profiling, the corresponding function and 
+ # environment is located within this file.  If it doesn't exist,
+ # the test is skipped.
+-# If a callcount does exist, it is compared to what we received.
++# If a callcount does exist, it is compared to what we received. 
+ # assertions are raised if the counts do not match.
+-#
+-# To add a new callcount test, apply the function_call_count
+-# decorator and re-run the tests using the --write-profiles option -
++# 
++# To add a new callcount test, apply the function_call_count 
++# decorator and re-run the tests using the --write-profiles option - 
+ # this file will be rewritten including the new count.
+-#
++# 
+ 
+ # TEST: test.aaa_profiling.test_compiler.CompileTest.test_insert
+ 
+@@ -37,6 +37,10 @@
+ test.aaa_profiling.test_compiler.CompileTest.test_select 3.2_postgresql_psycopg2_nocextensions 161
+ test.aaa_profiling.test_compiler.CompileTest.test_select 3.2_sqlite_pysqlite_nocextensions 161
+ 
++# TEST: test.aaa_profiling.test_compiler.CompileTest.test_select_second_time
++
++test.aaa_profiling.test_compiler.CompileTest.test_select_second_time 2.7_sqlite_pysqlite_nocextensions 133
++
+ # TEST: test.aaa_profiling.test_compiler.CompileTest.test_update
+ 
+ test.aaa_profiling.test_compiler.CompileTest.test_update 2.5_sqlite_pysqlite_nocextensions 57
+@@ -193,9 +197,6 @@
+ test.aaa_profiling.test_resultset.ExecutionTest.test_minimal_engine_execute 3.2_postgresql_psycopg2_nocextensions 63
+ test.aaa_profiling.test_resultset.ExecutionTest.test_minimal_engine_execute 3.2_sqlite_pysqlite_nocextensions 63
+ 
+-# TEST: test.aaa_profiling.test_resultset.ResultSetTest.test_contains_doesnt_compile
+-
+-
+ # TEST: test.aaa_profiling.test_resultset.ResultSetTest.test_string
+ 
+ test.aaa_profiling.test_resultset.ResultSetTest.test_string 2.5_sqlite_pysqlite_nocextensions 14369

@@ -1,0 +1,13 @@
+Index: sqlconstruction.myt
+===================================================================
+--- sqlconstruction.myt	(revision 1082)
++++ sqlconstruction.myt	(working copy)
+@@ -571,7 +571,7 @@
+                 s = select([users.c.user_id], users.c.user_name.like('p%'))
+             
+                 # now select all addresses for those users
+-                <&formatting.myt:poplink&>addresses.select(addresses.c.address_id.in_(s)).execute()
++                <&formatting.myt:poplink&>addresses.select(addresses.c.user_id.in_(s)).execute()
+ <&|formatting.myt:codepopper, link="sql" &>
+ SELECT addresses.address_id, addresses.user_id, addresses.street, 
+ addresses.city, addresses.state, addresses.zip

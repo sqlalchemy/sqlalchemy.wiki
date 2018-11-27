@@ -1,0 +1,12 @@
+diff -r 2b0d6228f9c8 lib/sqlalchemy/dialects/mssql/pymssql.py
+--- a/lib/sqlalchemy/dialects/mssql/pymssql.py	Fri May 20 14:50:15 2011 -0400
++++ b/lib/sqlalchemy/dialects/mssql/pymssql.py	Fri May 20 12:06:28 2011 -0700
+@@ -97,6 +97,8 @@
+ 
+     def is_disconnect(self, e, connection, cursor):
+         for msg in (
++            "20003",
++            "20004",
+             "Error 10054",
+             "Not connected to any MS SQL server",
+             "Connection is closed"

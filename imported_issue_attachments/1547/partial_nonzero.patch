@@ -1,0 +1,225 @@
+Index: lib/sqlalchemy/orm/properties.py
+===================================================================
+--- lib/sqlalchemy/orm/properties.py	(revision 6369)
++++ lib/sqlalchemy/orm/properties.py	(working copy)
+@@ -525,19 +525,19 @@
+             # annotate the *local* side of the join condition, in the case of pj + sj this
+             # is the full primaryjoin, in the case of just pj its the local side of
+             # the primaryjoin.  
+-            if sj:
++            if sj is not None:
+                 j = _orm_annotate(pj) & sj
+             else:
+                 j = _orm_annotate(pj, exclude=self.property.remote_side)
+             
+-            if criterion and target_adapter:
++            if criterion is not None and target_adapter:
+                 # limit this adapter to annotated only?
+                 criterion = target_adapter.traverse(criterion)
+ 
+             # only have the "joined left side" of what we return be subject to Query adaption.  The right
+             # side of it is used for an exists() subquery and should not correlate or otherwise reach out
+             # to anything in the enclosing query.
+-            if criterion:
++            if criterion is not None:
+                 criterion = criterion._annotate({'_halt_adapt': True})
+             
+             crit = j & criterion
+@@ -560,7 +560,7 @@
+                 raise sa_exc.InvalidRequestError("'contains' not implemented for scalar attributes.  Use ==")
+             clause = self.property._optimized_compare(other, adapt_source=self.adapter)
+ 
+-            if self.property.secondaryjoin:
++            if self.property.secondaryjoin is not None:
+                 clause.negation_clause = self.__negated_contains_or_equals(other)
+ 
+             return clause
+@@ -858,7 +858,7 @@
+ 
+             self.synchronize_pairs = eq_pairs
+ 
+-        if self.secondaryjoin:
++        if self.secondaryjoin is not None:
+             sq_pairs = criterion_as_pairs(self.secondaryjoin, consider_as_foreign_keys=self._foreign_keys, any_operator=self.viewonly)
+             sq_pairs = [(l, r) for l, r in sq_pairs if (self._col_is_part_of_mappings(l) and self._col_is_part_of_mappings(r)) or r in self._foreign_keys]
+ 
+@@ -972,7 +972,7 @@
+                         eq_pairs += self.secondary_synchronize_pairs
+                 else:
+                     eq_pairs = criterion_as_pairs(self.primaryjoin, consider_as_foreign_keys=self._foreign_keys, any_operator=True)
+-                    if self.secondaryjoin:
++                    if self.secondaryjoin is not None:
+                         eq_pairs += criterion_as_pairs(self.secondaryjoin, consider_as_foreign_keys=self._foreign_keys, any_operator=True)
+                     eq_pairs = [(l, r) for l, r in eq_pairs if self._col_is_part_of_mappings(l) and self._col_is_part_of_mappings(r)]
+ 
+Index: lib/sqlalchemy/orm/query.py
+===================================================================
+--- lib/sqlalchemy/orm/query.py	(revision 6369)
++++ lib/sqlalchemy/orm/query.py	(working copy)
+@@ -284,7 +284,7 @@
+     def _no_criterion_condition(self, meth):
+         if not self._enable_assertions:
+             return
+-        if self._criterion or self._statement or self._from_obj or \
++        if self._criterion is not None or self._statement is not None or self._from_obj or \
+                 self._limit is not None or self._offset is not None or \
+                 self._group_by:
+             raise sa_exc.InvalidRequestError("Query.%s() being called on a Query with existing criterion. " % meth)
+@@ -1485,7 +1485,7 @@
+             'offset':self._offset,
+             'distinct':self._distinct,
+             'group_by':self._group_by or None,
+-            'having':self._having or None
++            'having':self._having
+         }
+ 
+     @property
+@@ -1619,7 +1619,11 @@
+         if synchronize_session == 'evaluate':
+             try:
+                 evaluator_compiler = evaluator.EvaluatorCompiler()
+-                eval_condition = evaluator_compiler.process(self.whereclause or expression._Null)
++                if self.whereclause is not None:
++                    eval_condition = evaluator_compiler.process(self.whereclause)
++                else:
++                    eval_condition = evaluator_compiler.process(expression._Null)
++                    
+             except evaluator.UnevaluatableError:
+                 raise sa_exc.InvalidRequestError("Could not evaluate current criteria in Python.  "
+                         "Specify 'fetch' or False for the synchronize_session parameter.")
+@@ -1719,7 +1723,11 @@
+         if synchronize_session == 'evaluate':
+             try:
+                 evaluator_compiler = evaluator.EvaluatorCompiler()
+-                eval_condition = evaluator_compiler.process(self.whereclause or expression._Null)
++                if self.whereclause is not None:
++                    eval_condition = evaluator_compiler.process(self.whereclause)
++                else:
++                    eval_condition = evaluator_compiler.process(expression._Null)
++                    
+ 
+                 value_evaluators = {}
+                 for key,value in values.iteritems():
+Index: lib/sqlalchemy/orm/strategies.py
+===================================================================
+--- lib/sqlalchemy/orm/strategies.py	(revision 6369)
++++ lib/sqlalchemy/orm/strategies.py	(working copy)
+@@ -497,7 +497,7 @@
+         lookup = util.column_dict()
+         equated_columns = util.column_dict()
+ 
+-        if reverse_direction and not prop.secondaryjoin:
++        if reverse_direction and prop.secondaryjoin is None:
+             for l, r in prop.local_remote_pairs:
+                 _list = lookup.setdefault(r, [])
+                 _list.append((r, l))
+@@ -520,7 +520,7 @@
+         
+         lazywhere = prop.primaryjoin
+ 
+-        if not prop.secondaryjoin or not reverse_direction:
++        if prop.secondaryjoin is None or not reverse_direction:
+             lazywhere = visitors.replacement_traverse(lazywhere, {}, col_to_bind) 
+         
+         if prop.secondaryjoin is not None:
+Index: lib/sqlalchemy/orm/util.py
+===================================================================
+--- lib/sqlalchemy/orm/util.py	(revision 6369)
++++ lib/sqlalchemy/orm/util.py	(working copy)
+@@ -406,7 +406,7 @@
+                                 dest_polymorphic=True,
+                                 of_type=right_mapper)
+ 
+-                if sj:
++                if sj is not None:
+                     left = sql.join(left, secondary, pj, isouter)
+                     onclause = sj
+                 else:
+Index: lib/sqlalchemy/sql/compiler.py
+===================================================================
+--- lib/sqlalchemy/sql/compiler.py	(revision 6369)
++++ lib/sqlalchemy/sql/compiler.py	(working copy)
+@@ -741,7 +741,7 @@
+             if self.returning_precedes_values:
+                 text += " " + self.returning_clause(update_stmt, update_stmt._returning)
+                 
+-        if update_stmt._whereclause:
++        if update_stmt._whereclause is not None:
+             text += " WHERE " + self.process(update_stmt._whereclause)
+ 
+         if self.returning and not self.returning_precedes_values:
+@@ -891,7 +891,7 @@
+             if self.returning_precedes_values:
+                 text += " " + self.returning_clause(delete_stmt, delete_stmt._returning)
+                 
+-        if delete_stmt._whereclause:
++        if delete_stmt._whereclause is not None:
+             text += " WHERE " + self.process(delete_stmt._whereclause)
+ 
+         if self.returning and not self.returning_precedes_values:
+Index: lib/sqlalchemy/sql/expression.py
+===================================================================
+--- lib/sqlalchemy/sql/expression.py	(revision 6369)
++++ lib/sqlalchemy/sql/expression.py	(working copy)
+@@ -1264,6 +1264,10 @@
+     def __invert__(self):
+         return self._negate()
+ 
++# TODO: should never call a bool on a clauseelement, really
++#    def __nonzero__(self):
++#       raise TypeError("Boolean value of this clause is not defined")
++
+     if util.jython:
+         def __hash__(self):
+             """Return a distinct hash code.
+@@ -2548,7 +2552,13 @@
+             self.modifiers = {}
+         else:
+             self.modifiers = modifiers
+-
++    
++    def __nonzero__(self):
++        try:
++            return self.operator(hash(self.left), hash(self.right))
++        except:
++            raise TypeError("Boolean value of this clause is not defined")
++        
+     @property
+     def _from_objects(self):
+         return self.left._from_objects + self.right._from_objects
+@@ -3443,7 +3453,7 @@
+         else:
+             self._raw_columns = []
+ 
+-        if whereclause:
++        if whereclause is not None:
+             self._whereclause = _literal_as_text(whereclause)
+             self._froms.update(_from_objects(self._whereclause))
+         else:
+@@ -3454,7 +3464,7 @@
+                 _is_literal(f) and _TextClause(f) or f
+                 for f in util.to_list(from_obj))
+ 
+-        if having:
++        if having is not None:
+             self._having = _literal_as_text(having)
+         else:
+             self._having = None
+@@ -3977,7 +3987,7 @@
+         _ValuesBase.__init__(self, table, values)
+         self._bind = bind
+         self._returning = returning
+-        if whereclause:
++        if whereclause is not None:
+             self._whereclause = _literal_as_text(whereclause)
+         else:
+             self._whereclause = None
+@@ -4027,7 +4037,7 @@
+         self.table = table
+         self._returning = returning
+         
+-        if whereclause:
++        if whereclause is not None:
+             self._whereclause = _literal_as_text(whereclause)
+         else:
+             self._whereclause = None

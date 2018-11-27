@@ -1,0 +1,12 @@
+diff -r b71a65f465fd lib/sqlalchemy/orm/attributes.py
+--- a/lib/sqlalchemy/orm/attributes.py	Mon Feb 25 19:27:07 2013 -0500
++++ b/lib/sqlalchemy/orm/attributes.py	Tue Feb 26 14:27:42 2013 +0100
+@@ -1145,7 +1145,7 @@
+ 
+         from sqlalchemy import inspect
+ 
+-        hist = inspect(myobject).attr.myattribute.history
++        hist = inspect(myobject).attrs.myattribute.history
+ 
+     Each tuple member is an iterable sequence:
+ 

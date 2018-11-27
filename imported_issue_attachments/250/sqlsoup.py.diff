@@ -1,0 +1,33 @@
+--- sqlsoup-orig.py	2006-07-20 03:46:17.000000000 +0200
++++ sqlsoup.py	2006-07-21 11:15:39.000000000 +0200
+@@ -58,6 +58,17 @@
+ >>> loan = soup.loans.selectone_by(book_id=2, user_name='Bhargan Basepair')
+ >>> soup.delete(loan)
+ >>> soup.flush()
++
++N.B.: if your tables live within a namespace, e.g. "my_namespace", instead of
++the above:
++
++# >>> users = soup.users.select()
++
++you need this:
++
++# >>> users = getattr(soup, "my_namespace.users").select()
++
++(tests need a namespace-supporting database, SQLite does not do)
+ """
+ 
+ from sqlalchemy import *
+@@ -181,7 +192,11 @@
+         try:
+             t = self._cache[attr]
+         except KeyError:
+-            table = Table(attr, self._metadata, autoload=True)
++            try:
++                namespace, table_name = attr.split('.')
++            except ValueError:
++                namespace, table_name = None, attr
++            table = Table(table_name, self._metadata, schema=namespace, autoload=True)
+             if table.columns:
+                 t = class_for_table(table)
+             else:

@@ -1,0 +1,20 @@
+Index: .ss/sql.py
+===================================================================
+--- .ss/sql.py	(revision 2308)
++++ .ss/sql.py	(working copy)
+@@ -563,9 +563,13 @@
+                 raise exceptions.InvalidRequestException("in() function accepts only multiple literal values, or a single selectable as an argument")
+             return self._compare('IN', other[0], negate='NOT IN')
+     def startswith(self, other):
+-        return self._compare('LIKE', other + "%")
++        perc = isinstance(other,(str,unicode)) and '%' or literal('%',type=sqltypes.String)
++        return self._compare('LIKE', other + perc)
+     def endswith(self, other):
+-        return self._compare('LIKE', "%" + other)
++        perc = isinstance(other,(str,unicode)) and '%' or literal('%')
++        po = perc + other
++        po.type = sqltypes.to_instance( sqltypes.String)     #force!
++        return self._compare('LIKE', po)
+     def label(self, name):
+         return _Label(name, self, self.type)
+     def distinct(self):

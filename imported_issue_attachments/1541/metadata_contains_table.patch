@@ -1,0 +1,18 @@
+Index: schema.py
+===================================================================
+--- schema.py	(revision 6292)
++++ schema.py	(working copy)
+@@ -1625,7 +1625,12 @@
+         return 'MetaData(%r)' % self.bind
+ 
+     def __contains__(self, key):
+-        return key in self.tables
++        if isinstance(key, basestring):
++            return key in self.tables
++        else:
++            # assuming we were given a Table object, check that it exists
++            # within this metadata
++            return key.name in self.tables and key is self.tables[key.name]
+ 
+     def __getstate__(self):
+         return {'tables': self.tables}

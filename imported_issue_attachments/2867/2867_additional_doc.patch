@@ -1,0 +1,34 @@
+diff --git a/lib/sqlalchemy/dialects/mysql/base.py b/lib/sqlalchemy/dialects/mysql/base.py
+index 6883be5..70c424a 100644
+--- a/lib/sqlalchemy/dialects/mysql/base.py
++++ b/lib/sqlalchemy/dialects/mysql/base.py
+@@ -490,6 +490,14 @@ class DOUBLE(_FloatType):
+     def __init__(self, precision=None, scale=None, asdecimal=True, **kw):
+         """Construct a DOUBLE.
+ 
++        .. note::
++
++            The :class:`.DOUBLE` type by default converts from float
++            to Decimal, using a truncation that defaults to 10 digits.  Specify
++            either ``scale=n`` or ``decimal_return_scale=n`` in order to change
++            this scale, or ``asdecimal=False`` to return values directly as
++            Python floating points.
++
+         :param precision: Total digits in this number.  If scale and precision
+           are both None, values are stored to limits allowed by the server.
+ 
+@@ -515,6 +523,14 @@ class REAL(_FloatType, sqltypes.REAL):
+     def __init__(self, precision=None, scale=None, asdecimal=True, **kw):
+         """Construct a REAL.
+ 
++        .. note::
++
++            The :class:`.REAL` type by default converts from float
++            to Decimal, using a truncation that defaults to 10 digits.  Specify
++            either ``scale=n`` or ``decimal_return_scale=n`` in order to change
++            this scale, or ``asdecimal=False`` to return values directly as
++            Python floating points.
++
+         :param precision: Total digits in this number.  If scale and precision
+           are both None, values are stored to limits allowed by the server.
+ 

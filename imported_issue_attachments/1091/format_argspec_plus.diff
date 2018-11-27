@@ -1,0 +1,31 @@
+Index: util.py
+===================================================================
+--- util.py	(revision 4876)
++++ util.py	(working copy)
+@@ -361,18 +361,18 @@
+        'apply_pos': '(self, a, b, c, **d)'}
+ 
+     """
+-    spec = inspect.getargspec(fn)
+-    args = inspect.formatargspec(*spec)
+-    self_arg = spec[0] and spec[0][0] or None
+-    apply_pos = inspect.formatargspec(spec[0], spec[1], spec[2])
+-    defaulted_vals = spec[3] is not None and spec[0][0-len(spec[3]):] or ()
+-    apply_kw = inspect.formatargspec(spec[0], spec[1], spec[2], defaulted_vals,
++    spec = args,vargs,kwargs,defaults = inspect.getargspec(fn)
++    vkargs = inspect.formatargspec(*spec)
++    self_arg = args and args[0] or vargs+'[0]'
++    apply_pos = inspect.formatargspec( args,vargs,kwargs)
++    defaulted_vals = defaults and args[-len(defaults):] or ()
++    apply_kw = inspect.formatargspec( args,vargs,kwargs, defaulted_vals,
+                                      formatvalue=lambda x: '=' + x)
+     if grouped:
+-        return dict(args=args, self_arg=self_arg,
++        return dict(args=vkargs, self_arg=self_arg,
+                     apply_pos=apply_pos, apply_kw=apply_kw)
+     else:
+-        return dict(args=args[1:-1], self_arg=self_arg,
++        return dict(args=vkargs[1:-1], self_arg=self_arg,
+                     apply_pos=apply_pos[1:-1], apply_kw=apply_kw[1:-1])
+ 
+ def format_argspec_init(method, grouped=True):

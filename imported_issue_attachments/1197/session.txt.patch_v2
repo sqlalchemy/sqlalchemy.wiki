@@ -1,0 +1,13 @@
+Index: session.txt
+===================================================================
+--- session.txt	(revision 5178)
++++ session.txt	(working copy)
+@@ -90,6 +90,8 @@
+ 
+ Configurational arguments accepted by `sessionmaker()` and `create_session()` are the same as that of the `Session` class itself, and are described at [docstrings_sqlalchemy.orm_modfunc_sessionmaker](rel:docstrings_sqlalchemy.orm_modfunc_sessionmaker).
+ 
++Note that the defaults of `create_session()` are the opposite of that of `sessionmaker()`: autoflush and expire_on_commit are False, autocommit is True. It is recommended to use the `sessionmaker()` function instead of `create_session()`. `create_session()` has different default values for autoflush, autocommit and expire_on_commit to be backwards compatible with SQLAlchemy version 0.3.
++
+ ## Using the Session 
+ 
+ ### Quickie Intro to Object States {@name=states}

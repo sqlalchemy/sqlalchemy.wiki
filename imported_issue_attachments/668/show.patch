@@ -1,0 +1,50 @@
+Index: mysql.py
+===================================================================
+--- mysql.py	(revision 2961)
++++ mysql.py	(working copy)
+@@ -949,6 +949,9 @@
+                 self._last_inserted_ids = [self.cursor.lastrowid] + self._last_inserted_ids[1:]
+                 
+ class MySQLDialect(ansisql.ANSIDialect):
++    character_set_cache = {}
++    case_sensitive_cache = {}
++
+     def __init__(self, **kwargs):
+         ansisql.ANSIDialect.__init__(self, default_paramstyle='format', **kwargs)
+ 
+@@ -1076,17 +1079,27 @@
+     def reflecttable(self, connection, table):
+         """Load column definitions from the server."""
+ 
+-        decode_from = self._detect_charset(connection)
+-
++        con = connection.connection.connection
++        server = (con.get_host_info(), con.port)
++         
++        if  server not in self.character_set_cache:
++            decode_from = self._detect_charset(connection)
++            MySQLDialect.character_set_cache[server] = decode_from 
++            case_sensitive = None
++        else:
++            decode_from = self.character_set_cache[server]
++            case_sensitive = self.case_sensitive_cache[server]
+         # reference:
+         # http://dev.mysql.com/doc/refman/5.0/en/name-case-sensitivity.html
+-        row = _compat_fetch(connection.execute(
+-            "SHOW VARIABLES LIKE 'lower_case_table_names'"),
++        if case_sensitive is None:
++            row = _compat_fetch(connection.execute(
++                "SHOW VARIABLES LIKE 'lower_case_table_names'"),
+                             one=True, charset=decode_from)
+-        if not row:
+-            case_sensitive = True
+-        else:
+-            case_sensitive = row[1] in ('0', 'OFF' 'off')
++            if not row:
++                case_sensitive = True
++            else:
++                case_sensitive = row[1] in ('0', 'OFF' 'off')
++            MySQLDialect.case_sensitive_cache[server] = case_sensitive
+ 
+         if not case_sensitive:
+             table.name = table.name.lower()

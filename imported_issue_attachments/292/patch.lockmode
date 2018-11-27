@@ -1,0 +1,147 @@
+Index: lib/sqlalchemy/orm/query.py
+===================================================================
+--- lib/sqlalchemy/orm/query.py	(revision 1855)
++++ lib/sqlalchemy/orm/query.py	(working copy)
+@@ -1,4 +1,4 @@
+-# orm/query.py
++ # orm/query.py
+ # Copyright (C) 2005,2006 Michael Bayer mike_mp@zzzcomputing.com
+ #
+ # This module is part of SQLAlchemy and is released under
+@@ -20,6 +20,7 @@
+         self.mapper = self.mapper.get_select_mapper().compile()
+         self.always_refresh = kwargs.pop('always_refresh', self.mapper.always_refresh)
+         self.order_by = kwargs.pop('order_by', self.mapper.order_by)
++	self.lockmode = None
+         self.extension = kwargs.pop('extension', self.mapper.extension)
+         self._session = session
+         if not hasattr(self.mapper, '_get_clause'):
+@@ -67,7 +68,8 @@
+ 
+         e.g.   u = usermapper.get_by(user_name = 'fred')
+         """
+-        x = self.select_whereclause(self.join_by(*args, **params), limit=1)
++	lockmode=params.pop('lockmode', self.lockmode)
++        x = self.select_whereclause(self.join_by(*args, **params), lockmode=lockmode, limit=1)
+         if x:
+             return x[0]
+         else:
+@@ -90,7 +92,8 @@
+         ret = self.extension.select_by(self, *args, **params)
+         if ret is not mapper.EXT_PASS:
+             return ret
+-        return self.select_whereclause(self.join_by(*args, **params))
++	lockmode=params.pop('lockmode', self.lockmode)
++        return self.select_whereclause(self.join_by(*args, **params), lockmode=lockmode)
+ 
+     def join_by(self, *args, **params):
+         """like select_by, but returns a ClauseElement representing the WHERE clause that would normally
+@@ -173,7 +176,8 @@
+ 
+     def selectone_by(self, *args, **params):
+         """works like selectfirst_by(), but throws an error if not exactly one result was returned."""
+-        ret = self.select_whereclause(self.join_by(*args, **params), limit=2)
++	lockmode=params.pop('lockmode', self.lockmode)
++        ret = self.select_whereclause(self.join_by(*args, **params), lockmode=lockmode, limit=2)
+         if len(ret) == 1:
+             return ret[0]
+         elif len(ret) == 0:
+@@ -270,8 +274,8 @@
+         finally:
+             result.close()
+         
+-    def _get(self, key, ident=None, reload=False):
+-        if not reload and not self.always_refresh:
++    def _get(self, key, ident=None, reload=False, lockmode=None):
++        if not reload and not self.always_refresh and lockmode == None:
+             try:
+                 return self.session._get(key)
+             except KeyError:
+@@ -293,7 +297,7 @@
+             if len(ident) > i + 1:
+                 i += 1
+         try:
+-            statement = self.compile(self._get_clause)
++            statement = self.compile(self._get_clause, lockmode=lockmode)
+             return self._select_statement(statement, params=params, populate_existing=reload)[0]
+         except IndexError:
+             return None
+@@ -320,11 +324,26 @@
+     def compile(self, whereclause = None, **kwargs):
+         order_by = kwargs.pop('order_by', False)
+         from_obj = kwargs.pop('from_obj', [])
++	lockmode=kwargs.pop('lockmode', self.lockmode)
+         if order_by is False:
+             order_by = self.order_by
+         if order_by is False:
+             if self.table.default_order_by() is not None:
+                 order_by = self.table.default_order_by()
++	for_update=False
++	nowait=False
++	if lockmode is None:
++		for_update=False
++		nowait=False
++	elif lockmode == 'read':
++		for_update='read'
++		nowait=False
++	if lockmode == 'upgrade':
++		for_update=True
++		nowait=False
++	if lockmode == 'upgrade_nowait':
++		for_update=True
++		nowait=True
+         
+         if self.mapper.single and self.mapper.polymorphic_on is not None and self.mapper.polymorphic_identity is not None:
+             whereclause = sql.and_(whereclause, self.mapper.polymorphic_on==self.mapper.polymorphic_identity)
+@@ -349,7 +368,7 @@
+             crit = []
+             for i in range(0, len(self.table.primary_key)):
+                 crit.append(s3.primary_key[i] == self.table.primary_key[i])
+-            statement = sql.select([], sql.and_(*crit), from_obj=[self.table], use_labels=True)
++            statement = sql.select([], sql.and_(*crit), from_obj=[self.table], use_labels=True, for_update=for_update,nowait=nowait)
+  #           raise "OK statement", str(statement)
+  
+             # now for the order by, convert the columns to their corresponding columns
+@@ -364,7 +383,7 @@
+                 statement.order_by(*util.to_list(order_by))
+         else:
+             from_obj.append(self.table)
+-            statement = sql.select([], whereclause, from_obj=from_obj, use_labels=True, **kwargs)
++            statement = sql.select([], whereclause, from_obj=from_obj, use_labels=True, for_update=for_update, nowait=nowait, **kwargs)
+             if order_by:
+                 statement.order_by(*util.to_list(order_by))
+             # for a DISTINCT query, you need the columns explicitly specified in order
+Index: lib/sqlalchemy/ansisql.py
+===================================================================
+--- lib/sqlalchemy/ansisql.py	(revision 1855)
++++ lib/sqlalchemy/ansisql.py	(working copy)
+@@ -394,13 +394,13 @@
+             text += " ORDER BY " + order_by
+ 
+         text += self.visit_select_postclauses(select)
+- 
+-        if select.for_update:
+-            text += " FOR UPDATE"
+ 
+-        if select.nowait:
+-            text += " NOWAIT"
+-            
++        if select.for_update is True:
++            text += " FOR UPDATE" + self.for_update_clause(select) 
++        if select.for_update == 'read':
++            text += " LOCK IN SHARE MODE "
++	
++
+         if getattr(select, 'parens', False):
+             self.strings[select] = "(" + text + ")"
+         else:
+@@ -415,6 +415,9 @@
+         """ called when building a SELECT statement, position is after all other SELECT clauses. Most DB syntaxes put LIMIT/OFFSET here """
+         return (select.limit or select.offset) and self.limit_clause(select) or ""
+ 
++    def for_update_clause(self, select):
++        return ""
++
+     def limit_clause(self, select):
+         text = ""
+         if select.limit is not None:

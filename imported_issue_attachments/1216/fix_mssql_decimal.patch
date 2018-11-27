@@ -1,0 +1,21 @@
+--- mssql.py	2008-11-06 15:59:15.765241600 +0100
++++ mssql.py.new	2008-11-06 15:59:32.519332800 +0100
+@@ -69,7 +69,17 @@
+                 # Not sure that this exception is needed
+                 return value
+             else:
+-                return str(value)
++                import decimal
++                if value._exp < 6:
++                    value = ((value < 0 and '-' or '')
++                        + '0.' 
++                        + '0' * -(value._exp+1)
++                        + value._int)
++                    print value
++                    return value
++                else:
++                    print value
++                    return str(value)
+         return process
+ 
+     def get_col_spec(self):

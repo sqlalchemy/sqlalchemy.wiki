@@ -1,0 +1,20 @@
+Index: test/dialect/mssql.py
+===================================================================
+--- test/dialect/mssql.py       (revision 6022)
++++ test/dialect/mssql.py       (working copy)
+@@ -112,6 +112,18 @@
+         s = select([tbl.c.id]).where(tbl.c.id==1)
+         self.assert_compile(tbl.delete().where(tbl.c.id==(s)), "DELETE FROM [banana split].[paj with a space].test WHERE [banana split].[paj with a space].test.id IN (SELECT test_1.id FROM [banana split].[paj with a space].test AS test_1 WHERE test_1.id = :id_1)")
+
++    def test_schema_multipart_labels(self):
++        metadata = MetaData()
++        tbl = Table('test', metadata, Column('id', Integer, primary_key=True), schema='banana split.paj with a space')
++        s = tbl.select(use_labels=True)
++        assert(s.c.has_key('banana split_paj with a space'))
++
++    def test_labels_with_periods_in_column_names(self):
++        metadata = MetaData()
++        tbl = Table('fruity2', metadata, Column('this has a . in it', Integer))
++        s = tbl.select(use_labels=True)
++        assert(s.c.has_key('fruity2_this has a _ in it'))
++

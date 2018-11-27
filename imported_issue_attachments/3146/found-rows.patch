@@ -1,0 +1,14 @@
+diff --git a/lib/sqlalchemy/dialects/mysql/mysqlconnector.py b/lib/sqlalchemy/dialects/mysql/mysqlconnector.py
+index e51e800..4713218 100644
+--- a/lib/sqlalchemy/dialects/mysql/mysqlconnector.py
++++ b/lib/sqlalchemy/dialects/mysql/mysqlconnector.py
+@@ -100,8 +100,7 @@ class MySQLDialect_mysqlconnector(MySQLDialect):
+             try:
+                 from mysql.connector.constants import ClientFlag
+                 client_flags = opts.get(
+-                    'client_flags', ClientFlag.get_default())
+-                client_flags |= ClientFlag.FOUND_ROWS
++                    'client_flags', ClientFlag.get_default() | ClientFlag.FOUND_ROWS)
+                 opts['client_flags'] = client_flags
+             except:
+                 pass

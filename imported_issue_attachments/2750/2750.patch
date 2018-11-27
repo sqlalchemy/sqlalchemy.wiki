@@ -1,0 +1,116 @@
+diff --git a/lib/sqlalchemy/orm/mapper.py b/lib/sqlalchemy/orm/mapper.py
+index 7f14d83..8851353 100644
+--- a/lib/sqlalchemy/orm/mapper.py
++++ b/lib/sqlalchemy/orm/mapper.py
+@@ -28,7 +28,7 @@ from .interfaces import MapperProperty, _InspectionAttr, _MappedAttribute
+ 
+ from .util import _INSTRUMENTOR, _class_to_mapper, \
+         _state_mapper, class_mapper, \
+-        PathRegistry
++        PathRegistry, state_str
+ import sys
+ properties = util.importlater("sqlalchemy.orm", "properties")
+ descriptor_props = util.importlater("sqlalchemy.orm", "descriptor_props")
+@@ -1040,6 +1040,8 @@ class Mapper(_InspectionAttr):
+                     if self.polymorphic_on is not None:
+                         self._set_polymorphic_identity = \
+                             mapper._set_polymorphic_identity
++                        self._validate_polymorphic_identity = \
++                            mapper._validate_polymorphic_identity
+                     else:
+                         self._set_polymorphic_identity = None
+                     return
+@@ -1050,10 +1052,38 @@ class Mapper(_InspectionAttr):
+                 state.get_impl(polymorphic_key).set(state, dict_,
+                         state.manager.mapper.polymorphic_identity, None)
+ 
++            def _validate_polymorphic_identity(mapper, state, dict_):
++                if dict_[polymorphic_key] not in \
++                    mapper._acceptable_polymorphic_identities:
++                    raise orm_exc.FlushError(
++                                "Can't flush %s object with "
++                                "incompatible polymorphic identity %s" % (
++                                        state_str(state),
++                                        dict_[polymorphic_key]
++                                    )
++                            )
++
+             self._set_polymorphic_identity = _set_polymorphic_identity
++            self._validate_polymorphic_identity = _validate_polymorphic_identity
+         else:
+             self._set_polymorphic_identity = None
+ 
++
++    _validate_polymorphic_identity = None
++
++    @_memoized_configured_property
++    def _acceptable_polymorphic_identities(self):
++        identities = set()
++
++        stack = deque([self])
++        while stack:
++            item = stack.popleft()
++            if item.mapped_table is self.mapped_table:
++                identities.add(item.polymorphic_identity)
++                stack.extend(item._inheriting_mappers)
++
++        return identities
++
+     def _adapt_inherited_property(self, key, prop, init):
+         if not self.concrete:
+             self._configure_property(key, prop, init=False, setparent=False)
+diff --git a/lib/sqlalchemy/orm/persistence.py b/lib/sqlalchemy/orm/persistence.py
+index a773786..944623b 100644
+--- a/lib/sqlalchemy/orm/persistence.py
++++ b/lib/sqlalchemy/orm/persistence.py
+@@ -150,6 +150,9 @@ def _organize_states_for_save(base_mapper, states, uowtransaction):
+         else:
+             mapper.dispatch.before_update(mapper, connection, state)
+ 
++        if mapper._validate_polymorphic_identity:
++            mapper._validate_polymorphic_identity(mapper, state, dict_)
++
+         # detect if we have a "pending" instance (i.e. has
+         # no instance_key attached to it), and another instance
+         # with the same identity key already exists as persistent.
+diff --git a/test/orm/inheritance/test_basic.py b/test/orm/inheritance/test_basic.py
+index afd63f2..3079b15 100644
+--- a/test/orm/inheritance/test_basic.py
++++ b/test/orm/inheritance/test_basic.py
+@@ -573,6 +573,8 @@ class PolymorphicAttributeManagementTest(fixtures.MappedTest):
+             pass
+         class C(B):
+             pass
++        class D(B):
++            pass
+ 
+         mapper(A, table_a,
+                         polymorphic_on=table_a.c.class_name,
+@@ -582,6 +584,8 @@ class PolymorphicAttributeManagementTest(fixtures.MappedTest):
+                         polymorphic_identity='b')
+         mapper(C, table_c, inherits=B,
+                         polymorphic_identity='c')
++        mapper(D, inherits=B,
++                        polymorphic_identity='d')
+ 
+     def test_poly_configured_immediate(self):
+         A, C, B = (self.classes.A,
+@@ -612,15 +616,15 @@ class PolymorphicAttributeManagementTest(fixtures.MappedTest):
+         assert isinstance(sess.query(A).first(), C)
+ 
+     def test_assignment(self):
+-        C, B = self.classes.C, self.classes.B
++        D, B = self.classes.D, self.classes.B
+ 
+         sess = Session()
+         b1 = B()
+-        b1.class_name = 'c'
++        b1.class_name = 'd'
+         sess.add(b1)
+         sess.commit()
+         sess.close()
+-        assert isinstance(sess.query(B).first(), C)
++        assert isinstance(sess.query(B).first(), D)
+ 
+ class CascadeTest(fixtures.MappedTest):
+     """that cascades on polymorphic relationships continue

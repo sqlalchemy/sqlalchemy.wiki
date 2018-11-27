@@ -1,0 +1,201 @@
+--------------------------------------------------------------------------------
+INFO in __init__ [/home/studiogdo/workspace/kool/kool/__init__.py:128]:
+Kool started
+--------------------------------------------------------------------------------
+
+In [1]: from applications.env import *
+
+In [2]: dest = make_session(aws_mssql('francemet'))
+
+In [3]: from kool.modules.models import ArtTechInvLotEmplacement
+
+In [4]: len(list(dest.query(ArtTechInvLotEmplacement).all()))
+/home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/connectors/pyodbc.py:143: SAWarning: Unrecognized server version info '95.10.13055'.   Version specific behaviors may not function properly.   If using ODBC with FreeTDS, ensure server version 7.0 or 8.0, not 4.2, is configured in the FreeTDS configuration.
+  super(PyODBCConnector, self).initialize(connection)
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(76)instances()
+     75                 ipdb.set_trace()
+---> 76                 rows = [process[0](row, None) for row in fetch]
+     77             else:
+
+ipdb> process[0]
+<function instance_processor.<locals>._instance at 0x7fbd60b67e18>
+ipdb> s
+--Call--
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(76)<listcomp>()
+     75                 ipdb.set_trace()
+---> 76                 rows = [process[0](row, None) for row in fetch]
+     77             else:
+
+ipdb> s
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(76)<listcomp>()
+     75                 ipdb.set_trace()
+---> 76                 rows = [process[0](row, None) for row in fetch]
+     77             else:
+
+ipdb> s
+--Call--
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(336)_instance()
+    335 
+--> 336     def _instance(row, result):
+    337         if not new_populators and invoke_all_eagers:
+
+ipdb> n
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(337)_instance()
+    336     def _instance(row, result):
+--> 337         if not new_populators and invoke_all_eagers:
+    338             _populators(mapper, context, path, row, adapter,
+
+ipdb> n
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(338)_instance()
+    337         if not new_populators and invoke_all_eagers:
+--> 338             _populators(mapper, context, path, row, adapter,
+    339                         new_populators,
+
+ipdb> n
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(339)_instance()
+    338             _populators(mapper, context, path, row, adapter,
+--> 339                         new_populators,
+    340                         existing_populators,
+
+ipdb> n
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(340)_instance()
+    339                         new_populators,
+--> 340                         existing_populators,
+    341                         eager_populators
+
+ipdb> n
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(341)_instance()
+    340                         existing_populators,
+--> 341                         eager_populators
+    342                         )
+
+ipdb> n
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(344)_instance()
+    343 
+--> 344         if translate_row:
+    345             for fn in translate_row:
+
+ipdb> n
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(351)_instance()
+    350 
+--> 351         if polymorphic_on is not None:
+    352             discriminator = row[polymorphic_on]
+
+ipdb> n
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(359)_instance()
+    358         # determine identity key
+--> 359         if refresh_state:
+    360             identitykey = refresh_state.key
+
+ipdb> n
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(368)_instance()
+    367             identitykey = (
+--> 368                 identity_class,
+    369                 tuple([row[column] for column in pk_cols])
+
+ipdb> n
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(369)_instance()
+    368                 identity_class,
+--> 369                 tuple([row[column] for column in pk_cols])
+    370             )
+
+ipdb> n
+sqlalchemy.exc.NoSuchColumnError: "Could not locate column in row for column 'ArtTechInvLotEmplacement.NUM_INV'"
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(369)_instance()
+    368                 identity_class,
+--> 369                 tuple([row[column] for column in pk_cols])
+    370             )
+
+ipdb> n 
+--Return--
+None
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(369)_instance()
+    368                 identity_class,
+--> 369                 tuple([row[column] for column in pk_cols])
+    370             )
+
+ipdb> n
+sqlalchemy.exc.NoSuchColumnError: "Could not locate column in row for column 'ArtTechInvLotEmplacement.NUM_INV'"
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(76)<listcomp>()
+     75                 ipdb.set_trace()
+---> 76                 rows = [process[0](row, None) for row in fetch]
+     77             else:
+
+ipdb> n
+--Return--
+None
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(76)<listcomp>()
+     75                 ipdb.set_trace()
+---> 76                 rows = [process[0](row, None) for row in fetch]
+     77             else:
+
+ipdb> n
+sqlalchemy.exc.NoSuchColumnError: "Could not locate column in row for column 'ArtTechInvLotEmplacement.NUM_INV'"
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(76)instances()
+     75                 ipdb.set_trace()
+---> 76                 rows = [process[0](row, None) for row in fetch]
+     77             else:
+
+ipdb> n
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(103)instances()
+    102                 break
+--> 103     except Exception as err:
+    104         cursor.close()
+
+ipdb> n
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(104)instances()
+    103     except Exception as err:
+--> 104         cursor.close()
+    105         util.raise_from_cause(err)
+
+ipdb> err
+NoSuchColumnError("Could not locate column in row for column 'ArtTechInvLotEmplacement.NUM_INV'",)
+ipdb> import sys
+ipdb> sys.exc_info()
+(<class 'AttributeError'>, AttributeError("'Pdb' object has no attribute 'do_sys'",), <traceback object at 0x7fbd59b17c48>)
+ipdb> exc_info=sys.exc_info()
+ipdb> n
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py(105)instances()
+    104         cursor.close()
+--> 105         util.raise_from_cause(err)
+    106 
+
+ipdb> s
+--Call--
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/util/compat.py(186)raise_from_cause()
+    185 
+--> 186     def raise_from_cause(exception, exc_info=None):
+    187         if exc_info is None:
+
+ipdb> n
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/util/compat.py(187)raise_from_cause()
+    186     def raise_from_cause(exception, exc_info=None):
+--> 187         if exc_info is None:
+    188             exc_info = sys.exc_info()
+
+ipdb> n
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/util/compat.py(188)raise_from_cause()
+    187         if exc_info is None:
+--> 188             exc_info = sys.exc_info()
+    189         exc_type, exc_value, exc_tb = exc_info
+
+ipdb> n
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/util/compat.py(189)raise_from_cause()
+    188             exc_info = sys.exc_info()
+--> 189         exc_type, exc_value, exc_tb = exc_info
+    190         reraise(type(exception), exception, tb=exc_tb, cause=exc_value)
+
+ipdb> n
+> /home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/util/compat.py(190)raise_from_cause()
+    189         exc_type, exc_value, exc_tb = exc_info
+--> 190         reraise(type(exception), exception, tb=exc_tb, cause=exc_value)
+    191 else:
+
+ipdb> exc_value
+NoSuchColumnError("Could not locate column in row for column 'ArtTechInvLotEmplacement.NUM_INV'",)
+ipdb> import traceback
+ipdb> tr=exc_info[2]
+ipdb> traceback.print_tb(tr, limit=1, file=sys.stdout)
+  File "/home/studiogdo/.venvs/kool/lib/python3.4/site-packages/sqlalchemy/orm/loading.py", line 76, in instances
+    rows = [process[0](row, None) for row in fetch]
+

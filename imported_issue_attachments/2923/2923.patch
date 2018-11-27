@@ -1,0 +1,191 @@
+diff --git a/lib/sqlalchemy/sql/__init__.py b/lib/sqlalchemy/sql/__init__.py
+index 9ed6049..95dae5a 100644
+--- a/lib/sqlalchemy/sql/__init__.py
++++ b/lib/sqlalchemy/sql/__init__.py
+@@ -66,7 +66,6 @@ from .expression import (
+ 
+ from .visitors import ClauseVisitor
+ 
+-
+ def __go(lcls):
+     global __all__
+     from .. import util as _sa_util
+@@ -85,5 +84,7 @@ def __go(lcls):
+ 
+     _sa_util.dependencies.resolve_all("sqlalchemy.sql")
+ 
++    from . import naming
++
+ __go(locals())
+ 
+diff --git a/lib/sqlalchemy/sql/naming.py b/lib/sqlalchemy/sql/naming.py
+new file mode 100644
+index 0000000..b3abbcd
+--- /dev/null
++++ b/lib/sqlalchemy/sql/naming.py
+@@ -0,0 +1,105 @@
++# sqlalchemy/naming.py
++# Copyright (C) 2005-2014 the SQLAlchemy authors and contributors <see AUTHORS file>
++#
++# This module is part of SQLAlchemy and is released under
++# the MIT License: http://www.opensource.org/licenses/mit-license.php
++
++"""Establish constraint and index naming conventions.
++
++
++"""
++
++from .schema import Constraint, ForeignKeyConstraint, PrimaryKeyConstraint, \
++                UniqueConstraint, CheckConstraint, Index, Table
++from .. import event, events
++from .. import exc
++from .elements import _truncated_label
++import re
++
++class ConventionDict(object):
++    def __init__(self, const, table):
++        self.const = const
++        self.table = table
++        self._const_name = const.name
++
++    def _key_table_name(self):
++        return self.table.name
++
++    def _column_X(self, idx):
++        return list(self.const.columns)[idx]
++
++    def _key_constraint_name(self):
++        if not self._const_name:
++            raise exc.InvalidRequestError(
++                    "Naming convention requires that "
++                    "constraint is explicitly named."
++                )
++        # they asked for a name that's derived from the existing
++        # name, so set the existing name to None
++        self.const.name = None
++        return self._const_name
++
++    def _key_column_X_name(self, idx):
++        return self._column_X(idx).name
++
++    def _key_column_X_label(self, idx):
++        return self._column_X(idx)._label
++
++    def _key_parent_column_X_name(self, idx):
++        fk = self.const.elements[idx]
++        return fk.parent.name
++
++    def _key_referred_table_name(self):
++        fk = self.const.elements[0]
++        reftable, refcol = fk.target_fullname.split(".")
++        return reftable.name
++
++    def _key_referred_column_X_name(self, idx):
++        fk = self.const.elements[idx]
++        reftable, refcol = fk.target_fullname.split(".")
++        return refcol.name
++
++    def __getitem__(self, key):
++        if hasattr(self, '_key_%s' % key):
++            return getattr(self, '_key_%s' % key)
++        else:
++            col_template = re.match(r".*_?column_(\d+)_.+", key)
++            if col_template:
++                idx = col_template.group(1)
++                attr = "_key_" + key.replace(idx, "X")
++                idx = int(idx)
++                if hasattr(self, attr):
++                    return getattr(self, attr)(idx)
++        raise KeyError(key)
++
++_prefix_dict = {
++    Index: "ix",
++    PrimaryKeyConstraint: "pk",
++    CheckConstraint: "ck",
++    UniqueConstraint: "uq",
++    ForeignKeyConstraint: "fk"
++}
++
++def _get_convention(dict_, key):
++
++    for super_ in key.__mro__:
++        if super_ in _prefix_dict and _prefix_dict[super_] in dict_:
++            return dict_[_prefix_dict[super_]]
++        elif super_ in dict_:
++            return dict_[super_]
++    else:
++        return None
++
++
++@event.listens_for(Constraint, "after_parent_attach")
++@event.listens_for(Index, "after_parent_attach")
++def _constraint_name(const, table):
++    if isinstance(table, Table):
++        metadata = table.metadata
++        convention = _get_convention(metadata.naming_convention, type(const))
++        if convention is not None:
++            newname = _truncated_label(
++                        convention % ConventionDict(const, table)
++                        )
++            if const.name is None:
++                const.name = newname
+diff --git a/lib/sqlalchemy/sql/schema.py b/lib/sqlalchemy/sql/schema.py
+index ba38b50..b2c068b 100644
+--- a/lib/sqlalchemy/sql/schema.py
++++ b/lib/sqlalchemy/sql/schema.py
+@@ -1130,8 +1130,7 @@ class Column(SchemaItem, ColumnClause):
+                     "The 'index' keyword argument on Column is boolean only. "
+                     "To create indexes with a specific name, create an "
+                     "explicit Index object external to the Table.")
+-            Index(_truncated_label('ix_%s' % self._label),
+-                                    self, unique=bool(self.unique))
++            Index(None, self, unique=bool(self.unique))
+         elif self.unique:
+             if isinstance(self.unique, util.string_types):
+                 raise exc.ArgumentError(
+@@ -2240,12 +2239,12 @@ class ColumnCollectionConstraint(ColumnCollectionMixin, Constraint):
+           arguments are propagated to the :class:`.Constraint` superclass.
+ 
+         """
+-        ColumnCollectionMixin.__init__(self, *columns)
+         Constraint.__init__(self, **kw)
++        ColumnCollectionMixin.__init__(self, *columns)
+ 
+     def _set_parent(self, table):
+-        ColumnCollectionMixin._set_parent(self, table)
+         Constraint._set_parent(self, table)
++        ColumnCollectionMixin._set_parent(self, table)
+ 
+     def __contains__(self, x):
+         return x in self.columns
+@@ -2839,6 +2838,11 @@ class Index(DialectKWArgs, ColumnCollectionMixin, SchemaItem):
+                     ))
+ 
+ 
++DEFAULT_NAMING_CONVENTION = util.immutabledict({
++    "ix": 'ix_%(column_0_label)s'
++})
++
++
+ class MetaData(SchemaItem):
+     """A collection of :class:`.Table` objects and their associated schema
+     constructs.
+@@ -2865,7 +2869,9 @@ class MetaData(SchemaItem):
+     __visit_name__ = 'metadata'
+ 
+     def __init__(self, bind=None, reflect=False, schema=None,
+-                 quote_schema=None):
++                 quote_schema=None,
++                 naming_convention=DEFAULT_NAMING_CONVENTION
++            ):
+         """Create a new MetaData object.
+ 
+         :param bind:
+@@ -2896,6 +2902,7 @@ class MetaData(SchemaItem):
+         """
+         self.tables = util.immutabledict()
+         self.schema = quoted_name(schema, quote_schema)
++        self.naming_convention = naming_convention
+         self._schemas = set()
+         self._sequences = {}
+         self._fk_memos = collections.defaultdict(list)

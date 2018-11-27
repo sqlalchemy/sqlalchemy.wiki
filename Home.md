@@ -1,4 +1,4 @@
-# Welcome to the SQLAlchemy Bitbucket-Style Wiki!
+# Welcome to the SQLAlchemy Wiki!
 
  * **[Organizations Using SQLAlchemy](http://www.sqlalchemy.org/organizations.html)**
  * **[Developer FAQ](http://www.sqlalchemy.org/docs/latest/faq/index.html)** - Common problems and solutions.

@@ -1,0 +1,279 @@
+diff --git a/lib/sqlalchemy/dialects/postgresql/base.py b/lib/sqlalchemy/dialects/postgresql/base.py
+--- a/lib/sqlalchemy/dialects/postgresql/base.py
++++ b/lib/sqlalchemy/dialects/postgresql/base.py
+@@ -650,6 +650,19 @@
+     def _get_default_schema_name(self, connection):
+         return connection.scalar("select current_schema()")
+ 
++    def has_schema(self, connection, schema):
++        cursor = connection.execute(
++            sql.text(
++                "select nspname from pg_namespace where lower(nspname)=:schema",
++                bindparams=[
++                    sql.bindparam(
++                        'schema', unicode(schema.lower()),
++                        type_=sqltypes.Unicode)]
++            )
++        )
++
++        return bool(cursor.first())
++
+     def has_table(self, connection, table_name, schema=None):
+         # seems like case gets folded in pg_class...
+         if schema is None:
+diff --git a/lib/sqlalchemy/schema.py b/lib/sqlalchemy/schema.py
+--- a/lib/sqlalchemy/schema.py
++++ b/lib/sqlalchemy/schema.py
+@@ -184,7 +184,10 @@
+             name, metadata, args = args[0], args[1], args[2:]
+         except IndexError:
+             raise TypeError("Table() takes at least two arguments")
+-        
++
++        kw.setdefault('schema', metadata.schema)
++        kw.setdefault('quote_schema', metadata.quote_schema)
++
+         schema = kw.get('schema', None)
+         useexisting = kw.pop('useexisting', False)
+         mustexist = kw.pop('mustexist', False)
+@@ -421,6 +424,9 @@
+         try:
+             if schema is RETAIN_SCHEMA:
+                 schema = self.schema
++            elif schema is None:
++                schema = metadata.schema
++
+             key = _get_table_key(self.name, schema)
+             return metadata.tables[key]
+         except KeyError:
+@@ -1728,7 +1734,7 @@
+ 
+     ddl_events = ('before-create', 'after-create', 'before-drop', 'after-drop')
+ 
+-    def __init__(self, bind=None, reflect=False):
++    def __init__(self, bind=None, reflect=False, schema=None, quote_schema=None):
+         """Create a new MetaData object.
+ 
+         bind
+@@ -1742,7 +1748,22 @@
+           For finer control over loaded tables, use the ``reflect`` method of
+           ``MetaData``.
+ 
++        schema
++          The default schema to use for the Table objects in this MetaData.
++          Defaults to ``None``.
++
++        quote_schema
++          Force quoting of the schema's name on or off, corresponding
++          to ``True`` or ``False``.  When left at its default of ``None``,
++          the schema identifier will be quoted according to whether the name is
++          case sensitive (identifiers with at least one upper case character are 
++          treated as case sensitive), or if it's a reserved word.  This flag 
++          is only needed to force quoting of a reserved word which is not known
++          by the SQLAlchemy dialect.
++
+         """
++        self.schema = schema
++        self.quote_schema = quote_schema
+         self.tables = {}
+         self.bind = bind
+         self.metadata = self
+@@ -1762,9 +1783,15 @@
+         return table_or_key in self.tables
+ 
+     def __getstate__(self):
+-        return {'tables': self.tables}
++        return {
++            'schema': self.schema,
++            'quote_schema': self.quote_schema,
++            'tables': self.tables
++            }
+ 
+     def __setstate__(self, state):
++        self.schema = state['schema']
++        self.quote_schema = state['quote_schema']
+         self.tables = state['tables']
+         self._bind = None
+ 
+@@ -1857,7 +1884,9 @@
+             conn = bind.contextual_connect()
+ 
+         if schema is not None:
+-            reflect_opts['schema'] = schema
++            schema = self.schema
++            if schema is not None:
++                reflect_opts['schema'] = schema
+ 
+         available = util.OrderedSet(bind.engine.table_names(schema,
+                                                             connection=conn))
+@@ -2309,6 +2338,20 @@
+         """
+         return False
+ 
++class CreateSchema(_CreateDropBase):
++    """Represent a CREATE SCHEMA statement."""
++
++    __visit_name__ = "create_schema"
++
++class DropSchema(_CreateDropBase):
++    """Represent a DROP SCHEMA statement."""
++
++    __visit_name__ = "drop_schema"
++
++    def __init__(self, element, cascade=False, **kw):
++        self.cascade = cascade
++        super(DropSchema, self).__init__(element, **kw)
++
+ class CreateTable(_CreateDropBase):
+     """Represent a CREATE TABLE statement."""
+     
+diff --git a/lib/sqlalchemy/sql/compiler.py b/lib/sqlalchemy/sql/compiler.py
+--- a/lib/sqlalchemy/sql/compiler.py
++++ b/lib/sqlalchemy/sql/compiler.py
+@@ -978,6 +978,15 @@
+         
+         return ddl.statement % context
+ 
++    def visit_create_schema(self, create):
++        return "CREATE SCHEMA " + self.preparer.format_schema(create.element)
++        
++    def visit_drop_schema(self, drop):
++        text = "DROP SCHEMA " + self.preparer.format_schema(drop.element)
++        if drop.cascade:
++            text += " CASCADE"
++        return text
++
+     def visit_create_table(self, create):
+         table = create.element
+         preparer = self.dialect.identifier_preparer
+@@ -1421,6 +1430,13 @@
+     def format_constraint(self, constraint):
+         return self.quote(constraint.name, constraint.quote)
+     
++    def format_schema(self, schema, name=None):
++        """Prepare a quoted schema name."""
++
++        if name is None:
++            name = schema.schema
++        return self.quote(name, schema.quote_schema)
++
+     def format_table(self, table, use_schema=True, name=None):
+         """Prepare a quoted table and schema name."""
+ 
+diff --git a/test/engine/test_metadata.py b/test/engine/test_metadata.py
+--- a/test/engine/test_metadata.py
++++ b/test/engine/test_metadata.py
+@@ -230,6 +230,30 @@
+         eq_(str(table_c.join(table2_c).onclause), str(table_c.c.myid == table2_c.c.myid))
+         eq_(str(table_c.join(table2_c).onclause), "myschema.mytable.myid = myschema.othertable.myid")
+ 
++    def test_tometadata_default_schema_metadata(self):
++        meta = MetaData(schema='myschema')
++
++        table = Table('mytable', meta,
++            Column('myid', Integer, primary_key=True),
++            Column('name', String(40), nullable=True),
++            Column('description', String(30), CheckConstraint("description='hi'")),
++            UniqueConstraint('name'),
++            test_needs_fk=True
++        )
++
++        table2 = Table('othertable', meta,
++            Column('id', Integer, primary_key=True),
++            Column('myid', Integer, ForeignKey('myschema.mytable.myid')),
++            test_needs_fk=True
++            )
++
++        meta2 = MetaData(schema='someschema')
++        table_c = table.tometadata(meta2, schema=None)
++        table2_c = table2.tometadata(meta2, schema=None)
++
++        eq_(str(table_c.join(table2_c).onclause), str(table_c.c.myid == table2_c.c.myid))
++        eq_(str(table_c.join(table2_c).onclause), "someschema.mytable.myid = someschema.othertable.myid")
++
+     def test_tometadata_strip_schema(self):
+         meta = MetaData()
+ 
+diff --git a/test/engine/test_reflection.py b/test/engine/test_reflection.py
+--- a/test/engine/test_reflection.py
++++ b/test/engine/test_reflection.py
+@@ -833,6 +833,16 @@
+ 
+ class SchemaTest(TestBase):
+ 
++    def test_schema(self):
++        metadata = MetaData(schema='sa_schema')
++        t1 = str(schema.CreateSchema(metadata).compile(bind=testing.db))
++        t2 = str(schema.DropSchema(metadata).compile(bind=testing.db))
++        t3 = str(schema.DropSchema(metadata, cascade=True).compile(bind=testing.db))
++
++        assert t1 == "CREATE SCHEMA sa_schema"
++        assert t2 == "DROP SCHEMA sa_schema"
++        assert t3 == "DROP SCHEMA sa_schema CASCADE"
++
+     def test_iteration(self):
+         metadata = MetaData()
+         table1 = Table('table1', metadata,
+@@ -893,6 +903,45 @@
+         finally:
+             metadata.drop_all()
+ 
++    @testing.crashes('firebird', 'No schema support')
++    @testing.fails_on('sqlite', 'FIXME: unknown')
++    # fixme: revisit these below.
++    @testing.fails_on('access', 'FIXME: unknown')
++    @testing.fails_on('sybase', 'FIXME: unknown')
++    def test_explicit_default_schema_metadata(self):
++        engine = testing.db
++
++        if testing.against('sqlite'):
++            # Works for CREATE TABLE main.foo, SELECT FROM main.foo, etc.,
++            # but fails on:
++            #   FOREIGN KEY(col2) REFERENCES main.table1 (col1)
++            schema = 'main'
++        else:
++            schema = engine.dialect.default_schema_name
++
++        assert bool(schema)
++        
++        metadata = MetaData(engine, schema=schema)
++        table1 = Table('table1', metadata,
++                       Column('col1', sa.Integer, primary_key=True),
++                       test_needs_fk=True)
++        table2 = Table('table2', metadata,
++                       Column('col1', sa.Integer, primary_key=True),
++                       Column('col2', sa.Integer,
++                              sa.ForeignKey('%s.table1.col1' % schema)),
++                       test_needs_fk=True)
++        try:
++            metadata.create_all()
++            metadata.create_all(checkfirst=True)
++            assert len(metadata.tables) == 2
++            metadata.clear()
++
++            table1 = Table('table1', metadata, autoload=True)
++            table2 = Table('table2', metadata, autoload=True)
++            assert len(metadata.tables) == 2
++        finally:
++            metadata.drop_all()
++
+ 
+ class HasSequenceTest(TestBase):
+ 
+@@ -926,7 +975,15 @@
+         testing.db.execute(schema.DropSequence(s2))
+         eq_(testing.db.dialect.has_sequence(testing.db, 'user_id_seq', schema=test_schema), False)
+         eq_(testing.db.dialect.has_sequence(testing.db, 'user_id_seq'), False)
+-        
++
++
++class HasSchemaTest(TestBase):
++
++    @testing.requires.schemas
++    def test_has_schema(self):
++        eq_(testing.db.dialect.has_schema(testing.db, 'test_schema'), True)
++        eq_(testing.db.dialect.has_schema(testing.db, 'sa_fake_schema_123'), False)
++
+ # Tests related to engine.reflection
+ 
+ 

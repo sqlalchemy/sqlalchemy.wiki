@@ -1,0 +1,1281 @@
+$python quote_bom_uploader_ng.py
+
+2012-04-17 18:35:17,740 - quote_bom_uploader_ng - 806 - INFO - START--> quote_bom_uploader_ng.py...
+2012-04-17 18:35:19,282 INFO sqlalchemy.engine.base.Engine SELECT USER FROM DUAL
+2012-04-17 18:35:19,282 INFO sqlalchemy.engine.base.Engine {}
+2012-04-17 18:35:20,670 INFO sqlalchemy.engine.base.Engine BEGIN (implicit)
+2012-04-17 18:35:20,671 INFO sqlalchemy.engine.base.Engine INSERT INTO "EQDB_QUOTEBOM2" (id, message_id, opportunity_id, quote_id, sender, username, date_received, date_uploaded, is_uploaded, quote_bom_name, quote_bom_xml, quote_bom_cpq_name, quote_bom_cpq_xml) VALUES (:id, :message_id, :opportunity_id, :quote_id, :sender, :username, :date_received, :date_uploaded, :is_uploaded, :quote_bom_name, :quote_bom_xml, :quote_bom_cpq_name, :quote_bom_cpq_xml)
+2012-04-17 18:35:20,671 INFO sqlalchemy.engine.base.Engine {'username': '', 'is_uploaded': 0, 'sender': '', 'quote_bom_name': 'quote_bom_test.xml', 'quote_bom_cpq_name': '', 'date_received': datetime.datetime(2012, 4, 17, 17, 35, 17, 741000), 'quote_bom_xml': 'PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHF1b3RlX2JvbT4KCTxtZXNzYWdlX2hlYWRlcj4KCQk8c2VuZGVyPnF1b3RlYm9teGxzPC9zZW5kZXI+CgkJPHJlY2VpdmVyPkVRREI8L3JlY2VpdmVyPgoJCTxtZXNzYWdlX2FjdGlvbj5jcmVhdGU8L21lc3NhZ2VfYWN0aW9uPgoJCTxtZXNzYWdlX2lkPjkyQkMyRjNGOTdGQzQ1RDM5MDkwRjY1RUUxQTJENDQ4PC9tZXNzYWdlX2lkPgoJCTx0aW1lc3RhbXA+MjcwMzEyMTMzNjA5PC90aW1lc3RhbXA+Cgk8L21lc3NhZ2VfaGVhZGVyPgoJPGhlYWRlcj4KCQk8b3BwaWQ+T1AtMDAzMzY4OTwvb3BwaWQ+CgkJPHF1b3RlX251bWJlcj4yNDA0MTwvcXVvdGVfbnVtYmVyPgoJCTxwcm9qZWN0X251bWJlcj48L3Byb2plY3RfbnVtYmVyPgoJCTx1c2VyPmpjYXNzYWR5PC91c2VyPgoJPC9oZWFkZXI+Cgk8ZGV0YWlsPgoJCTxsaW5lX2l0ZW1zPgoJCQk8bGluZV9pdGVtPgoJCQkJPG9yZGVyY29kZT4xNTAtMDAwMzMtMDE8L29yZGVyY29kZT4KCQkJCTxncm91cGluZz48L2dyb3VwaW5nPgoJCQkJPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CgkJCQk8Z2JhZGRxdHk+OTwvZ2JhZGRxdHk+CgkJCQk8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgoJCQk8L2xpbmVfaXRlbT4KCQkJPGxpbmVfaXRlbT4KCQkJCTxvcmRlcmNvZGU+MTYwLTAwMDExLTAxPC9vcmRlcmNvZGU+CgkJCQk8Z3JvdXBpbmc+PC9ncm91cGluZz4KCQkJCTxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgoJCQkJPGdiYWRkcXR5Pjc8L2diYWRkcXR5PgoJCQkJPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KCQkJPC9saW5lX2l0ZW0+CgkJCTxsaW5lX2l0ZW0+CgkJCQk8b3JkZXJjb2RlPjE3MC0wMDAyMy0wMTwvb3JkZXJjb2RlPgoJCQkJPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CgkJCQk8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KCQkJCTxnYmFkZHF0eT41MDwvZ2JhZGRxdHk+CgkJCQk8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgoJCQk8L2xpbmVfaXRlbT4KCQkJPGxpbmVfaXRlbT4KCQkJCTxvcmRlcmNvZGU+MTcwLTAwMDI1LTAxPC9vcmRlcmNvZGU+CgkJCQk8Z3JvdXBpbmc+PC9ncm91cGluZz4KCQkJCTxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgoJCQkJPGdiYWRkcXR5Pjk8L2diYWRkcXR5PgoJCQkJPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KCQkJPC9saW5lX2l0ZW0+CgkJCTxsaW5lX2l0ZW0+CgkJCQk8b3JkZXJjb2RlPjU3NS0wMDAwOS0wMTwvb3JkZXJjb2RlPgoJCQkJPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CgkJCQk8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KCQkJCTxnYmFkZHF0eT42NDwvZ2JhZGRxdHk+CgkJCQk8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgoJCQk8L2xpbmVfaXRlbT4KCQkJPGxpbmVfaXRlbT4KCQkJCTxvcmRlcmNvZGU+MTczLTAwMDAxLTAxPC9vcmRlcmNvZGU+CgkJCQk8Z3JvdXBpbmc+PC9ncm91cGluZz4KCQkJCTxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgoJCQkJPGdiYWRkcXR5PjQzPC9nYmFkZHF0eT4KCQkJCTxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CgkJCTwvbGluZV9pdGVtPgoJCQk8bGluZV9pdGVtPgoJCQkJPG9yZGVyY29kZT4xNzgtMDAwMjctMDE8L29yZGVyY29kZT4KCQkJCTxncm91cGluZz48L2dyb3VwaW5nPgoJCQkJPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CgkJCQk8Z2JhZGRxdHk+NDM8L2diYWRkcXR5PgoJCQkJPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KCQkJPC9saW5lX2l0ZW0+CgkJCTxsaW5lX2l0ZW0+CgkJCQk8b3JkZXJjb2RlPjIwOTAwMS0yNTM8L29yZGVyY29kZT4KCQkJCTxncm91cGluZz48L2dyb3VwaW5nPgoJCQkJPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CgkJCQk8Z2JhZGRxdHk+NDM8L2diYWRkcXR5PgoJCQkJPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KCQkJPC9saW5lX2l0ZW0+CgkJCTxsaW5lX2l0ZW0+CgkJCQk8b3JkZXJjb2RlPjIwOTAwMS0yNDk8L29yZGVyY29kZT4KCQkJCTxncm91cGluZz48L2dyb3VwaW5nPgoJCQkJPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CgkJCQk8Z2JhZGRxdHk+OTwvZ2JhZGRxdHk+CgkJCQk8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgoJCQk8L2xpbmVfaXRlbT4KCQkJPGxpbmVfaXRlbT4KCQkJCTxvcmRlcmNvZGU+MjA5NTYxLTA1MDwvb3JkZXJjb2RlPgoJCQkJPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CgkJCQk8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KCQkJCTxnYmFkZHF0eT4xNjwvZ2JhZGRxdHk+CgkJCQk8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgoJCQk8L2xpbmVfaXRlbT4KCQkJPGxpbmVfaXRlbT4KCQkJCTxvcmRlcmNvZGU+ODE3NzUwLTUyNjwvb3JkZXJjb2RlPgoJCQkJPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CgkJCQk8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KCQkJCTxnYmFkZHF0eT4xNDwvZ2JhZGRxdHk+CgkJCQk8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgoJCQk8L2xpbmVfaXRlbT4KCQkJPGxpbmVfaXRlbT4KCQkJCTxvcmRlcmNvZGU+ODE0NjI4LTAyODwvb3JkZXJjb2RlPgoJCQkJPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CgkJCQk8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KCQkJCTxnYmFkZHF0eT4xNjwvZ2JhZGRxdHk+CgkJCQk8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgoJCQk8L2xpbmVfaXRlbT4KCQkJPGxpbmVfaXRlbT4KCQkJCTxvcmRlcmNvZGU+MjA5NTYyLTA1MDwvb3JkZXJjb2RlPgoJCQkJPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CgkJCQk8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KCQkJCTxnYmFkZHF0eT43PC9nYmFkZHF0eT4KCQkJCTxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CgkJCTwvbGluZV9pdGVtPgoJCQk8bGluZV9pdGVtPgoJCQkJPG9yZGVyY29kZT4yMDkwMDEtMjUwPC9vcmRlcmNvZGU+CgkJCQk8Z3JvdXBpbmc+PC9ncm91cGluZz4KCQkJCTxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgoJCQkJPGdiYWRkcXR5PjE2PC9nYmFkZHF0eT4KCQkJCTxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CgkJCTwvbGluZV9pdGVtPgoJCQk8bGluZV9pdGVtPgoJCQkJPG9yZGVyY29kZT4yMDkwMDEtMjUxPC9vcmRlcmNvZGU+CgkJCQk8Z3JvdXBpbmc+PC9ncm91cGluZz4KCQkJCTxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgoJCQkJPGdiYWRkcXR5PjE2PC9nYmFkZHF0eT4KCQkJCTxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CgkJCTwvbGluZV9pdGVtPgoJCQk8bGluZV9pdGVtPgoJCQkJPG9yZGVyY29kZT4yMDc5MTMtMDI1PC9vcmRlcmNvZGU+CgkJCQk8Z3JvdXBpbmc+PC9ncm91cGluZz4KCQkJCTxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgoJCQkJPGdiYWRkcXR5Pjk8L2diYWRkcXR5PgoJCQkJPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KCQkJPC9saW5lX2l0ZW0+CgkJCTxsaW5lX2l0ZW0+CgkJCQk8b3JkZXJjb2RlPjE5MC0wMDAxNS0wMTwvb3JkZXJjb2RlPgoJCQkJPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CgkJCQk8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KCQkJCTxnYmFkZHF0eT45PC9nYmFkZHF0eT4KCQkJCTxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CgkJCTwvbGluZV9pdGVtPgoJCQk8bGluZV9pdGVtPgoJCQkJPG9yZGVyY29kZT4xOTYtMDAwMDctMDE8L29yZGVyY29kZT4KCQkJCTxncm91cGluZz48L2dyb3VwaW5nPgoJCQkJPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CgkJCQk8Z2JhZGRxdHk+OTwvZ2JhZGRxdHk+CgkJCQk8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgoJCQk8L2xpbmVfaXRlbT4KCQkJPGxpbmVfaXRlbT4KCQkJCTxvcmRlcmNvZGU+MTk2LTAwMDA4LTAxPC9vcmRlcmNvZGU+CgkJCQk8Z3JvdXBpbmc+PC9ncm91cGluZz4KCQkJCTxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgoJCQkJPGdiYWRkcXR5Pjc8L2diYWRkcXR5PgoJCQkJPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KCQkJPC9saW5lX2l0ZW0+CgkJCTxsaW5lX2l0ZW0+CgkJCQk8b3JkZXJjb2RlPjE5Ni0wMDAxMi0wMTwvb3JkZXJjb2RlPgoJCQkJPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CgkJCQk8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KCQkJCTxnYmFkZHF0eT45PC9nYmFkZHF0eT4KCQkJCTxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CgkJCTwvbGluZV9pdGVtPgoJCQk8bGluZV9pdGVtPgoJCQkJPG9yZGVyY29kZT4xOTItMDAwMzAtMDE8L29yZGVyY29kZT4KCQkJCTxncm91cGluZz48L2dyb3VwaW5nPgoJCQkJPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CgkJCQk8Z2JhZGRxdHk+OTwvZ2JhZGRxdHk+CgkJCQk8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgoJCQk8L2xpbmVfaXRlbT4KCQkJPGxpbmVfaXRlbT4KCQkJCTxvcmRlcmNvZGU+MTkxLTAwMDAzLTEzPC9vcmRlcmNvZGU+CgkJCQk8Z3JvdXBpbmc+PC9ncm91cGluZz4KCQkJCTxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgoJCQkJPGdiYWRkcXR5Pjc8L2diYWRkcXR5PgoJCQkJPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KCQkJPC9saW5lX2l0ZW0+CgkJCTxsaW5lX2l0ZW0+CgkJCQk8b3JkZXJjb2RlPjE5Ni0wMDAxOC0wMTwvb3JkZXJjb2RlPgoJCQkJPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CgkJCQk8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KCQkJCTxnYmFkZHF0eT43PC9nYmFkZHF0eT4KCQkJCTxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CgkJCTwvbGluZV9pdGVtPgoJCQk8bGluZV9pdGVtPgoJCQkJPG9yZGVyY29kZT4xOTYtMDAwMTktMDE8L29yZGVyY29kZT4KCQkJCTxncm91cGluZz48L2dyb3VwaW5nPgoJCQkJPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CgkJCQk8Z2JhZGRxdHk+NzwvZ2JhZGRxdHk+CgkJCQk8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgoJCQk8L2xpbmVfaXRlbT4KCQkJPGxpbmVfaXRlbT4KCQkJCTxvcmRlcmNvZGU+MTk2LTAwMDIwLTAxPC9vcmRlcmNvZGU+CgkJCQk8Z3JvdXBpbmc+PC9ncm91cGluZz4KCQkJCTxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgoJCQkJPGdiYWRkcXR5Pjc8L2diYWRkcXR5PgoJCQkJPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KCQkJPC9saW5lX2l0ZW0+CgkJCTxsaW5lX2l0ZW0+CgkJCQk8b3JkZXJjb2RlPjE5My0wMDAwMi0wMTwvb3JkZXJjb2RlPgoJCQkJPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CgkJCQk8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KCQkJCTxnYmFkZHF0eT43PC9nYmFkZHF0eT4KCQkJCTxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CgkJCTwvbGluZV9pdGVtPgoJCQk8bGluZV9pdGVtPgoJCQkJPG9yZGVyY29kZT4xOTYtMDAwMTYtMDE8L29yZGVyY29kZT4KCQkJCTxncm91cGluZz48L2dyb3VwaW5nPgoJCQkJPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CgkJCQk8Z2JhZGRxdHk+NDQ4NTY8L2diYWRkcXR5PgoJCQkJPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KCQkJPC9saW5lX2l0ZW0+CgkJCTxsaW5lX2l0ZW0+CgkJCQk8b3JkZXJjb2RlPjk1MC0wMDA1NS0wMTwvb3JkZXJjb2RlPgoJCQkJPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CgkJCQk8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KCQkJCTxnYmFkZHF0eT4xNjwvZ2JhZGRxdHk+CgkJCQk8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgoJCQk8L2xpbmVfaXRlbT4KCQkJPGxpbmVfaXRlbT4KCQkJCTxvcmRlcmNvZGU+OTUwLTAwMDAxLTAxLUc2PC9vcmRlcmNvZGU+CgkJCQk8Z3JvdXBpbmc+PC9ncm91cGluZz4KCQkJCTxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgoJCQkJPGdiYWRkcXR5PjE2PC9nYmFkZHF0eT4KCQkJCTxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CgkJCTwvbGluZV9pdGVtPgoJCQk8bGluZV9pdGVtPgoJCQkJPG9yZGVyY29kZT45NTAtMDAwNTktMDE8L29yZGVyY29kZT4KCQkJCTxncm91cGluZz48L2dyb3VwaW5nPgoJCQkJPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CgkJCQk8Z2JhZGRxdHk+MTY8L2diYWRkcXR5PgoJCQkJPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KCQkJPC9saW5lX2l0ZW0+CgkJCTxsaW5lX2l0ZW0+CgkJCQk8b3JkZXJjb2RlPjk1MC0wMDAyOS0wMTwvb3JkZXJjb2RlPgoJCQkJPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CgkJCQk8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KCQkJCTxnYmFkZHF0eT4xNjwvZ2JhZGRxdHk+CgkJCQk8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgoJCQk8L2xpbmVfaXRlbT4KCQkJPGxpbmVfaXRlbT4KCQkJCTxvcmRlcmNvZGU+OTUwLTAwMDMwLTAxPC9vcmRlcmNvZGU+CgkJCQk8Z3JvdXBpbmc+PC9ncm91cGluZz4KCQkJCTxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgoJCQkJPGdiYWRkcXR5PjIwPC9nYmFkZHF0eT4KCQkJCTxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CgkJCTwvbGluZV9pdGVtPgoJCQk8bGluZV9pdGVtPgoJCQkJPG9yZGVyY29kZT45NTAtMDAwMzEtMDE8L29yZGVyY29kZT4KCQkJCTxncm91cGluZz48L2dyb3VwaW5nPgoJCQkJPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CgkJCQk8Z2JhZGRxdHk+MTY8L2diYWRkcXR5PgoJCQkJPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KCQkJPC9saW5lX2l0ZW0+CgkJCTxsaW5lX2l0ZW0+CgkJCQk8b3JkZXJjb2RlPjk1MC0wMDA0My0wMTwvb3JkZXJjb2RlPgoJCQkJPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CgkJCQk8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KCQkJCTxnYmFkZHF0eT43NzwvZ2JhZGRxdHk+CgkJCQk8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgoJCQk8L2xpbmVfaXRlbT4KCQkJPGxpbmVfaXRlbT4KCQkJCTxvcmRlcmNvZGU+OTUwLTAwMDQ5LTAxPC9vcmRlcmNvZGU+CgkJCQk8Z3JvdXBpbmc+PC9ncm91cGluZz4KCQkJCTxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgoJCQkJPGdiYWRkcXR5PjQzPC9nYmFkZHF0eT4KCQkJCTxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CgkJCTwvbGluZV9pdGVtPgoJCQk8bGluZV9pdGVtPgoJCQkJPG9yZGVyY29kZT45NTAtMDAwNDUtMDE8L29yZGVyY29kZT4KCQkJCTxncm91cGluZz48L2dyb3VwaW5nPgoJCQkJPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CgkJCQk8Z2JhZGRxdHk+NzwvZ2JhZGRxdHk+CgkJCQk8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgoJCQk8L2xpbmVfaXRlbT4KCQkJPGxpbmVfaXRlbT4KCQkJCTxvcmRlcmNvZGU+OTUwLTAwMDQ3LTAxPC9vcmRlcmNvZGU+CgkJCQk8Z3JvdXBpbmc+PC9ncm91cGluZz4KCQkJCTxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgoJCQkJPGdiYWRkcXR5PjE2PC9nYmFkZHF0eT4KCQkJCTxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CgkJCTwvbGluZV9pdGVtPgoJCTwvbGluZV9pdGVtcz4KCTwvZGV0YWlsPgo8L3F1b3RlX2JvbT4K', 'id': '1362ed69-5e5c-44f7-8cc8-dd7a1f504088', 'quote_id': '', 'quote_bom_cpq_xml': '', 'message_id': '', 'date_uploaded': None, 'opportunity_id': ''}
+2012-04-17 18:35:21,025 INFO sqlalchemy.engine.base.Engine COMMIT
+2012-04-17 18:35:21,332 INFO sqlalchemy.engine.base.Engine BEGIN (implicit)
+2012-04-17 18:35:21,332 INFO sqlalchemy.engine.base.Engine SELECT "EQDB_QUOTEBOM2".id AS "EQDB_QUOTEBOM2_id", "EQDB_QUOTEBOM2".message_id AS "EQDB_QUOTEBOM2_message_id", "EQDB_QUOTEBOM2".opportunity_id AS "EQDB_QUOTEBOM2_opportunity_id", "EQDB_QUOTEBOM2".quote_id AS "EQDB_QUOTEBOM2_quote_id", "EQDB_QUOTEBOM2".sender AS "EQDB_QUOTEBOM2_sender", "EQDB_QUOTEBOM2".username AS "EQDB_QUOTEBOM2_username", "EQDB_QUOTEBOM2".date_received AS "EQDB_QUOTEBOM2_date_received", "EQDB_QUOTEBOM2".date_uploaded AS "EQDB_QUOTEBOM2_date_uploaded", "EQDB_QUOTEBOM2".is_uploaded AS "EQDB_QUOTEBOM2_is_uploaded", "EQDB_QUOTEBOM2".quote_bom_name AS "EQDB_QUOTEBOM2_quote_bom_name", "EQDB_QUOTEBOM2".quote_bom_xml AS "EQDB_QUOTEBOM2_quote_bom_xml", "EQDB_QUOTEBOM2".quote_bom_cpq_name AS "EQDB_QUOTEBOM2_quote_bom_1", "EQDB_QUOTEBOM2".quote_bom_cpq_xml AS "EQDB_QUOTEBOM2_quote_bom_2"
+FROM "EQDB_QUOTEBOM2"
+WHERE "EQDB_QUOTEBOM2".id = :param_1
+2012-04-17 18:35:21,332 INFO sqlalchemy.engine.base.Engine {'param_1': '1362ed69-5e5c-44f7-8cc8-dd7a1f504088'}
+2012-04-17 18:35:22,283 - quote_bom_uploader_ng - 749 - DEBUG - message: 1362ed69-5e5c-44f7-8cc8-dd7a1f504088
+2012-04-17 18:35:22,285 INFO sqlalchemy.engine.base.Engine SELECT "EQDB_QUOTEBOM2".id AS "EQDB_QUOTEBOM2_id", "EQDB_QUOTEBOM2".message_id AS "EQDB_QUOTEBOM2_message_id", "EQDB_QUOTEBOM2".opportunity_id AS "EQDB_QUOTEBOM2_opportunity_id", "EQDB_QUOTEBOM2".quote_id AS "EQDB_QUOTEBOM2_quote_id", "EQDB_QUOTEBOM2".sender AS "EQDB_QUOTEBOM2_sender", "EQDB_QUOTEBOM2".username AS "EQDB_QUOTEBOM2_username", "EQDB_QUOTEBOM2".date_received AS "EQDB_QUOTEBOM2_date_received", "EQDB_QUOTEBOM2".date_uploaded AS "EQDB_QUOTEBOM2_date_uploaded", "EQDB_QUOTEBOM2".is_uploaded AS "EQDB_QUOTEBOM2_is_uploaded", "EQDB_QUOTEBOM2".quote_bom_name AS "EQDB_QUOTEBOM2_quote_bom_name", "EQDB_QUOTEBOM2".quote_bom_xml AS "EQDB_QUOTEBOM2_quote_bom_xml", "EQDB_QUOTEBOM2".quote_bom_cpq_name AS "EQDB_QUOTEBOM2_quote_bom_1", "EQDB_QUOTEBOM2".quote_bom_cpq_xml AS "EQDB_QUOTEBOM2_quote_bom_2"
+FROM "EQDB_QUOTEBOM2"
+WHERE "EQDB_QUOTEBOM2".id = :param_1
+2012-04-17 18:35:22,285 INFO sqlalchemy.engine.base.Engine {'param_1': '1362ed69-5e5c-44f7-8cc8-dd7a1f504088'}
+2012-04-17 18:35:23,098 INFO sqlalchemy.engine.base.Engine UPDATE "EQDB_QUOTEBOM2" SET message_id=:message_id, opportunity_id=:opportunity_id, quote_id=:quote_id, sender=:sender WHERE "EQDB_QUOTEBOM2".id = :EQDB_QUOTEBOM2_id
+2012-04-17 18:35:23,099 INFO sqlalchemy.engine.base.Engine {'opportunity_id': u'OP-0033689', 'quote_id': u'24041', 'message_id': u'92BC2F3F97FC45D39090F65EE1A2D448', 'EQDB_QUOTEBOM2_id': '1362ed69-5e5c-44f7-8cc8-dd7a1f504088', 'sender': u'quotebomxls'}
+2012-04-17 18:35:23,259 INFO sqlalchemy.engine.base.Engine COMMIT
+2012-04-17 18:35:23,565 - quote_bom_uploader_ng - 767 - DEBUG - message_id: 92BC2F3F97FC45D39090F65EE1A2D448
+2012-04-17 18:35:23,565 - quote_bom_uploader_ng - 768 - DEBUG - opportunity_id: OP-0033689
+2012-04-17 18:35:23,565 - quote_bom_uploader_ng - 769 - DEBUG - source: quotebomxls
+2012-04-17 18:35:23,565 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:23,565 INFO sqlalchemy.engine.base.Engine {'part_number': '150-00033-01'}
+2012-04-17 18:35:24,042 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:24,042 INFO sqlalchemy.engine.base.Engine {'part_number': '160-00011-01'}
+2012-04-17 18:35:24,516 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:24,516 INFO sqlalchemy.engine.base.Engine {'part_number': '170-00023-01'}
+2012-04-17 18:35:24,990 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:24,990 INFO sqlalchemy.engine.base.Engine {'part_number': '170-00025-01'}
+2012-04-17 18:35:25,463 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:25,463 INFO sqlalchemy.engine.base.Engine {'part_number': '575-00009-01'}
+2012-04-17 18:35:25,936 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:25,936 INFO sqlalchemy.engine.base.Engine {'part_number': '173-00001-01'}
+2012-04-17 18:35:26,410 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:26,410 INFO sqlalchemy.engine.base.Engine {'part_number': '178-00027-01'}
+2012-04-17 18:35:26,905 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:26,905 INFO sqlalchemy.engine.base.Engine {'part_number': '209001-253'}
+2012-04-17 18:35:27,420 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:27,421 INFO sqlalchemy.engine.base.Engine {'part_number': '209001-249'}
+2012-04-17 18:35:27,957 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:27,957 INFO sqlalchemy.engine.base.Engine {'part_number': '209561-050'}
+2012-04-17 18:35:28,536 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:28,536 INFO sqlalchemy.engine.base.Engine {'part_number': '817750-526'}
+2012-04-17 18:35:29,017 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:29,017 INFO sqlalchemy.engine.base.Engine {'part_number': '814628-028'}
+2012-04-17 18:35:29,490 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:29,490 INFO sqlalchemy.engine.base.Engine {'part_number': '209562-050'}
+2012-04-17 18:35:29,964 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:29,964 INFO sqlalchemy.engine.base.Engine {'part_number': '209001-250'}
+2012-04-17 18:35:30,438 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:30,438 INFO sqlalchemy.engine.base.Engine {'part_number': '209001-251'}
+2012-04-17 18:35:30,911 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:30,911 INFO sqlalchemy.engine.base.Engine {'part_number': '207913-025'}
+2012-04-17 18:35:31,384 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:31,384 INFO sqlalchemy.engine.base.Engine {'part_number': '190-00015-01'}
+2012-04-17 18:35:31,857 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:31,857 INFO sqlalchemy.engine.base.Engine {'part_number': '196-00007-01'}
+2012-04-17 18:35:32,328 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:32,328 INFO sqlalchemy.engine.base.Engine {'part_number': '196-00008-01'}
+2012-04-17 18:35:32,801 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:32,801 INFO sqlalchemy.engine.base.Engine {'part_number': '196-00012-01'}
+2012-04-17 18:35:33,276 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:33,276 INFO sqlalchemy.engine.base.Engine {'part_number': '192-00030-01'}
+2012-04-17 18:35:33,747 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:33,747 INFO sqlalchemy.engine.base.Engine {'part_number': '191-00003-13'}
+2012-04-17 18:35:34,220 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:34,220 INFO sqlalchemy.engine.base.Engine {'part_number': '196-00018-01'}
+2012-04-17 18:35:34,691 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:34,691 INFO sqlalchemy.engine.base.Engine {'part_number': '196-00019-01'}
+2012-04-17 18:35:35,164 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:35,164 INFO sqlalchemy.engine.base.Engine {'part_number': '196-00020-01'}
+2012-04-17 18:35:35,637 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:35,637 INFO sqlalchemy.engine.base.Engine {'part_number': '193-00002-01'}
+2012-04-17 18:35:36,109 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:36,109 INFO sqlalchemy.engine.base.Engine {'part_number': '196-00016-01'}
+2012-04-17 18:35:36,582 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:36,582 INFO sqlalchemy.engine.base.Engine {'part_number': '950-00055-01'}
+2012-04-17 18:35:37,055 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:37,055 INFO sqlalchemy.engine.base.Engine {'part_number': '950-00001-01-G6'}
+2012-04-17 18:35:37,528 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:37,528 INFO sqlalchemy.engine.base.Engine {'part_number': '950-00059-01'}
+2012-04-17 18:35:38,000 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:38,000 INFO sqlalchemy.engine.base.Engine {'part_number': '950-00029-01'}
+2012-04-17 18:35:38,621 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:38,621 INFO sqlalchemy.engine.base.Engine {'part_number': '950-00030-01'}
+2012-04-17 18:35:39,094 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:39,094 INFO sqlalchemy.engine.base.Engine {'part_number': '950-00031-01'}
+2012-04-17 18:35:39,678 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:39,678 INFO sqlalchemy.engine.base.Engine {'part_number': '950-00043-01'}
+2012-04-17 18:35:40,203 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:40,203 INFO sqlalchemy.engine.base.Engine {'part_number': '950-00049-01'}
+2012-04-17 18:35:40,677 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:40,677 INFO sqlalchemy.engine.base.Engine {'part_number': '950-00045-01'}
+2012-04-17 18:35:41,148 INFO sqlalchemy.engine.base.Engine  select ( select decode ( mc.segment3
+                   , 'Unknown'
+                   , NULL
+                   , mc.segment3 )      -- product only
+           from apps.mtl_item_categories mic
+              , apps.mtl_category_sets mcs
+              , apps.mtl_categories mc
+          where mic.inventory_item_id = msib.inventory_item_id
+            and mic.organization_id = msib.organization_id
+            and mic.category_set_id = mcs.category_set_id
+            and mic.category_id = mc.category_id
+            and upper ( mcs.category_set_name ) = 'PRODUCT FAMILY' ) category_crm
+                            -- msib.description item_description,
+                            -- msib.inventory_item_status_code item_status,
+                            -- msib.primary_uom_code primary_uom,
+                            -- (select mc.segment3||'.'||mc.segment4
+      from apps.mtl_system_items_b msib
+         , apps.org_organization_definitions ood
+                            -- msib.segment1=EQDB_QUOTEBOM.LINE_ITEM_NAME and
+     where msib.segment1 = :part_number
+       and msib.organization_id = ood.organization_id
+       and ood.organization_code = 'MST'
+2012-04-17 18:35:41,148 INFO sqlalchemy.engine.base.Engine {'part_number': '950-00047-01'}
+2012-04-17 18:35:41,624 - quote_bom_uploader_ng - 774 - DEBUG - qbc xml: <?xml version='1.0' encoding='UTF-8'?>
+<quote_bom_cpq>
+  <message_header>
+    <sender>EQDB</sender>
+    <receiver>CPQ</receiver>
+    <message_action>create</message_action>
+    <message_id>079ee344-c854-4cbf-8903-aabd8d5636bd</message_id>
+    <timestamp>2012-04-17T17:35:23.565000</timestamp>
+  </message_header>
+  <header>
+    <oppid>OP-0033689</oppid>
+    <quote_number>24041</quote_number>
+    <project_number></project_number>
+    <user>jcassady</user>
+  </header>
+  <detail>
+    <line_items>
+      <line_item>
+        <ordercode>150-00033-01</ordercode>
+        <product>SYSTEMS</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>9</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>160-00011-01</ordercode>
+        <product>CARDS</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>7</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>170-00023-01</ordercode>
+        <product>CARDS</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>50</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>170-00025-01</ordercode>
+        <product>CARDS</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>9</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>575-00009-01</ordercode>
+        <product>CARDS</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>64</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>173-00001-01</ordercode>
+        <product>CARDS</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>43</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>178-00027-01</ordercode>
+        <product>CARDS</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>43</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>209001-253</ordercode>
+        <product>DEFAULT</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>43</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>209001-249</ordercode>
+        <product>DEFAULT</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>9</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>209561-050</ordercode>
+        <product>DEFAULT</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>16</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>817750-526</ordercode>
+        <product>CARDS</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>14</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>814628-028</ordercode>
+        <product>DEFAULT</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>16</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>209562-050</ordercode>
+        <product>DEFAULT</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>7</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>209001-250</ordercode>
+        <product>DEFAULT</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>16</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>209001-251</ordercode>
+        <product>DEFAULT</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>16</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>207913-025</ordercode>
+        <product>CARDS</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>9</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>190-00015-01</ordercode>
+        <product>SOFTWARE</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>9</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>196-00007-01</ordercode>
+        <product>SOFTWARE</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>9</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>196-00008-01</ordercode>
+        <product>SOFTWARE</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>7</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>196-00012-01</ordercode>
+        <product>SOFTWARE</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>9</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>192-00030-01</ordercode>
+        <product>SOFTWARE</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>9</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>191-00003-13</ordercode>
+        <product>SOFTWARE</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>7</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>196-00018-01</ordercode>
+        <product>SOFTWARE</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>7</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>196-00019-01</ordercode>
+        <product>CARDS</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>7</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>196-00020-01</ordercode>
+        <product>SOFTWARE</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>7</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>193-00002-01</ordercode>
+        <product>SOFTWARE</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>7</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>196-00016-01</ordercode>
+        <product>SOFTWARE</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>44856</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>950-00055-01</ordercode>
+        <product>PROFESSIONAL SERVICES</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>16</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>950-00001-01-G6</ordercode>
+        <product>PROFESSIONAL SERVICES</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>16</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>950-00059-01</ordercode>
+        <product>PROFESSIONAL SERVICES</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>16</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>950-00029-01</ordercode>
+        <product>PROFESSIONAL SERVICES</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>16</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>950-00030-01</ordercode>
+        <product>PROFESSIONAL SERVICES</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>20</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>950-00031-01</ordercode>
+        <product>PROFESSIONAL SERVICES</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>16</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>950-00043-01</ordercode>
+        <product>PROFESSIONAL SERVICES</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>77</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>950-00049-01</ordercode>
+        <product>PROFESSIONAL SERVICES</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>43</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>950-00045-01</ordercode>
+        <product>PROFESSIONAL SERVICES</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>7</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+      <line_item>
+        <ordercode>950-00047-01</ordercode>
+        <product>PROFESSIONAL SERVICES</product>
+        <element></element>
+        <grouping></grouping>
+        <spec_number></spec_number>
+        <gbaddqty>16</gbaddqty>
+        <custaddqty>0</custaddqty>
+      </line_item>
+    </line_items>
+  </detail>
+</quote_bom_cpq>
+
+2012-04-17 18:35:41,625 INFO sqlalchemy.engine.base.Engine BEGIN (implicit)
+2012-04-17 18:35:41,627 INFO sqlalchemy.engine.base.Engine SELECT "EQDB_QUOTEBOM2".id AS "EQDB_QUOTEBOM2_id", "EQDB_QUOTEBOM2".message_id AS "EQDB_QUOTEBOM2_message_id", "EQDB_QUOTEBOM2".opportunity_id AS "EQDB_QUOTEBOM2_opportunity_id", "EQDB_QUOTEBOM2".quote_id AS "EQDB_QUOTEBOM2_quote_id", "EQDB_QUOTEBOM2".sender AS "EQDB_QUOTEBOM2_sender", "EQDB_QUOTEBOM2".username AS "EQDB_QUOTEBOM2_username", "EQDB_QUOTEBOM2".date_received AS "EQDB_QUOTEBOM2_date_received", "EQDB_QUOTEBOM2".date_uploaded AS "EQDB_QUOTEBOM2_date_uploaded", "EQDB_QUOTEBOM2".is_uploaded AS "EQDB_QUOTEBOM2_is_uploaded", "EQDB_QUOTEBOM2".quote_bom_name AS "EQDB_QUOTEBOM2_quote_bom_name", "EQDB_QUOTEBOM2".quote_bom_xml AS "EQDB_QUOTEBOM2_quote_bom_xml", "EQDB_QUOTEBOM2".quote_bom_cpq_xml AS "EQDB_QUOTEBOM2_quote_bom_1"
+FROM "EQDB_QUOTEBOM2"
+WHERE "EQDB_QUOTEBOM2".id = :param_1
+2012-04-17 18:35:41,627 INFO sqlalchemy.engine.base.Engine {'param_1': '1362ed69-5e5c-44f7-8cc8-dd7a1f504088'}
+2012-04-17 18:35:42,423 INFO sqlalchemy.engine.base.Engine UPDATE "EQDB_QUOTEBOM2" SET quote_bom_cpq_name=:quote_bom_cpq_name WHERE "EQDB_QUOTEBOM2".id = :EQDB_QUOTEBOM2_id
+2012-04-17 18:35:42,423 INFO sqlalchemy.engine.base.Engine {'quote_bom_cpq_name': 'quote_bom_cpq_quotebomxls_jcassady_OP-0033689_079ee344-c854-4cbf-8903-aabd8d5636bd.xml', 'EQDB_QUOTEBOM2_id': '1362ed69-5e5c-44f7-8cc8-dd7a1f504088'}
+2012-04-17 18:35:42,579 INFO sqlalchemy.engine.base.Engine COMMIT
+2012-04-17 18:35:42,885 INFO sqlalchemy.engine.base.Engine BEGIN (implicit)
+2012-04-17 18:35:42,887 INFO sqlalchemy.engine.base.Engine SELECT "EQDB_QUOTEBOM2".id AS "EQDB_QUOTEBOM2_id", "EQDB_QUOTEBOM2".message_id AS "EQDB_QUOTEBOM2_message_id", "EQDB_QUOTEBOM2".opportunity_id AS "EQDB_QUOTEBOM2_opportunity_id", "EQDB_QUOTEBOM2".quote_id AS "EQDB_QUOTEBOM2_quote_id", "EQDB_QUOTEBOM2".sender AS "EQDB_QUOTEBOM2_sender", "EQDB_QUOTEBOM2".username AS "EQDB_QUOTEBOM2_username", "EQDB_QUOTEBOM2".date_received AS "EQDB_QUOTEBOM2_date_received", "EQDB_QUOTEBOM2".date_uploaded AS "EQDB_QUOTEBOM2_date_uploaded", "EQDB_QUOTEBOM2".is_uploaded AS "EQDB_QUOTEBOM2_is_uploaded", "EQDB_QUOTEBOM2".quote_bom_name AS "EQDB_QUOTEBOM2_quote_bom_name", "EQDB_QUOTEBOM2".quote_bom_xml AS "EQDB_QUOTEBOM2_quote_bom_xml", "EQDB_QUOTEBOM2".quote_bom_cpq_name AS "EQDB_QUOTEBOM2_quote_bom_1"
+FROM "EQDB_QUOTEBOM2"
+WHERE "EQDB_QUOTEBOM2".id = :param_1
+2012-04-17 18:35:42,887 INFO sqlalchemy.engine.base.Engine {'param_1': '1362ed69-5e5c-44f7-8cc8-dd7a1f504088'}
+2012-04-17 18:35:43,680 INFO sqlalchemy.engine.base.Engine UPDATE "EQDB_QUOTEBOM2" SET quote_bom_cpq_xml=:quote_bom_cpq_xml WHERE "EQDB_QUOTEBOM2".id = :EQDB_QUOTEBOM2_id
+2012-04-17 18:35:43,680 INFO sqlalchemy.engine.base.Engine {'EQDB_QUOTEBOM2_id': '1362ed69-5e5c-44f7-8cc8-dd7a1f504088', 'quote_bom_cpq_xml': 'PD94bWwgdmVyc2lvbj0nMS4wJyBlbmNvZGluZz0nVVRGLTgnPz4KPHF1b3RlX2JvbV9jcHE+CiAgPG1lc3NhZ2VfaGVhZGVyPgogICAgPHNlbmRlcj5FUURCPC9zZW5kZXI+CiAgICA8cmVjZWl2ZXI+Q1BRPC9yZWNlaXZlcj4KICAgIDxtZXNzYWdlX2FjdGlvbj5jcmVhdGU8L21lc3NhZ2VfYWN0aW9uPgogICAgPG1lc3NhZ2VfaWQ+MDc5ZWUzNDQtYzg1NC00Y2JmLTg5MDMtYWFiZDhkNTYzNmJkPC9tZXNzYWdlX2lkPgogICAgPHRpbWVzdGFtcD4yMDEyLTA0LTE3VDE3OjM1OjIzLjU2NTAwMDwvdGltZXN0YW1wPgogIDwvbWVzc2FnZV9oZWFkZXI+CiAgPGhlYWRlcj4KICAgIDxvcHBpZD5PUC0wMDMzNjg5PC9vcHBpZD4KICAgIDxxdW90ZV9udW1iZXI+MjQwNDE8L3F1b3RlX251bWJlcj4KICAgIDxwcm9qZWN0X251bWJlcj48L3Byb2plY3RfbnVtYmVyPgogICAgPHVzZXI+amNhc3NhZHk8L3VzZXI+CiAgPC9oZWFkZXI+CiAgPGRldGFpbD4KICAgIDxsaW5lX2l0ZW1zPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+MTUwLTAwMDMzLTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+U1lTVEVNUzwvcHJvZHVjdD4KICAgICAgICA8ZWxlbWVudD48L2VsZW1lbnQ+CiAgICAgICAgPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CiAgICAgICAgPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CiAgICAgICAgPGdiYWRkcXR5Pjk8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+MTYwLTAwMDExLTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+Q0FSRFM8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT43PC9nYmFkZHF0eT4KICAgICAgICA8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgogICAgICA8L2xpbmVfaXRlbT4KICAgICAgPGxpbmVfaXRlbT4KICAgICAgICA8b3JkZXJjb2RlPjE3MC0wMDAyMy0wMTwvb3JkZXJjb2RlPgogICAgICAgIDxwcm9kdWN0PkNBUkRTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+NTA8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+MTcwLTAwMDI1LTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+Q0FSRFM8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT45PC9nYmFkZHF0eT4KICAgICAgICA8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgogICAgICA8L2xpbmVfaXRlbT4KICAgICAgPGxpbmVfaXRlbT4KICAgICAgICA8b3JkZXJjb2RlPjU3NS0wMDAwOS0wMTwvb3JkZXJjb2RlPgogICAgICAgIDxwcm9kdWN0PkNBUkRTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+NjQ8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+MTczLTAwMDAxLTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+Q0FSRFM8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT40MzwvZ2JhZGRxdHk+CiAgICAgICAgPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KICAgICAgPC9saW5lX2l0ZW0+CiAgICAgIDxsaW5lX2l0ZW0+CiAgICAgICAgPG9yZGVyY29kZT4xNzgtMDAwMjctMDE8L29yZGVyY29kZT4KICAgICAgICA8cHJvZHVjdD5DQVJEUzwvcHJvZHVjdD4KICAgICAgICA8ZWxlbWVudD48L2VsZW1lbnQ+CiAgICAgICAgPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CiAgICAgICAgPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CiAgICAgICAgPGdiYWRkcXR5PjQzPC9nYmFkZHF0eT4KICAgICAgICA8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgogICAgICA8L2xpbmVfaXRlbT4KICAgICAgPGxpbmVfaXRlbT4KICAgICAgICA8b3JkZXJjb2RlPjIwOTAwMS0yNTM8L29yZGVyY29kZT4KICAgICAgICA8cHJvZHVjdD5ERUZBVUxUPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+NDM8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+MjA5MDAxLTI0OTwvb3JkZXJjb2RlPgogICAgICAgIDxwcm9kdWN0PkRFRkFVTFQ8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT45PC9nYmFkZHF0eT4KICAgICAgICA8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgogICAgICA8L2xpbmVfaXRlbT4KICAgICAgPGxpbmVfaXRlbT4KICAgICAgICA8b3JkZXJjb2RlPjIwOTU2MS0wNTA8L29yZGVyY29kZT4KICAgICAgICA8cHJvZHVjdD5ERUZBVUxUPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+MTY8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+ODE3NzUwLTUyNjwvb3JkZXJjb2RlPgogICAgICAgIDxwcm9kdWN0PkNBUkRTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+MTQ8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+ODE0NjI4LTAyODwvb3JkZXJjb2RlPgogICAgICAgIDxwcm9kdWN0PkRFRkFVTFQ8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT4xNjwvZ2JhZGRxdHk+CiAgICAgICAgPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KICAgICAgPC9saW5lX2l0ZW0+CiAgICAgIDxsaW5lX2l0ZW0+CiAgICAgICAgPG9yZGVyY29kZT4yMDk1NjItMDUwPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+REVGQVVMVDwvcHJvZHVjdD4KICAgICAgICA8ZWxlbWVudD48L2VsZW1lbnQ+CiAgICAgICAgPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CiAgICAgICAgPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CiAgICAgICAgPGdiYWRkcXR5Pjc8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+MjA5MDAxLTI1MDwvb3JkZXJjb2RlPgogICAgICAgIDxwcm9kdWN0PkRFRkFVTFQ8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT4xNjwvZ2JhZGRxdHk+CiAgICAgICAgPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KICAgICAgPC9saW5lX2l0ZW0+CiAgICAgIDxsaW5lX2l0ZW0+CiAgICAgICAgPG9yZGVyY29kZT4yMDkwMDEtMjUxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+REVGQVVMVDwvcHJvZHVjdD4KICAgICAgICA8ZWxlbWVudD48L2VsZW1lbnQ+CiAgICAgICAgPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CiAgICAgICAgPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CiAgICAgICAgPGdiYWRkcXR5PjE2PC9nYmFkZHF0eT4KICAgICAgICA8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgogICAgICA8L2xpbmVfaXRlbT4KICAgICAgPGxpbmVfaXRlbT4KICAgICAgICA8b3JkZXJjb2RlPjIwNzkxMy0wMjU8L29yZGVyY29kZT4KICAgICAgICA8cHJvZHVjdD5DQVJEUzwvcHJvZHVjdD4KICAgICAgICA8ZWxlbWVudD48L2VsZW1lbnQ+CiAgICAgICAgPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CiAgICAgICAgPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CiAgICAgICAgPGdiYWRkcXR5Pjk8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+MTkwLTAwMDE1LTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+U09GVFdBUkU8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT45PC9nYmFkZHF0eT4KICAgICAgICA8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgogICAgICA8L2xpbmVfaXRlbT4KICAgICAgPGxpbmVfaXRlbT4KICAgICAgICA8b3JkZXJjb2RlPjE5Ni0wMDAwNy0wMTwvb3JkZXJjb2RlPgogICAgICAgIDxwcm9kdWN0PlNPRlRXQVJFPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+OTwvZ2JhZGRxdHk+CiAgICAgICAgPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KICAgICAgPC9saW5lX2l0ZW0+CiAgICAgIDxsaW5lX2l0ZW0+CiAgICAgICAgPG9yZGVyY29kZT4xOTYtMDAwMDgtMDE8L29yZGVyY29kZT4KICAgICAgICA8cHJvZHVjdD5TT0ZUV0FSRTwvcHJvZHVjdD4KICAgICAgICA8ZWxlbWVudD48L2VsZW1lbnQ+CiAgICAgICAgPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CiAgICAgICAgPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CiAgICAgICAgPGdiYWRkcXR5Pjc8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+MTk2LTAwMDEyLTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+U09GVFdBUkU8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT45PC9nYmFkZHF0eT4KICAgICAgICA8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgogICAgICA8L2xpbmVfaXRlbT4KICAgICAgPGxpbmVfaXRlbT4KICAgICAgICA8b3JkZXJjb2RlPjE5Mi0wMDAzMC0wMTwvb3JkZXJjb2RlPgogICAgICAgIDxwcm9kdWN0PlNPRlRXQVJFPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+OTwvZ2JhZGRxdHk+CiAgICAgICAgPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KICAgICAgPC9saW5lX2l0ZW0+CiAgICAgIDxsaW5lX2l0ZW0+CiAgICAgICAgPG9yZGVyY29kZT4xOTEtMDAwMDMtMTM8L29yZGVyY29kZT4KICAgICAgICA8cHJvZHVjdD5TT0ZUV0FSRTwvcHJvZHVjdD4KICAgICAgICA8ZWxlbWVudD48L2VsZW1lbnQ+CiAgICAgICAgPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CiAgICAgICAgPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CiAgICAgICAgPGdiYWRkcXR5Pjc8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+MTk2LTAwMDE4LTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+U09GVFdBUkU8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT43PC9nYmFkZHF0eT4KICAgICAgICA8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgogICAgICA8L2xpbmVfaXRlbT4KICAgICAgPGxpbmVfaXRlbT4KICAgICAgICA8b3JkZXJjb2RlPjE5Ni0wMDAxOS0wMTwvb3JkZXJjb2RlPgogICAgICAgIDxwcm9kdWN0PkNBUkRTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+NzwvZ2JhZGRxdHk+CiAgICAgICAgPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KICAgICAgPC9saW5lX2l0ZW0+CiAgICAgIDxsaW5lX2l0ZW0+CiAgICAgICAgPG9yZGVyY29kZT4xOTYtMDAwMjAtMDE8L29yZGVyY29kZT4KICAgICAgICA8cHJvZHVjdD5TT0ZUV0FSRTwvcHJvZHVjdD4KICAgICAgICA8ZWxlbWVudD48L2VsZW1lbnQ+CiAgICAgICAgPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CiAgICAgICAgPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CiAgICAgICAgPGdiYWRkcXR5Pjc8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+MTkzLTAwMDAyLTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+U09GVFdBUkU8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT43PC9nYmFkZHF0eT4KICAgICAgICA8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgogICAgICA8L2xpbmVfaXRlbT4KICAgICAgPGxpbmVfaXRlbT4KICAgICAgICA8b3JkZXJjb2RlPjE5Ni0wMDAxNi0wMTwvb3JkZXJjb2RlPgogICAgICAgIDxwcm9kdWN0PlNPRlRXQVJFPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+NDQ4NTY8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+OTUwLTAwMDU1LTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+UFJPRkVTU0lPTkFMIFNFUlZJQ0VTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+MTY8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+OTUwLTAwMDAxLTAxLUc2PC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+UFJPRkVTU0lPTkFMIFNFUlZJQ0VTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+MTY8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+OTUwLTAwMDU5LTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+UFJPRkVTU0lPTkFMIFNFUlZJQ0VTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+MTY8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+OTUwLTAwMDI5LTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+UFJPRkVTU0lPTkFMIFNFUlZJQ0VTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+MTY8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+OTUwLTAwMDMwLTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+UFJPRkVTU0lPTkFMIFNFUlZJQ0VTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+MjA8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+OTUwLTAwMDMxLTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+UFJPRkVTU0lPTkFMIFNFUlZJQ0VTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+MTY8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+OTUwLTAwMDQzLTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+UFJPRkVTU0lPTkFMIFNFUlZJQ0VTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+Nzc8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+OTUwLTAwMDQ5LTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+UFJPRkVTU0lPTkFMIFNFUlZJQ0VTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+NDM8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+OTUwLTAwMDQ1LTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+UFJPRkVTU0lPTkFMIFNFUlZJQ0VTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+NzwvZ2JhZGRxdHk+CiAgICAgICAgPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KICAgICAgPC9saW5lX2l0ZW0+CiAgICAgIDxsaW5lX2l0ZW0+CiAgICAgICAgPG9yZGVyY29kZT45NTAtMDAwNDctMDE8L29yZGVyY29kZT4KICAgICAgICA8cHJvZHVjdD5QUk9GRVNTSU9OQUwgU0VSVklDRVM8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT4xNjwvZ2JhZGRxdHk+CiAgICAgICAgPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KICAgICAgPC9saW5lX2l0ZW0+CiAgICA8L2xpbmVfaXRlbXM+CiAgPC9kZXRhaWw+CjwvcXVvdGVfYm9tX2NwcT4K'}
+2012-04-17 18:35:44,062 INFO sqlalchemy.engine.base.Engine ROLLBACK
+Traceback (most recent call last):
+  File "quote_bom_uploader_ng.py", line 841, in <module>
+    sys.exit(main())
+  File "quote_bom_uploader_ng.py", line 814, in main
+    process_messages(messages)
+  File "quote_bom_uploader_ng.py", line 784, in process_messages
+    session.commit()
+  File "C:\Users\brmacaul\AppData\Roaming\Python\Python27\site-packages\sqlalchemy\orm\session.py", line 655, in commit
+    self.transaction.commit()
+  File "C:\Users\brmacaul\AppData\Roaming\Python\Python27\site-packages\sqlalchemy\orm\session.py", line 313, in commit
+    self._prepare_impl()
+  File "C:\Users\brmacaul\AppData\Roaming\Python\Python27\site-packages\sqlalchemy\orm\session.py", line 297, in _prepare_impl
+    self.session.flush()
+  File "C:\Users\brmacaul\AppData\Roaming\Python\Python27\site-packages\sqlalchemy\orm\session.py", line 1559, in flush
+    self._flush(objects)
+  File "C:\Users\brmacaul\AppData\Roaming\Python\Python27\site-packages\sqlalchemy\orm\session.py", line 1630, in _flush
+    flush_context.execute()
+  File "C:\Users\brmacaul\AppData\Roaming\Python\Python27\site-packages\sqlalchemy\orm\unitofwork.py", line 331, in execute
+    rec.execute(self)
+  File "C:\Users\brmacaul\AppData\Roaming\Python\Python27\site-packages\sqlalchemy\orm\unitofwork.py", line 475, in execute
+    uow
+  File "C:\Users\brmacaul\AppData\Roaming\Python\Python27\site-packages\sqlalchemy\orm\mapper.py", line 2224, in _save_obj
+    execute(statement, params)
+  File "C:\Users\brmacaul\AppData\Roaming\Python\Python27\site-packages\sqlalchemy\engine\base.py", line 1405, in execute
+    params)
+  File "C:\Users\brmacaul\AppData\Roaming\Python\Python27\site-packages\sqlalchemy\engine\base.py", line 1538, in _execute_clauseelement
+    compiled_sql, distilled_params
+  File "C:\Users\brmacaul\AppData\Roaming\Python\Python27\site-packages\sqlalchemy\engine\base.py", line 1646, in _execute_context
+    context)
+  File "C:\Users\brmacaul\AppData\Roaming\Python\Python27\site-packages\sqlalchemy\engine\base.py", line 1639, in _execute_context
+    context)
+  File "C:\Users\brmacaul\AppData\Roaming\Python\Python27\site-packages\sqlalchemy\engine\default.py", line 330, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.DatabaseError: (DatabaseError) ORA-24816: Expanded non LONG bind data supplied after actual LONG or LOB column
+ 'UPDATE "EQDB_QUOTEBOM2" SET quote_bom_cpq_xml=:quote_bom_cpq_xml WHERE "EQDB_QUOTEBOM2".id = :EQDB_QUOTEBOM2_id' {'EQDB_QUOTEBOM2_id': '1362ed69-5e5c-44f7-8cc8-dd7a1f504088', 'quote_bom_cpq_xml': 'PD94bWwgdmVyc2lvbj0nMS4wJyBlbmNvZGluZz0nVVRGLTgnPz4KPHF1b3RlX2JvbV9jcHE+CiAgPG1lc3NhZ2VfaGVhZGVyPgogICAgPHNlbmRlcj5FUURCPC9zZW5kZXI+CiAgICA8cmVjZWl2ZXI+Q1BRPC9yZWNlaXZlcj4KICAgIDxtZXNzYWdlX2FjdGlvbj5jcmVhdGU8L21lc3NhZ2VfYWN0aW9uPgogICAgPG1lc3NhZ2VfaWQ+MDc5ZWUzNDQtYzg1NC00Y2JmLTg5MDMtYWFiZDhkNTYzNmJkPC9tZXNzYWdlX2lkPgogICAgPHRpbWVzdGFtcD4yMDEyLTA0LTE3VDE3OjM1OjIzLjU2NTAwMDwvdGltZXN0YW1wPgogIDwvbWVzc2FnZV9oZWFkZXI+CiAgPGhlYWRlcj4KICAgIDxvcHBpZD5PUC0wMDMzNjg5PC9vcHBpZD4KICAgIDxxdW90ZV9udW1iZXI+MjQwNDE8L3F1b3RlX251bWJlcj4KICAgIDxwcm9qZWN0X251bWJlcj48L3Byb2plY3RfbnVtYmVyPgogICAgPHVzZXI+amNhc3NhZHk8L3VzZXI+CiAgPC9oZWFkZXI+CiAgPGRldGFpbD4KICAgIDxsaW5lX2l0ZW1zPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+MTUwLTAwMDMzLTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+U1lTVEVNUzwvcHJvZHVjdD4KICAgICAgICA8ZWxlbWVudD48L2VsZW1lbnQ+CiAgICAgICAgPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CiAgICAgICAgPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CiAgICAgICAgPGdiYWRkcXR5Pjk8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+MTYwLTAwMDExLTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+Q0FSRFM8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT43PC9nYmFkZHF0eT4KICAgICAgICA8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgogICAgICA8L2xpbmVfaXRlbT4KICAgICAgPGxpbmVfaXRlbT4KICAgICAgICA8b3JkZXJjb2RlPjE3MC0wMDAyMy0wMTwvb3JkZXJjb2RlPgogICAgICAgIDxwcm9kdWN0PkNBUkRTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+NTA8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+MTcwLTAwMDI1LTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+Q0FSRFM8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT45PC9nYmFkZHF0eT4KICAgICAgICA8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgogICAgICA8L2xpbmVfaXRlbT4KICAgICAgPGxpbmVfaXRlbT4KICAgICAgICA8b3JkZXJjb2RlPjU3NS0wMDAwOS0wMTwvb3JkZXJjb2RlPgogICAgICAgIDxwcm9kdWN0PkNBUkRTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+NjQ8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+MTczLTAwMDAxLTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+Q0FSRFM8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT40MzwvZ2JhZGRxdHk+CiAgICAgICAgPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KICAgICAgPC9saW5lX2l0ZW0+CiAgICAgIDxsaW5lX2l0ZW0+CiAgICAgICAgPG9yZGVyY29kZT4xNzgtMDAwMjctMDE8L29yZGVyY29kZT4KICAgICAgICA8cHJvZHVjdD5DQVJEUzwvcHJvZHVjdD4KICAgICAgICA8ZWxlbWVudD48L2VsZW1lbnQ+CiAgICAgICAgPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CiAgICAgICAgPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CiAgICAgICAgPGdiYWRkcXR5PjQzPC9nYmFkZHF0eT4KICAgICAgICA8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgogICAgICA8L2xpbmVfaXRlbT4KICAgICAgPGxpbmVfaXRlbT4KICAgICAgICA8b3JkZXJjb2RlPjIwOTAwMS0yNTM8L29yZGVyY29kZT4KICAgICAgICA8cHJvZHVjdD5ERUZBVUxUPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+NDM8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+MjA5MDAxLTI0OTwvb3JkZXJjb2RlPgogICAgICAgIDxwcm9kdWN0PkRFRkFVTFQ8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT45PC9nYmFkZHF0eT4KICAgICAgICA8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgogICAgICA8L2xpbmVfaXRlbT4KICAgICAgPGxpbmVfaXRlbT4KICAgICAgICA8b3JkZXJjb2RlPjIwOTU2MS0wNTA8L29yZGVyY29kZT4KICAgICAgICA8cHJvZHVjdD5ERUZBVUxUPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+MTY8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+ODE3NzUwLTUyNjwvb3JkZXJjb2RlPgogICAgICAgIDxwcm9kdWN0PkNBUkRTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+MTQ8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+ODE0NjI4LTAyODwvb3JkZXJjb2RlPgogICAgICAgIDxwcm9kdWN0PkRFRkFVTFQ8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT4xNjwvZ2JhZGRxdHk+CiAgICAgICAgPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KICAgICAgPC9saW5lX2l0ZW0+CiAgICAgIDxsaW5lX2l0ZW0+CiAgICAgICAgPG9yZGVyY29kZT4yMDk1NjItMDUwPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+REVGQVVMVDwvcHJvZHVjdD4KICAgICAgICA8ZWxlbWVudD48L2VsZW1lbnQ+CiAgICAgICAgPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CiAgICAgICAgPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CiAgICAgICAgPGdiYWRkcXR5Pjc8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+MjA5MDAxLTI1MDwvb3JkZXJjb2RlPgogICAgICAgIDxwcm9kdWN0PkRFRkFVTFQ8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT4xNjwvZ2JhZGRxdHk+CiAgICAgICAgPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KICAgICAgPC9saW5lX2l0ZW0+CiAgICAgIDxsaW5lX2l0ZW0+CiAgICAgICAgPG9yZGVyY29kZT4yMDkwMDEtMjUxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+REVGQVVMVDwvcHJvZHVjdD4KICAgICAgICA8ZWxlbWVudD48L2VsZW1lbnQ+CiAgICAgICAgPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CiAgICAgICAgPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CiAgICAgICAgPGdiYWRkcXR5PjE2PC9nYmFkZHF0eT4KICAgICAgICA8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgogICAgICA8L2xpbmVfaXRlbT4KICAgICAgPGxpbmVfaXRlbT4KICAgICAgICA8b3JkZXJjb2RlPjIwNzkxMy0wMjU8L29yZGVyY29kZT4KICAgICAgICA8cHJvZHVjdD5DQVJEUzwvcHJvZHVjdD4KICAgICAgICA8ZWxlbWVudD48L2VsZW1lbnQ+CiAgICAgICAgPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CiAgICAgICAgPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CiAgICAgICAgPGdiYWRkcXR5Pjk8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+MTkwLTAwMDE1LTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+U09GVFdBUkU8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT45PC9nYmFkZHF0eT4KICAgICAgICA8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgogICAgICA8L2xpbmVfaXRlbT4KICAgICAgPGxpbmVfaXRlbT4KICAgICAgICA8b3JkZXJjb2RlPjE5Ni0wMDAwNy0wMTwvb3JkZXJjb2RlPgogICAgICAgIDxwcm9kdWN0PlNPRlRXQVJFPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+OTwvZ2JhZGRxdHk+CiAgICAgICAgPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KICAgICAgPC9saW5lX2l0ZW0+CiAgICAgIDxsaW5lX2l0ZW0+CiAgICAgICAgPG9yZGVyY29kZT4xOTYtMDAwMDgtMDE8L29yZGVyY29kZT4KICAgICAgICA8cHJvZHVjdD5TT0ZUV0FSRTwvcHJvZHVjdD4KICAgICAgICA8ZWxlbWVudD48L2VsZW1lbnQ+CiAgICAgICAgPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CiAgICAgICAgPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CiAgICAgICAgPGdiYWRkcXR5Pjc8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+MTk2LTAwMDEyLTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+U09GVFdBUkU8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT45PC9nYmFkZHF0eT4KICAgICAgICA8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgogICAgICA8L2xpbmVfaXRlbT4KICAgICAgPGxpbmVfaXRlbT4KICAgICAgICA8b3JkZXJjb2RlPjE5Mi0wMDAzMC0wMTwvb3JkZXJjb2RlPgogICAgICAgIDxwcm9kdWN0PlNPRlRXQVJFPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+OTwvZ2JhZGRxdHk+CiAgICAgICAgPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KICAgICAgPC9saW5lX2l0ZW0+CiAgICAgIDxsaW5lX2l0ZW0+CiAgICAgICAgPG9yZGVyY29kZT4xOTEtMDAwMDMtMTM8L29yZGVyY29kZT4KICAgICAgICA8cHJvZHVjdD5TT0ZUV0FSRTwvcHJvZHVjdD4KICAgICAgICA8ZWxlbWVudD48L2VsZW1lbnQ+CiAgICAgICAgPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CiAgICAgICAgPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CiAgICAgICAgPGdiYWRkcXR5Pjc8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+MTk2LTAwMDE4LTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+U09GVFdBUkU8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT43PC9nYmFkZHF0eT4KICAgICAgICA8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgogICAgICA8L2xpbmVfaXRlbT4KICAgICAgPGxpbmVfaXRlbT4KICAgICAgICA8b3JkZXJjb2RlPjE5Ni0wMDAxOS0wMTwvb3JkZXJjb2RlPgogICAgICAgIDxwcm9kdWN0PkNBUkRTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+NzwvZ2JhZGRxdHk+CiAgICAgICAgPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KICAgICAgPC9saW5lX2l0ZW0+CiAgICAgIDxsaW5lX2l0ZW0+CiAgICAgICAgPG9yZGVyY29kZT4xOTYtMDAwMjAtMDE8L29yZGVyY29kZT4KICAgICAgICA8cHJvZHVjdD5TT0ZUV0FSRTwvcHJvZHVjdD4KICAgICAgICA8ZWxlbWVudD48L2VsZW1lbnQ+CiAgICAgICAgPGdyb3VwaW5nPjwvZ3JvdXBpbmc+CiAgICAgICAgPHNwZWNfbnVtYmVyPjwvc3BlY19udW1iZXI+CiAgICAgICAgPGdiYWRkcXR5Pjc8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+MTkzLTAwMDAyLTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+U09GVFdBUkU8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT43PC9nYmFkZHF0eT4KICAgICAgICA8Y3VzdGFkZHF0eT4wPC9jdXN0YWRkcXR5PgogICAgICA8L2xpbmVfaXRlbT4KICAgICAgPGxpbmVfaXRlbT4KICAgICAgICA8b3JkZXJjb2RlPjE5Ni0wMDAxNi0wMTwvb3JkZXJjb2RlPgogICAgICAgIDxwcm9kdWN0PlNPRlRXQVJFPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+NDQ4NTY8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+OTUwLTAwMDU1LTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+UFJPRkVTU0lPTkFMIFNFUlZJQ0VTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+MTY8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+OTUwLTAwMDAxLTAxLUc2PC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+UFJPRkVTU0lPTkFMIFNFUlZJQ0VTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+MTY8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+OTUwLTAwMDU5LTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+UFJPRkVTU0lPTkFMIFNFUlZJQ0VTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+MTY8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+OTUwLTAwMDI5LTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+UFJPRkVTU0lPTkFMIFNFUlZJQ0VTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+MTY8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+OTUwLTAwMDMwLTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+UFJPRkVTU0lPTkFMIFNFUlZJQ0VTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+MjA8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+OTUwLTAwMDMxLTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+UFJPRkVTU0lPTkFMIFNFUlZJQ0VTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+MTY8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+OTUwLTAwMDQzLTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+UFJPRkVTU0lPTkFMIFNFUlZJQ0VTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+Nzc8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+OTUwLTAwMDQ5LTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+UFJPRkVTU0lPTkFMIFNFUlZJQ0VTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+NDM8L2diYWRkcXR5PgogICAgICAgIDxjdXN0YWRkcXR5PjA8L2N1c3RhZGRxdHk+CiAgICAgIDwvbGluZV9pdGVtPgogICAgICA8bGluZV9pdGVtPgogICAgICAgIDxvcmRlcmNvZGU+OTUwLTAwMDQ1LTAxPC9vcmRlcmNvZGU+CiAgICAgICAgPHByb2R1Y3Q+UFJPRkVTU0lPTkFMIFNFUlZJQ0VTPC9wcm9kdWN0PgogICAgICAgIDxlbGVtZW50PjwvZWxlbWVudD4KICAgICAgICA8Z3JvdXBpbmc+PC9ncm91cGluZz4KICAgICAgICA8c3BlY19udW1iZXI+PC9zcGVjX251bWJlcj4KICAgICAgICA8Z2JhZGRxdHk+NzwvZ2JhZGRxdHk+CiAgICAgICAgPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KICAgICAgPC9saW5lX2l0ZW0+CiAgICAgIDxsaW5lX2l0ZW0+CiAgICAgICAgPG9yZGVyY29kZT45NTAtMDAwNDctMDE8L29yZGVyY29kZT4KICAgICAgICA8cHJvZHVjdD5QUk9GRVNTSU9OQUwgU0VSVklDRVM8L3Byb2R1Y3Q+CiAgICAgICAgPGVsZW1lbnQ+PC9lbGVtZW50PgogICAgICAgIDxncm91cGluZz48L2dyb3VwaW5nPgogICAgICAgIDxzcGVjX251bWJlcj48L3NwZWNfbnVtYmVyPgogICAgICAgIDxnYmFkZHF0eT4xNjwvZ2JhZGRxdHk+CiAgICAgICAgPGN1c3RhZGRxdHk+MDwvY3VzdGFkZHF0eT4KICAgICAgPC9saW5lX2l0ZW0+CiAgICA8L2xpbmVfaXRlbXM+CiAgPC9kZXRhaWw+CjwvcXVvdGVfYm9tX2NwcT4K'}

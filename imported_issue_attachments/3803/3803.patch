@@ -1,0 +1,172 @@
+diff --git a/lib/sqlalchemy/engine/base.py b/lib/sqlalchemy/engine/base.py
+index b8acf29..e960ae6 100644
+--- a/lib/sqlalchemy/engine/base.py
++++ b/lib/sqlalchemy/engine/base.py
+@@ -347,7 +347,7 @@ class Connection(Connectable):
+         except AttributeError:
+             try:
+                 return self._revalidate_connection()
+-            except Exception as e:
++            except BaseException as e:
+                 self._handle_dbapi_exception(e, None, None, None, None)
+ 
+     def get_isolation_level(self):
+@@ -383,7 +383,7 @@ class Connection(Connectable):
+         """
+         try:
+             return self.dialect.get_isolation_level(self.connection)
+-        except Exception as e:
++        except BaseException as e:
+             self._handle_dbapi_exception(e, None, None, None, None)
+ 
+     @property
+@@ -685,7 +685,7 @@ class Connection(Connectable):
+             self.engine.dialect.do_begin(self.connection)
+             if self.connection._reset_agent is None:
+                 self.connection._reset_agent = transaction
+-        except Exception as e:
++        except BaseException as e:
+             self._handle_dbapi_exception(e, None, None, None, None)
+ 
+     def _rollback_impl(self):
+@@ -699,7 +699,7 @@ class Connection(Connectable):
+                 self.engine.logger.info("ROLLBACK")
+             try:
+                 self.engine.dialect.do_rollback(self.connection)
+-            except Exception as e:
++            except BaseException as e:
+                 self._handle_dbapi_exception(e, None, None, None, None)
+             finally:
+                 if not self.__invalid and \
+@@ -719,7 +719,7 @@ class Connection(Connectable):
+             self.engine.logger.info("COMMIT")
+         try:
+             self.engine.dialect.do_commit(self.connection)
+-        except Exception as e:
++        except BaseException as e:
+             self._handle_dbapi_exception(e, None, None, None, None)
+         finally:
+             if not self.__invalid and \
+@@ -967,7 +967,7 @@ class Connection(Connectable):
+             dialect = self.dialect
+             ctx = dialect.execution_ctx_cls._init_default(
+                 dialect, self, conn)
+-        except Exception as e:
++        except BaseException as e:
+             self._handle_dbapi_exception(e, None, None, None, None)
+ 
+         ret = ctx._exec_default(default, None)
+@@ -1114,7 +1114,7 @@ class Connection(Connectable):
+                 conn = self._revalidate_connection()
+ 
+             context = constructor(dialect, self, conn, *args)
+-        except Exception as e:
++        except BaseException as e:
+             self._handle_dbapi_exception(
+                 e,
+                 util.text_type(statement), parameters,
+@@ -1180,7 +1180,7 @@ class Connection(Connectable):
+                         statement,
+                         parameters,
+                         context)
+-        except Exception as e:
++        except BaseException as e:
+             self._handle_dbapi_exception(
+                 e,
+                 statement,
+@@ -1245,7 +1245,7 @@ class Connection(Connectable):
+                     statement,
+                     parameters,
+                     context)
+-        except Exception as e:
++        except BaseException as e:
+             self._handle_dbapi_exception(
+                 e,
+                 statement,
+@@ -1286,18 +1286,24 @@ class Connection(Connectable):
+         if context and context.exception is None:
+             context.exception = e
+ 
++        is_base_exception = not isinstance(e, Exception)
++
+         if not self._is_disconnect:
+-            self._is_disconnect =  \
+-                isinstance(e, self.dialect.dbapi.Error) and \
+-                not self.closed and \
++            self._is_disconnect = (
++                isinstance(e, self.dialect.dbapi.Error) and
++                not self.closed and
+                 self.dialect.is_disconnect(
+                     e,
+                     self.__connection if not self.invalidated else None,
+                     cursor)
++            ) or (
++                is_base_exception and not self.closed
++            )
++
+             if context:
+                 context.is_disconnect = self._is_disconnect
+ 
+-        invalidate_pool_on_disconnect = True
++        invalidate_pool_on_disconnect = not is_base_exception
+ 
+         if self._reentrant_error:
+             util.raise_from_cause(
+diff --git a/lib/sqlalchemy/engine/result.py b/lib/sqlalchemy/engine/result.py
+index 7fe09b2..8e5d799 100644
+--- a/lib/sqlalchemy/engine/result.py
++++ b/lib/sqlalchemy/engine/result.py
+@@ -734,7 +734,7 @@ class ResultProxy(object):
+         """
+         try:
+             return self.context.rowcount
+-        except Exception as e:
++        except BaseException as e:
+             self.connection._handle_dbapi_exception(
+                 e, None, None, self.cursor, self.context)
+ 
+@@ -756,7 +756,7 @@ class ResultProxy(object):
+         """
+         try:
+             return self._saved_cursor.lastrowid
+-        except Exception as e:
++        except BaseException as e:
+             self.connection._handle_dbapi_exception(
+                 e, None, None,
+                 self._saved_cursor, self.context)
+@@ -1120,7 +1120,7 @@ class ResultProxy(object):
+             l = self.process_rows(self._fetchall_impl())
+             self._soft_close()
+             return l
+-        except Exception as e:
++        except BaseException as e:
+             self.connection._handle_dbapi_exception(
+                 e, None, None,
+                 self.cursor, self.context)
+@@ -1149,7 +1149,7 @@ class ResultProxy(object):
+             if len(l) == 0:
+                 self._soft_close()
+             return l
+-        except Exception as e:
++        except BaseException as e:
+             self.connection._handle_dbapi_exception(
+                 e, None, None,
+                 self.cursor, self.context)
+@@ -1178,7 +1178,7 @@ class ResultProxy(object):
+             else:
+                 self._soft_close()
+                 return None
+-        except Exception as e:
++        except BaseException as e:
+             self.connection._handle_dbapi_exception(
+                 e, None, None,
+                 self.cursor, self.context)
+@@ -1197,7 +1197,7 @@ class ResultProxy(object):
+ 
+         try:
+             row = self._fetchone_impl()
+-        except Exception as e:
++        except BaseException as e:
+             self.connection._handle_dbapi_exception(
+                 e, None, None,
+                 self.cursor, self.context)

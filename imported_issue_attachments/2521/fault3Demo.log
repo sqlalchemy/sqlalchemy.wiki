@@ -1,0 +1,42 @@
+python -i fault3Demo.py
+2012-06-22 11:09:22,568 INFO sqlalchemy.engine.base.Engine PRAGMA table_info("srcTableName")
+2012-06-22 11:09:22,568 INFO sqlalchemy.engine.base.Engine ()
+2012-06-22 11:09:22,569 INFO sqlalchemy.engine.base.Engine 
+CREATE TABLE "srcTableName" (
+	"EngineId" INTEGER, 
+	"TimeStamp" DATETIME, 
+	"ProductionMean" FLOAT
+)
+
+
+2012-06-22 11:09:22,569 INFO sqlalchemy.engine.base.Engine ()
+2012-06-22 11:09:22,569 INFO sqlalchemy.engine.base.Engine COMMIT
+2012-06-22 11:09:22,571 INFO sqlalchemy.engine.base.Engine WITH "changeTrack" AS 
+(SELECT "srcTableName"."EngineId" AS "EngineId", CASE WHEN ("srcTableName"."ProductionMean" >= ?) THEN ? ELSE ? END AS is_producing, lag(CASE WHEN ("srcTableName"."ProductionMean" >= ?) THEN ? ELSE ? END) OVER (PARTITION BY "srcTableName"."EngineId" ORDER BY "srcTableName"."TimeStamp" ASC) AS was_producing, "srcTableName"."TimeStamp" AS "TimeStamp", "srcTableName"."ProductionMean" AS "ProductionMean" 
+FROM "srcTableName"), 
+changes AS 
+(SELECT "changeTrack"."EngineId" AS "EngineId", "changeTrack".is_producing AS is_producing, "changeTrack"."TimeStamp" AS "TimeStamp" 
+FROM "changeTrack" 
+WHERE "changeTrack".is_producing != "changeTrack".was_producing), 
+interval AS 
+(SELECT changes."EngineId" AS "EngineId", changes.is_producing AS is_producing, changes."TimeStamp" AS interval_start, lead(changes."TimeStamp") OVER (PARTITION BY changes."EngineId" ORDER BY changes."TimeStamp" ASC) AS interval_end 
+FROM changes)
+ SELECT interval."EngineId", interval.is_producing, interval.interval_start, interval.interval_end, datediff(?, interval.interval_start, interval.interval_end) AS interval_length 
+FROM interval 
+WHERE datediff(?, interval.interval_start, interval.interval_end) > ? AND interval.is_producing = ? ORDER BY interval."EngineId", interval.interval_start
+2012-06-22 11:09:22,571 INFO sqlalchemy.engine.base.Engine ('hour', 1.0, 0, 1, 1.0, 0, 1, 'hour', 4, 0)
+2012-06-22 11:09:22,571 INFO sqlalchemy.engine.base.Engine ROLLBACK
+Traceback (most recent call last):
+  File "fault3Demo.py", line 48, in <module>
+    rproxy = conn.execute(query)
+  File "/usr/lib/python2.7/dist-packages/sqlalchemy/engine/base.py", line 1449, in execute
+    params)
+  File "/usr/lib/python2.7/dist-packages/sqlalchemy/engine/base.py", line 1584, in _execute_clauseelement
+    compiled_sql, distilled_params
+  File "/usr/lib/python2.7/dist-packages/sqlalchemy/engine/base.py", line 1698, in _execute_context
+    context)
+  File "/usr/lib/python2.7/dist-packages/sqlalchemy/engine/base.py", line 1691, in _execute_context
+    context)
+  File "/usr/lib/python2.7/dist-packages/sqlalchemy/engine/default.py", line 331, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.OperationalError: (OperationalError) near "WITH": syntax error u'WITH "changeTrack" AS \n(SELECT "srcTableName"."EngineId" AS "EngineId", CASE WHEN ("srcTableName"."ProductionMean" >= ?) THEN ? ELSE ? END AS is_producing, lag(CASE WHEN ("srcTableName"."ProductionMean" >= ?) THEN ? ELSE ? END) OVER (PARTITION BY "srcTableName"."EngineId" ORDER BY "srcTableName"."TimeStamp" ASC) AS was_producing, "srcTableName"."TimeStamp" AS "TimeStamp", "srcTableName"."ProductionMean" AS "ProductionMean" \nFROM "srcTableName"), \nchanges AS \n(SELECT "changeTrack"."EngineId" AS "EngineId", "changeTrack".is_producing AS is_producing, "changeTrack"."TimeStamp" AS "TimeStamp" \nFROM "changeTrack" \nWHERE "changeTrack".is_producing != "changeTrack".was_producing), \ninterval AS \n(SELECT changes."EngineId" AS "EngineId", changes.is_producing AS is_producing, changes."TimeStamp" AS interval_start, lead(changes."TimeStamp") OVER (PARTITION BY changes."EngineId" ORDER BY changes."TimeStamp" ASC) AS interval_end \nFROM changes)\n SELECT interval."EngineId", interval.is_producing, interval.interval_start, interval.interval_end, datediff(?, interval.interval_start, interval.interval_end) AS interval_length \nFROM interval \nWHERE datediff(?, interval.interval_start, interval.interval_end) > ? AND interval.is_producing = ? ORDER BY interval."EngineId", interval.interval_start' ('hour', 1.0, 0, 1, 1.0, 0, 1, 'hour', 4, 0)

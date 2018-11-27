@@ -1,0 +1,35 @@
+--- C:/Users/Mario/Desktop/types_old.py	Sat Jan 28 23:43:26 2012
++++ C:/Users/Mario/Desktop/types.py	Wed Feb 29 21:40:42 2012
+@@ -1927,7 +1927,7 @@
+     impl = LargeBinary
+ 
+     def __init__(self, protocol=pickle.HIGHEST_PROTOCOL, 
+-                    pickler=None, mutable=False, comparator=None):
++                    pickler=None, mutable=False, comparator=None, length=None):
+         """
+         Construct a PickleType.
+ 
+@@ -1946,6 +1946,15 @@
+           behavior. (default changed from ``True`` in 
+           0.7.0).
+ 
++        :param length: optional, a length for the column for use in
++          DDL statements, for those BLOB types that accept a length
++          (i.e. MySQL).  It does *not* produce a small BINARY/VARBINARY
++          type - use the BINARY/VARBINARY types specifically for those.
++          May be safely omitted if no ``CREATE
++          TABLE`` will be issued.  Certain databases may require a
++          *length* for use in DDL, and will raise an exception when
++          the ``CREATE TABLE`` DDL is issued.
++
+           .. note:: 
+           
+              This functionality is now superseded by the
+@@ -1960,6 +1969,7 @@
+         self.protocol = protocol
+         self.pickler = pickler or pickle
+         self.mutable = mutable
++        self.length = length
+         self.comparator = comparator
+         super(PickleType, self).__init__()
+ 

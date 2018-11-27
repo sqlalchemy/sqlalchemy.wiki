@@ -1,0 +1,113 @@
+diff -r b03613c840a4 CHANGES
+--- a/CHANGES	Mon May 10 11:37:48 2010 -0400
++++ b/CHANGES	Mon May 10 13:00:21 2010 -0400
+@@ -77,6 +77,12 @@
+     the base class to use for mapped classes, the default being
+     `object`.  [ticket:1783]
+ 
++- declarative
++  - mixin classes now accept column_property() in a limited
++    set of scenarios - basically a column_property() that is 
++    directly of a single Column.  Further scenarios will be supported
++    at a later time.  [ticket:1796]
++
+ 0.6.0
+ =====
+ 
+diff -r b03613c840a4 lib/sqlalchemy/ext/declarative.py
+--- a/lib/sqlalchemy/ext/declarative.py	Mon May 10 11:37:48 2010 -0400
++++ b/lib/sqlalchemy/ext/declarative.py	Mon May 10 13:00:21 2010 -0400
+@@ -647,6 +647,22 @@
+     tablename = None
+     parent_columns = None
+     
++    def _col_or_copy(col):
++        # TODO: this would have to use a visitor
++        # to copy expressions more fully.
++        # this would be in sql.util and would be like:
++        # def copy_expression(expression_to_copy, dictionary_to_use_columns)
++        if not isinstance(col, Column):
++            raise exceptions.InvalidRequestError(
++                "ColumnProperty() objects with complex expressions "
++                "are not allowed on declarative mixins at this time."
++            )
++        if col in column_copies:
++            return col
++        else:
++            column_copies[col] = cc = col.copy()
++            return cc
++            
+     for base in cls.__mro__:
+         if _is_mapped_class(base):
+             parent_columns = base.__table__.c.keys()
+@@ -664,8 +680,13 @@
+                         if base is not cls:
+                             inherited_table_args = True
+                 elif base is not cls:
+-                    if isinstance(obj, Column):
+-                        if obj.foreign_keys:
++                    if isinstance(obj, ColumnProperty):
++                        if name not in dict_:
++                            potential_columns[name]=column_copies[obj]=obj.copy()
++                            obj.columns = [_col_or_copy(c) for c in obj.columns]
++                        
++                    elif isinstance(obj, Column):
++                        if hasattr(obj, "foreign_keys") and obj.foreign_keys:
+                             raise exceptions.InvalidRequestError(
+                                 "Columns with foreign keys to other columns "
+                                 "are not allowed on declarative mixins at this time."
+diff -r b03613c840a4 test/ext/test_declarative.py
+--- a/test/ext/test_declarative.py	Mon May 10 11:37:48 2010 -0400
++++ b/test/ext/test_declarative.py	Mon May 10 13:00:21 2010 -0400
+@@ -8,7 +8,7 @@
+ from sqlalchemy.test.schema import Table, Column
+ from sqlalchemy.orm import relationship, create_session, class_mapper, \
+                             joinedload, compile_mappers, backref, clear_mappers, \
+-                            polymorphic_union, deferred
++                            polymorphic_union, deferred, column_property
+ from sqlalchemy.test.testing import eq_
+ from sqlalchemy.util import classproperty
+ 
+@@ -1898,6 +1898,42 @@
+         eq_(obj.id,1)
+         eq_(obj.name,'testing')
+         eq_(obj.foo(),'bar1')
++    
++    def test_column_property_conflict(self):
++        # We cannot copy "prop_hoho"
++        # and still have it reference the correct 'prop' column.
++        class MyMixin(object):
++            prop = Column('prop', String(50))
++            prop_hoho = column_property(prop + 'hoho')
++
++        def go():
++            class MyModel(Base, MyMixin):
++                __tablename__='test'
++                id = Column(Integer, primary_key=True, test_needs_autoincrement=True)
++        
++        assert_raises_message(sa.exc.InvalidRequestError, 
++                                "objects with complex expressions", 
++                                go)
++        
++    def test_column_property(self):
++        class MyMixin(object):
++            prop_hoho = column_property(Column('prop', String(50)))
++        
++        class MyModel(Base, MyMixin):
++            __tablename__='test'
++            id = Column(Integer, primary_key=True, test_needs_autoincrement=True)
++
++        class MyOtherModel(Base, MyMixin):
++            __tablename__='othertest'
++            id = Column(Integer, primary_key=True, test_needs_autoincrement=True)
++        
++        assert MyModel.__table__.c.prop is not None
++        assert MyOtherModel.__table__.c.prop is not None
++        assert MyModel.__table__.c.prop is not MyOtherModel.__table__.c.prop
++        
++        assert MyModel.prop_hoho.property.columns == [MyModel.__table__.c.prop]
++        assert MyOtherModel.prop_hoho.property.columns == [MyOtherModel.__table__.c.prop]
++        assert MyModel.prop_hoho.property is not MyOtherModel.prop_hoho.property
+         
+     def test_hierarchical_bases(self):
+ 

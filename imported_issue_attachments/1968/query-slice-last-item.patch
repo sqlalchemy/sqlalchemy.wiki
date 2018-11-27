@@ -1,0 +1,40 @@
+diff -r 14eaf16664bd CHANGES
+--- a/CHANGES	Sun Nov 14 12:42:34 2010 -0500
++++ b/CHANGES	Mon Nov 15 16:01:45 2010 +0200
+@@ -24,6 +24,10 @@
+     strategy would fail if the entity was an aliased()
+     construct.  [ticket:1964]
+ 
++  - Fixed indexing of query objects by -1. It was erroneously
++    transformed to the empty slice -1:0 that resulted in
++    IndexError. [ticket:1968]
++
+ - sql
+   - The 'info' attribute of Column is copied during 
+     Column.copy(), i.e. as occurs when using columns
+diff -r 14eaf16664bd lib/sqlalchemy/orm/query.py
+--- a/lib/sqlalchemy/orm/query.py	Sun Nov 14 12:42:34 2010 -0500
++++ b/lib/sqlalchemy/orm/query.py	Mon Nov 15 16:01:45 2010 +0200
+@@ -1527,7 +1527,10 @@
+             else:
+                 return list(res)
+         else:
+-            return list(self[item:item+1])[0]
++            if item == -1:
++                return list(self)[-1]
++            else:
++                return list(self[item:item+1])[0]
+ 
+     @_generative(_no_statement_condition)
+     def slice(self, start, stop):
+diff -r 14eaf16664bd test/orm/test_generative.py
+--- a/test/orm/test_generative.py	Sun Nov 14 12:42:34 2010 -0500
++++ b/test/orm/test_generative.py	Mon Nov 15 16:01:45 2010 +0200
+@@ -48,6 +48,7 @@
+         orig = query.all()
+         
+         assert query[1] == orig[1]
++        assert query[-1] == orig[-1]
+         assert list(query[10:20]) == orig[10:20]
+         assert list(query[10:]) == orig[10:]
+         assert list(query[:10]) == orig[:10]

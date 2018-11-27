@@ -1,0 +1,48 @@
+Description: Fix mapping of firebird types
+ Firebird integer types can be either the raw type or NUMERIC,
+ depending on whether they have a precision and scale.
+Author: Russell Stuart <russell-debian@stuart.id.au>
+Bug: http://www.sqlalchemy.org/trac/ticket/2757
+---
+This patch header follows DEP-3: http://dep.debian.net/deps/dep3/
+--- a/lib/sqlalchemy/dialects/firebird/base.py
++++ b/lib/sqlalchemy/dialects/firebird/base.py
+@@ -78,9 +78,8 @@
+ from sqlalchemy.sql import compiler
+ 
+ 
+-from sqlalchemy.types import (BIGINT, BLOB, BOOLEAN, DATE,
+-                              FLOAT, INTEGER, NUMERIC, SMALLINT,
+-                              TEXT, TIME, TIMESTAMP)
++from sqlalchemy.types import (BIGINT, BLOB, DATE, FLOAT, INTEGER, NUMERIC,
++                              SMALLINT, TEXT, TIME, TIMESTAMP, Integer)
+ 
+ 
+ RESERVED_WORDS = set([
+@@ -149,13 +148,13 @@
+ 
+ ischema_names = {
+       'SHORT': SMALLINT,
+-       'LONG': BIGINT,
++       'LONG': INTEGER,
+        'QUAD': FLOAT,
+       'FLOAT': FLOAT,
+        'DATE': DATE,
+        'TIME': TIME,
+        'TEXT': TEXT,
+-      'INT64': NUMERIC,
++      'INT64': BIGINT,
+      'DOUBLE': FLOAT,
+   'TIMESTAMP': TIMESTAMP,
+     'VARYING': VARCHAR,
+@@ -561,8 +560,8 @@
+                 util.warn("Did not recognize type '%s' of column '%s'" %
+                           (colspec, name))
+                 coltype = sqltypes.NULLTYPE
+-            elif colspec == 'INT64':
+-                coltype = coltype(
++            elif issubclass(coltype, Integer) and row['fprec'] != 0:
++                coltype = NUMERIC(
+                                 precision=row['fprec'], 
+                                 scale=row['fscale'] * -1)
+             elif colspec in ('VARYING', 'CSTRING'):

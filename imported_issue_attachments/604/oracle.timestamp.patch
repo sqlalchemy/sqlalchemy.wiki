@@ -1,0 +1,13 @@
+Index: lib/sqlalchemy/databases/oracle.py
+===================================================================
+--- lib/sqlalchemy/databases/oracle.py	(revision 2727)
++++ lib/sqlalchemy/databases/oracle.py	(working copy)
+@@ -38,7 +38,7 @@
+ # Oracle does not support TIME columns
+ 
+ # only if cx_oracle contains TIMESTAMP
+-class OracleTimestamp(sqltypes.DateTime):
++class OracleTimestamp(sqltypes.TIMESTAMP):
+     def get_col_spec(self):
+         return "TIMESTAMP"
+ 

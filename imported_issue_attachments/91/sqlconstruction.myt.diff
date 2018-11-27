@@ -1,0 +1,17 @@
+Index: sqlconstruction.myt
+===================================================================
+--- sqlconstruction.myt	(revision 1082)
++++ sqlconstruction.myt	(working copy)
+@@ -890,9 +890,9 @@
+             # the generated SQL of the insert (i.e. what columns are present)
+             # executemany() is used at the DBAPI level
+             <&formatting.myt:poplink&>users.insert().execute(
+-                {'user_id':7, 'user_name':'jack', 'password':'asdfasdf'}
+-                {'user_id':8, 'user_name':'ed', 'password':'asdffcadf'}
+-                {'user_id':9, 'user_name':'fred', 'password':'asttf'}
++                {'user_id':7, 'user_name':'jack', 'password':'asdfasdf'},
++                {'user_id':8, 'user_name':'ed', 'password':'asdffcadf'},
++                {'user_id':9, 'user_name':'fred', 'password':'asttf'},
+             )
+ <&|formatting.myt:codepopper, link="sql" &>
+ INSERT INTO users (user_id, user_name, password) 

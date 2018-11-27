@@ -1,0 +1,210 @@
+diff -r 0d6ec4f8bd6f CHANGES
+--- a/CHANGES	Fri Apr 27 15:21:02 2012 -0700
++++ b/CHANGES	Sat Apr 28 12:37:02 2012 -0400
+@@ -244,6 +244,12 @@
+     Nathan Wright for the work and tests on
+     this.  [ticket:2363]
+ 
++  - [feature] Added SQLite execution option
++    "sqlite_raw_colnames=True", will bypass
++    attempts to remove "." from column names
++    returned by SQLite cursor.description.
++    [ticket:2475]
++
+ - mssql
+   - [bug] removed legacy behavior whereby 
+     a column comparison to a scalar SELECT via 
+diff -r 0d6ec4f8bd6f lib/sqlalchemy/dialects/sqlite/base.py
+--- a/lib/sqlalchemy/dialects/sqlite/base.py	Fri Apr 27 15:21:02 2012 -0700
++++ b/lib/sqlalchemy/dialects/sqlite/base.py	Sat Apr 28 12:37:02 2012 -0400
+@@ -483,6 +483,22 @@
+             result = self.quote_schema(index.table.schema, index.table.quote_schema) + "." + result
+         return result
+ 
++class SQLiteExecutionContext(default.DefaultExecutionContext):
++    @util.memoized_property
++    def _preserve_raw_colnames(self):
++        return self.execution_options.get("sqlite_raw_colnames", False)
++
++    def _translate_colname(self, colname):
++        # adjust for dotted column names.  SQLite
++        # in the case of UNION may store col names as 
++        # "tablename.colname"
++        # in cursor.description
++        if not self._preserve_raw_colnames  and "." in colname:
++            return colname.split(".")[1], colname
++        else:
++            return colname, None
++
++
+ class SQLiteDialect(default.DefaultDialect):
+     name = 'sqlite'
+     supports_alter = False
+@@ -493,6 +509,7 @@
+     supports_cast = True
+ 
+     default_paramstyle = 'qmark'
++    execution_ctx_cls = SQLiteExecutionContext
+     statement_compiler = SQLiteCompiler
+     ddl_compiler = SQLiteDDLCompiler
+     type_compiler = SQLiteTypeCompiler
+@@ -567,16 +584,6 @@
+         else:
+             return None
+ 
+-    def _translate_colname(self, colname):
+-        # adjust for dotted column names.  SQLite
+-        # in the case of UNION may store col names as 
+-        # "tablename.colname"
+-        # in cursor.description
+-        if "." in colname:
+-            return colname.split(".")[1], colname
+-        else:
+-            return colname, None
+-
+     @reflection.cache
+     def get_table_names(self, connection, schema=None, **kw):
+         if schema is not None:
+diff -r 0d6ec4f8bd6f lib/sqlalchemy/engine/base.py
+--- a/lib/sqlalchemy/engine/base.py	Fri Apr 27 15:21:02 2012 -0700
++++ b/lib/sqlalchemy/engine/base.py	Sat Apr 28 12:37:02 2012 -0400
+@@ -2726,7 +2726,7 @@
+         context = parent.context
+         dialect = context.dialect
+         typemap = dialect.dbapi_type_map
+-        translate_colname = dialect._translate_colname
++        translate_colname = context._translate_colname
+         self.case_sensitive = dialect.case_sensitive
+ 
+         # high precedence key values.
+diff -r 0d6ec4f8bd6f lib/sqlalchemy/engine/default.py
+--- a/lib/sqlalchemy/engine/default.py	Fri Apr 27 15:21:02 2012 -0700
++++ b/lib/sqlalchemy/engine/default.py	Sat Apr 28 12:37:02 2012 -0400
+@@ -96,10 +96,6 @@
+     # and denormalize_name() must be provided.
+     requires_name_normalize = False
+ 
+-    # a hook for SQLite's translation of 
+-    # result column names
+-    _translate_colname = None
+-
+     reflection_options = ()
+ 
+     def __init__(self, convert_unicode=False, assert_unicode=False,
+@@ -361,6 +357,10 @@
+     _is_implicit_returning = False
+     _is_explicit_returning = False
+ 
++    # a hook for SQLite's translation of 
++    # result column names
++    _translate_colname = None
++
+     @classmethod
+     def _init_ddl(cls, dialect, connection, dbapi_connection, compiled_ddl):
+         """Initialize execution context for a DDLElement construct."""
+diff -r 0d6ec4f8bd6f test/sql/test_query.py
+--- a/test/sql/test_query.py	Fri Apr 27 15:21:02 2012 -0700
++++ b/test/sql/test_query.py	Sat Apr 28 12:37:02 2012 -0400
+@@ -716,38 +716,91 @@
+         self.assert_(r[1:] == (2, 'foo@bar.com'))
+         self.assert_(r[:-1] == (1, 2))
+ 
+-    def test_column_accessor(self):
+-        users.insert().execute(user_id=1, user_name='john')
+-        users.insert().execute(user_id=2, user_name='jack')
+-        addresses.insert().execute(address_id=1, user_id=2, address='foo@bar.com')
++    def test_column_accessor_basic_compiled(self):
++        users.insert().execute(
++            dict(user_id=1, user_name='john'),
++            dict(user_id=2, user_name='jack')
++        )
+ 
+         r = users.select(users.c.user_id==2).execute().first()
+         self.assert_(r.user_id == r['user_id'] == r[users.c.user_id] == 2)
+         self.assert_(r.user_name == r['user_name'] == r[users.c.user_name] == 'jack')
+ 
++    def test_column_accessor_basic_text(self):
++        users.insert().execute(
++            dict(user_id=1, user_name='john'),
++            dict(user_id=2, user_name='jack')
++        )
+         r = text("select * from query_users where user_id=2", bind=testing.db).execute().first()
+         self.assert_(r.user_id == r['user_id'] == r[users.c.user_id] == 2)
+         self.assert_(r.user_name == r['user_name'] == r[users.c.user_name] == 'jack')
+ 
++    def test_column_accessor_dotted_union(self):
++        users.insert().execute(
++            dict(user_id=1, user_name='john'),
++        )
++
+         # test a little sqlite weirdness - with the UNION, 
+         # cols come back as "query_users.user_id" in cursor.description
+         r = text("select query_users.user_id, query_users.user_name from query_users "
+             "UNION select query_users.user_id, query_users.user_name from query_users",
+             bind=testing.db).execute().first()
+-        self.assert_(r['user_id']) == 1
+-        self.assert_(r['user_name']) == "john"
++        eq_(r['user_id'], 1)
++        eq_(r['user_name'], "john")
++        eq_(r.keys(), ["user_id", "user_name"])
+ 
++    @testing.only_on("sqlite", "sqlite specific feature")
++    def test_column_accessor_sqlite_raw(self):
++        users.insert().execute(
++            dict(user_id=1, user_name='john'),
++        )
++
++        r = text("select query_users.user_id, query_users.user_name from query_users "
++            "UNION select query_users.user_id, query_users.user_name from query_users",
++            bind=testing.db).execution_options(sqlite_raw_colnames=True).execute().first()
++        assert 'user_id' not in r
++        assert 'user_name' not in r
++        eq_(r['query_users.user_id'], 1)
++        eq_(r['query_users.user_name'], "john")
++        eq_(r.keys(), ["query_users.user_id", "query_users.user_name"])
++
++    @testing.only_on("sqlite", "sqlite specific feature")
++    def test_column_accessor_sqlite_translated(self):
++        users.insert().execute(
++            dict(user_id=1, user_name='john'),
++        )
++
++        r = text("select query_users.user_id, query_users.user_name from query_users "
++            "UNION select query_users.user_id, query_users.user_name from query_users",
++            bind=testing.db).execute().first()
++        eq_(r['user_id'], 1)
++        eq_(r['user_name'], "john")
++        eq_(r['query_users.user_id'], 1)
++        eq_(r['query_users.user_name'], "john")
++        eq_(r.keys(), ["user_id", "user_name"])
++
++    def test_column_accessor_labels_w_dots(self):
++        users.insert().execute(
++            dict(user_id=1, user_name='john'),
++        )
+         # test using literal tablename.colname
+         r = text('select query_users.user_id AS "query_users.user_id", '
+                 'query_users.user_name AS "query_users.user_name" from query_users', 
+-                bind=testing.db).execute().first()
+-        self.assert_(r['query_users.user_id']) == 1
+-        self.assert_(r['query_users.user_name']) == "john"
++                bind=testing.db).execution_options(sqlite_raw_colnames=True).execute().first()
++        eq_(r['query_users.user_id'], 1)
++        eq_(r['query_users.user_name'], "john")
++        assert "user_name" not in r
++        eq_(r.keys(), ["query_users.user_id", "query_users.user_name"])
++
++    def test_column_accessor_unary(self):
++        users.insert().execute(
++            dict(user_id=1, user_name='john'),
++        )
+ 
+         # unary experssions
+         r = select([users.c.user_name.distinct()]).order_by(users.c.user_name).execute().first()
+-        eq_(r[users.c.user_name], 'jack')
+-        eq_(r.user_name, 'jack')
++        eq_(r[users.c.user_name], 'john')
++        eq_(r.user_name, 'john')
+ 
+     def test_column_accessor_err(self):
+         r = testing.db.execute(select([1])).first()

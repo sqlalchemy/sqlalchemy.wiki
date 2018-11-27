@@ -1,0 +1,54 @@
+Index: sqlalchemy/orm/properties.py
+===================================================================
+--- sqlalchemy/orm/properties.py	(revision 5856)
++++ sqlalchemy/orm/properties.py	(working copy)
+@@ -23,6 +23,7 @@
+     MANYTOMANY, MANYTOONE, MapperProperty, ONETOMANY, PropComparator,
+     StrategizedProperty,
+     )
++from sqlalchemy import schema
+ 
+ __all__ = ('ColumnProperty', 'CompositeProperty', 'SynonymProperty',
+            'ComparableProperty', 'RelationProperty', 'BackRef')
+@@ -796,6 +797,9 @@
+             else:
+                 if self.primaryjoin is None:
+                     self.primaryjoin = _search_for_join(self.parent, self.target)
++        if isinstance(column, expression._Cast) and isinstance(column.clause, schema.Column):
++            column = column.clause
++            
+         except sa_exc.ArgumentError, e:
+             raise sa_exc.ArgumentError("Could not determine join condition between "
+                         "parent/child tables on relation %s.  "
+Index: sqlalchemy/sql/util.py
+===================================================================
+--- sqlalchemy/sql/util.py	(revision 5856)
++++ sqlalchemy/sql/util.py	(working copy)
+@@ -1,5 +1,6 @@
+ from sqlalchemy import exc, schema, topological, util, sql
+ from sqlalchemy.sql import expression, operators, visitors
++from sqlalchemy.sql import expression as sql_expression
+ from itertools import chain
+ 
+ """Utility functions that build upon SQL and Schema constructs."""
+@@ -342,10 +343,16 @@
+             return
+ 
+         if consider_as_foreign_keys:
+-            if binary.left in consider_as_foreign_keys:
+-                pairs.append((binary.right, binary.left))
+-            elif binary.right in consider_as_foreign_keys:
+-                pairs.append((binary.left, binary.right))
++            left = binary.left
++            right = binary.right
++            if isinstance(left, sql_expression._Cast) and isinstance(left.clause, schema.Column):
++                left = left.clause
++            if isinstance(right, sql_expression._Cast) and isinstance(right.clause, schema.Column):
++                left = right.clause
++            if left in consider_as_foreign_keys:
++                pairs.append((right, left))
++            elif right in consider_as_foreign_keys:
++                pairs.append((left, right))
+         elif consider_as_referenced_keys:
+             if binary.left in consider_as_referenced_keys:
+                 pairs.append((binary.left, binary.right))

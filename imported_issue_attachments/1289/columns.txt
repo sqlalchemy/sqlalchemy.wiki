@@ -1,0 +1,7 @@
+MyDB	dbo	tblCredit	creditID	4	int identity	10	4	0	10	0	None	None	4	None	None	1	NO 	56
+MyDB	dbo	tblCredit	personID	4	int	10	4	0	10	0	None	None	4	None	None	2	NO 	56
+MyDB	dbo	tblCredit	episodeID	4	int	10	4	0	10	0	None	None	4	None	None	3	NO 	56
+MyDB	dbo	tblCredit	programID	4	int	10	4	0	10	0	None	None	4	None	None	4	NO 	56
+MyDB	dbo	tblCredit	name	-9	nvarchar	128	256	None	None	1	None	None	-9	None	256	5	YES	39
+MyDB	dbo	tblCredit	role	-9	nvarchar	128	256	None	None	1	None	None	-9	None	256	6	YES	39
+MyDB	dbo	tblCredit	roleName	-9	nvarchar	128	256	None	None	1	None	None	-9	None	256	7	YES	39

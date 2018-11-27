@@ -1,0 +1,56 @@
+From 9d697375feb127621a3d81d14e82d8cca02a16e1 Mon Sep 17 00:00:00 2001
+From: Gabor Gombas <Gabor.Gombas@morganstanley.com>
+Date: Mon, 14 Jul 2014 15:35:04 +0100
+Subject: Allow running the Oracle tests with Kerberos
+ authentication
+
+---
+ test/dialect/test_oracle.py | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+Legal disclaimer:
+
+THE FOLLOWING DISCLAIMER APPLIES TO ALL SOFTWARE CODE AND OTHER MATERIALS
+CONTRIBUTED IN CONNECTION WITH THIS SOFTWARE:
+
+THIS SOFTWARE IS LICENSED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE AND ANY
+WARRANTY OF NON- INFRINGEMENT, ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT
+OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING
+IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY
+OF SUCH DAMAGE. THIS SOFTWARE MAY BE REDISTRIBUTED TO OTHERS ONLY BY
+EFFECTIVELY USING THIS OR ANOTHER EQUIVALENT DISCLAIMER AS WELL AS ANY OTHER
+LICENSE TERMS THAT MAY APPLY.
+
+diff --git a/test/dialect/test_oracle.py b/test/dialect/test_oracle.py
+index 2303282..808ea1b 100644
+--- a/test/dialect/test_oracle.py
++++ b/test/dialect/test_oracle.py
+@@ -1778,6 +1778,10 @@ class RoundTripIndexTest(fixtures.TestBase):
+             return obj.__class__, tuple([c.name for c in
+                     obj.columns]), getattr(obj, 'unique', None)
+ 
++        # If Kerberos authentication is used, then the user name is not part of
++        # the URL, so we have to ask the DB
++        owner = testing.db.execute('SELECT user FROM DUAL').fetchall()[0][0];
++
+         # find what the primary k constraint name should be
+         primaryconsname = testing.db.execute(
+            text("""SELECT constraint_name
+@@ -1786,7 +1790,7 @@ class RoundTripIndexTest(fixtures.TestBase):
+                AND owner = :owner
+                AND constraint_type = 'P' """),
+            table_name=table.name.upper(),
+-           owner=testing.db.url.username.upper()).fetchall()[0][0]
++           owner=owner).fetchall()[0][0]
+ 
+         reflectedtable = inspect.tables[table.name]
+ 
+-- 
+1.8.3.1
+

@@ -1,0 +1,13 @@
+Index: lib/sqlalchemy/schema.py
+===================================================================
+--- lib/sqlalchemy/schema.py    (revision 2542)
++++ lib/sqlalchemy/schema.py    (working copy)
+@@ -592,7 +592,7 @@
+         This is used in ``Table.tometadata``.
+         """
+ 
+-        return Column(self.name, self.type, self.default, key = self.key, primary_key = self.primary_key, nullable = self.nullable, _is_oid = self._is_oid, case_sensitive=self._case_sensitive_setting, quote=self.quote, *[c.copy() for c in self.constraints])
++        return Column(self.name, self.type, self.default, key = self.key, primary_key = self.primary_key, nullable = self.nullable, _is_oid = self._is_oid, case_sensitive=self._case_sensitive_setting, quote=self.quote, index=self.index, *[c.copy() for c in self.constraints])
+ 
+     def _make_proxy(self, selectable, name = None):
+         """Create a *proxy* for this column.

@@ -1,0 +1,90 @@
+sandro@bluff:~/src/euro/python/sqlkit/demo$ psql test
+Benvenuto in psql 7.4.9, il terminale interattivo per PostgreSQL.
+
+Digita:  \copyright per i termini di distribuzione
+       \h per gli aiuti sui comandi SQL
+       \? per gli aiuti sui comandi interni
+       \g oppure punto e virgola per eseguire una query
+       \q per uscire
+
+
+test=> \d
+                Lista delle relazioni
+ Schema |        Nome        |  Tipo   | Proprietario
+--------+--------------------+---------+--------------
+ public | table1             | tabella | user1
+ public | table2             | tabella | user2
+
+
+test=#
+test=# SELECT table_constraints.constraint_name AS
+test-# table_constraints_constraint_name, table_constraints.constraint_type
+test-# AS table_constraints_constraint_type, table_constraints.table_name AS
+test-# table_constraints_table_name, key_column_usage.table_schema AS
+test-# key_column_usage_table_schema, key_column_usage.table_name AS
+test-# key_column_usage_table_name, key_column_usage.column_name AS
+test-# key_column_usage_column_name, key_column_usage.constraint_name AS
+test-# key_column_usage_constraint_name,
+test-# constraint_column_usage.table_schema AS
+test-# constraint_column_usage_table_schema,
+test-# constraint_column_usage.table_name AS
+test-# constraint_column_usage_table_name,
+test-# constraint_column_usage.column_name AS
+test-# constraint_column_usage_column_name,
+test-# constraint_column_usage.constraint_name AS
+test-# constraint_column_usage_constraint_name
+test-# FROM information_schema.table_constraints JOIN
+test-# information_schema.constraint_column_usage ON
+test-# constraint_column_usage.constraint_name =
+test-# table_constraints.constraint_name JOIN
+test-# information_schema.key_column_usage ON
+test-# key_column_usage.constraint_name =
+test-# constraint_column_usage.constraint_name
+test-# WHERE table_constraints.table_name = 'table1'
+test-# AND table_constraints.table_schema = 'public'
+test-# ;
+ table_constraints_constraint_name | table_constraints_constraint_type | table_constraints_table_name | key_column_usage_table_schema | key_column_usage_table_name | key_column_usage_column_name | key_column_usage_constraint_name | constraint_column_usage_table_schema | constraint_column_usage_table_name | constraint_column_usage_column_name | constraint_column_usage_constraint_name
+-----------------------------------+-----------------------------------+------------------------------+-------------------------------+-----------------------------+------------------------------+----------------------------------+--------------------------------------+------------------------------------+-------------------------------------+-----------------------------------------
+(0 righe)
+
+test=# \q
+sandro@bluff:~/src/euro/python/sqlkit/demo$ psql -U user1 test
+Benvenuto in psql 7.4.9, il terminale interattivo per PostgreSQL.
+
+Digita:  \copyright per i termini di distribuzione
+       \h per gli aiuti sui comandi SQL
+       \? per gli aiuti sui comandi interni
+       \g oppure punto e virgola per eseguire una query
+       \q per uscire
+
+test=> SELECT table_constraints.constraint_name AS
+test-> table_constraints_constraint_name, table_constraints.constraint_type
+test-> AS table_constraints_constraint_type, table_constraints.table_name AS
+test-> table_constraints_table_name, key_column_usage.table_schema AS
+test-> key_column_usage_table_schema, key_column_usage.table_name AS
+test-> key_column_usage_table_name, key_column_usage.column_name AS
+test-> key_column_usage_column_name, key_column_usage.constraint_name AS
+test-> key_column_usage_constraint_name,
+test-> constraint_column_usage.table_schema AS
+test-> constraint_column_usage_table_schema,
+test-> constraint_column_usage.table_name AS
+test-> constraint_column_usage_table_name,
+test-> constraint_column_usage.column_name AS
+test-> constraint_column_usage_column_name,
+test-> constraint_column_usage.constraint_name AS
+test-> constraint_column_usage_constraint_name
+test-> FROM information_schema.table_constraints JOIN
+test-> information_schema.constraint_column_usage ON
+test-> constraint_column_usage.constraint_name =
+test-> table_constraints.constraint_name JOIN
+test-> information_schema.key_column_usage ON
+test-> key_column_usage.constraint_name =
+test-> constraint_column_usage.constraint_name
+test-> WHERE table_constraints.table_name = 'table1'
+test-> AND table_constraints.table_schema = 'public'
+test-> ;
+ table_constraints_constraint_name | table_constraints_constraint_type | table_constraints_table_name | key_column_usage_table_schema | key_column_usage_table_name | key_column_usage_column_name | key_column_usage_constraint_name | constraint_column_usage_table_schema | constraint_column_usage_table_name | constraint_column_usage_column_name | constraint_column_usage_constraint_name
+-----------------------------------+-----------------------------------+------------------------------+-------------------------------+-----------------------------+------------------------------+----------------------------------+--------------------------------------+------------------------------------+-------------------------------------+-----------------------------------------
+ table1_pkey                       | PRIMARY KEY                       | table1                       | public                        | table1         | user_key                     | table1_pkey                      | public                               | table1                             | user_key                            | table1_pkey
+(1 riga)
+

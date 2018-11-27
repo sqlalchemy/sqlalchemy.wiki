@@ -1,0 +1,32 @@
+Traceback (most recent call last):
+  File "./testcase.py", line 30, in <module>
+    ses.commit() # fails for sqlite; succeeds for mysql
+  File "/usr/local/lib/python2.6/dist-packages/sqlalchemy/orm/session.py", line 614, in commit
+    self.transaction.commit()
+  File "/usr/local/lib/python2.6/dist-packages/sqlalchemy/orm/session.py", line 385, in commit
+    self._prepare_impl()
+  File "/usr/local/lib/python2.6/dist-packages/sqlalchemy/orm/session.py", line 369, in _prepare_impl
+    self.session.flush()
+  File "/usr/local/lib/python2.6/dist-packages/sqlalchemy/orm/session.py", line 1388, in flush
+    self._flush(objects)
+  File "/usr/local/lib/python2.6/dist-packages/sqlalchemy/orm/session.py", line 1469, in _flush
+    flush_context.execute()
+  File "/usr/local/lib/python2.6/dist-packages/sqlalchemy/orm/unitofwork.py", line 302, in execute
+    rec.execute(self)
+  File "/usr/local/lib/python2.6/dist-packages/sqlalchemy/orm/unitofwork.py", line 446, in execute
+    uow
+  File "/usr/local/lib/python2.6/dist-packages/sqlalchemy/orm/mapper.py", line 1878, in _save_obj
+    execute(statement, params)
+  File "/usr/local/lib/python2.6/dist-packages/sqlalchemy/engine/base.py", line 1191, in execute
+    params)
+  File "/usr/local/lib/python2.6/dist-packages/sqlalchemy/engine/base.py", line 1271, in _execute_clauseelement
+    return self.__execute_context(context)
+  File "/usr/local/lib/python2.6/dist-packages/sqlalchemy/engine/base.py", line 1302, in __execute_context
+    context.parameters[0], context=context)
+  File "/usr/local/lib/python2.6/dist-packages/sqlalchemy/engine/base.py", line 1401, in _cursor_execute
+    context)
+  File "/usr/local/lib/python2.6/dist-packages/sqlalchemy/engine/base.py", line 1394, in _cursor_execute
+    context)
+  File "/usr/local/lib/python2.6/dist-packages/sqlalchemy/engine/default.py", line 299, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (ProgrammingError) You must not use 8-bit bytestrings unless you use a text_factory that can interpret 8-bit bytestrings (like text_factory = str). It is highly recommended that you instead just switch your application to Unicode strings. u'INSERT INTO ohai (sometext) VALUES (?)' ('\xac',)

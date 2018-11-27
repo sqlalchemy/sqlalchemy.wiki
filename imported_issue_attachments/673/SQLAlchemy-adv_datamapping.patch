@@ -1,0 +1,22 @@
+Index: doc/build/content/adv_datamapping.txt
+===================================================================
+--- doc/build/content/adv_datamapping.txt	(revision 3017)
++++ doc/build/content/adv_datamapping.txt	(working copy)
+@@ -133,7 +133,7 @@
+         def append(self, item):
+             self[item.name] = item
+         def __iter__(self):
+-            return self.values()
++            return self.values().__iter__()
+ 
+     # parent class
+     class MyParent(object):
+@@ -690,7 +690,7 @@
+                          ),
+             'root' : relation(
+                     TreeNode,
+-                    primaryjoin=trees.c.root_node_id=trees.c.node_id, 
++                    primaryjoin=trees.c.root_node_id==trees.c.node_id, 
+                     remote_side=[trees.c.node_id],
+                     uselist=False
+                 )

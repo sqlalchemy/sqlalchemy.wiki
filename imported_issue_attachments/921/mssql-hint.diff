@@ -1,0 +1,12 @@
+--- lib/sqlalchemy/dialects/mssql/base.py.orig	2011-05-10 11:34:05.947380657 +0800
++++ lib/sqlalchemy/dialects/mssql/base.py	2011-05-10 11:34:48.808804949 +0800
+@@ -766,6 +766,9 @@
+             return s
+         return compiler.SQLCompiler.get_select_precolumns(self, select)
+ 
++    def get_from_hint_text(self, table, text):
++        return text
++
+     def limit_clause(self, select):
+         # Limit in mssql is after the select keyword
+         return ""

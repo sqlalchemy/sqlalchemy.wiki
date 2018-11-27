@@ -1,0 +1,495 @@
+diff -r c1c2260464c5 CHANGES
+--- a/CHANGES	Thu Jul 07 11:34:59 2011 -0400
++++ b/CHANGES	Sun Jul 10 20:57:24 2011 -0400
+@@ -6,6 +6,25 @@
+ 0.7.2
+ =====
+ - orm
++  - Feature enhancement: joined and subquery
++    loading will now traverse already-present
++    collections, when initiated from
++    a regular query(), as opposed one initiated
++    from a lazyload.  This means the columns 
++    returned by the JOIN from a joinedload are 
++    applied to related objects and collections 
++    even if already present.  The 
++    subquery from "subquery" loading is also
++    always emitted when specified, even if 
++    an unloaded attribute is not encountered,
++    thereby applying loads to sub-attributes.
++    The previous behavior of only invoking eager 
++    loaders when attributes are unloaded still 
++    applies to "lazy" loaders - this prevents
++    excessive loading from occurring for 
++    already-loaded objects encountered repeatedly.
++    [ticket:2213]
++
+   - Fixed subtle bug that caused SQL to blow
+     up if: column_property() against subquery +
+     joinedload + LIMIT + order by the column
+diff -r c1c2260464c5 lib/sqlalchemy/orm/interfaces.py
+--- a/lib/sqlalchemy/orm/interfaces.py	Thu Jul 07 11:34:59 2011 -0400
++++ b/lib/sqlalchemy/orm/interfaces.py	Sun Jul 10 20:57:24 2011 -0400
+@@ -631,7 +631,6 @@
+       on a particular mapped instance.
+ 
+     """
+-
+     def __init__(self, parent):
+         self.parent_property = parent
+         self.is_class_level = False
+diff -r c1c2260464c5 lib/sqlalchemy/orm/mapper.py
+--- a/lib/sqlalchemy/orm/mapper.py	Thu Jul 07 11:34:59 2011 -0400
++++ b/lib/sqlalchemy/orm/mapper.py	Sun Jul 10 20:57:24 2011 -0400
+@@ -2418,6 +2418,7 @@
+ 
+         new_populators = []
+         existing_populators = []
++        eager_populators = []
+         load_path = context.query._current_path + path
+ 
+         def populate_state(state, dict_, row, isnew, only_load_props):
+@@ -2430,7 +2431,8 @@
+             if not new_populators:
+                 self._populators(context, path, reduced_path, row, adapter,
+                                 new_populators,
+-                                existing_populators
++                                existing_populators,
++                                eager_populators
+                 )
+ 
+             if isnew:
+@@ -2438,7 +2440,7 @@
+             else:
+                 populators = existing_populators
+ 
+-            if only_load_props:
++            if only_load_props is not None:
+                 for key, populator in populators:
+                     if key in only_load_props:
+                         populator(state, dict_, row)
+@@ -2455,12 +2457,21 @@
+         populate_instance = listeners.populate_instance or None
+         append_result = listeners.append_result or None
+         populate_existing = context.populate_existing or self.always_refresh
++        invoke_all_eagers = context.invoke_all_eagers
++
+         if self.allow_partial_pks:
+             is_not_primary_key = _none_set.issuperset
+         else:
+             is_not_primary_key = _none_set.issubset
+ 
+         def _instance(row, result):
++            if not new_populators and invoke_all_eagers:
++                self._populators(context, path, reduced_path, row, adapter,
++                                new_populators,
++                                existing_populators,
++                                eager_populators
++                )
++
+             if translate_row:
+                 for fn in translate_row:
+                     ret = fn(self, context, row)
+@@ -2584,7 +2595,7 @@
+                 elif isnew:
+                     state.manager.dispatch.refresh(state, context, only_load_props)
+ 
+-            elif state in context.partials or state.unloaded:
++            elif state in context.partials or state.unloaded or eager_populators:
+                 # state is having a partial set of its attributes
+                 # refreshed.  Populate those attributes,
+                 # and add to the "context.partials" collection.
+@@ -2609,6 +2620,10 @@
+                 else:
+                     populate_state(state, dict_, row, isnew, attrs)
+ 
++                for key, pop in eager_populators:
++                    if key not in state.unloaded:
++                        pop(state, dict_, row)
++
+                 if isnew:
+                     state.manager.dispatch.refresh(state, context, attrs)
+ 
+@@ -2629,21 +2644,19 @@
+         return _instance
+ 
+     def _populators(self, context, path, reduced_path, row, adapter,
+-            new_populators, existing_populators):
++            new_populators, existing_populators, eager_populators):
+         """Produce a collection of attribute level row processor callables."""
+ 
+         delayed_populators = []
++        pops = (new_populators, existing_populators, delayed_populators, eager_populators)
+         for prop in self._props.itervalues():
+-            newpop, existingpop, delayedpop = prop.create_row_processor(
+-                                                    context, path, 
+-                                                    reduced_path,
+-                                                    self, row, adapter)
+-            if newpop:
+-                new_populators.append((prop.key, newpop))
+-            if existingpop:
+-                existing_populators.append((prop.key, existingpop))
+-            if delayedpop:
+-                delayed_populators.append((prop.key, delayedpop))
++            for i, pop in enumerate(prop.create_row_processor(
++                                        context, path, 
++                                        reduced_path,
++                                        self, row, adapter)):
++                if pop is not None:
++                    pops[i].append((prop.key, pop))
++
+         if delayed_populators:
+             new_populators.extend(delayed_populators)
+ 
+diff -r c1c2260464c5 lib/sqlalchemy/orm/query.py
+--- a/lib/sqlalchemy/orm/query.py	Thu Jul 07 11:34:59 2011 -0400
++++ b/lib/sqlalchemy/orm/query.py	Sun Jul 10 20:57:24 2011 -0400
+@@ -82,6 +82,7 @@
+     _statement = None
+     _correlate = frozenset()
+     _populate_existing = False
++    _invoke_all_eagers = True
+     _version_check = False
+     _autoflush = True
+     _current_path = ()
+@@ -733,6 +734,17 @@
+         """
+         self._populate_existing = True
+ 
++    @_generative()
++    def _with_invoke_all_eagers(self, value):
++        """Set the 'invoke all eagers' flag which causes joined- and
++        subquery loaders to traverse into already-loaded related objects
++        and collections.
++        
++        Default is that of :attr:`.Query._invoke_all_eagers`.
++
++        """
++        self._invoke_all_eagers = value
++
+     def with_parent(self, instance, property=None):
+         """Add filtering criterion that relates the given instance
+         to a child object or collection, using its attribute state 
+@@ -2908,6 +2920,7 @@
+         self.query = query
+         self.session = query.session
+         self.populate_existing = query._populate_existing
++        self.invoke_all_eagers = query._invoke_all_eagers
+         self.version_check = query._version_check
+         self.refresh_state = query._refresh_state
+         self.primary_columns = []
+diff -r c1c2260464c5 lib/sqlalchemy/orm/strategies.py
+--- a/lib/sqlalchemy/orm/strategies.py	Thu Jul 07 11:34:59 2011 -0400
++++ b/lib/sqlalchemy/orm/strategies.py	Sun Jul 10 20:57:24 2011 -0400
+@@ -521,6 +521,8 @@
+ 
+         q = session.query(prop_mapper)._adapt_all_clauses()
+ 
++        q = q._with_invoke_all_eagers(False)
++
+         # don't autoflush on pending
+         if pending:
+             q = q.autoflush(False)
+@@ -920,7 +922,6 @@
+     using joined eager loading.
+     
+     """
+-
+     def init(self):
+         super(JoinedLoader, self).init()
+         self.join_depth = self.parent_property.join_depth
+@@ -1160,6 +1161,9 @@
+                                 our_reduced_path + (self.mapper.base_mapper,),
+                                 eager_adapter)
+ 
++            def eager_exec(state, dict_, row):
++                _instance(row, None)
++
+             if not self.uselist:
+                 def new_execute(state, dict_, row):
+                     # set a scalar object instance directly on the parent
+@@ -1177,7 +1181,7 @@
+                             "Multiple rows returned with "
+                             "uselist=False for eagerly-loaded attribute '%s' "
+                             % self)
+-                return new_execute, existing_execute, None
++                return new_execute, existing_execute, None, eager_exec
+             else:
+                 def new_execute(state, dict_, row):
+                     collection = attributes.init_state_collection(
+@@ -1202,7 +1206,7 @@
+                                                 'append_without_event')
+                         context.attributes[(state, key)] = result_list
+                     _instance(row, result_list)
+-            return new_execute, existing_execute, None
++            return new_execute, existing_execute, None, eager_exec
+         else:
+             return self.parent_property.\
+                             _get_strategy(LazyLoader).\
+@@ -1243,8 +1247,6 @@
+     else:
+         return LazyLoader
+ 
+-
+-
+ class EagerJoinOption(PropertyOption):
+ 
+     def __init__(self, key, innerjoin, chained=False):
+diff -r c1c2260464c5 test/orm/test_eager_relations.py
+--- a/test/orm/test_eager_relations.py	Thu Jul 07 11:34:59 2011 -0400
++++ b/test/orm/test_eager_relations.py	Sun Jul 10 20:57:24 2011 -0400
+@@ -4,7 +4,7 @@
+ import sqlalchemy as sa
+ from test.lib import testing
+ from sqlalchemy.orm import joinedload, deferred, undefer, \
+-    joinedload_all, backref, eagerload
++    joinedload_all, backref, eagerload, Session
+ from sqlalchemy import Integer, String, Date, ForeignKey, and_, select, \
+     func
+ from test.lib.schema import Table, Column
+@@ -1330,6 +1330,99 @@
+             use_default_dialect=True
+         )
+ 
++
++class JoinedLoadTest(fixtures.MappedTest):
++    run_setup_mappers = 'once'
++    run_inserts = 'once'
++    run_deletes = None
++
++    @classmethod
++    def define_tables(cls, metadata):
++        Table('tbl_a',
++                metadata,
++            Column('id', Integer, primary_key=True, test_needs_autoincrement=True))
++
++        Table('tbl_b',
++                metadata,
++            Column('id', Integer, primary_key=True, test_needs_autoincrement=True),
++            Column('tbl_a_id', Integer, ForeignKey('tbl_a.id')))
++
++        Table('tbl_c',
++            metadata,
++            Column('id', Integer, primary_key=True, test_needs_autoincrement=True),
++            Column('tbl_a_id', Integer, ForeignKey('tbl_a.id')))
++
++        Table('tbl_d',
++            metadata,
++            Column('id', Integer, primary_key=True, test_needs_autoincrement=True),
++            Column('tbl_a_id', Integer, ForeignKey('tbl_a.id')))
++
++    @classmethod
++    def setup_classes(cls):
++        class A(cls.Basic):
++            pass
++        class B(cls.Basic):
++            pass
++        class C(cls.Basic):
++            pass
++        class D(cls.Basic):
++            pass
++
++    @classmethod
++    def setup_mappers(cls):
++        A, C, B, D, tbl_b, tbl_c, tbl_a, tbl_d = (cls.classes.A,
++                                cls.classes.C,
++                                cls.classes.B,
++                                cls.classes.D,
++                                cls.tables.tbl_b,
++                                cls.tables.tbl_c,
++                                cls.tables.tbl_a,
++                                cls.tables.tbl_d)
++        mapper(A, tbl_a)
++        mapper(B, tbl_b, properties=dict(
++            a_row=relationship(A, backref='b_row', uselist=False)))
++        mapper(C, tbl_c, properties=dict(
++            a_row=relationship(A, backref='c_rows', lazy='joined')))
++        mapper(D, tbl_d, properties=dict(
++            a_row=relationship(A, backref='d_row', uselist=False)))
++
++    @classmethod
++    def insert_data(cls):
++        A, C, B, D = (cls.classes.A,
++                                cls.classes.C,
++                                cls.classes.B,
++                                cls.classes.D)
++
++        session = create_session()
++        a = A(name='a1')
++        b = B(name='b1', a_row=a)
++        c = C(name='c1', a_row=a)
++        d = D(name='d1', a_row=a)
++
++        session.add(a)
++        session.add(b)
++        session.add(c)
++        session.add(d)
++        session.flush()
++
++
++    def testJoinedLoad(self):
++        A, C, B, D = (self.classes.A,
++                                self.classes.C,
++                                self.classes.B,
++                                self.classes.D)
++
++        session = create_session()
++
++        a_obj = session.query(A).options(joinedload_all('d_row')).filter_by(id=1).one()
++        a_obj.c_rows
++
++        c_obj = session.query(C).options(joinedload_all('a_row.b_row')).filter_by(id=1).one()
++        session.expunge_all()
++
++        assert c_obj.a_row.b_row
++
++
+ class SubqueryAliasingTest(fixtures.MappedTest, testing.AssertsCompiledSQL):
+     """test #2188"""
+ 
+@@ -1504,6 +1597,65 @@
+         )
+ 
+ 
++class LoadOnExistingTest(_fixtures.FixtureTest):
++    """test that loaders from a base Query fully populate."""
++
++    run_inserts = 'once'
++    run_deletes = None
++
++    def test_loads_second_level_collection_to_scalar(self):
++        User, Address, Dingaling = self.classes.User, \
++            self.classes.Address, self.classes.Dingaling
++        mapper(User, self.tables.users, properties={
++            'addresses':relationship(Address),
++        })
++        mapper(Address, self.tables.addresses, properties={
++            'dingaling':relationship(Dingaling)
++        })
++        mapper(Dingaling, self.tables.dingalings)
++
++        sess = Session(autoflush=False)
++
++        u1 = sess.query(User).get(8)
++        a1 = Address()
++        u1.addresses.append(a1)
++        a2 = u1.addresses[0]
++        a2.email_address = 'foo'
++        sess.query(User).options(joinedload_all("addresses.dingaling")).\
++                            filter_by(id=8).all()
++        assert u1.addresses[-1] is a1
++        for a in u1.addresses:
++            if a is not a1:
++                assert 'dingaling' in a.__dict__
++            else:
++                assert 'dingaling' not in a.__dict__
++            if a is a2:
++                eq_(a2.email_address, 'foo')
++
++    def test_loads_second_level_collection_to_collection(self):
++        User, Order, Item = self.classes.User, \
++            self.classes.Order, self.classes.Item
++        mapper(User, self.tables.users, properties={
++            'orders':relationship(Order), 
++        })
++        mapper(Order, self.tables.orders, properties={
++            'items':relationship(Item, secondary=self.tables.order_items),
++        })
++        mapper(Item, self.tables.items)
++
++        sess = Session(autoflush=False)
++
++        u1 = sess.query(User).get(7)
++        u1.orders
++        o1 = Order()
++        u1.orders.append(o1)
++        sess.query(User).options(joinedload_all("orders.items")).\
++                            filter_by(id=7).all()
++        for o in u1.orders:
++            if o is not o1:
++                assert 'items' in o.__dict__
++            else:
++                assert 'items' not in o.__dict__
+ 
+ 
+ class AddEntityTest(_fixtures.FixtureTest):
+diff -r c1c2260464c5 test/orm/test_subquery_relations.py
+--- a/test/orm/test_subquery_relations.py	Thu Jul 07 11:34:59 2011 -0400
++++ b/test/orm/test_subquery_relations.py	Sun Jul 10 20:57:24 2011 -0400
+@@ -4,7 +4,8 @@
+ from sqlalchemy import Integer, String, ForeignKey, bindparam
+ from sqlalchemy.orm import backref, subqueryload, subqueryload_all, \
+     mapper, relationship, clear_mappers, create_session, lazyload, \
+-    aliased, joinedload, deferred, undefer, eagerload_all
++    aliased, joinedload, deferred, undefer, eagerload_all,\
++    Session
+ from test.lib.testing import eq_, assert_raises, \
+     assert_raises_message
+ from test.lib.assertsql import CompiledSQL
+@@ -766,6 +767,66 @@
+         assert_raises(sa.exc.SAWarning,
+                 s.query(User).options(subqueryload(User.order)).all)
+ 
++class LoadOnExistingTest(_fixtures.FixtureTest):
++    """test that loaders from a base Query fully populate."""
++
++    run_inserts = 'once'
++    run_deletes = None
++
++    def test_loads_second_level_collection_to_scalar(self):
++        User, Address, Dingaling = self.classes.User, \
++            self.classes.Address, self.classes.Dingaling
++        mapper(User, self.tables.users, properties={
++            'addresses':relationship(Address),
++        })
++        mapper(Address, self.tables.addresses, properties={
++            'dingaling':relationship(Dingaling)
++        })
++        mapper(Dingaling, self.tables.dingalings)
++
++        sess = Session(autoflush=False)
++
++        u1 = sess.query(User).get(8)
++        a1 = Address()
++        u1.addresses.append(a1)
++        a2 = u1.addresses[0]
++        a2.email_address = 'foo'
++        sess.query(User).options(subqueryload_all("addresses.dingaling")).\
++                            filter_by(id=8).all()
++        assert u1.addresses[-1] is a1
++        for a in u1.addresses:
++            if a is not a1:
++                assert 'dingaling' in a.__dict__
++            else:
++                assert 'dingaling' not in a.__dict__
++            if a is a2:
++                eq_(a2.email_address, 'foo')
++
++    def test_loads_second_level_collection_to_collection(self):
++        User, Order, Item = self.classes.User, \
++            self.classes.Order, self.classes.Item
++        mapper(User, self.tables.users, properties={
++            'orders':relationship(Order), 
++        })
++        mapper(Order, self.tables.orders, properties={
++            'items':relationship(Item, secondary=self.tables.order_items),
++        })
++        mapper(Item, self.tables.items)
++
++        sess = Session(autoflush=False)
++
++        u1 = sess.query(User).get(7)
++        u1.orders
++        o1 = Order()
++        u1.orders.append(o1)
++        sess.query(User).options(subqueryload_all("orders.items")).\
++                            filter_by(id=7).all()
++        for o in u1.orders:
++            if o is not o1:
++                assert 'items' in o.__dict__
++            else:
++                assert 'items' not in o.__dict__
++
+ class OrderBySecondaryTest(fixtures.MappedTest):
+     @classmethod
+     def define_tables(cls, metadata):

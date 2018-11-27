@@ -1,0 +1,49 @@
+diff -r 0360ca60254e lib/sqlalchemy/dialects/postgresql/base.py
+--- a/lib/sqlalchemy/dialects/postgresql/base.py	Mon Jun 20 11:56:19 2011 -0400
++++ b/lib/sqlalchemy/dialects/postgresql/base.py	Tue Jun 21 12:28:54 2011 +0200
+@@ -570,11 +570,13 @@
+         text = "CREATE "
+         if index.unique:
+             text += "UNIQUE "
++        ops = index.kwargs.get('postgresql_ops', {})
+         text += "INDEX %s ON %s (%s)" \
+                 % (preparer.quote(
+                     self._index_identifier(index.name), index.quote),
+                    preparer.format_table(index.table),
+-                   ', '.join([preparer.format_column(c) 
++                   ', '.join([preparer.format_column(c) + (' ' +
++                                ops[c.name] if c.name in ops else '')
+                                 for c in index.columns]))
+ 
+         if "postgres_where" in index.kwargs:
+diff -r 0360ca60254e test/dialect/test_postgresql.py
+--- a/test/dialect/test_postgresql.py	Mon Jun 20 11:56:19 2011 -0400
++++ b/test/dialect/test_postgresql.py	Tue Jun 21 12:28:54 2011 +0200
+@@ -152,6 +152,27 @@
+                             "WHERE data > 'a' AND data < 'b''s'",
+                             dialect=postgresql.dialect())
+ 
++    def test_create_index_with_ops(self):
++        m = MetaData()
++        tbl = Table('testtbl', m,
++                    Column('data', String), Column('data2', Integer))
++
++        idx = Index('test_idx1', tbl.c.data,
++                    postgresql_ops={'data': 'text_pattern_ops'})
++
++        idx2 = Index('test_idx2', tbl.c.data, tbl.c.data2,
++                    postgresql_ops={'data': 'text_pattern_ops',
++                                    'data2': 'int4_ops'})
++
++        self.assert_compile(schema.CreateIndex(idx),
++                            'CREATE INDEX test_idx1 ON testtbl '
++                            '(data text_pattern_ops)',
++                            dialect=postgresql.dialect())
++        self.assert_compile(schema.CreateIndex(idx2),
++                            'CREATE INDEX test_idx2 ON testtbl '
++                            '(data text_pattern_ops, data2 int4_ops)',
++                            dialect=postgresql.dialect())
++
+     @testing.uses_deprecated(r".*'postgres_where' argument has been "
+                              "renamed.*")
+     def test_old_create_partial_index(self):

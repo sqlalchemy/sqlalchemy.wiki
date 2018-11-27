@@ -1,0 +1,28 @@
+diff -r 8078b02c5aa6 lib/sqlalchemy/engine/__init__.py
+--- a/lib/sqlalchemy/engine/__init__.py	Thu Jun 17 15:53:07 2010 -0400
++++ b/lib/sqlalchemy/engine/__init__.py	Fri Jun 18 11:53:19 2010 -0500
+@@ -215,7 +215,9 @@
+ 
+     :param pool_size=5: the number of connections to keep open
+         inside the connection pool. This used with :class:`~sqlalchemy.pool.QueuePool` as
+-        well as :class:`~sqlalchemy.pool.SingletonThreadPool`.
++        well as :class:`~sqlalchemy.pool.SingletonThreadPool`.  With
++        :class:`~sqlalchemy.pool.QueuePool`, `pool_size` of 0 indicates no
++        limit; for an empty pool set `poolclass` to :class:`~sqlalchemy.pool.NullPool` instead.
+ 
+     :param pool_recycle=-1: this setting causes the pool to recycle
+         connections after the given number of seconds has passed. It
+diff -r 8078b02c5aa6 lib/sqlalchemy/pool.py
+--- a/lib/sqlalchemy/pool.py	Thu Jun 17 15:53:07 2010 -0400
++++ b/lib/sqlalchemy/pool.py	Fri Jun 18 11:53:19 2010 -0500
+@@ -566,7 +566,9 @@
+           is the largest number of connections that will be kept
+           persistently in the pool. Note that the pool begins with no
+           connections; once this number of connections is requested,
+-          that number of connections will remain. Defaults to 5.
++          that number of connections will remain. `pool_size` can be
++          set to 0 to indicate no size limit; for an empty pool use a
++          :class:`~sqlalchemy.pool.NullPool` instead. Defaults to 5.
+ 
+         :param max_overflow: The maximum overflow size of the
+           pool. When the number of checked-out connections reaches the

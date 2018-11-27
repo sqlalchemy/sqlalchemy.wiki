@@ -1,0 +1,19 @@
+# HG changeset patch
+# User John Trammell <johntrammell@gmail.com>
+# Date 1269359034 18000
+# Node ID 7223f803acd76f22e2d6e914f53e987d84280028
+# Parent  a9d1b0bfcc6ed4dc7b535b1e1ea7bc968816a490
+fix related to zope.interface, see http://comments.gmane.org/gmane.comp.python.zope.interface/241
+
+diff -r a9d1b0bfcc6e -r 7223f803acd7 lib/sqlalchemy/ext/declarative.py
+--- a/lib/sqlalchemy/ext/declarative.py	Mon Mar 22 13:16:21 2010 -0400
++++ b/lib/sqlalchemy/ext/declarative.py	Tue Mar 23 10:43:54 2010 -0500
+@@ -545,7 +545,7 @@
+         names = dir(base)
+         if not _is_mapped_class(base):
+             for name in names:
+-                obj = getattr(base,name)
++                obj = getattr(base,name,None)
+                 if isinstance(obj, Column):
+                     dict_[name]=column_copies[obj]=obj.copy()
+             get_mapper_args = get_mapper_args or getattr(base,'__mapper_args__',None)

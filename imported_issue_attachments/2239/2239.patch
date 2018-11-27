@@ -1,0 +1,500 @@
+diff -r 87a1dc569235 lib/sqlalchemy/ext/declarative.py
+--- a/lib/sqlalchemy/ext/declarative.py	Thu Jul 28 11:53:18 2011 -0400
++++ b/lib/sqlalchemy/ext/declarative.py	Fri Jul 29 21:37:45 2011 -0400
+@@ -867,7 +867,7 @@
+ from sqlalchemy.orm.util import _is_mapped_class
+ from sqlalchemy import util, exc
+ from sqlalchemy.sql import util as sql_util, expression
+-
++from sqlalchemy import event
+ 
+ __all__ = 'declarative_base', 'synonym_for', \
+             'comparable_using', 'instrument_declarative'
+@@ -911,6 +911,18 @@
+     declarative_props = (declared_attr, util.classproperty)
+ 
+     for base in cls.__mro__:
++        _is_declarative_inherits = hasattr(base, '_decl_class_registry')
++
++        if '__declare_last__' in base.__dict__:
++            @event.listens_for(mapper, "after_configured")
++            def go():
++                cls.__declare_last__()
++        if '__abstract__' in base.__dict__:
++            if (base is cls or 
++                (base in cls.__bases__ and not _is_declarative_inherits)
++            ):
++                return
++
+         class_mapped = _is_mapped_class(base)
+         if class_mapped:
+             parent_columns = base.__table__.c.keys()
+@@ -1161,8 +1173,8 @@
+     def __init__(cls, classname, bases, dict_):
+         if '_decl_class_registry' in cls.__dict__:
+             return type.__init__(cls, classname, bases, dict_)
+-
+-        _as_declarative(cls, classname, cls.__dict__)
++        else:
++            _as_declarative(cls, classname, cls.__dict__)
+         return type.__init__(cls, classname, bases, dict_)
+ 
+     def __setattr__(cls, key, value):
+diff -r 87a1dc569235 lib/sqlalchemy/orm/events.py
+--- a/lib/sqlalchemy/orm/events.py	Thu Jul 28 11:53:18 2011 -0400
++++ b/lib/sqlalchemy/orm/events.py	Fri Jul 29 21:37:45 2011 -0400
+@@ -404,6 +404,9 @@
+         """
+         # TODO: need coverage for this event
+ 
++    def after_configured(self):
++        """Called after a series of mappers have been configured."""
++
+     def translate_row(self, mapper, context, row):
+         """Perform pre-processing on the given result row and return a
+         new row instance.
+diff -r 87a1dc569235 lib/sqlalchemy/orm/mapper.py
+--- a/lib/sqlalchemy/orm/mapper.py	Thu Jul 28 11:53:18 2011 -0400
++++ b/lib/sqlalchemy/orm/mapper.py	Fri Jul 29 21:37:45 2011 -0400
+@@ -150,17 +150,7 @@
+ 
+         self.allow_partial_pks = allow_partial_pks
+ 
+-        if with_polymorphic == '*':
+-            self.with_polymorphic = ('*', None)
+-        elif isinstance(with_polymorphic, (tuple, list)):
+-            if isinstance(with_polymorphic[0], (basestring, tuple, list)):
+-                self.with_polymorphic = with_polymorphic
+-            else:
+-                self.with_polymorphic = (with_polymorphic, None)
+-        elif with_polymorphic is not None:
+-            raise sa_exc.ArgumentError("Invalid setting for with_polymorphic")
+-        else:
+-            self.with_polymorphic = None
++        self._set_with_polymorphic(with_polymorphic)
+ 
+         if isinstance(self.local_table, expression._SelectBase):
+             raise sa_exc.InvalidRequestError(
+@@ -224,10 +214,10 @@
+ 
+     local_table = None
+     """The :class:`.Selectable` which this :class:`.Mapper` manages.
+-    
++
+     Typically is an instance of :class:`.Table` or :class:`.Alias`. 
+     May also be ``None``. 
+-    
++
+     The "local" table is the
+     selectable that the :class:`.Mapper` is directly responsible for 
+     managing from an attribute access and flush perspective.   For
+@@ -238,15 +228,15 @@
+     single-table inheriting mapper, local_table will be ``None``.
+ 
+     See also :attr:`~.Mapper.mapped_table`.
+-    
++
+     """
+ 
+     mapped_table = None
+     """The :class:`.Selectable` to which this :class:`.Mapper` is mapped.
+-    
++
+     Typically an instance of :class:`.Table`, :class:`.Join`, or 
+-    :class:`.Alias`.  
+-    
++    :class:`.Alias`.
++
+     The "mapped" table is the selectable that 
+     the mapper selects from during queries.   For non-inheriting 
+     mappers, the mapped table is the same as the "local" table.
+@@ -254,99 +244,99 @@
+     full :class:`.Join` representing full rows for this particular
+     subclass.  For single-table inheritance mappers, mapped_table
+     references the base table.
+-    
++
+     See also :attr:`~.Mapper.local_table`.
+-    
++
+     """
+ 
+     inherits = None
+     """References the :class:`.Mapper` which this :class:`.Mapper` 
+     inherits from, if any.
+ 
+-    This is a *read only* attribute determined during mapper construction.  
++    This is a *read only* attribute determined during mapper construction.
+     Behavior is undefined if directly modified.
+-    
++
+     """
+ 
+     configured = None
+     """Represent ``True`` if this :class:`.Mapper` has been configured.
+ 
+-    This is a *read only* attribute determined during mapper construction.  
++    This is a *read only* attribute determined during mapper construction.
+     Behavior is undefined if directly modified.
+-    
++
+     See also :func:`.configure_mappers`.
+-    
++
+     """
+ 
+     concrete = None
+     """Represent ``True`` if this :class:`.Mapper` is a concrete 
+     inheritance mapper.
+ 
+-    This is a *read only* attribute determined during mapper construction.  
++    This is a *read only* attribute determined during mapper construction.
+     Behavior is undefined if directly modified.
+-    
++
+     """
+ 
+     tables = None
+     """An iterable containing the collection of :class:`.Table` objects
+     which this :class:`.Mapper` is aware of.
+-    
++
+     If the mapper is mapped to a :class:`.Join`, or an :class:`.Alias`
+     representing a :class:`.Select`, the individual :class:`.Table`
+     objects that comprise the full construct will be represented here.
+ 
+-    This is a *read only* attribute determined during mapper construction.  
++    This is a *read only* attribute determined during mapper construction.
+     Behavior is undefined if directly modified.
+-    
++
+     """
+ 
+     primary_key = None
+     """An iterable containing the collection of :class:`.Column` objects
+     which comprise the 'primary key' of the mapped table, from the 
+     perspective of this :class:`.Mapper`.
+-    
++
+     This list is against the selectable in :attr:`~.Mapper.mapped_table`.  In the
+     case of inheriting mappers, some columns may be managed by a superclass
+     mapper.  For example, in the case of a :class:`.Join`, the primary
+     key is determined by all of the primary key columns across all tables
+     referenced by the :class:`.Join`.
+-    
++
+     The list is also not necessarily the same as the primary key column
+     collection associated with the underlying tables; the :class:`.Mapper` 
+     features a ``primary_key`` argument that can override what the
+     :class:`.Mapper` considers as primary key columns.
+ 
+-    This is a *read only* attribute determined during mapper construction.  
++    This is a *read only* attribute determined during mapper construction.
+     Behavior is undefined if directly modified.
+-    
++
+     """
+ 
+     class_ = None
+     """The Python class which this :class:`.Mapper` maps.
+ 
+-    This is a *read only* attribute determined during mapper construction.  
++    This is a *read only* attribute determined during mapper construction.
+     Behavior is undefined if directly modified.
+-    
++
+     """
+ 
+     class_manager = None
+     """The :class:`.ClassManager` which maintains event listeners
+     and class-bound descriptors for this :class:`.Mapper`.
+ 
+-    This is a *read only* attribute determined during mapper construction.  
++    This is a *read only* attribute determined during mapper construction.
+     Behavior is undefined if directly modified.
+ 
+     """
+ 
+     single = None
+     """Represent ``True`` if this :class:`.Mapper` is a single table 
+-    inheritance mapper.   
+-    
++    inheritance mapper.
++
+     :attr:`~.Mapper.local_table` will be ``None`` if this flag is set.
+-    
+-    This is a *read only* attribute determined during mapper construction.  
++
++    This is a *read only* attribute determined during mapper construction.
+     Behavior is undefined if directly modified.
+-    
++
+     """
+ 
+     non_primary = None
+@@ -354,35 +344,35 @@
+     mapper, e.g. a mapper that is used only to selet rows but not for 
+     persistence management.
+ 
+-    This is a *read only* attribute determined during mapper construction.  
++    This is a *read only* attribute determined during mapper construction.
+     Behavior is undefined if directly modified.
+-    
++
+     """
+ 
+     polymorphic_on = None
+     """The :class:`.Column` specified as the ``polymorphic_on`` column
+     for this :class:`.Mapper`, within an inheritance scenario.
+-    
++
+     This attribute may also be of other types besides :class:`.Column`
+     in a future SQLAlchemy release.
+ 
+-    This is a *read only* attribute determined during mapper construction.  
++    This is a *read only* attribute determined during mapper construction.
+     Behavior is undefined if directly modified.
+-    
++
+     """
+ 
+     polymorphic_map = None
+     """A mapping of "polymorphic identity" identifiers mapped to :class:`.Mapper`
+     instances, within an inheritance scenario.
+-    
++
+     The identifiers can be of any type which is comparable to the 
+     type of column represented by :attr:`~.Mapper.polymorphic_on`.
+-    
++
+     An inheritance chain of mappers will all reference the same 
+     polymorphic map object.  The object is used to correlate incoming
+     result rows to target mappers.
+ 
+-    This is a *read only* attribute determined during mapper construction.  
++    This is a *read only* attribute determined during mapper construction.
+     Behavior is undefined if directly modified.
+ 
+     """
+@@ -390,32 +380,32 @@
+     polymorphic_identity = None
+     """Represent an identifier which is matched against the :attr:`~.Mapper.polymorphic_on`
+     column during result row loading.
+-    
++
+     Used only with inheritance, this object can be of any type which is
+     comparable to the type of column represented by :attr:`~.Mapper.polymorphic_on`.
+-    
+-    This is a *read only* attribute determined during mapper construction.  
++
++    This is a *read only* attribute determined during mapper construction.
+     Behavior is undefined if directly modified.
+-    
++
+     """
+ 
+     base_mapper = None
+     """The base-most :class:`.Mapper` in an inheritance chain.
+-    
++
+     In a non-inheriting scenario, this attribute will always be this
+     :class:`.Mapper`.   In an inheritance scenario, it references
+     the :class:`.Mapper` which is parent to all other :class:`.Mapper`
+     objects in the inheritance chain.
+ 
+-    This is a *read only* attribute determined during mapper construction.  
++    This is a *read only* attribute determined during mapper construction.
+     Behavior is undefined if directly modified.
+-    
++
+     """
+ 
+     columns = None
+     """A collection of :class:`.Column` or other scalar expression 
+     objects maintained by this :class:`.Mapper`.
+-    
++
+     The collection behaves the same as that of the ``c`` attribute on 
+     any :class:`.Table` object, except that only those columns included in
+     this mapping are present, and are keyed based on the attribute name
+@@ -423,9 +413,9 @@
+     :class:`.Column` itself.   Additionally, scalar expressions mapped
+     by :func:`.column_property` are also present here.
+ 
+-    This is a *read only* attribute determined during mapper construction.  
++    This is a *read only* attribute determined during mapper construction.
+     Behavior is undefined if directly modified.
+-    
++
+     """
+ 
+     c = None
+@@ -520,16 +510,6 @@
+             if self.polymorphic_identity is not None:
+                 self.polymorphic_map[self.polymorphic_identity] = self
+ 
+-            if self.polymorphic_on is None:
+-                for mapper in self.iterate_to_root():
+-                    # try to set up polymorphic on using
+-                    # correesponding_column(); else leave
+-                    # as None
+-                    if mapper.polymorphic_on is not None:
+-                        self.polymorphic_on = \
+-                                self.mapped_table.corresponding_column(
+-                                                    mapper.polymorphic_on)
+-                        break
+         else:
+             self._all_tables = set()
+             self.base_mapper = self
+@@ -543,6 +523,59 @@
+                     "Mapper '%s' does not have a mapped_table specified." 
+                     % self)
+ 
++    def _set_with_polymorphic(self, with_polymorphic):
++        if with_polymorphic == '*':
++            self.with_polymorphic = ('*', None)
++        elif isinstance(with_polymorphic, (tuple, list)):
++            if isinstance(with_polymorphic[0], (basestring, tuple, list)):
++                self.with_polymorphic = with_polymorphic
++            else:
++                self.with_polymorphic = (with_polymorphic, None)
++        elif with_polymorphic is not None:
++            raise sa_exc.ArgumentError("Invalid setting for with_polymorphic")
++        else:
++            self.with_polymorphic = None
++
++        if isinstance(self.local_table, expression._SelectBase):
++            raise sa_exc.InvalidRequestError(
++                "When mapping against a select() construct, map against "
++                "an alias() of the construct instead."
++                "This because several databases don't allow a "
++                "SELECT from a subquery that does not have an alias."
++                )
++
++        if self.with_polymorphic and \
++                    isinstance(self.with_polymorphic[1],
++                                expression._SelectBase):
++            self.with_polymorphic = (self.with_polymorphic[0],
++                                self.with_polymorphic[1].alias())
++        if self.configured:
++            self._expire_memoizations()
++
++    def _set_concrete_base(self, mapper):
++        """Set the given :class:`.Mapper` as the 'inherits' for this :class:`.Mapper`,
++        assuming this :class:`.Mapper` is concrete and does not already have
++        an inherits."""
++
++        assert self.concrete
++        assert not self.inherits
++        assert isinstance(mapper, Mapper)
++        self.inherits = mapper
++        self.inherits.polymorphic_map.update(self.polymorphic_map)
++        self.polymorphic_map = self.inherits.polymorphic_map
++        for mapper in self.iterate_to_root():
++            if mapper.polymorphic_on is not None:
++                mapper._requires_row_aliasing = True
++        self.batch = self.inherits.batch
++        self.base_mapper = self.inherits.base_mapper
++        self.inherits._inheriting_mappers.add(self)
++        self.passive_updates = self.inherits.passive_updates
++        self._all_tables = self.inherits._all_tables
++
++    def _set_polymorphic_on(self, polymorphic_on):
++        self.polymorphic_on = polymorphic_on
++        self._configure_polymorphic_setter(True)
++
+     def _configure_legacy_instrument_class(self):
+ 
+         if self.inherits:
+@@ -806,7 +839,7 @@
+                                     init=False, 
+                                     setparent=True)
+ 
+-    def _configure_polymorphic_setter(self):
++    def _configure_polymorphic_setter(self, init=False):
+         """Configure an attribute on the mapper representing the 
+         'polymorphic_on' column, if applicable, and not 
+         already generated by _configure_properties (which is typical).
+@@ -822,6 +855,17 @@
+         # but we need it for the base mapper
+         setter = False
+ 
++        if self.polymorphic_on is None:
++            for mapper in self.iterate_to_root():
++                # try to set up polymorphic on using
++                # correesponding_column(); else leave
++                # as None
++                if mapper.polymorphic_on is not None:
++                    self.polymorphic_on = \
++                            self.mapped_table.corresponding_column(
++                                                mapper.polymorphic_on)
++                    break
++
+         if self.polymorphic_on is not None:
+             setter = True
+ 
+@@ -849,7 +893,7 @@
+                 self._configure_property(
+                                 col.key, 
+                                 properties.ColumnProperty(col, _instrument=instrument),
+-                                init=False, setparent=True)
++                                init=init, setparent=True)
+                 polymorphic_key = col.key
+             else:
+                 polymorphic_key = self._columntoproperty[self.polymorphic_on].key
+@@ -2703,6 +2747,7 @@
+     if not _new_mappers:
+         return 
+ 
++    _call_configured = None
+     _COMPILE_MUTEX.acquire()
+     try:
+         global _already_compiling
+@@ -2733,6 +2778,7 @@
+                         mapper._post_configure_properties()
+                         mapper._expire_memoizations()
+                         mapper.dispatch.mapper_configured(mapper, mapper.class_)
++                        _call_configured = mapper
+                     except:
+                         exc = sys.exc_info()[1]
+                         if not hasattr(exc, '_configure_failed'):
+@@ -2744,7 +2790,8 @@
+             _already_compiling = False
+     finally:
+         _COMPILE_MUTEX.release()
+-
++    if _call_configured is not None:
++        _call_configured.dispatch.after_configured()
+ 
+ def reconstructor(fn):
+     """Decorate a method as the 'reconstructor' hook.
+diff -r 87a1dc569235 lib/sqlalchemy/orm/util.py
+--- a/lib/sqlalchemy/orm/util.py	Thu Jul 28 11:53:18 2011 -0400
++++ b/lib/sqlalchemy/orm/util.py	Fri Jul 29 21:37:45 2011 -0400
+@@ -573,6 +573,9 @@
+     return state.has_identity
+ 
+ def _is_mapped_class(cls):
++    """Return True if the given object is a mapped class, 
++    :class:`.Mapper`, or :class:`.AliasedClass`."""
++
+     if isinstance(cls, (AliasedClass, mapperlib.Mapper)):
+         return True
+     if isinstance(cls, expression.ClauseElement):
+@@ -582,6 +585,16 @@
+         return manager and _INSTRUMENTOR in manager.info
+     return False
+ 
++def _mapper_or_none(cls):
++    """Return the :class:`.Mapper` for the given class or None if the 
++    class is not mapped."""
++
++    manager = attributes.manager_of_class(cls)
++    if manager is not None and _INSTRUMENTOR in manager.info:
++        return manager.info[_INSTRUMENTOR]
++    else:
++        return None
++
+ def instance_str(instance):
+     """Return a string describing an instance."""
+ 

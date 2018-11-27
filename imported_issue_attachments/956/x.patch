@@ -1,0 +1,27 @@
+Only in SQLAlchemy-0.4.2p3: build
+Only in SQLAlchemy-0.4.2p3: dist
+Only in SQLAlchemy-0.4.2p3: ez_setup.pyc
+diff -ur SQLAlchemy-0.4.2p3.orig/lib/sqlalchemy/orm/dependency.py SQLAlchemy-0.4.2p3/lib/sqlalchemy/orm/dependency.py
+--- SQLAlchemy-0.4.2p3.orig/lib/sqlalchemy/orm/dependency.py	2008-01-09 15:38:36.000000000 -0600
++++ SQLAlchemy-0.4.2p3/lib/sqlalchemy/orm/dependency.py	2008-01-29 09:46:06.000000000 -0600
+@@ -282,7 +282,7 @@
+             self._process_key_switches(deplist, uowcommit)
+     
+     def _process_key_switches(self, deplist, uowcommit):    
+-        switchers = util.Set(s for s in deplist if self._pks_changed(uowcommit, s))
++        switchers = util.Set([s for s in deplist if self._pks_changed(uowcommit, s)])
+         if switchers:
+             # yes, we're doing a linear search right now through the UOW.  only 
+             # takes effect when primary key values have actually changed.
+diff -ur SQLAlchemy-0.4.2p3.orig/lib/sqlalchemy/orm/query.py SQLAlchemy-0.4.2p3/lib/sqlalchemy/orm/query.py
+--- SQLAlchemy-0.4.2p3.orig/lib/sqlalchemy/orm/query.py	2008-01-09 15:38:36.000000000 -0600
++++ SQLAlchemy-0.4.2p3/lib/sqlalchemy/orm/query.py	2008-01-29 09:45:44.000000000 -0600
+@@ -837,7 +837,7 @@
+             if tuples:
+                 rows = util.OrderedSet()
+                 for row in fetch:
+-                    rows.add(tuple(proc(context, row) for proc in process))
++                    rows.add(tuple([proc(context, row) for proc in process]))
+             else:
+                 rows = util.UniqueAppender([])
+                 for row in fetch:

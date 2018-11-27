@@ -1,0 +1,13 @@
+Index: lib/sqlalchemy/ext/activemapper.py
+===================================================================
+--- lib/sqlalchemy/ext/activemapper.py	(revision 2308)
++++ lib/sqlalchemy/ext/activemapper.py	(working copy)
+@@ -161,7 +161,7 @@
+                 found = False
+                 table_name = col.foreign_key._colspec.rsplit('.', 1)[0]
+                 for other_klass in ActiveMapperMeta.classes.values():
+-                    if other_klass.table.fullname.lower() == table_name.lower():
++                    if other_klass.table.name.lower() == table_name.lower():
+                         found = True
+                         
+                 if not found:

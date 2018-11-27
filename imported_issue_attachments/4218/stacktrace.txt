@@ -1,0 +1,37 @@
+/home/christophe/.local/share/virtualenvs/encircle/lib/python3.6/site-packages/psycopg2/__init__.py:144: UserWarning: The psycopg2 wheel package will be renamed from release 2.8; in order to keep installing from binary please use "pip install psycopg2-binary" instead. For details see: <http://initd.org/psycopg/docs/install.html#binary-install-from-pypi>.
+  """)
+Traceback (most recent call last):
+  File "/home/christophe/.local/share/virtualenvs/encircle/lib/python3.6/site-packages/sqlalchemy/engine/base.py", line 1193, in _execute_context
+    context)
+  File "/home/christophe/.local/share/virtualenvs/encircle/lib/python3.6/site-packages/sqlalchemy/engine/default.py", line 507, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.InternalError: current transaction is aborted, commands ignored until end of transaction block
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "test.py", line 24, in <module>
+    session.execute("SELECT 1")
+  File "/home/christophe/.local/share/virtualenvs/encircle/lib/python3.6/site-packages/sqlalchemy/orm/session.py", line 1176, in execute
+    bind, close_with_result=True).execute(clause, params or {})
+  File "/home/christophe/.local/share/virtualenvs/encircle/lib/python3.6/site-packages/sqlalchemy/engine/base.py", line 948, in execute
+    return meth(self, multiparams, params)
+  File "/home/christophe/.local/share/virtualenvs/encircle/lib/python3.6/site-packages/sqlalchemy/sql/elements.py", line 269, in _execute_on_connection
+    return connection._execute_clauseelement(self, multiparams, params)
+  File "/home/christophe/.local/share/virtualenvs/encircle/lib/python3.6/site-packages/sqlalchemy/engine/base.py", line 1060, in _execute_clauseelement
+    compiled_sql, distilled_params
+  File "/home/christophe/.local/share/virtualenvs/encircle/lib/python3.6/site-packages/sqlalchemy/engine/base.py", line 1200, in _execute_context
+    context)
+  File "/home/christophe/.local/share/virtualenvs/encircle/lib/python3.6/site-packages/sqlalchemy/engine/base.py", line 1413, in _handle_dbapi_exception
+    exc_info
+  File "/home/christophe/.local/share/virtualenvs/encircle/lib/python3.6/site-packages/sqlalchemy/util/compat.py", line 203, in raise_from_cause
+    reraise(type(exception), exception, tb=exc_tb, cause=cause)
+  File "/home/christophe/.local/share/virtualenvs/encircle/lib/python3.6/site-packages/sqlalchemy/util/compat.py", line 186, in reraise
+    raise value.with_traceback(tb)
+  File "/home/christophe/.local/share/virtualenvs/encircle/lib/python3.6/site-packages/sqlalchemy/engine/base.py", line 1193, in _execute_context
+    context)
+  File "/home/christophe/.local/share/virtualenvs/encircle/lib/python3.6/site-packages/sqlalchemy/engine/default.py", line 507, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.InternalError: (psycopg2.InternalError) current transaction is aborted, commands ignored until end of transaction block
+ [SQL: 'SELECT 1'] (Background on this error at: http://sqlalche.me/e/2j85)

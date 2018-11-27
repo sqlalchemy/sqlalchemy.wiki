@@ -1,0 +1,13 @@
+Index: lib/sqlalchemy/orm/strategies.py
+===================================================================
+--- lib/sqlalchemy/orm/strategies.py	(wersja 6223)
++++ lib/sqlalchemy/orm/strategies.py	(kopia robocza)
+@@ -47,7 +47,7 @@
+         attribute_ext.append(sessionlib.UOWEventHandler(prop.key))
+ 
+     for m in mapper.polymorphic_iterator():
+-        if (m is prop.parent or not m.concrete) and m.has_property(prop.key):
++        if (m is prop.parent or not m.concrete) and m.has_property(prop.key) and prop.parent.isa(m._props[prop.key].parent):
+             attributes.register_attribute_impl(
+                 m.class_, 
+                 prop.key, 

@@ -1,0 +1,138 @@
+Index: test/sql/testtypes.py
+===================================================================
+--- test/sql/testtypes.py	(revision 2672)
++++ test/sql/testtypes.py	(working copy)
+@@ -304,6 +304,23 @@
+         #x = db.text("select * from query_users_with_date where user_datetime=:date", bindparams=[bindparam('date', )]).execute(date=datetime.datetime(2005, 11, 10, 11, 52, 35)).fetchall()
+         #print repr(x)
+ 
++    def testdate2(self):
++        t = Table('testdate', testbase.metadata, Column('id', Integer, primary_key=True),
++                Column('adate', Date), Column('adatetime', DateTime))
++        t.create()
++        try:
++            d1 = datetime.date(2007, 10, 30)
++            t.insert().execute(adate=d1, adatetime=d1)
++            d2 = datetime.datetime(2007, 10, 30)
++            t.insert().execute(adate=d2, adatetime=d2)
++
++            x = t.select().execute().fetchall()[0]
++            self.assert_(x.adate.__class__ == datetime.date)
++            self.assert_(x.adatetime.__class__ == datetime.datetime)
++
++        finally:
++            t.drop()
++
+ class TimezoneTest(AssertMixin):
+     """test timezone-aware datetimes.  psycopg will return a datetime with a tzinfo attached to it,
+     if postgres returns it.  python then will not let you compare a datetime with a tzinfo to a datetime
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 2672)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -99,14 +99,14 @@
+     def get_col_spec(self):
+         return "DATETIME"
+ 
+-    def convert_bind_param(self, value, dialect):
+-        if hasattr(value, "isoformat"):
+-            #return value.isoformat(' ')
+-            # isoformat() bings on apodbapi -- reported/suggested by Peter Buschman
+-            return value.strftime('%Y-%m-%d %H:%M:%S')
+-        else:
+-            return value
++class MSDate(sqltypes.Date):
++    def __init__(self, *a, **kw):
++        super(MSDate, self).__init__(False)
+ 
++    def get_col_spec(self):
++        return "SMALLDATETIME"
++
++class MSDateTime_adodbapi(MSDateTime):
+     def convert_result_value(self, value, dialect):
+         # adodbapi will return datetimes with empty time values as datetime.date() objects.
+         # Promote them back to full datetime.datetime()
+@@ -114,23 +114,34 @@
+             return datetime.datetime(value.year, value.month, value.day)
+         return value
+ 
+-class MSDate(sqltypes.Date):
+-    def __init__(self, *a, **kw):
+-        super(MSDate, self).__init__(False)
++class MSDateTime_pyodbc(MSDateTime):
++    def convert_bind_param(self, value, dialect):
++        if value and not hasattr(value, 'second'):
++            return datetime.datetime(value.year, value.month, value.day)
++        else:
++            return value
+ 
+-    def get_col_spec(self):
+-        return "SMALLDATETIME"
+-    
++class MSDate_pyodbc(MSDate):
+     def convert_bind_param(self, value, dialect):
+-        if value and hasattr(value, "isoformat"):
+-            return value.strftime('%Y-%m-%d %H:%M')
+-        return value
++        if value and not hasattr(value, 'second'):
++            return datetime.datetime(value.year, value.month, value.day)
++        else:
++            return value
+ 
+     def convert_result_value(self, value, dialect):
++        # pyodbc returns SMALLDATETIME values as datetime.datetime(). truncate it back to datetime.date()
++        if value and hasattr(value, 'second'):
++            return value.date()
++        else:
++            return value
++
++class MSDate_pymssql(MSDate):
++    def convert_result_value(self, value, dialect):
+         # pymssql will return SMALLDATETIME values as datetime.datetime(), truncate it back to datetime.date()
+         if value and hasattr(value, 'second'):
+             return value.date()
+-        return value
++        else:
++            return value
+ 
+ class MSText(sqltypes.TEXT):
+     def get_col_spec(self):
+@@ -570,6 +581,12 @@
+         return module
+     import_dbapi = classmethod(import_dbapi)
+     
++    colspecs = MSSQLDialect.colspecs.copy()
++    colspecs[sqltypes.Date] = MSDate_pymssql
++
++    ischema_names = MSSQLDialect.ischema_names.copy()
++    ischema_names['smalldatetime'] = MSDate_pymssql
++
+     def supports_sane_rowcount(self):
+         return True
+ 
+@@ -638,8 +655,13 @@
+     
+     colspecs = MSSQLDialect.colspecs.copy()
+     colspecs[sqltypes.Unicode] = AdoMSNVarchar
++    colspecs[sqltypes.Date] = MSDate_pyodbc
++    colspecs[sqltypes.DateTime] = MSDateTime_pyodbc
++
+     ischema_names = MSSQLDialect.ischema_names.copy()
+     ischema_names['nvarchar'] = AdoMSNVarchar
++    ischema_names['smalldatetime'] = MSDate_pyodbc
++    ischema_names['datetime'] = MSDateTime_pyodbc
+ 
+     def supports_sane_rowcount(self):
+         return False
+@@ -671,8 +693,11 @@
+ 
+     colspecs = MSSQLDialect.colspecs.copy()
+     colspecs[sqltypes.Unicode] = AdoMSNVarchar
++    colspecs[sqltypes.DateTime] = MSDateTime_adodbapi
++
+     ischema_names = MSSQLDialect.ischema_names.copy()
+     ischema_names['nvarchar'] = AdoMSNVarchar
++    ischema_names['datetime'] = MSDateTime_adodbapi
+ 
+     def supports_sane_rowcount(self):
+         return True

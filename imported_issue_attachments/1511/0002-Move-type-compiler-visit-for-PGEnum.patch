@@ -1,0 +1,66 @@
+From b12ccccc65f27cb1c4c64d04b25c5a516e963bdd Mon Sep 17 00:00:00 2001
+From: Gabriel <g2p.code@gmail.com>
+Date: Mon, 31 Aug 2009 09:39:56 +0200
+Subject: [PATCH 2/5] Move type compiler visit for PGEnum.
+
+---
+ lib/sqlalchemy/dialects/postgresql/base.py |    7 ++++++-
+ lib/sqlalchemy/sql/compiler.py             |    3 ---
+ lib/sqlalchemy/types.py                    |    2 --
+ 3 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/lib/sqlalchemy/dialects/postgresql/base.py b/lib/sqlalchemy/dialects/postgresql/base.py
+index affa2cf..4c0f1f0 100644
+--- a/lib/sqlalchemy/dialects/postgresql/base.py
++++ b/lib/sqlalchemy/dialects/postgresql/base.py
+@@ -177,7 +177,9 @@ class PGEnum(sqltypes.SchemaDefinedType):
+     Generic PostgreSQL enum type.
+     """
+ 
+-    # Not calling this ENUM, ENUM is really a meta-type.
++    # Not calling this class ENUM, ENUM is really a meta-type.
++
++    __visit_name__ = 'enum'
+ 
+     def __init__(self, name, values, metadata=None, **kw):
+         """Construct a PostgreSQL enum type.
+@@ -499,6 +501,9 @@ class PGTypeCompiler(compiler.GenericTypeCompiler):
+     def visit_ARRAY(self, type_):
+         return self.process(type_.item_type) + '[]'
+ 
++    def visit_enum(self, type_):
++        return type_.get_col_spec(self.dialect)
++
+ 
+ class PGIdentifierPreparer(compiler.IdentifierPreparer):
+     def _unquote_identifier(self, value):
+diff --git a/lib/sqlalchemy/sql/compiler.py b/lib/sqlalchemy/sql/compiler.py
+index 3e98747..89c70ba 100644
+--- a/lib/sqlalchemy/sql/compiler.py
++++ b/lib/sqlalchemy/sql/compiler.py
+@@ -1246,9 +1246,6 @@ class GenericTypeCompiler(engine.TypeCompiler):
+     def visit_user_defined(self, type_):
+         return type_.get_col_spec()
+ 
+-    def visit_schema_defined(self, type_):
+-        return type_.get_col_spec(self.dialect)
+-
+ class IdentifierPreparer(object):
+     """Handle quoting and case-folding of identifiers based on options."""
+ 
+diff --git a/lib/sqlalchemy/types.py b/lib/sqlalchemy/types.py
+index aa6a111..2250e8c 100644
+--- a/lib/sqlalchemy/types.py
++++ b/lib/sqlalchemy/types.py
+@@ -195,8 +195,6 @@ class SchemaDefinedType(TypeEngine):
+     the type can be created, dropped, and used in a table definition.
+     """
+ 
+-    __visit_name__ = 'schema_defined'
+-
+     def __init__(self, metadata=None, **kw):
+         self.__metadatas = set()
+         if metadata is not None:
+-- 
+1.6.4.183.g04423
+

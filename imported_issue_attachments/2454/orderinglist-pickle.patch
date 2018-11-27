@@ -1,0 +1,80 @@
+# HG changeset patch
+# User Jeff Dairiki <dairiki@dairiki.org>
+# Date 1333246514 25200
+# Node ID 19397226388974dc91ffacad2af13e51e6ace9b3
+# Parent  4d786b85dc1b618d71d83a6f5e4762686465849e
+Test and fix for pickling OrderingLists under pickle protocol 2
+
+Apparently, when unpickling from pickle protocol 2 (the highest), the
+list items are appended to the new list before its __dict__ is
+updated.  This was resulting in an AttributeError being thrown by
+OrderingList.append upon unpickling.
+
+The fix implements our own custom .__reduce__() method and custom
+reconstituter.
+
+diff -r 4d786b85dc1b -r 193972263889 lib/sqlalchemy/ext/orderinglist.py
+--- a/lib/sqlalchemy/ext/orderinglist.py	Sat Mar 31 13:35:05 2012 -0400
++++ b/lib/sqlalchemy/ext/orderinglist.py	Sat Mar 31 19:15:14 2012 -0700
+@@ -314,9 +314,23 @@
+         self._reorder()
+     # end Py2K
+ 
++    def __reduce__(self):
++        return _reconstitute, (self.__class__, self.__dict__, list(self))
++
+     for func_name, func in locals().items():
+         if (util.callable(func) and func.func_name == func_name and
+             not func.__doc__ and hasattr(list, func_name)):
+             func.__doc__ = getattr(list, func_name).__doc__
+     del func_name, func
+ 
++def _reconstitute(cls, dict_, items):
++    """ Reconstitute an ``OrderingList``.
++
++    This is the adjoint to ``OrderingList.__reduce__()``.  It is used for
++    unpickling ``OrderingList``\\s
++
++    """
++    obj = cls.__new__(cls)
++    obj.__dict__.update(dict_)
++    list.extend(obj, items)
++    return obj
+diff -r 4d786b85dc1b -r 193972263889 test/ext/test_orderinglist.py
+--- a/test/ext/test_orderinglist.py	Sat Mar 31 13:35:05 2012 -0400
++++ b/test/ext/test_orderinglist.py	Sat Mar 31 19:15:14 2012 -0700
+@@ -1,3 +1,5 @@
++import pickle
++
+ from sqlalchemy import *
+ from sqlalchemy.orm import *
+ from sqlalchemy.ext.orderinglist import *
+@@ -407,3 +409,28 @@
+             self.assert_(alpha[li].position == pos)
+ 
+ 
++    def test_picklability(self, protocol=None):
++        from sqlalchemy.ext.orderinglist import OrderingList
++
++        olist = OrderingList('order', reorder_on_append=True)
++        olist.append(DummyItem())
++
++        pck = pickle.dumps(olist, protocol)
++        copy = pickle.loads(pck)
++
++        print copy, olist
++        self.assert_(copy == olist)
++        self.assert_(copy.__dict__ == olist.__dict__)
++
++    def test_picklability_highest_protocol(self):
++        self.test_picklability(pickle.HIGHEST_PROTOCOL)
++
++class DummyItem(object):
++    def __init__(self, order=None):
++        self.order = order
++
++    def __eq__(self, other):
++        return self.order == other.order
++
++    def __ne__(self, other):
++        return not (self == other)

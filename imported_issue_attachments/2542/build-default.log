@@ -1,0 +1,1758 @@
+Mock Version: 1.1.21
+Mock Version: 1.1.21
+ENTER do(['bash', '--login', '-c', 'rpmbuild -bs --target i686 --nodeps builddir/build/SPECS/python-sqlalchemy.spec'], False, '/var/lib/mock/f19-build-1431544-233133/root/', None, 86400, True, False, 500, 425, None, False, {'LANG': 'en_US.UTF-8', 'TERM': 'vt100', 'SHELL': '/bin/bash', 'HOSTNAME': 'mock', 'PROMPT_COMMAND': 'echo -n "<mock-chroot>"', 'HOME': '/builddir', 'PATH': '/usr/bin:/bin:/usr/sbin:/sbin'}, logger=<mockbuild.trace_decorator.getLog object at 0xa94a10>)
+Executing command: ['bash', '--login', '-c', 'rpmbuild -bs --target i686 --nodeps builddir/build/SPECS/python-sqlalchemy.spec'] with env {'LANG': 'en_US.UTF-8', 'TERM': 'vt100', 'SHELL': '/bin/bash', 'HOSTNAME': 'mock', 'PROMPT_COMMAND': 'echo -n "<mock-chroot>"', 'HOME': '/builddir', 'PATH': '/usr/bin:/bin:/usr/sbin:/sbin'}
+Building target platforms: i686
+Building for target i686
+Wrote: /builddir/build/SRPMS/python-sqlalchemy-default-3.fc19.src.rpm
+Child return code was: 0
+LEAVE do --> 
+
+ENTER do(['bash', '--login', '-c', 'rpmbuild -bb --target i686 --nodeps builddir/build/SPECS/python-sqlalchemy.spec'], False, '/var/lib/mock/f19-build-1431544-233133/root/', None, 86400, True, False, 500, 425, None, False, {'LANG': 'en_US.UTF-8', 'TERM': 'vt100', 'SHELL': '/bin/bash', 'HOSTNAME': 'mock', 'PROMPT_COMMAND': 'echo -n "<mock-chroot>"', 'HOME': '/builddir', 'PATH': '/usr/bin:/bin:/usr/sbin:/sbin'}, logger=<mockbuild.trace_decorator.getLog object at 0xa94a10>)
+Executing command: ['bash', '--login', '-c', 'rpmbuild -bb --target i686 --nodeps builddir/build/SPECS/python-sqlalchemy.spec'] with env {'LANG': 'en_US.UTF-8', 'TERM': 'vt100', 'SHELL': '/bin/bash', 'HOSTNAME': 'mock', 'PROMPT_COMMAND': 'echo -n "<mock-chroot>"', 'HOME': '/builddir', 'PATH': '/usr/bin:/bin:/usr/sbin:/sbin'}
+Building target platforms: i686
+Building for target i686
+Executing(%prep): /bin/sh -e /var/tmp/rpm-tmp.LKGwQT
++ umask 022
++ cd /builddir/build/BUILD
++ LANG=C
++ export LANG
++ unset DISPLAY
++ cd /builddir/build/BUILD
++ rm -rf sqlalchemy-default
++ /usr/bin/bzip2 -dc /builddir/build/SOURCES/SQLAlchemy-default.tar.bz2
++ /usr/bin/tar -xf -
++ STATUS=0
++ '[' 0 -ne 0 ']'
++ cd sqlalchemy-default
++ /usr/bin/chmod -Rf a+rX,u+w,g-w,o-w .
++ rm -rf /builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19
++ cp -a . /builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19
++ exit 0
+Executing(%build): /bin/sh -e /var/tmp/rpm-tmp.lcPr4A
++ umask 022
++ cd /builddir/build/BUILD
++ cd sqlalchemy-default
++ LANG=C
++ export LANG
++ unset DISPLAY
++ CFLAGS='-O2 -g -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -fstack-protector --param=ssp-buffer-size=4  -m32 -march=i686 -mtune=atom -fasynchronous-unwind-tables'
++ /usr/bin/python setup.py --with-cextensions build
+running build
+running build_py
+creating build
+creating build/lib.linux-i686-2.7
+creating build/lib.linux-i686-2.7/sqlalchemy
+copying lib/sqlalchemy/interfaces.py -> build/lib.linux-i686-2.7/sqlalchemy
+copying lib/sqlalchemy/inspection.py -> build/lib.linux-i686-2.7/sqlalchemy
+copying lib/sqlalchemy/pool.py -> build/lib.linux-i686-2.7/sqlalchemy
+copying lib/sqlalchemy/log.py -> build/lib.linux-i686-2.7/sqlalchemy
+copying lib/sqlalchemy/events.py -> build/lib.linux-i686-2.7/sqlalchemy
+copying lib/sqlalchemy/processors.py -> build/lib.linux-i686-2.7/sqlalchemy
+copying lib/sqlalchemy/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy
+copying lib/sqlalchemy/types.py -> build/lib.linux-i686-2.7/sqlalchemy
+copying lib/sqlalchemy/event.py -> build/lib.linux-i686-2.7/sqlalchemy
+copying lib/sqlalchemy/schema.py -> build/lib.linux-i686-2.7/sqlalchemy
+copying lib/sqlalchemy/exc.py -> build/lib.linux-i686-2.7/sqlalchemy
+creating build/lib.linux-i686-2.7/sqlalchemy/engine
+copying lib/sqlalchemy/engine/interfaces.py -> build/lib.linux-i686-2.7/sqlalchemy/engine
+copying lib/sqlalchemy/engine/strategies.py -> build/lib.linux-i686-2.7/sqlalchemy/engine
+copying lib/sqlalchemy/engine/default.py -> build/lib.linux-i686-2.7/sqlalchemy/engine
+copying lib/sqlalchemy/engine/ddl.py -> build/lib.linux-i686-2.7/sqlalchemy/engine
+copying lib/sqlalchemy/engine/util.py -> build/lib.linux-i686-2.7/sqlalchemy/engine
+copying lib/sqlalchemy/engine/result.py -> build/lib.linux-i686-2.7/sqlalchemy/engine
+copying lib/sqlalchemy/engine/threadlocal.py -> build/lib.linux-i686-2.7/sqlalchemy/engine
+copying lib/sqlalchemy/engine/url.py -> build/lib.linux-i686-2.7/sqlalchemy/engine
+copying lib/sqlalchemy/engine/reflection.py -> build/lib.linux-i686-2.7/sqlalchemy/engine
+copying lib/sqlalchemy/engine/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy/engine
+copying lib/sqlalchemy/engine/base.py -> build/lib.linux-i686-2.7/sqlalchemy/engine
+creating build/lib.linux-i686-2.7/sqlalchemy/util
+copying lib/sqlalchemy/util/topological.py -> build/lib.linux-i686-2.7/sqlalchemy/util
+copying lib/sqlalchemy/util/queue.py -> build/lib.linux-i686-2.7/sqlalchemy/util
+copying lib/sqlalchemy/util/compat.py -> build/lib.linux-i686-2.7/sqlalchemy/util
+copying lib/sqlalchemy/util/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy/util
+copying lib/sqlalchemy/util/_collections.py -> build/lib.linux-i686-2.7/sqlalchemy/util
+copying lib/sqlalchemy/util/deprecations.py -> build/lib.linux-i686-2.7/sqlalchemy/util
+copying lib/sqlalchemy/util/langhelpers.py -> build/lib.linux-i686-2.7/sqlalchemy/util
+creating build/lib.linux-i686-2.7/sqlalchemy/connectors
+copying lib/sqlalchemy/connectors/mysqldb.py -> build/lib.linux-i686-2.7/sqlalchemy/connectors
+copying lib/sqlalchemy/connectors/mxodbc.py -> build/lib.linux-i686-2.7/sqlalchemy/connectors
+copying lib/sqlalchemy/connectors/pyodbc.py -> build/lib.linux-i686-2.7/sqlalchemy/connectors
+copying lib/sqlalchemy/connectors/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy/connectors
+copying lib/sqlalchemy/connectors/zxJDBC.py -> build/lib.linux-i686-2.7/sqlalchemy/connectors
+creating build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/attributes.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/evaluator.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/interfaces.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/deprecated_interfaces.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/strategies.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/events.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/loading.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/query.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/sync.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/util.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/relationships.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/unitofwork.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/state.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/scoping.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/dynamic.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/instrumentation.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/identity.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/descriptor_props.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/collections.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/persistence.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/dependency.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/mapper.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/exc.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/session.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+copying lib/sqlalchemy/orm/properties.py -> build/lib.linux-i686-2.7/sqlalchemy/orm
+creating build/lib.linux-i686-2.7/sqlalchemy/sql
+copying lib/sqlalchemy/sql/compiler.py -> build/lib.linux-i686-2.7/sqlalchemy/sql
+copying lib/sqlalchemy/sql/operators.py -> build/lib.linux-i686-2.7/sqlalchemy/sql
+copying lib/sqlalchemy/sql/visitors.py -> build/lib.linux-i686-2.7/sqlalchemy/sql
+copying lib/sqlalchemy/sql/util.py -> build/lib.linux-i686-2.7/sqlalchemy/sql
+copying lib/sqlalchemy/sql/expression.py -> build/lib.linux-i686-2.7/sqlalchemy/sql
+copying lib/sqlalchemy/sql/functions.py -> build/lib.linux-i686-2.7/sqlalchemy/sql
+copying lib/sqlalchemy/sql/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy/sql
+creating build/lib.linux-i686-2.7/sqlalchemy/dialects
+copying lib/sqlalchemy/dialects/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects
+copying lib/sqlalchemy/dialects/postgres.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects
+creating build/lib.linux-i686-2.7/sqlalchemy/dialects/firebird
+copying lib/sqlalchemy/dialects/firebird/kinterbasdb.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/firebird
+copying lib/sqlalchemy/dialects/firebird/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/firebird
+copying lib/sqlalchemy/dialects/firebird/base.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/firebird
+creating build/lib.linux-i686-2.7/sqlalchemy/dialects/mssql
+copying lib/sqlalchemy/dialects/mssql/adodbapi.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/mssql
+copying lib/sqlalchemy/dialects/mssql/information_schema.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/mssql
+copying lib/sqlalchemy/dialects/mssql/mxodbc.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/mssql
+copying lib/sqlalchemy/dialects/mssql/pyodbc.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/mssql
+copying lib/sqlalchemy/dialects/mssql/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/mssql
+copying lib/sqlalchemy/dialects/mssql/base.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/mssql
+copying lib/sqlalchemy/dialects/mssql/pymssql.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/mssql
+copying lib/sqlalchemy/dialects/mssql/zxjdbc.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/mssql
+creating build/lib.linux-i686-2.7/sqlalchemy/dialects/mysql
+copying lib/sqlalchemy/dialects/mysql/pymysql.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/mysql
+copying lib/sqlalchemy/dialects/mysql/gaerdbms.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/mysql
+copying lib/sqlalchemy/dialects/mysql/mysqldb.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/mysql
+copying lib/sqlalchemy/dialects/mysql/mysqlconnector.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/mysql
+copying lib/sqlalchemy/dialects/mysql/oursql.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/mysql
+copying lib/sqlalchemy/dialects/mysql/pyodbc.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/mysql
+copying lib/sqlalchemy/dialects/mysql/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/mysql
+copying lib/sqlalchemy/dialects/mysql/base.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/mysql
+copying lib/sqlalchemy/dialects/mysql/zxjdbc.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/mysql
+creating build/lib.linux-i686-2.7/sqlalchemy/dialects/maxdb
+copying lib/sqlalchemy/dialects/maxdb/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/maxdb
+copying lib/sqlalchemy/dialects/maxdb/base.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/maxdb
+copying lib/sqlalchemy/dialects/maxdb/sapdb.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/maxdb
+creating build/lib.linux-i686-2.7/sqlalchemy/dialects/drizzle
+copying lib/sqlalchemy/dialects/drizzle/mysqldb.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/drizzle
+copying lib/sqlalchemy/dialects/drizzle/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/drizzle
+copying lib/sqlalchemy/dialects/drizzle/base.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/drizzle
+creating build/lib.linux-i686-2.7/sqlalchemy/dialects/postgresql
+copying lib/sqlalchemy/dialects/postgresql/pypostgresql.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/postgresql
+copying lib/sqlalchemy/dialects/postgresql/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/postgresql
+copying lib/sqlalchemy/dialects/postgresql/base.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/postgresql
+copying lib/sqlalchemy/dialects/postgresql/zxjdbc.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/postgresql
+copying lib/sqlalchemy/dialects/postgresql/pg8000.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/postgresql
+copying lib/sqlalchemy/dialects/postgresql/psycopg2.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/postgresql
+creating build/lib.linux-i686-2.7/sqlalchemy/dialects/informix
+copying lib/sqlalchemy/dialects/informix/informixdb.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/informix
+copying lib/sqlalchemy/dialects/informix/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/informix
+copying lib/sqlalchemy/dialects/informix/base.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/informix
+creating build/lib.linux-i686-2.7/sqlalchemy/dialects/sqlite
+copying lib/sqlalchemy/dialects/sqlite/pysqlite.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/sqlite
+copying lib/sqlalchemy/dialects/sqlite/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/sqlite
+copying lib/sqlalchemy/dialects/sqlite/base.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/sqlite
+creating build/lib.linux-i686-2.7/sqlalchemy/dialects/oracle
+copying lib/sqlalchemy/dialects/oracle/cx_oracle.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/oracle
+copying lib/sqlalchemy/dialects/oracle/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/oracle
+copying lib/sqlalchemy/dialects/oracle/base.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/oracle
+copying lib/sqlalchemy/dialects/oracle/zxjdbc.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/oracle
+creating build/lib.linux-i686-2.7/sqlalchemy/dialects/access
+copying lib/sqlalchemy/dialects/access/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/access
+copying lib/sqlalchemy/dialects/access/base.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/access
+creating build/lib.linux-i686-2.7/sqlalchemy/dialects/sybase
+copying lib/sqlalchemy/dialects/sybase/mxodbc.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/sybase
+copying lib/sqlalchemy/dialects/sybase/pyodbc.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/sybase
+copying lib/sqlalchemy/dialects/sybase/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/sybase
+copying lib/sqlalchemy/dialects/sybase/base.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/sybase
+copying lib/sqlalchemy/dialects/sybase/pysybase.py -> build/lib.linux-i686-2.7/sqlalchemy/dialects/sybase
+creating build/lib.linux-i686-2.7/sqlalchemy/ext
+copying lib/sqlalchemy/ext/associationproxy.py -> build/lib.linux-i686-2.7/sqlalchemy/ext
+copying lib/sqlalchemy/ext/compiler.py -> build/lib.linux-i686-2.7/sqlalchemy/ext
+copying lib/sqlalchemy/ext/mutable.py -> build/lib.linux-i686-2.7/sqlalchemy/ext
+copying lib/sqlalchemy/ext/serializer.py -> build/lib.linux-i686-2.7/sqlalchemy/ext
+copying lib/sqlalchemy/ext/horizontal_shard.py -> build/lib.linux-i686-2.7/sqlalchemy/ext
+copying lib/sqlalchemy/ext/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy/ext
+copying lib/sqlalchemy/ext/hybrid.py -> build/lib.linux-i686-2.7/sqlalchemy/ext
+copying lib/sqlalchemy/ext/instrumentation.py -> build/lib.linux-i686-2.7/sqlalchemy/ext
+copying lib/sqlalchemy/ext/orderinglist.py -> build/lib.linux-i686-2.7/sqlalchemy/ext
+creating build/lib.linux-i686-2.7/sqlalchemy/ext/declarative
+copying lib/sqlalchemy/ext/declarative/api.py -> build/lib.linux-i686-2.7/sqlalchemy/ext/declarative
+copying lib/sqlalchemy/ext/declarative/clsregistry.py -> build/lib.linux-i686-2.7/sqlalchemy/ext/declarative
+copying lib/sqlalchemy/ext/declarative/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy/ext/declarative
+copying lib/sqlalchemy/ext/declarative/base.py -> build/lib.linux-i686-2.7/sqlalchemy/ext/declarative
+creating build/lib.linux-i686-2.7/sqlalchemy/databases
+copying lib/sqlalchemy/databases/__init__.py -> build/lib.linux-i686-2.7/sqlalchemy/databases
+running build_ext
+building 'sqlalchemy.cprocessors' extension
+creating build/temp.linux-i686-2.7
+creating build/temp.linux-i686-2.7/lib
+creating build/temp.linux-i686-2.7/lib/sqlalchemy
+creating build/temp.linux-i686-2.7/lib/sqlalchemy/cextension
+gcc -pthread -DNDEBUG -O2 -g -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -fstack-protector --param=ssp-buffer-size=4 -m32 -march=i686 -mtune=atom -fasynchronous-unwind-tables -D_GNU_SOURCE -fPIC -fwrapv -O2 -g -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -fstack-protector --param=ssp-buffer-size=4 -m32 -march=i686 -mtune=atom -fasynchronous-unwind-tables -fPIC -I/usr/include/python2.7 -c lib/sqlalchemy/cextension/processors.c -o build/temp.linux-i686-2.7/lib/sqlalchemy/cextension/processors.o
+lib/sqlalchemy/cextension/processors.c: In function 'initcprocessors':
+lib/sqlalchemy/cextension/processors.c:457:5: warning: dereferencing type-punned pointer will break strict-aliasing rules [-Wstrict-aliasing]
+lib/sqlalchemy/cextension/processors.c:461:5: warning: dereferencing type-punned pointer will break strict-aliasing rules [-Wstrict-aliasing]
+gcc -pthread -shared -Wl,-z,relro -O2 -g -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -fstack-protector --param=ssp-buffer-size=4 -m32 -march=i686 -mtune=atom -fasynchronous-unwind-tables build/temp.linux-i686-2.7/lib/sqlalchemy/cextension/processors.o -L/usr/lib -lpython2.7 -o build/lib.linux-i686-2.7/sqlalchemy/cprocessors.so
+building 'sqlalchemy.cresultproxy' extension
+gcc -pthread -DNDEBUG -O2 -g -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -fstack-protector --param=ssp-buffer-size=4 -m32 -march=i686 -mtune=atom -fasynchronous-unwind-tables -D_GNU_SOURCE -fPIC -fwrapv -O2 -g -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -fstack-protector --param=ssp-buffer-size=4 -m32 -march=i686 -mtune=atom -fasynchronous-unwind-tables -fPIC -I/usr/include/python2.7 -c lib/sqlalchemy/cextension/resultproxy.c -o build/temp.linux-i686-2.7/lib/sqlalchemy/cextension/resultproxy.o
+lib/sqlalchemy/cextension/resultproxy.c: In function 'initcresultproxy':
+lib/sqlalchemy/cextension/resultproxy.c:628:5: warning: dereferencing type-punned pointer will break strict-aliasing rules [-Wstrict-aliasing]
+gcc -pthread -shared -Wl,-z,relro -O2 -g -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -fstack-protector --param=ssp-buffer-size=4 -m32 -march=i686 -mtune=atom -fasynchronous-unwind-tables build/temp.linux-i686-2.7/lib/sqlalchemy/cextension/resultproxy.o -L/usr/lib -lpython2.7 -o build/lib.linux-i686-2.7/sqlalchemy/cresultproxy.so
+building 'sqlalchemy.cutils' extension
+gcc -pthread -DNDEBUG -O2 -g -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -fstack-protector --param=ssp-buffer-size=4 -m32 -march=i686 -mtune=atom -fasynchronous-unwind-tables -D_GNU_SOURCE -fPIC -fwrapv -O2 -g -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -fstack-protector --param=ssp-buffer-size=4 -m32 -march=i686 -mtune=atom -fasynchronous-unwind-tables -fPIC -I/usr/include/python2.7 -c lib/sqlalchemy/cextension/utils.c -o build/temp.linux-i686-2.7/lib/sqlalchemy/cextension/utils.o
+lib/sqlalchemy/cextension/utils.c: In function 'distill_params':
+lib/sqlalchemy/cextension/utils.c:75:5: warning: suggest parentheses around '&&' within '||' [-Wparentheses]
+lib/sqlalchemy/cextension/utils.c:80:5: warning: 'zero_element_item' may be used uninitialized in this function [-Wmaybe-uninitialized]
+gcc -pthread -shared -Wl,-z,relro -O2 -g -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -fstack-protector --param=ssp-buffer-size=4 -m32 -march=i686 -mtune=atom -fasynchronous-unwind-tables build/temp.linux-i686-2.7/lib/sqlalchemy/cextension/utils.o -L/usr/lib -lpython2.7 -o build/lib.linux-i686-2.7/sqlalchemy/cutils.so
+~/build/BUILD/python3-python-sqlalchemy-default-3.fc19 ~/build/BUILD/sqlalchemy-default
++ pushd /builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19
++ /usr/bin/python3 sa2to3.py --no-diffs -w lib test examples
+RefactoringTool: Skipping implicit fixer: buffer
+RefactoringTool: Skipping implicit fixer: idioms
+RefactoringTool: Skipping implicit fixer: set_literal
+RefactoringTool: Skipping implicit fixer: ws_comma
+RefactoringTool: Refactored lib/sqlalchemy/__init__.py
+RefactoringTool: Refactored lib/sqlalchemy/event.py
+RefactoringTool: No changes to lib/sqlalchemy/events.py
+RefactoringTool: Refactored lib/sqlalchemy/exc.py
+RefactoringTool: No changes to lib/sqlalchemy/inspection.py
+RefactoringTool: Refactored lib/sqlalchemy/pool.py
+RefactoringTool: Refactored lib/sqlalchemy/processors.py
+RefactoringTool: Refactored lib/sqlalchemy/schema.py
+RefactoringTool: Refactored lib/sqlalchemy/types.py
+RefactoringTool: Refactored lib/sqlalchemy/connectors/mxodbc.py
+RefactoringTool: No changes to lib/sqlalchemy/connectors/mysqldb.py
+RefactoringTool: Refactored lib/sqlalchemy/connectors/pyodbc.py
+RefactoringTool: No changes to lib/sqlalchemy/connectors/zxJDBC.py
+RefactoringTool: No changes to lib/sqlalchemy/dialects/__init__.py
+RefactoringTool: Refactored lib/sqlalchemy/dialects/access/base.py
+RefactoringTool: No changes to lib/sqlalchemy/dialects/drizzle/base.py
+RefactoringTool: Refactored lib/sqlalchemy/dialects/firebird/base.py
+RefactoringTool: No changes to lib/sqlalchemy/dialects/firebird/kinterbasdb.py
+RefactoringTool: Refactored lib/sqlalchemy/dialects/informix/base.py
+RefactoringTool: Refactored lib/sqlalchemy/dialects/maxdb/base.py
+RefactoringTool: Refactored lib/sqlalchemy/dialects/maxdb/sapdb.py
+RefactoringTool: Refactored lib/sqlalchemy/dialects/mssql/adodbapi.py
+RefactoringTool: Refactored lib/sqlalchemy/dialects/mssql/base.py
+RefactoringTool: Refactored lib/sqlalchemy/dialects/mssql/pyodbc.py
+RefactoringTool: No changes to lib/sqlalchemy/dialects/mssql/zxjdbc.py
+RefactoringTool: Refactored lib/sqlalchemy/dialects/mysql/base.py
+RefactoringTool: Refactored lib/sqlalchemy/dialects/mysql/oursql.py
+RefactoringTool: No changes to lib/sqlalchemy/dialects/mysql/pyodbc.py
+RefactoringTool: Refactored lib/sqlalchemy/dialects/mysql/zxjdbc.py
+RefactoringTool: Refactored lib/sqlalchemy/dialects/oracle/base.py
+RefactoringTool: Refactored lib/sqlalchemy/dialects/oracle/cx_oracle.py
+RefactoringTool: Refactored lib/sqlalchemy/dialects/oracle/zxjdbc.py
+RefactoringTool: Refactored lib/sqlalchemy/dialects/postgresql/base.py
+RefactoringTool: No changes to lib/sqlalchemy/dialects/postgresql/pg8000.py
+RefactoringTool: Refactored lib/sqlalchemy/dialects/postgresql/psycopg2.py
+RefactoringTool: Refactored lib/sqlalchemy/dialects/sqlite/base.py
+RefactoringTool: Refactored lib/sqlalchemy/dialects/sqlite/pysqlite.py
+RefactoringTool: Refactored lib/sqlalchemy/dialects/sybase/__init__.py
+RefactoringTool: No changes to lib/sqlalchemy/dialects/sybase/base.py
+RefactoringTool: No changes to lib/sqlalchemy/dialects/sybase/pysybase.py
+RefactoringTool: Refactored lib/sqlalchemy/engine/base.py
+RefactoringTool: Refactored lib/sqlalchemy/engine/ddl.py
+RefactoringTool: Refactored lib/sqlalchemy/engine/default.py
+RefactoringTool: No changes to lib/sqlalchemy/engine/interfaces.py
+RefactoringTool: Refactored lib/sqlalchemy/engine/reflection.py
+RefactoringTool: Refactored lib/sqlalchemy/engine/result.py
+RefactoringTool: Refactored lib/sqlalchemy/engine/strategies.py
+RefactoringTool: No changes to lib/sqlalchemy/engine/threadlocal.py
+RefactoringTool: Refactored lib/sqlalchemy/engine/url.py
+RefactoringTool: No changes to lib/sqlalchemy/engine/util.py
+RefactoringTool: Refactored lib/sqlalchemy/ext/associationproxy.py
+RefactoringTool: No changes to lib/sqlalchemy/ext/compiler.py
+RefactoringTool: No changes to lib/sqlalchemy/ext/hybrid.py
+RefactoringTool: No changes to lib/sqlalchemy/ext/instrumentation.py
+RefactoringTool: Refactored lib/sqlalchemy/ext/mutable.py
+RefactoringTool: Refactored lib/sqlalchemy/ext/orderinglist.py
+RefactoringTool: Refactored lib/sqlalchemy/ext/serializer.py
+RefactoringTool: Refactored lib/sqlalchemy/ext/declarative/api.py
+RefactoringTool: Refactored lib/sqlalchemy/ext/declarative/base.py
+RefactoringTool: Refactored lib/sqlalchemy/ext/declarative/clsregistry.py
+RefactoringTool: Refactored lib/sqlalchemy/orm/__init__.py
+RefactoringTool: Refactored lib/sqlalchemy/orm/attributes.py
+RefactoringTool: Refactored lib/sqlalchemy/orm/collections.py
+RefactoringTool: No changes to lib/sqlalchemy/orm/dependency.py
+RefactoringTool: Refactored lib/sqlalchemy/orm/descriptor_props.py
+RefactoringTool: No changes to lib/sqlalchemy/orm/dynamic.py
+RefactoringTool: Refactored lib/sqlalchemy/orm/evaluator.py
+RefactoringTool: No changes to lib/sqlalchemy/orm/events.py
+RefactoringTool: No changes to lib/sqlalchemy/orm/exc.py
+RefactoringTool: Refactored lib/sqlalchemy/orm/identity.py
+RefactoringTool: Refactored lib/sqlalchemy/orm/instrumentation.py
+RefactoringTool: Refactored lib/sqlalchemy/orm/interfaces.py
+RefactoringTool: Refactored lib/sqlalchemy/orm/loading.py
+RefactoringTool: Refactored lib/sqlalchemy/orm/mapper.py
+RefactoringTool: Refactored lib/sqlalchemy/orm/persistence.py
+RefactoringTool: Refactored lib/sqlalchemy/orm/properties.py
+RefactoringTool: Refactored lib/sqlalchemy/orm/query.py
+RefactoringTool: No changes to lib/sqlalchemy/orm/relationships.py
+RefactoringTool: No changes to lib/sqlalchemy/orm/scoping.py
+RefactoringTool: Refactored lib/sqlalchemy/orm/session.py
+RefactoringTool: Refactored lib/sqlalchemy/orm/state.py
+RefactoringTool: Refactored lib/sqlalchemy/orm/strategies.py
+RefactoringTool: No changes to lib/sqlalchemy/orm/sync.py
+RefactoringTool: Refactored lib/sqlalchemy/orm/unitofwork.py
+RefactoringTool: Refactored lib/sqlalchemy/orm/util.py
+RefactoringTool: Refactored lib/sqlalchemy/sql/__init__.py
+RefactoringTool: Refactored lib/sqlalchemy/sql/compiler.py
+RefactoringTool: Refactored lib/sqlalchemy/sql/expression.py
+RefactoringTool: Refactored lib/sqlalchemy/sql/functions.py
+RefactoringTool: Refactored lib/sqlalchemy/sql/operators.py
+RefactoringTool: Refactored lib/sqlalchemy/sql/util.py
+RefactoringTool: Refactored lib/sqlalchemy/sql/visitors.py
+RefactoringTool: Refactored lib/sqlalchemy/util/_collections.py
+RefactoringTool: Refactored lib/sqlalchemy/util/compat.py
+RefactoringTool: Refactored lib/sqlalchemy/util/deprecations.py
+RefactoringTool: Refactored lib/sqlalchemy/util/langhelpers.py
+RefactoringTool: No changes to lib/sqlalchemy/util/queue.py
+RefactoringTool: No changes to lib/sqlalchemy/util/topological.py
+RefactoringTool: Refactored test/aaa_profiling/test_compiler.py
+RefactoringTool: Refactored test/aaa_profiling/test_memusage.py
+RefactoringTool: Refactored test/aaa_profiling/test_orm.py
+RefactoringTool: Refactored test/aaa_profiling/test_resultset.py
+RefactoringTool: Refactored test/aaa_profiling/test_zoomark.py
+RefactoringTool: Refactored test/aaa_profiling/test_zoomark_orm.py
+RefactoringTool: Refactored test/base/test_dependency.py
+RefactoringTool: Refactored test/base/test_events.py
+RefactoringTool: Refactored test/base/test_except.py
+RefactoringTool: Refactored test/base/test_utils.py
+RefactoringTool: Refactored test/bootstrap/config.py
+RefactoringTool: Refactored test/bootstrap/noseplugin.py
+RefactoringTool: Refactored test/dialect/test_access.py
+RefactoringTool: Refactored test/dialect/test_firebird.py
+RefactoringTool: Refactored test/dialect/test_maxdb.py
+RefactoringTool: Refactored test/dialect/test_mssql.py
+RefactoringTool: Refactored test/dialect/test_mysql.py
+RefactoringTool: Refactored test/dialect/test_oracle.py
+RefactoringTool: Refactored test/dialect/test_postgresql.py
+RefactoringTool: No changes to test/dialect/test_pyodbc.py
+RefactoringTool: Refactored test/dialect/test_sqlite.py
+RefactoringTool: Refactored test/dialect/test_sybase.py
+RefactoringTool: Refactored test/engine/test_bind.py
+RefactoringTool: No changes to test/engine/test_ddlevents.py
+RefactoringTool: Refactored test/engine/test_execute.py
+RefactoringTool: Refactored test/engine/test_parseconnect.py
+RefactoringTool: Refactored test/engine/test_pool.py
+RefactoringTool: Refactored test/engine/test_processors.py
+RefactoringTool: Refactored test/engine/test_reconnect.py
+RefactoringTool: Refactored test/engine/test_reflection.py
+RefactoringTool: Refactored test/engine/test_transaction.py
+RefactoringTool: No changes to test/ex/test_examples.py
+RefactoringTool: Refactored test/ext/test_associationproxy.py
+RefactoringTool: No changes to test/ext/test_compiler.py
+RefactoringTool: No changes to test/ext/test_extendedattr.py
+RefactoringTool: No changes to test/ext/test_horizontal_shard.py
+RefactoringTool: No changes to test/ext/test_orderinglist.py
+RefactoringTool: Refactored test/ext/test_serializer.py
+RefactoringTool: Refactored test/ext/declarative/test_basic.py
+RefactoringTool: Refactored test/ext/declarative/test_clsregistry.py
+RefactoringTool: Refactored test/ext/declarative/test_inheritance.py
+RefactoringTool: Refactored test/ext/declarative/test_mixin.py
+RefactoringTool: Refactored test/lib/assertsql.py
+RefactoringTool: Refactored test/lib/engines.py
+RefactoringTool: Refactored test/lib/entities.py
+RefactoringTool: Refactored test/lib/fixtures.py
+RefactoringTool: No changes to test/lib/orm.py
+RefactoringTool: No changes to test/lib/pickleable.py
+RefactoringTool: Refactored test/lib/profiling.py
+RefactoringTool: Refactored test/lib/requires.py
+RefactoringTool: Refactored test/lib/schema.py
+RefactoringTool: Refactored test/lib/testing.py
+RefactoringTool: Refactored test/lib/util.py
+RefactoringTool: No changes to test/orm/_fixtures.py
+RefactoringTool: No changes to test/orm/test_association.py
+RefactoringTool: Refactored test/orm/test_assorted_eager.py
+RefactoringTool: Refactored test/orm/test_attributes.py
+RefactoringTool: No changes to test/orm/test_backref_mutations.py
+RefactoringTool: No changes to test/orm/test_cascade.py
+RefactoringTool: Refactored test/orm/test_collection.py
+RefactoringTool: Refactored test/orm/test_composites.py
+RefactoringTool: No changes to test/orm/test_cycles.py
+RefactoringTool: No changes to test/orm/test_default_strategies.py
+RefactoringTool: Refactored test/orm/test_deprecations.py
+RefactoringTool: Refactored test/orm/test_dynamic.py
+RefactoringTool: Refactored test/orm/test_eager_relations.py
+RefactoringTool: No changes to test/orm/test_events.py
+RefactoringTool: Refactored test/orm/test_expire.py
+RefactoringTool: Refactored test/orm/test_froms.py
+RefactoringTool: Refactored test/orm/test_generative.py
+RefactoringTool: Refactored test/orm/test_inspect.py
+RefactoringTool: Refactored test/orm/test_instrumentation.py
+RefactoringTool: Refactored test/orm/test_joins.py
+RefactoringTool: No changes to test/orm/test_lazy_relations.py
+RefactoringTool: No changes to test/orm/test_load_on_fks.py
+RefactoringTool: Refactored test/orm/test_manytomany.py
+RefactoringTool: Refactored test/orm/test_mapper.py
+RefactoringTool: Refactored test/orm/test_merge.py
+RefactoringTool: Refactored test/orm/test_naturalpks.py
+RefactoringTool: No changes to test/orm/test_of_type.py
+RefactoringTool: Refactored test/orm/test_pickled.py
+RefactoringTool: Refactored test/orm/test_query.py
+RefactoringTool: Refactored test/orm/test_relationships.py
+RefactoringTool: Refactored test/orm/test_session.py
+RefactoringTool: Refactored test/orm/test_subquery_relations.py
+RefactoringTool: No changes to test/orm/test_transaction.py
+RefactoringTool: Refactored test/orm/test_unitofwork.py
+RefactoringTool: Refactored test/orm/test_unitofworkv2.py
+RefactoringTool: Refactored test/orm/test_update_delete.py
+RefactoringTool: Refactored test/orm/test_utils.py
+RefactoringTool: No changes to test/orm/test_versioning.py
+RefactoringTool: No changes to test/orm/inheritance/_poly_fixtures.py
+RefactoringTool: No changes to test/orm/inheritance/test_abc_inheritance.py
+RefactoringTool: Refactored test/orm/inheritance/test_assorted_poly.py
+RefactoringTool: Refactored test/orm/inheritance/test_basic.py
+RefactoringTool: Refactored test/orm/inheritance/test_concrete.py
+RefactoringTool: Refactored test/orm/inheritance/test_magazine.py
+RefactoringTool: Refactored test/orm/inheritance/test_manytomany.py
+RefactoringTool: No changes to test/orm/inheritance/test_poly_linked_list.py
+RefactoringTool: No changes to test/orm/inheritance/test_poly_persistence.py
+RefactoringTool: Refactored test/orm/inheritance/test_polymorphic_rel.py
+RefactoringTool: Refactored test/orm/inheritance/test_productspec.py
+RefactoringTool: Refactored test/orm/inheritance/test_relationship.py
+RefactoringTool: No changes to test/orm/inheritance/test_selects.py
+RefactoringTool: No changes to test/orm/inheritance/test_single.py
+RefactoringTool: Refactored test/orm/inheritance/test_with_poly.py
+RefactoringTool: Refactored test/perf/insertspeed.py
+RefactoringTool: Refactored test/perf/objselectspeed.py
+RefactoringTool: Refactored test/perf/objupdatespeed.py
+RefactoringTool: Refactored test/perf/orm2010.py
+RefactoringTool: Refactored test/perf/ormsession.py
+RefactoringTool: No changes to test/perf/sessions.py
+RefactoringTool: Refactored test/perf/stress_all.py
+RefactoringTool: Refactored test/perf/stresstest.py
+RefactoringTool: Refactored test/perf/threaded_compile.py
+RefactoringTool: Refactored test/sql/test_case_statement.py
+RefactoringTool: Refactored test/sql/test_compiler.py
+RefactoringTool: No changes to test/sql/test_constraints.py
+RefactoringTool: No changes to test/sql/test_cte.py
+RefactoringTool: Refactored test/sql/test_defaults.py
+RefactoringTool: Refactored test/sql/test_functions.py
+RefactoringTool: Refactored test/sql/test_generative.py
+RefactoringTool: Refactored test/sql/test_labels.py
+RefactoringTool: Refactored test/sql/test_metadata.py
+RefactoringTool: Refactored test/sql/test_query.py
+RefactoringTool: Refactored test/sql/test_quote.py
+RefactoringTool: No changes to test/sql/test_returning.py
+RefactoringTool: Refactored test/sql/test_rowcount.py
+RefactoringTool: Refactored test/sql/test_selectable.py
+RefactoringTool: Refactored test/sql/test_types.py
+RefactoringTool: Refactored test/sql/test_unicode.py
+RefactoringTool: Refactored test/sql/test_update.py
+RefactoringTool: Refactored examples/adjacency_list/adjacency_list.py
+RefactoringTool: Refactored examples/association/basic_association.py
+RefactoringTool: Refactored examples/association/dict_of_sets_with_default.py
+RefactoringTool: Refactored examples/association/proxied_association.py
+RefactoringTool: Refactored examples/beaker_caching/advanced.py
+RefactoringTool: No changes to examples/beaker_caching/caching_query.py
+RefactoringTool: Refactored examples/beaker_caching/environment.py
+RefactoringTool: Refactored examples/beaker_caching/fixture_data.py
+RefactoringTool: Refactored examples/beaker_caching/helloworld.py
+RefactoringTool: Refactored examples/beaker_caching/local_session_caching.py
+RefactoringTool: Refactored examples/beaker_caching/model.py
+RefactoringTool: Refactored examples/beaker_caching/relation_caching.py
+RefactoringTool: No changes to examples/custom_attributes/custom_management.py
+RefactoringTool: Refactored examples/custom_attributes/listen_for_events.py
+RefactoringTool: Refactored examples/dynamic_dict/dynamic_dict.py
+RefactoringTool: Refactored examples/elementtree/adjacency_list.py
+RefactoringTool: Refactored examples/elementtree/optimized_al.py
+RefactoringTool: Refactored examples/generic_associations/discriminator_on_association.py
+RefactoringTool: Refactored examples/generic_associations/table_per_association.py
+RefactoringTool: Refactored examples/generic_associations/table_per_related.py
+RefactoringTool: Refactored examples/inheritance/concrete.py
+RefactoringTool: Refactored examples/inheritance/joined.py
+RefactoringTool: Refactored examples/inheritance/single.py
+RefactoringTool: Refactored examples/large_collection/large_collection.py
+RefactoringTool: Refactored examples/nested_sets/nested_sets.py
+RefactoringTool: Refactored examples/postgis/postgis.py
+RefactoringTool: No changes to examples/sharding/attribute_shard.py
+RefactoringTool: Refactored examples/versioning/_lib.py
+RefactoringTool: Refactored examples/versioning/history_meta.py
+RefactoringTool: Refactored examples/versioning/test_versioning.py
+RefactoringTool: Refactored examples/vertical/dictlike-polymorphic.py
+RefactoringTool: Refactored examples/vertical/dictlike.py
+RefactoringTool: Files that were modified:
+RefactoringTool: lib/sqlalchemy/__init__.py
+RefactoringTool: lib/sqlalchemy/event.py
+RefactoringTool: lib/sqlalchemy/events.py
+RefactoringTool: lib/sqlalchemy/exc.py
+RefactoringTool: lib/sqlalchemy/inspection.py
+RefactoringTool: lib/sqlalchemy/pool.py
+RefactoringTool: lib/sqlalchemy/processors.py
+RefactoringTool: lib/sqlalchemy/schema.py
+RefactoringTool: lib/sqlalchemy/types.py
+RefactoringTool: lib/sqlalchemy/connectors/mxodbc.py
+RefactoringTool: lib/sqlalchemy/connectors/mysqldb.py
+RefactoringTool: lib/sqlalchemy/connectors/pyodbc.py
+RefactoringTool: lib/sqlalchemy/connectors/zxJDBC.py
+RefactoringTool: lib/sqlalchemy/dialects/__init__.py
+RefactoringTool: lib/sqlalchemy/dialects/access/base.py
+RefactoringTool: lib/sqlalchemy/dialects/drizzle/base.py
+RefactoringTool: lib/sqlalchemy/dialects/firebird/base.py
+RefactoringTool: lib/sqlalchemy/dialects/firebird/kinterbasdb.py
+RefactoringTool: lib/sqlalchemy/dialects/informix/base.py
+RefactoringTool: lib/sqlalchemy/dialects/maxdb/base.py
+RefactoringTool: lib/sqlalchemy/dialects/maxdb/sapdb.py
+RefactoringTool: lib/sqlalchemy/dialects/mssql/adodbapi.py
+RefactoringTool: lib/sqlalchemy/dialects/mssql/base.py
+RefactoringTool: lib/sqlalchemy/dialects/mssql/pyodbc.py
+RefactoringTool: lib/sqlalchemy/dialects/mssql/zxjdbc.py
+RefactoringTool: lib/sqlalchemy/dialects/mysql/base.py
+RefactoringTool: lib/sqlalchemy/dialects/mysql/oursql.py
+RefactoringTool: lib/sqlalchemy/dialects/mysql/pyodbc.py
+RefactoringTool: lib/sqlalchemy/dialects/mysql/zxjdbc.py
+RefactoringTool: lib/sqlalchemy/dialects/oracle/base.py
+RefactoringTool: lib/sqlalchemy/dialects/oracle/cx_oracle.py
+RefactoringTool: lib/sqlalchemy/dialects/oracle/zxjdbc.py
+RefactoringTool: lib/sqlalchemy/dialects/postgresql/base.py
+RefactoringTool: lib/sqlalchemy/dialects/postgresql/pg8000.py
+RefactoringTool: lib/sqlalchemy/dialects/postgresql/psycopg2.py
+RefactoringTool: lib/sqlalchemy/dialects/sqlite/base.py
+RefactoringTool: lib/sqlalchemy/dialects/sqlite/pysqlite.py
+RefactoringTool: lib/sqlalchemy/dialects/sybase/__init__.py
+RefactoringTool: lib/sqlalchemy/dialects/sybase/base.py
+RefactoringTool: lib/sqlalchemy/dialects/sybase/pysybase.py
+RefactoringTool: lib/sqlalchemy/engine/base.py
+RefactoringTool: lib/sqlalchemy/engine/ddl.py
+RefactoringTool: lib/sqlalchemy/engine/default.py
+RefactoringTool: lib/sqlalchemy/engine/interfaces.py
+RefactoringTool: lib/sqlalchemy/engine/reflection.py
+RefactoringTool: lib/sqlalchemy/engine/result.py
+RefactoringTool: lib/sqlalchemy/engine/strategies.py
+RefactoringTool: lib/sqlalchemy/engine/threadlocal.py
+RefactoringTool: lib/sqlalchemy/engine/url.py
+RefactoringTool: lib/sqlalchemy/engine/util.py
+RefactoringTool: lib/sqlalchemy/ext/associationproxy.py
+RefactoringTool: lib/sqlalchemy/ext/compiler.py
+RefactoringTool: lib/sqlalchemy/ext/hybrid.py
+RefactoringTool: lib/sqlalchemy/ext/instrumentation.py
+RefactoringTool: lib/sqlalchemy/ext/mutable.py
+RefactoringTool: lib/sqlalchemy/ext/orderinglist.py
+RefactoringTool: lib/sqlalchemy/ext/serializer.py
+RefactoringTool: lib/sqlalchemy/ext/declarative/api.py
+RefactoringTool: lib/sqlalchemy/ext/declarative/base.py
+RefactoringTool: lib/sqlalchemy/ext/declarative/clsregistry.py
+RefactoringTool: lib/sqlalchemy/orm/__init__.py
+RefactoringTool: lib/sqlalchemy/orm/attributes.py
+RefactoringTool: lib/sqlalchemy/orm/collections.py
+RefactoringTool: lib/sqlalchemy/orm/dependency.py
+RefactoringTool: lib/sqlalchemy/orm/descriptor_props.py
+RefactoringTool: lib/sqlalchemy/orm/dynamic.py
+RefactoringTool: lib/sqlalchemy/orm/evaluator.py
+RefactoringTool: lib/sqlalchemy/orm/events.py
+RefactoringTool: lib/sqlalchemy/orm/exc.py
+RefactoringTool: lib/sqlalchemy/orm/identity.py
+RefactoringTool: lib/sqlalchemy/orm/instrumentation.py
+RefactoringTool: lib/sqlalchemy/orm/interfaces.py
+RefactoringTool: lib/sqlalchemy/orm/loading.py
+RefactoringTool: lib/sqlalchemy/orm/mapper.py
+RefactoringTool: lib/sqlalchemy/orm/persistence.py
+RefactoringTool: lib/sqlalchemy/orm/properties.py
+RefactoringTool: lib/sqlalchemy/orm/query.py
+RefactoringTool: lib/sqlalchemy/orm/relationships.py
+RefactoringTool: lib/sqlalchemy/orm/scoping.py
+RefactoringTool: lib/sqlalchemy/orm/session.py
+RefactoringTool: lib/sqlalchemy/orm/state.py
+RefactoringTool: lib/sqlalchemy/orm/strategies.py
+RefactoringTool: lib/sqlalchemy/orm/sync.py
+RefactoringTool: lib/sqlalchemy/orm/unitofwork.py
+RefactoringTool: lib/sqlalchemy/orm/util.py
+RefactoringTool: lib/sqlalchemy/sql/__init__.py
+RefactoringTool: lib/sqlalchemy/sql/compiler.py
+RefactoringTool: lib/sqlalchemy/sql/expression.py
+RefactoringTool: lib/sqlalchemy/sql/functions.py
+RefactoringTool: lib/sqlalchemy/sql/operators.py
+RefactoringTool: lib/sqlalchemy/sql/util.py
+RefactoringTool: lib/sqlalchemy/sql/visitors.py
+RefactoringTool: lib/sqlalchemy/util/_collections.py
+RefactoringTool: lib/sqlalchemy/util/compat.py
+RefactoringTool: lib/sqlalchemy/util/deprecations.py
+RefactoringTool: lib/sqlalchemy/util/langhelpers.py
+RefactoringTool: lib/sqlalchemy/util/queue.py
+RefactoringTool: lib/sqlalchemy/util/topological.py
+RefactoringTool: test/aaa_profiling/test_compiler.py
+RefactoringTool: test/aaa_profiling/test_memusage.py
+RefactoringTool: test/aaa_profiling/test_orm.py
+RefactoringTool: test/aaa_profiling/test_resultset.py
+RefactoringTool: test/aaa_profiling/test_zoomark.py
+RefactoringTool: test/aaa_profiling/test_zoomark_orm.py
+RefactoringTool: test/base/test_dependency.py
+RefactoringTool: test/base/test_events.py
+RefactoringTool: test/base/test_except.py
+RefactoringTool: test/base/test_utils.py
+RefactoringTool: test/bootstrap/config.py
+RefactoringTool: test/bootstrap/noseplugin.py
+RefactoringTool: test/dialect/test_access.py
+RefactoringTool: test/dialect/test_firebird.py
+RefactoringTool: test/dialect/test_maxdb.py
+RefactoringTool: test/dialect/test_mssql.py
+RefactoringTool: test/dialect/test_mysql.py
+RefactoringTool: test/dialect/test_oracle.py
+RefactoringTool: test/dialect/test_postgresql.py
+RefactoringTool: test/dialect/test_pyodbc.py
+RefactoringTool: test/dialect/test_sqlite.py
+RefactoringTool: test/dialect/test_sybase.py
+RefactoringTool: test/engine/test_bind.py
+RefactoringTool: test/engine/test_ddlevents.py
+RefactoringTool: test/engine/test_execute.py
+RefactoringTool: test/engine/test_parseconnect.py
+RefactoringTool: test/engine/test_pool.py
+RefactoringTool: test/engine/test_processors.py
+RefactoringTool: test/engine/test_reconnect.py
+RefactoringTool: test/engine/test_reflection.py
+RefactoringTool: test/engine/test_transaction.py
+RefactoringTool: test/ex/test_examples.py
+RefactoringTool: test/ext/test_associationproxy.py
+RefactoringTool: test/ext/test_compiler.py
+RefactoringTool: test/ext/test_extendedattr.py
+RefactoringTool: test/ext/test_horizontal_shard.py
+RefactoringTool: test/ext/test_orderinglist.py
+RefactoringTool: test/ext/test_serializer.py
+RefactoringTool: test/ext/declarative/test_basic.py
+RefactoringTool: test/ext/declarative/test_clsregistry.py
+RefactoringTool: test/ext/declarative/test_inheritance.py
+RefactoringTool: test/ext/declarative/test_mixin.py
+RefactoringTool: test/lib/assertsql.py
+RefactoringTool: test/lib/engines.py
+RefactoringTool: test/lib/entities.py
+RefactoringTool: test/lib/fixtures.py
+RefactoringTool: test/lib/orm.py
+RefactoringTool: test/lib/pickleable.py
+RefactoringTool: test/lib/profiling.py
+RefactoringTool: test/lib/requires.py
+RefactoringTool: test/lib/schema.py
+RefactoringTool: test/lib/testing.py
+RefactoringTool: test/lib/util.py
+RefactoringTool: test/orm/_fixtures.py
+RefactoringTool: test/orm/test_association.py
+RefactoringTool: test/orm/test_assorted_eager.py
+RefactoringTool: test/orm/test_attributes.py
+RefactoringTool: test/orm/test_backref_mutations.py
+RefactoringTool: test/orm/test_cascade.py
+RefactoringTool: test/orm/test_collection.py
+RefactoringTool: test/orm/test_composites.py
+RefactoringTool: test/orm/test_cycles.py
+RefactoringTool: test/orm/test_default_strategies.py
+RefactoringTool: test/orm/test_deprecations.py
+RefactoringTool: test/orm/test_dynamic.py
+RefactoringTool: test/orm/test_eager_relations.py
+RefactoringTool: test/orm/test_events.py
+RefactoringTool: test/orm/test_expire.py
+RefactoringTool: test/orm/test_froms.py
+RefactoringTool: test/orm/test_generative.py
+RefactoringTool: test/orm/test_inspect.py
+RefactoringTool: test/orm/test_instrumentation.py
+RefactoringTool: test/orm/test_joins.py
+RefactoringTool: test/orm/test_lazy_relations.py
+RefactoringTool: test/orm/test_load_on_fks.py
+RefactoringTool: test/orm/test_manytomany.py
+RefactoringTool: test/orm/test_mapper.py
+RefactoringTool: test/orm/test_merge.py
+RefactoringTool: test/orm/test_naturalpks.py
+RefactoringTool: test/orm/test_of_type.py
+RefactoringTool: test/orm/test_pickled.py
+RefactoringTool: test/orm/test_query.py
+RefactoringTool: test/orm/test_relationships.py
+RefactoringTool: test/orm/test_session.py
+RefactoringTool: test/orm/test_subquery_relations.py
+RefactoringTool: test/orm/test_transaction.py
+RefactoringTool: test/orm/test_unitofwork.py
+RefactoringTool: test/orm/test_unitofworkv2.py
+RefactoringTool: test/orm/test_update_delete.py
+RefactoringTool: test/orm/test_utils.py
+RefactoringTool: test/orm/test_versioning.py
+RefactoringTool: test/orm/inheritance/_poly_fixtures.py
+RefactoringTool: test/orm/inheritance/test_abc_inheritance.py
+RefactoringTool: test/orm/inheritance/test_assorted_poly.py
+RefactoringTool: test/orm/inheritance/test_basic.py
+RefactoringTool: test/orm/inheritance/test_concrete.py
+RefactoringTool: test/orm/inheritance/test_magazine.py
+RefactoringTool: test/orm/inheritance/test_manytomany.py
+RefactoringTool: test/orm/inheritance/test_poly_linked_list.py
+RefactoringTool: test/orm/inheritance/test_poly_persistence.py
+RefactoringTool: test/orm/inheritance/test_polymorphic_rel.py
+RefactoringTool: test/orm/inheritance/test_productspec.py
+RefactoringTool: test/orm/inheritance/test_relationship.py
+RefactoringTool: test/orm/inheritance/test_selects.py
+RefactoringTool: test/orm/inheritance/test_single.py
+RefactoringTool: test/orm/inheritance/test_with_poly.py
+RefactoringTool: test/perf/insertspeed.py
+RefactoringTool: test/perf/objselectspeed.py
+RefactoringTool: test/perf/objupdatespeed.py
+RefactoringTool: test/perf/orm2010.py
+RefactoringTool: test/perf/ormsession.py
+RefactoringTool: test/perf/sessions.py
+RefactoringTool: test/perf/stress_all.py
+RefactoringTool: test/perf/stresstest.py
+RefactoringTool: test/perf/threaded_compile.py
+RefactoringTool: test/sql/test_case_statement.py
+RefactoringTool: test/sql/test_compiler.py
+RefactoringTool: test/sql/test_constraints.py
+RefactoringTool: test/sql/test_cte.py
+RefactoringTool: test/sql/test_defaults.py
+RefactoringTool: test/sql/test_functions.py
+RefactoringTool: test/sql/test_generative.py
+RefactoringTool: test/sql/test_labels.py
+RefactoringTool: test/sql/test_metadata.py
+RefactoringTool: test/sql/test_query.py
+RefactoringTool: test/sql/test_quote.py
+RefactoringTool: test/sql/test_returning.py
+RefactoringTool: test/sql/test_rowcount.py
+RefactoringTool: test/sql/test_selectable.py
+RefactoringTool: test/sql/test_types.py
+RefactoringTool: test/sql/test_unicode.py
+RefactoringTool: test/sql/test_update.py
+RefactoringTool: examples/adjacency_list/adjacency_list.py
+RefactoringTool: examples/association/basic_association.py
+RefactoringTool: examples/association/dict_of_sets_with_default.py
+RefactoringTool: examples/association/proxied_association.py
+RefactoringTool: examples/beaker_caching/advanced.py
+RefactoringTool: examples/beaker_caching/caching_query.py
+RefactoringTool: examples/beaker_caching/environment.py
+RefactoringTool: examples/beaker_caching/fixture_data.py
+RefactoringTool: examples/beaker_caching/helloworld.py
+RefactoringTool: examples/beaker_caching/local_session_caching.py
+RefactoringTool: examples/beaker_caching/model.py
+RefactoringTool: examples/beaker_caching/relation_caching.py
+RefactoringTool: examples/custom_attributes/custom_management.py
+RefactoringTool: examples/custom_attributes/listen_for_events.py
+RefactoringTool: examples/dynamic_dict/dynamic_dict.py
+RefactoringTool: examples/elementtree/adjacency_list.py
+RefactoringTool: examples/elementtree/optimized_al.py
+RefactoringTool: examples/generic_associations/discriminator_on_association.py
+RefactoringTool: examples/generic_associations/table_per_association.py
+RefactoringTool: examples/generic_associations/table_per_related.py
+RefactoringTool: examples/inheritance/concrete.py
+RefactoringTool: examples/inheritance/joined.py
+RefactoringTool: examples/inheritance/single.py
+RefactoringTool: examples/large_collection/large_collection.py
+RefactoringTool: examples/nested_sets/nested_sets.py
+RefactoringTool: examples/postgis/postgis.py
+RefactoringTool: examples/sharding/attribute_shard.py
+RefactoringTool: examples/versioning/_lib.py
+RefactoringTool: examples/versioning/history_meta.py
+RefactoringTool: examples/versioning/test_versioning.py
+RefactoringTool: examples/vertical/dictlike-polymorphic.py
+RefactoringTool: examples/vertical/dictlike.py
+RefactoringTool: Warnings/messages while refactoring:
+RefactoringTool: ### In file lib/sqlalchemy/util/compat.py ###
+RefactoringTool: Line 46: Calls to builtin next() possibly shadowed by global binding
+RefactoringTool: ### In file test/lib/orm.py ###
+RefactoringTool: Line 2: absolute and local imports together
++ CFLAGS='-O2 -g -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -fstack-protector --param=ssp-buffer-size=4  -m32 -march=i686 -mtune=atom -fasynchronous-unwind-tables'
++ /usr/bin/python3 setup.py build
+running build
+running build_py
+creating build
+creating build/lib
+creating build/lib/sqlalchemy
+copying lib/sqlalchemy/interfaces.py -> build/lib/sqlalchemy
+copying lib/sqlalchemy/inspection.py -> build/lib/sqlalchemy
+copying lib/sqlalchemy/pool.py -> build/lib/sqlalchemy
+copying lib/sqlalchemy/log.py -> build/lib/sqlalchemy
+copying lib/sqlalchemy/events.py -> build/lib/sqlalchemy
+copying lib/sqlalchemy/processors.py -> build/lib/sqlalchemy
+copying lib/sqlalchemy/__init__.py -> build/lib/sqlalchemy
+copying lib/sqlalchemy/types.py -> build/lib/sqlalchemy
+copying lib/sqlalchemy/event.py -> build/lib/sqlalchemy
+copying lib/sqlalchemy/schema.py -> build/lib/sqlalchemy
+copying lib/sqlalchemy/exc.py -> build/lib/sqlalchemy
+creating build/lib/sqlalchemy/engine
+copying lib/sqlalchemy/engine/interfaces.py -> build/lib/sqlalchemy/engine
+copying lib/sqlalchemy/engine/strategies.py -> build/lib/sqlalchemy/engine
+copying lib/sqlalchemy/engine/default.py -> build/lib/sqlalchemy/engine
+copying lib/sqlalchemy/engine/ddl.py -> build/lib/sqlalchemy/engine
+copying lib/sqlalchemy/engine/util.py -> build/lib/sqlalchemy/engine
+copying lib/sqlalchemy/engine/result.py -> build/lib/sqlalchemy/engine
+copying lib/sqlalchemy/engine/threadlocal.py -> build/lib/sqlalchemy/engine
+copying lib/sqlalchemy/engine/url.py -> build/lib/sqlalchemy/engine
+copying lib/sqlalchemy/engine/reflection.py -> build/lib/sqlalchemy/engine
+copying lib/sqlalchemy/engine/__init__.py -> build/lib/sqlalchemy/engine
+copying lib/sqlalchemy/engine/base.py -> build/lib/sqlalchemy/engine
+creating build/lib/sqlalchemy/util
+copying lib/sqlalchemy/util/topological.py -> build/lib/sqlalchemy/util
+copying lib/sqlalchemy/util/queue.py -> build/lib/sqlalchemy/util
+copying lib/sqlalchemy/util/compat.py -> build/lib/sqlalchemy/util
+copying lib/sqlalchemy/util/__init__.py -> build/lib/sqlalchemy/util
+copying lib/sqlalchemy/util/_collections.py -> build/lib/sqlalchemy/util
+copying lib/sqlalchemy/util/deprecations.py -> build/lib/sqlalchemy/util
+copying lib/sqlalchemy/util/langhelpers.py -> build/lib/sqlalchemy/util
+creating build/lib/sqlalchemy/connectors
+copying lib/sqlalchemy/connectors/mysqldb.py -> build/lib/sqlalchemy/connectors
+copying lib/sqlalchemy/connectors/mxodbc.py -> build/lib/sqlalchemy/connectors
+copying lib/sqlalchemy/connectors/pyodbc.py -> build/lib/sqlalchemy/connectors
+copying lib/sqlalchemy/connectors/__init__.py -> build/lib/sqlalchemy/connectors
+copying lib/sqlalchemy/connectors/zxJDBC.py -> build/lib/sqlalchemy/connectors
+creating build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/attributes.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/evaluator.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/interfaces.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/deprecated_interfaces.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/strategies.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/events.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/loading.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/query.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/sync.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/util.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/relationships.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/unitofwork.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/state.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/scoping.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/__init__.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/dynamic.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/instrumentation.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/identity.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/descriptor_props.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/collections.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/persistence.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/dependency.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/mapper.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/exc.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/session.py -> build/lib/sqlalchemy/orm
+copying lib/sqlalchemy/orm/properties.py -> build/lib/sqlalchemy/orm
+creating build/lib/sqlalchemy/sql
+copying lib/sqlalchemy/sql/compiler.py -> build/lib/sqlalchemy/sql
+copying lib/sqlalchemy/sql/operators.py -> build/lib/sqlalchemy/sql
+copying lib/sqlalchemy/sql/visitors.py -> build/lib/sqlalchemy/sql
+copying lib/sqlalchemy/sql/util.py -> build/lib/sqlalchemy/sql
+copying lib/sqlalchemy/sql/expression.py -> build/lib/sqlalchemy/sql
+copying lib/sqlalchemy/sql/functions.py -> build/lib/sqlalchemy/sql
+copying lib/sqlalchemy/sql/__init__.py -> build/lib/sqlalchemy/sql
+creating build/lib/sqlalchemy/dialects
+copying lib/sqlalchemy/dialects/__init__.py -> build/lib/sqlalchemy/dialects
+copying lib/sqlalchemy/dialects/postgres.py -> build/lib/sqlalchemy/dialects
+creating build/lib/sqlalchemy/dialects/firebird
+copying lib/sqlalchemy/dialects/firebird/kinterbasdb.py -> build/lib/sqlalchemy/dialects/firebird
+copying lib/sqlalchemy/dialects/firebird/__init__.py -> build/lib/sqlalchemy/dialects/firebird
+copying lib/sqlalchemy/dialects/firebird/base.py -> build/lib/sqlalchemy/dialects/firebird
+creating build/lib/sqlalchemy/dialects/mssql
+copying lib/sqlalchemy/dialects/mssql/adodbapi.py -> build/lib/sqlalchemy/dialects/mssql
+copying lib/sqlalchemy/dialects/mssql/information_schema.py -> build/lib/sqlalchemy/dialects/mssql
+copying lib/sqlalchemy/dialects/mssql/mxodbc.py -> build/lib/sqlalchemy/dialects/mssql
+copying lib/sqlalchemy/dialects/mssql/pyodbc.py -> build/lib/sqlalchemy/dialects/mssql
+copying lib/sqlalchemy/dialects/mssql/__init__.py -> build/lib/sqlalchemy/dialects/mssql
+copying lib/sqlalchemy/dialects/mssql/base.py -> build/lib/sqlalchemy/dialects/mssql
+copying lib/sqlalchemy/dialects/mssql/pymssql.py -> build/lib/sqlalchemy/dialects/mssql
+copying lib/sqlalchemy/dialects/mssql/zxjdbc.py -> build/lib/sqlalchemy/dialects/mssql
+creating build/lib/sqlalchemy/dialects/mysql
+copying lib/sqlalchemy/dialects/mysql/pymysql.py -> build/lib/sqlalchemy/dialects/mysql
+copying lib/sqlalchemy/dialects/mysql/gaerdbms.py -> build/lib/sqlalchemy/dialects/mysql
+copying lib/sqlalchemy/dialects/mysql/mysqldb.py -> build/lib/sqlalchemy/dialects/mysql
+copying lib/sqlalchemy/dialects/mysql/mysqlconnector.py -> build/lib/sqlalchemy/dialects/mysql
+copying lib/sqlalchemy/dialects/mysql/oursql.py -> build/lib/sqlalchemy/dialects/mysql
+copying lib/sqlalchemy/dialects/mysql/pyodbc.py -> build/lib/sqlalchemy/dialects/mysql
+copying lib/sqlalchemy/dialects/mysql/__init__.py -> build/lib/sqlalchemy/dialects/mysql
+copying lib/sqlalchemy/dialects/mysql/base.py -> build/lib/sqlalchemy/dialects/mysql
+copying lib/sqlalchemy/dialects/mysql/zxjdbc.py -> build/lib/sqlalchemy/dialects/mysql
+creating build/lib/sqlalchemy/dialects/maxdb
+copying lib/sqlalchemy/dialects/maxdb/__init__.py -> build/lib/sqlalchemy/dialects/maxdb
+copying lib/sqlalchemy/dialects/maxdb/base.py -> build/lib/sqlalchemy/dialects/maxdb
+copying lib/sqlalchemy/dialects/maxdb/sapdb.py -> build/lib/sqlalchemy/dialects/maxdb
+creating build/lib/sqlalchemy/dialects/drizzle
+copying lib/sqlalchemy/dialects/drizzle/mysqldb.py -> build/lib/sqlalchemy/dialects/drizzle
+copying lib/sqlalchemy/dialects/drizzle/__init__.py -> build/lib/sqlalchemy/dialects/drizzle
+copying lib/sqlalchemy/dialects/drizzle/base.py -> build/lib/sqlalchemy/dialects/drizzle
+creating build/lib/sqlalchemy/dialects/postgresql
+copying lib/sqlalchemy/dialects/postgresql/pypostgresql.py -> build/lib/sqlalchemy/dialects/postgresql
+copying lib/sqlalchemy/dialects/postgresql/__init__.py -> build/lib/sqlalchemy/dialects/postgresql
+copying lib/sqlalchemy/dialects/postgresql/base.py -> build/lib/sqlalchemy/dialects/postgresql
+copying lib/sqlalchemy/dialects/postgresql/zxjdbc.py -> build/lib/sqlalchemy/dialects/postgresql
+copying lib/sqlalchemy/dialects/postgresql/pg8000.py -> build/lib/sqlalchemy/dialects/postgresql
+copying lib/sqlalchemy/dialects/postgresql/psycopg2.py -> build/lib/sqlalchemy/dialects/postgresql
+creating build/lib/sqlalchemy/dialects/informix
+copying lib/sqlalchemy/dialects/informix/informixdb.py -> build/lib/sqlalchemy/dialects/informix
+copying lib/sqlalchemy/dialects/informix/__init__.py -> build/lib/sqlalchemy/dialects/informix
+copying lib/sqlalchemy/dialects/informix/base.py -> build/lib/sqlalchemy/dialects/informix
+creating build/lib/sqlalchemy/dialects/sqlite
+copying lib/sqlalchemy/dialects/sqlite/pysqlite.py -> build/lib/sqlalchemy/dialects/sqlite
+copying lib/sqlalchemy/dialects/sqlite/__init__.py -> build/lib/sqlalchemy/dialects/sqlite
+copying lib/sqlalchemy/dialects/sqlite/base.py -> build/lib/sqlalchemy/dialects/sqlite
+creating build/lib/sqlalchemy/dialects/oracle
+copying lib/sqlalchemy/dialects/oracle/cx_oracle.py -> build/lib/sqlalchemy/dialects/oracle
+copying lib/sqlalchemy/dialects/oracle/__init__.py -> build/lib/sqlalchemy/dialects/oracle
+copying lib/sqlalchemy/dialects/oracle/base.py -> build/lib/sqlalchemy/dialects/oracle
+copying lib/sqlalchemy/dialects/oracle/zxjdbc.py -> build/lib/sqlalchemy/dialects/oracle
+creating build/lib/sqlalchemy/dialects/access
+copying lib/sqlalchemy/dialects/access/__init__.py -> build/lib/sqlalchemy/dialects/access
+copying lib/sqlalchemy/dialects/access/base.py -> build/lib/sqlalchemy/dialects/access
+creating build/lib/sqlalchemy/dialects/sybase
+copying lib/sqlalchemy/dialects/sybase/mxodbc.py -> build/lib/sqlalchemy/dialects/sybase
+copying lib/sqlalchemy/dialects/sybase/pyodbc.py -> build/lib/sqlalchemy/dialects/sybase
+copying lib/sqlalchemy/dialects/sybase/__init__.py -> build/lib/sqlalchemy/dialects/sybase
+copying lib/sqlalchemy/dialects/sybase/base.py -> build/lib/sqlalchemy/dialects/sybase
+copying lib/sqlalchemy/dialects/sybase/pysybase.py -> build/lib/sqlalchemy/dialects/sybase
+creating build/lib/sqlalchemy/ext
+copying lib/sqlalchemy/ext/associationproxy.py -> build/lib/sqlalchemy/ext
+copying lib/sqlalchemy/ext/compiler.py -> build/lib/sqlalchemy/ext
+copying lib/sqlalchemy/ext/mutable.py -> build/lib/sqlalchemy/ext
+copying lib/sqlalchemy/ext/serializer.py -> build/lib/sqlalchemy/ext
+copying lib/sqlalchemy/ext/horizontal_shard.py -> build/lib/sqlalchemy/ext
+copying lib/sqlalchemy/ext/__init__.py -> build/lib/sqlalchemy/ext
+copying lib/sqlalchemy/ext/hybrid.py -> build/lib/sqlalchemy/ext
+copying lib/sqlalchemy/ext/instrumentation.py -> build/lib/sqlalchemy/ext
+copying lib/sqlalchemy/ext/orderinglist.py -> build/lib/sqlalchemy/ext
+creating build/lib/sqlalchemy/ext/declarative
+copying lib/sqlalchemy/ext/declarative/api.py -> build/lib/sqlalchemy/ext/declarative
+copying lib/sqlalchemy/ext/declarative/clsregistry.py -> build/lib/sqlalchemy/ext/declarative
+copying lib/sqlalchemy/ext/declarative/__init__.py -> build/lib/sqlalchemy/ext/declarative
+copying lib/sqlalchemy/ext/declarative/base.py -> build/lib/sqlalchemy/ext/declarative
+creating build/lib/sqlalchemy/databases
+copying lib/sqlalchemy/databases/__init__.py -> build/lib/sqlalchemy/databases
+Fixing build/lib/sqlalchemy/interfaces.py build/lib/sqlalchemy/inspection.py build/lib/sqlalchemy/pool.py build/lib/sqlalchemy/log.py build/lib/sqlalchemy/events.py build/lib/sqlalchemy/processors.py build/lib/sqlalchemy/__init__.py build/lib/sqlalchemy/types.py build/lib/sqlalchemy/event.py build/lib/sqlalchemy/schema.py build/lib/sqlalchemy/exc.py build/lib/sqlalchemy/engine/interfaces.py build/lib/sqlalchemy/engine/strategies.py build/lib/sqlalchemy/engine/default.py build/lib/sqlalchemy/engine/ddl.py build/lib/sqlalchemy/engine/util.py build/lib/sqlalchemy/engine/result.py build/lib/sqlalchemy/engine/threadlocal.py build/lib/sqlalchemy/engine/url.py build/lib/sqlalchemy/engine/reflection.py build/lib/sqlalchemy/engine/__init__.py build/lib/sqlalchemy/engine/base.py build/lib/sqlalchemy/util/topological.py build/lib/sqlalchemy/util/queue.py build/lib/sqlalchemy/util/compat.py build/lib/sqlalchemy/util/__init__.py build/lib/sqlalchemy/util/_collections.py build/lib/sqlalchemy/util/deprecations.py build/lib/sqlalchemy/util/langhelpers.py build/lib/sqlalchemy/connectors/mysqldb.py build/lib/sqlalchemy/connectors/mxodbc.py build/lib/sqlalchemy/connectors/pyodbc.py build/lib/sqlalchemy/connectors/__init__.py build/lib/sqlalchemy/connectors/zxJDBC.py build/lib/sqlalchemy/orm/attributes.py build/lib/sqlalchemy/orm/evaluator.py build/lib/sqlalchemy/orm/interfaces.py build/lib/sqlalchemy/orm/deprecated_interfaces.py build/lib/sqlalchemy/orm/strategies.py build/lib/sqlalchemy/orm/events.py build/lib/sqlalchemy/orm/loading.py build/lib/sqlalchemy/orm/query.py build/lib/sqlalchemy/orm/sync.py build/lib/sqlalchemy/orm/util.py build/lib/sqlalchemy/orm/relationships.py build/lib/sqlalchemy/orm/unitofwork.py build/lib/sqlalchemy/orm/state.py build/lib/sqlalchemy/orm/scoping.py build/lib/sqlalchemy/orm/__init__.py build/lib/sqlalchemy/orm/dynamic.py build/lib/sqlalchemy/orm/instrumentation.py build/lib/sqlalchemy/orm/identity.py build/lib/sqlalchemy/orm/descriptor_props.py build/lib/sqlalchemy/orm/collections.py build/lib/sqlalchemy/orm/persistence.py build/lib/sqlalchemy/orm/dependency.py build/lib/sqlalchemy/orm/mapper.py build/lib/sqlalchemy/orm/exc.py build/lib/sqlalchemy/orm/session.py build/lib/sqlalchemy/orm/properties.py build/lib/sqlalchemy/sql/compiler.py build/lib/sqlalchemy/sql/operators.py build/lib/sqlalchemy/sql/visitors.py build/lib/sqlalchemy/sql/util.py build/lib/sqlalchemy/sql/expression.py build/lib/sqlalchemy/sql/functions.py build/lib/sqlalchemy/sql/__init__.py build/lib/sqlalchemy/dialects/__init__.py build/lib/sqlalchemy/dialects/postgres.py build/lib/sqlalchemy/dialects/firebird/kinterbasdb.py build/lib/sqlalchemy/dialects/firebird/__init__.py build/lib/sqlalchemy/dialects/firebird/base.py build/lib/sqlalchemy/dialects/mssql/adodbapi.py build/lib/sqlalchemy/dialects/mssql/information_schema.py build/lib/sqlalchemy/dialects/mssql/mxodbc.py build/lib/sqlalchemy/dialects/mssql/pyodbc.py build/lib/sqlalchemy/dialects/mssql/__init__.py build/lib/sqlalchemy/dialects/mssql/base.py build/lib/sqlalchemy/dialects/mssql/pymssql.py build/lib/sqlalchemy/dialects/mssql/zxjdbc.py build/lib/sqlalchemy/dialects/mysql/pymysql.py build/lib/sqlalchemy/dialects/mysql/gaerdbms.py build/lib/sqlalchemy/dialects/mysql/mysqldb.py build/lib/sqlalchemy/dialects/mysql/mysqlconnector.py build/lib/sqlalchemy/dialects/mysql/oursql.py build/lib/sqlalchemy/dialects/mysql/pyodbc.py build/lib/sqlalchemy/dialects/mysql/__init__.py build/lib/sqlalchemy/dialects/mysql/base.py build/lib/sqlalchemy/dialects/mysql/zxjdbc.py build/lib/sqlalchemy/dialects/maxdb/__init__.py build/lib/sqlalchemy/dialects/maxdb/base.py build/lib/sqlalchemy/dialects/maxdb/sapdb.py build/lib/sqlalchemy/dialects/drizzle/mysqldb.py build/lib/sqlalchemy/dialects/drizzle/__init__.py build/lib/sqlalchemy/dialects/drizzle/base.py build/lib/sqlalchemy/dialects/postgresql/pypostgresql.py build/lib/sqlalchemy/dialects/postgresql/__init__.py build/lib/sqlalchemy/dialects/postgresql/base.py build/lib/sqlalchemy/dialects/postgresql/zxjdbc.py build/lib/sqlalchemy/dialects/postgresql/pg8000.py build/lib/sqlalchemy/dialects/postgresql/psycopg2.py build/lib/sqlalchemy/dialects/informix/informixdb.py build/lib/sqlalchemy/dialects/informix/__init__.py build/lib/sqlalchemy/dialects/informix/base.py build/lib/sqlalchemy/dialects/sqlite/pysqlite.py build/lib/sqlalchemy/dialects/sqlite/__init__.py build/lib/sqlalchemy/dialects/sqlite/base.py build/lib/sqlalchemy/dialects/oracle/cx_oracle.py build/lib/sqlalchemy/dialects/oracle/__init__.py build/lib/sqlalchemy/dialects/oracle/base.py build/lib/sqlalchemy/dialects/oracle/zxjdbc.py build/lib/sqlalchemy/dialects/access/__init__.py build/lib/sqlalchemy/dialects/access/base.py build/lib/sqlalchemy/dialects/sybase/mxodbc.py build/lib/sqlalchemy/dialects/sybase/pyodbc.py build/lib/sqlalchemy/dialects/sybase/__init__.py build/lib/sqlalchemy/dialects/sybase/base.py build/lib/sqlalchemy/dialects/sybase/pysybase.py build/lib/sqlalchemy/ext/associationproxy.py build/lib/sqlalchemy/ext/compiler.py build/lib/sqlalchemy/ext/mutable.py build/lib/sqlalchemy/ext/serializer.py build/lib/sqlalchemy/ext/horizontal_shard.py build/lib/sqlalchemy/ext/__init__.py build/lib/sqlalchemy/ext/hybrid.py build/lib/sqlalchemy/ext/instrumentation.py build/lib/sqlalchemy/ext/orderinglist.py build/lib/sqlalchemy/ext/declarative/api.py build/lib/sqlalchemy/ext/declarative/clsregistry.py build/lib/sqlalchemy/ext/declarative/__init__.py build/lib/sqlalchemy/ext/declarative/base.py build/lib/sqlalchemy/databases/__init__.py
+Skipping implicit fixer: buffer
+Skipping implicit fixer: idioms
+Skipping implicit fixer: set_literal
+Skipping implicit fixer: ws_comma
+Fixing build/lib/sqlalchemy/interfaces.py build/lib/sqlalchemy/inspection.py build/lib/sqlalchemy/pool.py build/lib/sqlalchemy/log.py build/lib/sqlalchemy/events.py build/lib/sqlalchemy/processors.py build/lib/sqlalchemy/__init__.py build/lib/sqlalchemy/types.py build/lib/sqlalchemy/event.py build/lib/sqlalchemy/schema.py build/lib/sqlalchemy/exc.py build/lib/sqlalchemy/engine/interfaces.py build/lib/sqlalchemy/engine/strategies.py build/lib/sqlalchemy/engine/default.py build/lib/sqlalchemy/engine/ddl.py build/lib/sqlalchemy/engine/util.py build/lib/sqlalchemy/engine/result.py build/lib/sqlalchemy/engine/threadlocal.py build/lib/sqlalchemy/engine/url.py build/lib/sqlalchemy/engine/reflection.py build/lib/sqlalchemy/engine/__init__.py build/lib/sqlalchemy/engine/base.py build/lib/sqlalchemy/util/topological.py build/lib/sqlalchemy/util/queue.py build/lib/sqlalchemy/util/compat.py build/lib/sqlalchemy/util/__init__.py build/lib/sqlalchemy/util/_collections.py build/lib/sqlalchemy/util/deprecations.py build/lib/sqlalchemy/util/langhelpers.py build/lib/sqlalchemy/connectors/mysqldb.py build/lib/sqlalchemy/connectors/mxodbc.py build/lib/sqlalchemy/connectors/pyodbc.py build/lib/sqlalchemy/connectors/__init__.py build/lib/sqlalchemy/connectors/zxJDBC.py build/lib/sqlalchemy/orm/attributes.py build/lib/sqlalchemy/orm/evaluator.py build/lib/sqlalchemy/orm/interfaces.py build/lib/sqlalchemy/orm/deprecated_interfaces.py build/lib/sqlalchemy/orm/strategies.py build/lib/sqlalchemy/orm/events.py build/lib/sqlalchemy/orm/loading.py build/lib/sqlalchemy/orm/query.py build/lib/sqlalchemy/orm/sync.py build/lib/sqlalchemy/orm/util.py build/lib/sqlalchemy/orm/relationships.py build/lib/sqlalchemy/orm/unitofwork.py build/lib/sqlalchemy/orm/state.py build/lib/sqlalchemy/orm/scoping.py build/lib/sqlalchemy/orm/__init__.py build/lib/sqlalchemy/orm/dynamic.py build/lib/sqlalchemy/orm/instrumentation.py build/lib/sqlalchemy/orm/identity.py build/lib/sqlalchemy/orm/descriptor_props.py build/lib/sqlalchemy/orm/collections.py build/lib/sqlalchemy/orm/persistence.py build/lib/sqlalchemy/orm/dependency.py build/lib/sqlalchemy/orm/mapper.py build/lib/sqlalchemy/orm/exc.py build/lib/sqlalchemy/orm/session.py build/lib/sqlalchemy/orm/properties.py build/lib/sqlalchemy/sql/compiler.py build/lib/sqlalchemy/sql/operators.py build/lib/sqlalchemy/sql/visitors.py build/lib/sqlalchemy/sql/util.py build/lib/sqlalchemy/sql/expression.py build/lib/sqlalchemy/sql/functions.py build/lib/sqlalchemy/sql/__init__.py build/lib/sqlalchemy/dialects/__init__.py build/lib/sqlalchemy/dialects/postgres.py build/lib/sqlalchemy/dialects/firebird/kinterbasdb.py build/lib/sqlalchemy/dialects/firebird/__init__.py build/lib/sqlalchemy/dialects/firebird/base.py build/lib/sqlalchemy/dialects/mssql/adodbapi.py build/lib/sqlalchemy/dialects/mssql/information_schema.py build/lib/sqlalchemy/dialects/mssql/mxodbc.py build/lib/sqlalchemy/dialects/mssql/pyodbc.py build/lib/sqlalchemy/dialects/mssql/__init__.py build/lib/sqlalchemy/dialects/mssql/base.py build/lib/sqlalchemy/dialects/mssql/pymssql.py build/lib/sqlalchemy/dialects/mssql/zxjdbc.py build/lib/sqlalchemy/dialects/mysql/pymysql.py build/lib/sqlalchemy/dialects/mysql/gaerdbms.py build/lib/sqlalchemy/dialects/mysql/mysqldb.py build/lib/sqlalchemy/dialects/mysql/mysqlconnector.py build/lib/sqlalchemy/dialects/mysql/oursql.py build/lib/sqlalchemy/dialects/mysql/pyodbc.py build/lib/sqlalchemy/dialects/mysql/__init__.py build/lib/sqlalchemy/dialects/mysql/base.py build/lib/sqlalchemy/dialects/mysql/zxjdbc.py build/lib/sqlalchemy/dialects/maxdb/__init__.py build/lib/sqlalchemy/dialects/maxdb/base.py build/lib/sqlalchemy/dialects/maxdb/sapdb.py build/lib/sqlalchemy/dialects/drizzle/mysqldb.py build/lib/sqlalchemy/dialects/drizzle/__init__.py build/lib/sqlalchemy/dialects/drizzle/base.py build/lib/sqlalchemy/dialects/postgresql/pypostgresql.py build/lib/sqlalchemy/dialects/postgresql/__init__.py build/lib/sqlalchemy/dialects/postgresql/base.py build/lib/sqlalchemy/dialects/postgresql/zxjdbc.py build/lib/sqlalchemy/dialects/postgresql/pg8000.py build/lib/sqlalchemy/dialects/postgresql/psycopg2.py build/lib/sqlalchemy/dialects/informix/informixdb.py build/lib/sqlalchemy/dialects/informix/__init__.py build/lib/sqlalchemy/dialects/informix/base.py build/lib/sqlalchemy/dialects/sqlite/pysqlite.py build/lib/sqlalchemy/dialects/sqlite/__init__.py build/lib/sqlalchemy/dialects/sqlite/base.py build/lib/sqlalchemy/dialects/oracle/cx_oracle.py build/lib/sqlalchemy/dialects/oracle/__init__.py build/lib/sqlalchemy/dialects/oracle/base.py build/lib/sqlalchemy/dialects/oracle/zxjdbc.py build/lib/sqlalchemy/dialects/access/__init__.py build/lib/sqlalchemy/dialects/access/base.py build/lib/sqlalchemy/dialects/sybase/mxodbc.py build/lib/sqlalchemy/dialects/sybase/pyodbc.py build/lib/sqlalchemy/dialects/sybase/__init__.py build/lib/sqlalchemy/dialects/sybase/base.py build/lib/sqlalchemy/dialects/sybase/pysybase.py build/lib/sqlalchemy/ext/associationproxy.py build/lib/sqlalchemy/ext/compiler.py build/lib/sqlalchemy/ext/mutable.py build/lib/sqlalchemy/ext/serializer.py build/lib/sqlalchemy/ext/horizontal_shard.py build/lib/sqlalchemy/ext/__init__.py build/lib/sqlalchemy/ext/hybrid.py build/lib/sqlalchemy/ext/instrumentation.py build/lib/sqlalchemy/ext/orderinglist.py build/lib/sqlalchemy/ext/declarative/api.py build/lib/sqlalchemy/ext/declarative/clsregistry.py build/lib/sqlalchemy/ext/declarative/__init__.py build/lib/sqlalchemy/ext/declarative/base.py build/lib/sqlalchemy/databases/__init__.py
+Skipping implicit fixer: buffer
+Skipping implicit fixer: idioms
+Skipping implicit fixer: set_literal
+Skipping implicit fixer: ws_comma
+Can't parse docstring in build/lib/sqlalchemy/sql/expression.py line 5227: ParseError: bad token: type=55, value='\\', context=('', (5227, 38))
+Can't parse docstring in build/lib/sqlalchemy/ext/hybrid.py line 392: ParseError: bad token: type=55, value='\\', context=('', (394, 41))
+***************************************************************************
+WARNING: C extensions are not supported on this Python platform, speedups are not enabled.
+Plain-Python build succeeded.
+***************************************************************************
+~/build/BUILD/sqlalchemy-default
++ popd
++ exit 0
+Executing(%install): /bin/sh -e /var/tmp/rpm-tmp.pGkym0
++ umask 022
++ cd /builddir/build/BUILD
++ '[' /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386 '!=' / ']'
++ rm -rf /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386
+++ dirname /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386
++ mkdir -p /builddir/build/BUILDROOT
++ mkdir /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386
++ cd sqlalchemy-default
++ LANG=C
++ export LANG
++ unset DISPLAY
++ rm -rf /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386
++ mkdir -p /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages
++ /usr/bin/python setup.py --with-cextensions install --skip-build --root /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386
+running install
+running install_lib
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy
+copying build/lib.linux-i686-2.7/sqlalchemy/interfaces.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy
+copying build/lib.linux-i686-2.7/sqlalchemy/inspection.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy
+copying build/lib.linux-i686-2.7/sqlalchemy/pool.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy
+copying build/lib.linux-i686-2.7/sqlalchemy/log.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy
+copying build/lib.linux-i686-2.7/sqlalchemy/events.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine
+copying build/lib.linux-i686-2.7/sqlalchemy/engine/interfaces.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine
+copying build/lib.linux-i686-2.7/sqlalchemy/engine/strategies.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine
+copying build/lib.linux-i686-2.7/sqlalchemy/engine/default.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine
+copying build/lib.linux-i686-2.7/sqlalchemy/engine/ddl.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine
+copying build/lib.linux-i686-2.7/sqlalchemy/engine/util.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine
+copying build/lib.linux-i686-2.7/sqlalchemy/engine/result.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine
+copying build/lib.linux-i686-2.7/sqlalchemy/engine/threadlocal.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine
+copying build/lib.linux-i686-2.7/sqlalchemy/engine/url.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine
+copying build/lib.linux-i686-2.7/sqlalchemy/engine/reflection.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine
+copying build/lib.linux-i686-2.7/sqlalchemy/engine/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine
+copying build/lib.linux-i686-2.7/sqlalchemy/engine/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/util
+copying build/lib.linux-i686-2.7/sqlalchemy/util/topological.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/util
+copying build/lib.linux-i686-2.7/sqlalchemy/util/queue.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/util
+copying build/lib.linux-i686-2.7/sqlalchemy/util/compat.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/util
+copying build/lib.linux-i686-2.7/sqlalchemy/util/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/util
+copying build/lib.linux-i686-2.7/sqlalchemy/util/_collections.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/util
+copying build/lib.linux-i686-2.7/sqlalchemy/util/deprecations.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/util
+copying build/lib.linux-i686-2.7/sqlalchemy/util/langhelpers.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/util
+copying build/lib.linux-i686-2.7/sqlalchemy/processors.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/connectors
+copying build/lib.linux-i686-2.7/sqlalchemy/connectors/mysqldb.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/connectors
+copying build/lib.linux-i686-2.7/sqlalchemy/connectors/mxodbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/connectors
+copying build/lib.linux-i686-2.7/sqlalchemy/connectors/pyodbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/connectors
+copying build/lib.linux-i686-2.7/sqlalchemy/connectors/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/connectors
+copying build/lib.linux-i686-2.7/sqlalchemy/connectors/zxJDBC.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/connectors
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/attributes.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/evaluator.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/interfaces.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/deprecated_interfaces.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/strategies.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/events.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/loading.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/query.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/sync.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/util.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/relationships.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/unitofwork.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/state.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/scoping.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/dynamic.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/instrumentation.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/identity.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/descriptor_props.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/collections.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/persistence.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/dependency.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/mapper.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/exc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/session.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+copying build/lib.linux-i686-2.7/sqlalchemy/orm/properties.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/sql
+copying build/lib.linux-i686-2.7/sqlalchemy/sql/compiler.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/sql
+copying build/lib.linux-i686-2.7/sqlalchemy/sql/operators.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/sql
+copying build/lib.linux-i686-2.7/sqlalchemy/sql/visitors.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/sql
+copying build/lib.linux-i686-2.7/sqlalchemy/sql/util.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/sql
+copying build/lib.linux-i686-2.7/sqlalchemy/sql/expression.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/sql
+copying build/lib.linux-i686-2.7/sqlalchemy/sql/functions.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/sql
+copying build/lib.linux-i686-2.7/sqlalchemy/sql/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/sql
+copying build/lib.linux-i686-2.7/sqlalchemy/cutils.so -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy
+copying build/lib.linux-i686-2.7/sqlalchemy/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy
+copying build/lib.linux-i686-2.7/sqlalchemy/types.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy
+copying build/lib.linux-i686-2.7/sqlalchemy/cprocessors.so -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/firebird
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/firebird/kinterbasdb.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/firebird
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/firebird/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/firebird
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/firebird/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/firebird
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mssql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/mssql/adodbapi.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mssql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/mssql/information_schema.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mssql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/mssql/mxodbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mssql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/mssql/pyodbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mssql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/mssql/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mssql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/mssql/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mssql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/mssql/pymssql.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mssql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/mssql/zxjdbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mssql
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mysql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/mysql/pymysql.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mysql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/mysql/gaerdbms.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mysql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/mysql/mysqldb.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mysql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/mysql/mysqlconnector.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mysql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/mysql/oursql.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mysql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/mysql/pyodbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mysql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/mysql/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mysql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/mysql/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mysql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/mysql/zxjdbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mysql
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/maxdb
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/maxdb/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/maxdb
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/maxdb/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/maxdb
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/maxdb/sapdb.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/maxdb
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/drizzle
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/drizzle/mysqldb.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/drizzle
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/drizzle/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/drizzle
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/drizzle/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/drizzle
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/postgresql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/postgresql/pypostgresql.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/postgresql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/postgresql/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/postgresql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/postgresql/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/postgresql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/postgresql/zxjdbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/postgresql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/postgresql/pg8000.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/postgresql
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/postgresql/psycopg2.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/postgresql
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/informix
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/informix/informixdb.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/informix
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/informix/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/informix
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/informix/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/informix
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/sqlite
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/sqlite/pysqlite.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/sqlite
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/sqlite/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/sqlite
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/sqlite/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/sqlite
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/oracle
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/oracle/cx_oracle.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/oracle
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/oracle/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/oracle
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/oracle/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/oracle
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/oracle/zxjdbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/oracle
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/access
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/access/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/access
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/access/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/access
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/postgres.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/sybase
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/sybase/mxodbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/sybase
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/sybase/pyodbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/sybase
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/sybase/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/sybase
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/sybase/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/sybase
+copying build/lib.linux-i686-2.7/sqlalchemy/dialects/sybase/pysybase.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/sybase
+copying build/lib.linux-i686-2.7/sqlalchemy/event.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy
+copying build/lib.linux-i686-2.7/sqlalchemy/schema.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy
+copying build/lib.linux-i686-2.7/sqlalchemy/exc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext
+copying build/lib.linux-i686-2.7/sqlalchemy/ext/associationproxy.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext
+copying build/lib.linux-i686-2.7/sqlalchemy/ext/compiler.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext
+copying build/lib.linux-i686-2.7/sqlalchemy/ext/mutable.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext
+copying build/lib.linux-i686-2.7/sqlalchemy/ext/serializer.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext
+copying build/lib.linux-i686-2.7/sqlalchemy/ext/horizontal_shard.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext/declarative
+copying build/lib.linux-i686-2.7/sqlalchemy/ext/declarative/api.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext/declarative
+copying build/lib.linux-i686-2.7/sqlalchemy/ext/declarative/clsregistry.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext/declarative
+copying build/lib.linux-i686-2.7/sqlalchemy/ext/declarative/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext/declarative
+copying build/lib.linux-i686-2.7/sqlalchemy/ext/declarative/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext/declarative
+copying build/lib.linux-i686-2.7/sqlalchemy/ext/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext
+copying build/lib.linux-i686-2.7/sqlalchemy/ext/hybrid.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext
+copying build/lib.linux-i686-2.7/sqlalchemy/ext/instrumentation.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext
+copying build/lib.linux-i686-2.7/sqlalchemy/ext/orderinglist.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/databases
+copying build/lib.linux-i686-2.7/sqlalchemy/databases/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/databases
+copying build/lib.linux-i686-2.7/sqlalchemy/cresultproxy.so -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/interfaces.py to interfaces.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/inspection.py to inspection.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/pool.py to pool.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/log.py to log.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/events.py to events.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine/interfaces.py to interfaces.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine/strategies.py to strategies.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine/default.py to default.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine/ddl.py to ddl.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine/util.py to util.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine/result.py to result.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine/threadlocal.py to threadlocal.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine/url.py to url.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine/reflection.py to reflection.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine/__init__.py to __init__.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/engine/base.py to base.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/util/topological.py to topological.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/util/queue.py to queue.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/util/compat.py to compat.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/util/__init__.py to __init__.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/util/_collections.py to _collections.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/util/deprecations.py to deprecations.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/util/langhelpers.py to langhelpers.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/processors.py to processors.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/connectors/mysqldb.py to mysqldb.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/connectors/mxodbc.py to mxodbc.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/connectors/pyodbc.py to pyodbc.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/connectors/__init__.py to __init__.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/connectors/zxJDBC.py to zxJDBC.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/attributes.py to attributes.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/evaluator.py to evaluator.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/interfaces.py to interfaces.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/deprecated_interfaces.py to deprecated_interfaces.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/strategies.py to strategies.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/events.py to events.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/loading.py to loading.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/query.py to query.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/sync.py to sync.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/util.py to util.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/relationships.py to relationships.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/unitofwork.py to unitofwork.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/state.py to state.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/scoping.py to scoping.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/__init__.py to __init__.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/dynamic.py to dynamic.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/instrumentation.py to instrumentation.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/identity.py to identity.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/descriptor_props.py to descriptor_props.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/collections.py to collections.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/persistence.py to persistence.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/dependency.py to dependency.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/mapper.py to mapper.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/exc.py to exc.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/session.py to session.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/orm/properties.py to properties.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/sql/compiler.py to compiler.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/sql/operators.py to operators.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/sql/visitors.py to visitors.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/sql/util.py to util.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/sql/expression.py to expression.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/sql/functions.py to functions.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/sql/__init__.py to __init__.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/__init__.py to __init__.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/types.py to types.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/firebird/kinterbasdb.py to kinterbasdb.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/firebird/__init__.py to __init__.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/firebird/base.py to base.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mssql/adodbapi.py to adodbapi.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mssql/information_schema.py to information_schema.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mssql/mxodbc.py to mxodbc.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mssql/pyodbc.py to pyodbc.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mssql/__init__.py to __init__.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mssql/base.py to base.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mssql/pymssql.py to pymssql.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mssql/zxjdbc.py to zxjdbc.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mysql/pymysql.py to pymysql.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mysql/gaerdbms.py to gaerdbms.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mysql/mysqldb.py to mysqldb.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mysql/mysqlconnector.py to mysqlconnector.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mysql/oursql.py to oursql.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mysql/pyodbc.py to pyodbc.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mysql/__init__.py to __init__.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mysql/base.py to base.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/mysql/zxjdbc.py to zxjdbc.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/maxdb/__init__.py to __init__.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/maxdb/base.py to base.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/maxdb/sapdb.py to sapdb.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/drizzle/mysqldb.py to mysqldb.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/drizzle/__init__.py to __init__.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/drizzle/base.py to base.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/postgresql/pypostgresql.py to pypostgresql.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/postgresql/__init__.py to __init__.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/postgresql/base.py to base.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/postgresql/zxjdbc.py to zxjdbc.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/postgresql/pg8000.py to pg8000.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/postgresql/psycopg2.py to psycopg2.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/informix/informixdb.py to informixdb.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/informix/__init__.py to __init__.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/informix/base.py to base.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/sqlite/pysqlite.py to pysqlite.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/sqlite/__init__.py to __init__.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/sqlite/base.py to base.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/oracle/cx_oracle.py to cx_oracle.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/oracle/__init__.py to __init__.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/oracle/base.py to base.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/oracle/zxjdbc.py to zxjdbc.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/access/__init__.py to __init__.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/access/base.py to base.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/__init__.py to __init__.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/postgres.py to postgres.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/sybase/mxodbc.py to mxodbc.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/sybase/pyodbc.py to pyodbc.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/sybase/__init__.py to __init__.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/sybase/base.py to base.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/dialects/sybase/pysybase.py to pysybase.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/event.py to event.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/schema.py to schema.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/exc.py to exc.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext/associationproxy.py to associationproxy.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext/compiler.py to compiler.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext/mutable.py to mutable.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext/serializer.py to serializer.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext/horizontal_shard.py to horizontal_shard.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext/declarative/api.py to api.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext/declarative/clsregistry.py to clsregistry.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext/declarative/__init__.py to __init__.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext/declarative/base.py to base.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext/__init__.py to __init__.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext/hybrid.py to hybrid.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext/instrumentation.py to instrumentation.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/ext/orderinglist.py to orderinglist.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/databases/__init__.py to __init__.pyc
+running install_egg_info
+running egg_info
+creating lib/SQLAlchemy.egg-info
+writing lib/SQLAlchemy.egg-info/PKG-INFO
+writing top-level names to lib/SQLAlchemy.egg-info/top_level.txt
+writing dependency_links to lib/SQLAlchemy.egg-info/dependency_links.txt
+writing manifest file 'lib/SQLAlchemy.egg-info/SOURCES.txt'
+reading manifest file 'lib/SQLAlchemy.egg-info/SOURCES.txt'
+reading manifest template 'MANIFEST.in'
+warning: no files found matching '*.html' under directory 'doc'
+warning: no files found matching '*.jpg' under directory 'doc'
+no previously-included directories found matching 'doc/build/output'
+writing manifest file 'lib/SQLAlchemy.egg-info/SOURCES.txt'
+Copying lib/SQLAlchemy.egg-info to /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/SQLAlchemy-0.8.0b1dev-py2.7.egg-info
+running install_scripts
+~/build/BUILD/python3-python-sqlalchemy-default-3.fc19 ~/build/BUILD/sqlalchemy-default
++ pushd /builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19
++ mkdir -p /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages
++ /usr/bin/python3 setup.py install --skip-build --root /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386
+running install
+running install_lib
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy
+copying build/lib/sqlalchemy/interfaces.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy
+copying build/lib/sqlalchemy/inspection.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy
+copying build/lib/sqlalchemy/pool.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy
+copying build/lib/sqlalchemy/log.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy
+copying build/lib/sqlalchemy/events.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine
+copying build/lib/sqlalchemy/engine/interfaces.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine
+copying build/lib/sqlalchemy/engine/strategies.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine
+copying build/lib/sqlalchemy/engine/default.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine
+copying build/lib/sqlalchemy/engine/ddl.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine
+copying build/lib/sqlalchemy/engine/util.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine
+copying build/lib/sqlalchemy/engine/result.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine
+copying build/lib/sqlalchemy/engine/threadlocal.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine
+copying build/lib/sqlalchemy/engine/url.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine
+copying build/lib/sqlalchemy/engine/reflection.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine
+copying build/lib/sqlalchemy/engine/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine
+copying build/lib/sqlalchemy/engine/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/util
+copying build/lib/sqlalchemy/util/topological.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/util
+copying build/lib/sqlalchemy/util/queue.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/util
+copying build/lib/sqlalchemy/util/compat.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/util
+copying build/lib/sqlalchemy/util/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/util
+copying build/lib/sqlalchemy/util/_collections.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/util
+copying build/lib/sqlalchemy/util/deprecations.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/util
+copying build/lib/sqlalchemy/util/langhelpers.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/util
+copying build/lib/sqlalchemy/processors.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/connectors
+copying build/lib/sqlalchemy/connectors/mysqldb.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/connectors
+copying build/lib/sqlalchemy/connectors/mxodbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/connectors
+copying build/lib/sqlalchemy/connectors/pyodbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/connectors
+copying build/lib/sqlalchemy/connectors/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/connectors
+copying build/lib/sqlalchemy/connectors/zxJDBC.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/connectors
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/attributes.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/evaluator.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/interfaces.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/deprecated_interfaces.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/strategies.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/events.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/loading.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/query.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/sync.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/util.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/relationships.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/unitofwork.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/state.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/scoping.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/dynamic.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/instrumentation.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/identity.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/descriptor_props.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/collections.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/persistence.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/dependency.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/mapper.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/exc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/session.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+copying build/lib/sqlalchemy/orm/properties.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/sql
+copying build/lib/sqlalchemy/sql/compiler.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/sql
+copying build/lib/sqlalchemy/sql/operators.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/sql
+copying build/lib/sqlalchemy/sql/visitors.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/sql
+copying build/lib/sqlalchemy/sql/util.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/sql
+copying build/lib/sqlalchemy/sql/expression.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/sql
+copying build/lib/sqlalchemy/sql/functions.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/sql
+copying build/lib/sqlalchemy/sql/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/sql
+copying build/lib/sqlalchemy/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy
+copying build/lib/sqlalchemy/types.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/firebird
+copying build/lib/sqlalchemy/dialects/firebird/kinterbasdb.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/firebird
+copying build/lib/sqlalchemy/dialects/firebird/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/firebird
+copying build/lib/sqlalchemy/dialects/firebird/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/firebird
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mssql
+copying build/lib/sqlalchemy/dialects/mssql/adodbapi.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mssql
+copying build/lib/sqlalchemy/dialects/mssql/information_schema.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mssql
+copying build/lib/sqlalchemy/dialects/mssql/mxodbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mssql
+copying build/lib/sqlalchemy/dialects/mssql/pyodbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mssql
+copying build/lib/sqlalchemy/dialects/mssql/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mssql
+copying build/lib/sqlalchemy/dialects/mssql/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mssql
+copying build/lib/sqlalchemy/dialects/mssql/pymssql.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mssql
+copying build/lib/sqlalchemy/dialects/mssql/zxjdbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mssql
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mysql
+copying build/lib/sqlalchemy/dialects/mysql/pymysql.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mysql
+copying build/lib/sqlalchemy/dialects/mysql/gaerdbms.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mysql
+copying build/lib/sqlalchemy/dialects/mysql/mysqldb.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mysql
+copying build/lib/sqlalchemy/dialects/mysql/mysqlconnector.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mysql
+copying build/lib/sqlalchemy/dialects/mysql/oursql.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mysql
+copying build/lib/sqlalchemy/dialects/mysql/pyodbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mysql
+copying build/lib/sqlalchemy/dialects/mysql/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mysql
+copying build/lib/sqlalchemy/dialects/mysql/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mysql
+copying build/lib/sqlalchemy/dialects/mysql/zxjdbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mysql
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/maxdb
+copying build/lib/sqlalchemy/dialects/maxdb/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/maxdb
+copying build/lib/sqlalchemy/dialects/maxdb/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/maxdb
+copying build/lib/sqlalchemy/dialects/maxdb/sapdb.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/maxdb
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/drizzle
+copying build/lib/sqlalchemy/dialects/drizzle/mysqldb.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/drizzle
+copying build/lib/sqlalchemy/dialects/drizzle/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/drizzle
+copying build/lib/sqlalchemy/dialects/drizzle/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/drizzle
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/postgresql
+copying build/lib/sqlalchemy/dialects/postgresql/pypostgresql.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/postgresql
+copying build/lib/sqlalchemy/dialects/postgresql/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/postgresql
+copying build/lib/sqlalchemy/dialects/postgresql/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/postgresql
+copying build/lib/sqlalchemy/dialects/postgresql/zxjdbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/postgresql
+copying build/lib/sqlalchemy/dialects/postgresql/pg8000.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/postgresql
+copying build/lib/sqlalchemy/dialects/postgresql/psycopg2.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/postgresql
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/informix
+copying build/lib/sqlalchemy/dialects/informix/informixdb.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/informix
+copying build/lib/sqlalchemy/dialects/informix/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/informix
+copying build/lib/sqlalchemy/dialects/informix/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/informix
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/sqlite
+copying build/lib/sqlalchemy/dialects/sqlite/pysqlite.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/sqlite
+copying build/lib/sqlalchemy/dialects/sqlite/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/sqlite
+copying build/lib/sqlalchemy/dialects/sqlite/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/sqlite
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/oracle
+copying build/lib/sqlalchemy/dialects/oracle/cx_oracle.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/oracle
+copying build/lib/sqlalchemy/dialects/oracle/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/oracle
+copying build/lib/sqlalchemy/dialects/oracle/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/oracle
+copying build/lib/sqlalchemy/dialects/oracle/zxjdbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/oracle
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/access
+copying build/lib/sqlalchemy/dialects/access/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/access
+copying build/lib/sqlalchemy/dialects/access/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/access
+copying build/lib/sqlalchemy/dialects/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects
+copying build/lib/sqlalchemy/dialects/postgres.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/sybase
+copying build/lib/sqlalchemy/dialects/sybase/mxodbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/sybase
+copying build/lib/sqlalchemy/dialects/sybase/pyodbc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/sybase
+copying build/lib/sqlalchemy/dialects/sybase/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/sybase
+copying build/lib/sqlalchemy/dialects/sybase/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/sybase
+copying build/lib/sqlalchemy/dialects/sybase/pysybase.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/sybase
+copying build/lib/sqlalchemy/event.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy
+copying build/lib/sqlalchemy/schema.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy
+copying build/lib/sqlalchemy/exc.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext
+copying build/lib/sqlalchemy/ext/associationproxy.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext
+copying build/lib/sqlalchemy/ext/compiler.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext
+copying build/lib/sqlalchemy/ext/mutable.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext
+copying build/lib/sqlalchemy/ext/serializer.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext
+copying build/lib/sqlalchemy/ext/horizontal_shard.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext/declarative
+copying build/lib/sqlalchemy/ext/declarative/api.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext/declarative
+copying build/lib/sqlalchemy/ext/declarative/clsregistry.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext/declarative
+copying build/lib/sqlalchemy/ext/declarative/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext/declarative
+copying build/lib/sqlalchemy/ext/declarative/base.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext/declarative
+copying build/lib/sqlalchemy/ext/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext
+copying build/lib/sqlalchemy/ext/hybrid.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext
+copying build/lib/sqlalchemy/ext/instrumentation.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext
+copying build/lib/sqlalchemy/ext/orderinglist.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext
+creating /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/databases
+copying build/lib/sqlalchemy/databases/__init__.py -> /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/databases
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/interfaces.py to interfaces.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/inspection.py to inspection.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/pool.py to pool.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/log.py to log.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/events.py to events.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine/interfaces.py to interfaces.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine/strategies.py to strategies.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine/default.py to default.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine/ddl.py to ddl.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine/util.py to util.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine/result.py to result.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine/threadlocal.py to threadlocal.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine/url.py to url.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine/reflection.py to reflection.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine/__init__.py to __init__.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/engine/base.py to base.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/util/topological.py to topological.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/util/queue.py to queue.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/util/compat.py to compat.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/util/__init__.py to __init__.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/util/_collections.py to _collections.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/util/deprecations.py to deprecations.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/util/langhelpers.py to langhelpers.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/processors.py to processors.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/connectors/mysqldb.py to mysqldb.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/connectors/mxodbc.py to mxodbc.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/connectors/pyodbc.py to pyodbc.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/connectors/__init__.py to __init__.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/connectors/zxJDBC.py to zxJDBC.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/attributes.py to attributes.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/evaluator.py to evaluator.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/interfaces.py to interfaces.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/deprecated_interfaces.py to deprecated_interfaces.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/strategies.py to strategies.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/events.py to events.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/loading.py to loading.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/query.py to query.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/sync.py to sync.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/util.py to util.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/relationships.py to relationships.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/unitofwork.py to unitofwork.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/state.py to state.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/scoping.py to scoping.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/__init__.py to __init__.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/dynamic.py to dynamic.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/instrumentation.py to instrumentation.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/identity.py to identity.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/descriptor_props.py to descriptor_props.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/collections.py to collections.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/persistence.py to persistence.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/dependency.py to dependency.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/mapper.py to mapper.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/exc.py to exc.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/session.py to session.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/orm/properties.py to properties.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/sql/compiler.py to compiler.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/sql/operators.py to operators.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/sql/visitors.py to visitors.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/sql/util.py to util.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/sql/expression.py to expression.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/sql/functions.py to functions.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/sql/__init__.py to __init__.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/__init__.py to __init__.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/types.py to types.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/firebird/kinterbasdb.py to kinterbasdb.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/firebird/__init__.py to __init__.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/firebird/base.py to base.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mssql/adodbapi.py to adodbapi.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mssql/information_schema.py to information_schema.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mssql/mxodbc.py to mxodbc.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mssql/pyodbc.py to pyodbc.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mssql/__init__.py to __init__.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mssql/base.py to base.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mssql/pymssql.py to pymssql.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mssql/zxjdbc.py to zxjdbc.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mysql/pymysql.py to pymysql.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mysql/gaerdbms.py to gaerdbms.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mysql/mysqldb.py to mysqldb.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mysql/mysqlconnector.py to mysqlconnector.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mysql/oursql.py to oursql.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mysql/pyodbc.py to pyodbc.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mysql/__init__.py to __init__.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mysql/base.py to base.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/mysql/zxjdbc.py to zxjdbc.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/maxdb/__init__.py to __init__.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/maxdb/base.py to base.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/maxdb/sapdb.py to sapdb.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/drizzle/mysqldb.py to mysqldb.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/drizzle/__init__.py to __init__.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/drizzle/base.py to base.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/postgresql/pypostgresql.py to pypostgresql.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/postgresql/__init__.py to __init__.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/postgresql/base.py to base.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/postgresql/zxjdbc.py to zxjdbc.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/postgresql/pg8000.py to pg8000.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/postgresql/psycopg2.py to psycopg2.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/informix/informixdb.py to informixdb.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/informix/__init__.py to __init__.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/informix/base.py to base.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/sqlite/pysqlite.py to pysqlite.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/sqlite/__init__.py to __init__.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/sqlite/base.py to base.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/oracle/cx_oracle.py to cx_oracle.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/oracle/__init__.py to __init__.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/oracle/base.py to base.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/oracle/zxjdbc.py to zxjdbc.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/access/__init__.py to __init__.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/access/base.py to base.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/__init__.py to __init__.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/postgres.py to postgres.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/sybase/mxodbc.py to mxodbc.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/sybase/pyodbc.py to pyodbc.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/sybase/__init__.py to __init__.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/sybase/base.py to base.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/dialects/sybase/pysybase.py to pysybase.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/event.py to event.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/schema.py to schema.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/exc.py to exc.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext/associationproxy.py to associationproxy.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext/compiler.py to compiler.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext/mutable.py to mutable.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext/serializer.py to serializer.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext/horizontal_shard.py to horizontal_shard.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext/declarative/api.py to api.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext/declarative/clsregistry.py to clsregistry.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext/declarative/__init__.py to __init__.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext/declarative/base.py to base.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext/__init__.py to __init__.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext/hybrid.py to hybrid.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext/instrumentation.py to instrumentation.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/ext/orderinglist.py to orderinglist.cpython-33.pyc
+byte-compiling /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/sqlalchemy/databases/__init__.py to __init__.cpython-33.pyc
+running install_egg_info
+running egg_info
+creating lib/SQLAlchemy.egg-info
+writing dependency_links to lib/SQLAlchemy.egg-info/dependency_links.txt
+writing lib/SQLAlchemy.egg-info/PKG-INFO
+writing top-level names to lib/SQLAlchemy.egg-info/top_level.txt
+writing manifest file 'lib/SQLAlchemy.egg-info/SOURCES.txt'
+reading manifest file 'lib/SQLAlchemy.egg-info/SOURCES.txt'
+reading manifest template 'MANIFEST.in'
+warning: no files found matching '*.html' under directory 'doc'
+warning: no files found matching '*.jpg' under directory 'doc'
+no previously-included directories found matching 'doc/build/output'
+writing manifest file 'lib/SQLAlchemy.egg-info/SOURCES.txt'
+Copying lib/SQLAlchemy.egg-info to /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/site-packages/SQLAlchemy-0.8.0b1dev-py3.3.egg-info
+running install_scripts
+***************************************************************************
+WARNING: C extensions are not supported on this Python platform, speedups are not enabled.
+Plain-Python build succeeded.
+***************************************************************************
+~/build/BUILD/sqlalchemy-default
++ popd
++ rm -rf doc/build
++ /usr/lib/rpm/find-debuginfo.sh --strict-build-id -m --run-dwz --dwz-low-mem-die-limit 10000000 --dwz-max-die-limit 50000000 /builddir/build/BUILD/sqlalchemy-default
+extracting debug info from /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/cutils.so
+extracting debug info from /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/cprocessors.so
+extracting debug info from /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/site-packages/sqlalchemy/cresultproxy.so
+74 blocks
++ /usr/lib/rpm/check-buildroot
++ /usr/lib/rpm/redhat/brp-compress
++ /usr/lib/rpm/redhat/brp-strip-static-archive /usr/bin/strip
++ /usr/lib/rpm/brp-python-bytecompile /usr/bin/python 1
+Bytecompiling .py files below /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python2.7/ using /usr/bin/python2.7
+Bytecompiling .py files below /builddir/build/BUILDROOT/python-sqlalchemy-default-3.fc19.i386/usr/lib/python3.3/ using /usr/bin/python3.3
++ /usr/lib/rpm/redhat/brp-python-hardlink
++ /usr/lib/rpm/redhat/brp-java-repack-jars
+Executing(%check): /bin/sh -e /var/tmp/rpm-tmp.jol22I
++ umask 022
++ cd /builddir/build/BUILD
++ cd sqlalchemy-default
++ unset DISPLAY
++ /usr/bin/python ./sqla_nose.py
+/builddir/build/BUILD/sqlalchemy-default/./lib/sqlalchemy/dialects/access/base.py:163: SAWarning: The access dialect is not yet ported to the 0.6 format
+  super(AccessDialect, self).__init__(**params)
+....SSS.............................SS..............................................................................................S......SSS.SSS...............................SSSS............SSSS.............S.......SSS.SS...............SSS...........S.......SSSSSSS.SSSS.......................SSSSSSSS.SSS.SSSSS...................................................................................................................S.............................S...S.........................................................SS................................SS............S..S.S..S..SSS.S.S.S....SS...............................S...SS....SSSS..................SS.......S.S....SS.SS....S.SS........................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................S......................................................................................................................................................................................................................................................................S..............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................S..S.................S...S...............................................................................SSS.....SSSSSSSS.SSSSSSS.....SS...SS...............S.............................S...........................................................................................................S....................................................................................................................................................................S...SS...S.S...S....SS.................................................................................................................................................................................................................................S..........................................S.........S....................S..SSS.......................................................................................................................................................................SSSSSS
+----------------------------------------------------------------------
+Ran 4236 tests in 170.970s
+OK (SKIP=146)
+~/build/BUILD/python3-python-sqlalchemy-default-3.fc19 ~/build/BUILD/sqlalchemy-default
++ pushd /builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19
++ /usr/bin/python3 ./sqla_nose.py
+....SSS....................F........SS..........................................................................................S......SSS.SSS...............................SSSS....F.......SSSS.............S.......SSS.SS...............SSS...........S.......SSSSSSS.SSSS.......................SSSSSSSS.SSS.SSSSS...................................................................................................................S.............................S...S.........................................................SS................................SS............S..S.S..S..SSS.S.S.S....SS...............................S...SS....SSSS..................SS.......S.S....SS.SS....S.SS........................................................F....................................................................................................................................................................F..........................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................S.................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................F......................................................................................................................................................................................................................................................................................................................S..S.................S...S...............................................................................SSS.....SSSSSSSS.SSSSSSS.....SS...SS...............S.............................S...........................................................................................................S....................................................................................................................................................................S...SS...S.S...S....SS............................................................................................................F....................................................................................................................S..........................................S.........S....................S..SSS.......................................................................................................................................................................SSSSSS
+======================================================================
+FAIL: test.aaa_profiling.test_pool.QueuePoolTest.test_second_connect
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/usr/lib/python3.3/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./test/aaa_profiling/test_pool.py", line 53, in test_second_connect
+    c2 = go()
+  File "<string>", line 1, in <lambda>
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./test/lib/profiling.py", line 153, in decorate
+    calls, (variance * 100), count, py_version))
+AssertionError: AssertionError: Function call count 22 not within 10.0% of expected 32. (Python version 3.3.0.beta.1)
+-------------------- >> begin captured stdout << ---------------------
+Thu Aug  9 03:43:38 2012    go.prof
+         22 function calls in 0.000 seconds
+   Ordered by: call count, cumulative time
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.000    0.000 {built-in method exec}
+        1    0.000    0.000    0.000    0.000 <string>:1(<module>)
+        1    0.000    0.000    0.000    0.000 /builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./test/aaa_profiling/test_pool.py:46(go)
+        1    0.000    0.000    0.000    0.000 /builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./lib/sqlalchemy/pool.py:225(connect)
+        1    0.000    0.000    0.000    0.000 /builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./lib/sqlalchemy/pool.py:394(__init__)
+        1    0.000    0.000    0.000    0.000 /builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./lib/sqlalchemy/pool.py:720(_do_get)
+        1    0.000    0.000    0.000    0.000 /builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./lib/sqlalchemy/util/queue.py:147(get)
+        1    0.000    0.000    0.000    0.000 /builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./lib/sqlalchemy/log.py:53(_should_log_debug)
+        1    0.000    0.000    0.000    0.000 /builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./lib/sqlalchemy/pool.py:458(checkout)
+        1    0.000    0.000    0.000    0.000 /usr/lib/python3.3/threading.py:216(notify)
+        1    0.000    0.000    0.000    0.000 /usr/lib/python3.3/logging/__init__.py:1466(isEnabledFor)
+        1    0.000    0.000    0.000    0.000 /builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./lib/sqlalchemy/util/queue.py:233(_get)
+        1    0.000    0.000    0.000    0.000 /builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./lib/sqlalchemy/event.py:327(__bool__)
+        1    0.000    0.000    0.000    0.000 /usr/lib/python3.3/logging/__init__.py:1452(getEffectiveLevel)
+        1    0.000    0.000    0.000    0.000 /builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./lib/sqlalchemy/pool.py:310(get_connection)
+        1    0.000    0.000    0.000    0.000 {method 'acquire' of '_thread.RLock' objects}
+        1    0.000    0.000    0.000    0.000 /builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./lib/sqlalchemy/util/queue.py:221(_empty)
+        1    0.000    0.000    0.000    0.000 {method 'release' of '_thread.RLock' objects}
+        1    0.000    0.000    0.000    0.000 {method 'popleft' of 'collections.deque' objects}
+        1    0.000    0.000    0.000    0.000 {method 'add' of 'set' objects}
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        1    0.000    0.000    0.000    0.000 {method '_is_owned' of '_thread.RLock' objects}
+--------------------- >> end captured stdout << ----------------------
+======================================================================
+FAIL: test.dialect.test_mssql.ParseConnectTest.test_pyodbc_connect_dsn_extra
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/usr/lib/python3.3/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./test/dialect/test_mssql.py", line 1164, in test_pyodbc_connect_dsn_extra
+    'foo=bar'], {}], connection)
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./test/lib/testing.py", line 511, in eq_
+    assert a == b, msg or "%r != %r" % (a, b)
+AssertionError: [['dsn=mydsn;UID=username;PWD=password;LANGUAGE=us_english;foo=bar'], {}] != [['dsn=mydsn;UID=username;PWD=password;foo=bar;LANGUAGE=us_english'], {}]
+======================================================================
+FAIL: test.ext.declarative.test_basic.DeclarativeTest.test_useless_declared_attr_warns_on_subclass
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./test/lib/testing.py", line 542, in assert_raises_message
+    callable_(*args, **kwargs)
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./test/ext/declarative/test_basic.py", line 908, in go
+    class MyClass(MyBase):
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./lib/sqlalchemy/ext/declarative/api.py", line 49, in __init__
+    _as_declarative(cls, classname, cls.__dict__)
+sqlalchemy.exc.SAWarning: Regular (i.e. not __special__) attribute 'MyBase.somecol' uses @declared_attr, but owning class <class 'test.ext.declarative.test_basic.DeclarativeTest.test_useless_declared_attr_warns_on_subclass.<locals>.go.<locals>.MyBase'> is mapped - not applying to subclass <class 'test.ext.declarative.test_basic.DeclarativeTest.test_useless_declared_attr_warns_on_subclass.<locals>.go.<locals>.MyClass'>.
+During handling of the above exception, another exception occurred:
+Traceback (most recent call last):
+  File "/usr/lib/python3.3/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./test/ext/declarative/test_basic.py", line 917, in test_useless_declared_attr_warns_on_subclass
+    go
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./test/lib/testing.py", line 545, in assert_raises_message
+    assert re.search(msg, str(e), re.UNICODE), "%r !~ %s" % (msg, e)
+AssertionError: "Regular \\(i.e. not __special__\\) attribute 'MyBase.somecol' uses @declared_attr, but owning class <class 'test.ext.declarative.test_basic.MyBase'> is mapped - not applying to subclass <class 'test.ext.declarative.test_basic.MyClass'>." !~ Regular (i.e. not __special__) attribute 'MyBase.somecol' uses @declared_attr, but owning class <class 'test.ext.declarative.test_basic.DeclarativeTest.test_useless_declared_attr_warns_on_subclass.<locals>.go.<locals>.MyBase'> is mapped - not applying to subclass <class 'test.ext.declarative.test_basic.DeclarativeTest.test_useless_declared_attr_warns_on_subclass.<locals>.go.<locals>.MyClass'>.
+======================================================================
+FAIL: test.ext.test_compiler.UserDefinedTest.test_no_default_message
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./lib/sqlalchemy/ext/compiler.py", line 404, in __call__
+    fn = self.specs['default']
+KeyError: 'default'
+During handling of the above exception, another exception occurred:
+Traceback (most recent call last):
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./test/lib/testing.py", line 542, in assert_raises_message
+    callable_(*args, **kwargs)
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./lib/sqlalchemy/sql/expression.py", line 1854, in __str__
+    return str(self.compile())
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./lib/sqlalchemy/sql/expression.py", line 1844, in compile
+    return self._compiler(dialect, bind=bind, **kw)
+sqlalchemy.exc.CompileError: <class 'test.ext.test_compiler.UserDefinedTest.test_no_default_message.<locals>.MyThingy'> construct has no default compilation handler.
+During handling of the above exception, another exception occurred:
+Traceback (most recent call last):
+  File "/usr/lib/python3.3/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./test/ext/test_compiler.py", line 122, in test_no_default_message
+    str, MyThingy('x')
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./test/lib/testing.py", line 545, in assert_raises_message
+    assert re.search(msg, str(e), re.UNICODE), "%r !~ %s" % (msg, e)
+AssertionError: "<class 'test.ext.test_compiler.MyThingy'> construct has no default compilation handler." !~ <class 'test.ext.test_compiler.UserDefinedTest.test_no_default_message.<locals>.MyThingy'> construct has no default compilation handler.
+======================================================================
+FAIL: test.orm.test_query.FilterTest.test_filter_conjunctions
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/usr/lib/python3.3/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./test/orm/test_query.py", line 1331, in test_filter_conjunctions
+    "SELECT users.id AS users_id, users.name "
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./test/lib/testing.py", line 613, in assert_compile
+    eq_(cc, result, "%r != %r on dialect %r" % (cc, result, dialect))
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./test/lib/testing.py", line 511, in eq_
+    assert a == b, msg or "%r != %r" % (a, b)
+AssertionError: AssertionError: 'SELECT users.id AS users_id, users.name AS users_name FROM users WHERE users.id = :id_1 AND users.name = :name_1' != 'SELECT users.id AS users_id, users.name AS users_name FROM users WHERE users.name = :name_1 AND users.id = :id_1' on dialect <sqlalchemy.engine.default.DefaultDialect object at 0xf5359b8c>
+-------------------- >> begin captured stdout << ---------------------
+SQL String:
+SELECT users.id AS users_id, users.name AS users_name 
+FROM users 
+WHERE users.name = :name_1 AND users.id > :id_1{'name_1': 'ed', 'id_1': 5}
+SQL String:
+SELECT users.id AS users_id, users.name AS users_name 
+FROM users 
+WHERE users.id = :id_1 AND users.name = :name_1{'name_1': 'ed', 'id_1': 5}
+--------------------- >> end captured stdout << ----------------------
+======================================================================
+FAIL: test.sql.test_metadata.ColumnDefinitionTest.test_custom_subclass_proxy_typeerror
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./lib/sqlalchemy/schema.py", line 1116, in _make_proxy
+    quote=self.quote, _proxies=[self], *fk)
+TypeError: __init__() takes 2 positional arguments but 3 were given
+The above exception was the direct cause of the following exception:
+Traceback (most recent call last):
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./test/lib/testing.py", line 542, in assert_raises_message
+    callable_(*args, **kwargs)
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./lib/sqlalchemy/util/langhelpers.py", line 541, in __get__
+    obj.__dict__[self.__name__] = result = self.fget(obj)
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./lib/sqlalchemy/sql/expression.py", line 2687, in columns
+    self._populate_column_collection()
+TypeError: Could not create a copy of this <class 'test.sql.test_metadata.ColumnDefinitionTest.test_custom_subclass_proxy_typeerror.<locals>.MyColumn'> object.  Ensure the class includes a _constructor() attribute or method which accepts the standard Column constructor arguments, or references the Column class itself.
+During handling of the above exception, another exception occurred:
+Traceback (most recent call last):
+  File "/usr/lib/python3.3/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./test/sql/test_metadata.py", line 1203, in test_custom_subclass_proxy_typeerror
+    getattr, select([t1.select().alias()]), 'c'
+  File "/builddir/build/BUILD/python3-python-sqlalchemy-default-3.fc19/./test/lib/testing.py", line 545, in assert_raises_message
+    assert re.search(msg, str(e), re.UNICODE), "%r !~ %s" % (msg, e)
+AssertionError: "Could not create a copy of this <class 'test.sql.test_metadata.MyColumn'> object.  Ensure the class includes a _constructor()" !~ Could not create a copy of this <class 'test.sql.test_metadata.ColumnDefinitionTest.test_custom_subclass_proxy_typeerror.<locals>.MyColumn'> object.  Ensure the class includes a _constructor() attribute or method which accepts the standard Column constructor arguments, or references the Column class itself.
+----------------------------------------------------------------------
+Ran 4236 tests in 190.511s
+FAILED (SKIP=145, failures=6)
+RPM build errors:
+error: Bad exit status from /var/tmp/rpm-tmp.jol22I (%check)
+    Bad exit status from /var/tmp/rpm-tmp.jol22I (%check)
+Child return code was: 1
+EXCEPTION: Command failed. See logs for output.
+ # ['bash', '--login', '-c', 'rpmbuild -bb --target i686 --nodeps builddir/build/SPECS/python-sqlalchemy.spec']
+Traceback (most recent call last):
+  File "/usr/lib/python2.6/site-packages/mockbuild/trace_decorator.py", line 70, in trace
+    result = func(*args, **kw)
+  File "/usr/lib/python2.6/site-packages/mockbuild/util.py", line 352, in do
+    raise mockbuild.exception.Error, ("Command failed. See logs for output.\n # %s" % (command,), child.returncode)
+Error: Command failed. See logs for output.
+ # ['bash', '--login', '-c', 'rpmbuild -bb --target i686 --nodeps builddir/build/SPECS/python-sqlalchemy.spec']
+LEAVE do --> EXCEPTION RAISED
+

@@ -1,0 +1,293 @@
+Index: activemapper.py
+===================================================================
+--- activemapper.py	(Revision 3406)
++++ activemapper.py	(Arbeitskopie)
+@@ -2,9 +2,9 @@
+ from datetime import datetime
+ 
+ from sqlalchemy.ext.activemapper           import ActiveMapper, column, one_to_many, one_to_one, many_to_many, objectstore
+-from sqlalchemy             import and_, or_, exceptions
++from sqlalchemy             import and_, or_, exceptions, select
+ from sqlalchemy             import ForeignKey, String, Integer, DateTime, Table, Column
+-from sqlalchemy.orm         import clear_mappers, backref, create_session, class_mapper
++from sqlalchemy.orm         import clear_mappers, backref, create_session, class_mapper, MapperExtension
+ import sqlalchemy.ext.activemapper as activemapper
+ import sqlalchemy
+ from testlib import *
+@@ -66,7 +66,7 @@
+                 postal_code = column(String)
+                 person_id   = column(Integer, foreign_key=ForeignKey('person.id'))
+ 
+-        activemapper.metadata.connect(testbase.db)
++        activemapper.metadata.bind = testbase.db
+         activemapper.create_tables()
+     
+     def tearDownAll(self):
+@@ -125,7 +125,8 @@
+         # I don't like that I have to do this... and putting
+         # a "self.preferences = Preferences()" into the __init__
+         # of Person also doens't seem to fix this
+-        p2.preferences = Preferences()
++        # This seems no longer be requried (MS)
++        # p2.preferences = Preferences()
+         
+         return p2
+     
+@@ -135,7 +136,7 @@
+         objectstore.flush()
+         objectstore.clear()
+         
+-        results = Person.query.select()
++        results = Person.query.all()
+         
+         self.assertEquals(len(results), 1)
+         
+@@ -150,24 +151,25 @@
+         objectstore.flush()
+         objectstore.clear()
+         
+-        person = Person.query.select()[0]
++        # person = Person.query.all()[0]
++        person = Person.query.first()
+         person.gender = 'F'
+         objectstore.flush()
+         objectstore.clear()
+         self.assertEquals(person.row_version, 2)
+ 
+-        person = Person.query.select()[0]
++        person = Person.query.all()[0]
+         person.gender = 'M'
+         objectstore.flush()
+         objectstore.clear()
+         self.assertEquals(person.row_version, 3)
+ 
+         #TODO: check that a concurrent modification raises exception
+-        p1 = Person.query.select()[0]
++        p1 = Person.query.all()[0]
+         s1 = objectstore.session
+         s2 = create_session()
+         objectstore.context.current = s2
+-        p2 = Person.query.select()[0]
++        p2 = Person.query.all()[0]
+         p1.first_name = "jack"
+         p2.first_name = "ed"
+         objectstore.flush()
+@@ -187,14 +189,14 @@
+         objectstore.flush()
+         objectstore.clear()
+         
+-        results = Person.query.select()
++        results = Person.query.all()
+         self.assertEquals(len(results), 1)
+         
+         results[0].delete()
+         objectstore.flush()
+         objectstore.clear()
+         
+-        results = Person.query.select()
++        results = Person.query.all()
+         self.assertEquals(len(results), 0)
+     
+     
+@@ -206,7 +208,7 @@
+         objectstore.clear()
+         
+         # select and make sure we get back two results
+-        people = Person.query.select()
++        people = Person.query.all()
+         self.assertEquals(len(people), 2)
+                 
+         # make sure that our backwards relationships work
+@@ -214,7 +216,7 @@
+         self.assertEquals(people[1].addresses[0].person.id, p2.id)
+         
+         # try a more complex select
+-        results = Person.query.select(
++        results = Person.query.filter(
+             or_(
+                 and_(
+                     Address.c.person_id == Person.c.id,
+@@ -225,7 +227,7 @@
+                     Preferences.c.favorite_color == 'Green'
+                 )
+             )
+-        )
++        ).all()
+         self.assertEquals(len(results), 2)
+         
+     
+@@ -255,9 +257,9 @@
+         objectstore.flush()
+         objectstore.clear()
+         
+-        results = Person.query.join('addresses').select(
++        results = Person.query.join('addresses').filter(
+             Address.c.postal_code.like('30075') 
+-        )
++        ).all()
+         self.assertEquals(len(results), 1)
+ 
+         self.assertEquals(Person.query.count(), 2)
+@@ -282,7 +284,7 @@
+                  name = column(String(30))
+                  foorel = many_to_many("foo", secondarytable, backref='bazrel')
+ 
+-         activemapper.metadata.connect(testbase.db)
++         activemapper.metadata.bind = testbase.db
+          activemapper.create_tables()
+ 
+      # Create a couple of activemapper objects
+@@ -300,8 +302,8 @@
+          objectstore.flush()
+          objectstore.clear()
+ 
+-         foo1 = foo.query.get_by(name='foo1')
+-         baz1 = baz.query.get_by(name='baz1')
++         foo1 = foo.query.filter_by(name='foo1').one()
++         baz1 = baz.query.filter_by(name='baz1').one()
+          
+          # Just checking ...
+          assert (foo1.name == 'foo1')
+@@ -329,7 +331,7 @@
+                 parent_id = column(Integer, foreign_key=ForeignKey('treenode.id'))
+                 children = one_to_many('TreeNode', colname='id', backref='parent')
+                 
+-        activemapper.metadata.connect(testbase.db)
++        activemapper.metadata.bind = testbase.db
+         activemapper.create_tables()
+     def tearDownAll(self):
+         clear_mappers()
+@@ -342,15 +344,130 @@
+         objectstore.flush()
+         objectstore.clear()
+         
+-        t = TreeNode.query.get_by(name='node1')
++        t = TreeNode.query.filter_by(name='node1').one()
+         assert (t.name == 'node1')
+         assert (t.children[0].name == 'node2')
+         assert (t.children[1].name == 'node3')
+         assert (t.children[1].parent is t)
+ 
+         objectstore.clear()
+-        t = TreeNode.query.get_by(name='node3')
+-        assert (t.parent is TreeNode.query.get_by(name='node1'))
++        t = TreeNode.query.filter_by(name='node3').one()
++        assert (t.parent is TreeNode.query.filter_by(name='node1').one())
++
++
++class TestMapperOptions(PersistTest):
++
++    def setUpAll(self):
++        clear_mappers()
++        objectstore.clear()
++
++        class SingletonExtension(MapperExtension):
++            def get(self, query, *args, **kwargs):
++                return Singleton(id=42, name='There is only one answer')
++
++        global Singleton, WithoutDefaultOrder, WithVersionIdCol
+         
++        class Singleton(ActiveMapper):
++            class mapping:
++                # Use a MapperExtension.
++                __extension__ = SingletonExtension()
++                id = column(Integer, primary_key=True)
++                name = column(String(30))
++
++        class WithoutDefaultOrder(ActiveMapper):
++            class mapping:
++                # Set order_by attribute of mapper.
++                __order_by__ = None
++                id = column(Integer, primary_key=True)
++                name = column(String(30))
++
++        class WithVersionIdCol(ActiveMapper):
++            class mapping:
++                # Set order_by attribute of mapper.
++                __version_id_col__ = 'row_version'
++                name = column(String(30))
++                row_version = column(Integer, default=0)
++
++        activemapper.metadata.bind = testbase.db
++        activemapper.create_tables()
++
++    def tearDownAll(self):
++        clear_mappers()
++        activemapper.drop_tables()
++
++    def test_extension(self):
++        """Test whether the SingletonExtension has been assigned to mapper."""
++        assert Singleton.query.get(1).id == 42
++
++    def test_order_by(self):
++        """Test whether default ordering of mapper has been disabled."""
++        assert WithoutDefaultOrder.mapper.order_by is None
++
++    def test_version_id_col(self):
++        """Test whether row version will be updated."""
++        instance = WithVersionIdCol()
++        objectstore.flush()
++        assert instance.row_version == 1
++        instance.name = 'Otto'
++        objectstore.flush()
++        assert instance.row_version == 2
++        objectstore.clear()
++
++
++class TestSelectable(PersistTest):
++
++    def setUpAll(self):
++        clear_mappers()
++        objectstore.clear()
++
++        global Movie, GenericMovieAttribute, Review
++        
++        class Movie(ActiveMapper):
++            class mapping:
++                name = column(String(60))
++
++        class GenericMovieAttribute(ActiveMapper):
++            class mapping:
++                movie_id = column(Integer, foreign_key=ForeignKey('movie.id'))
++                name = column(String(30))
++                value = column(String(1000))
++
++        class Review(ActiveMapper):
++            class mapping:
++                # Use an arbitrary selectable as underlying table
++                __table__ = select(
++                    [GenericMovieAttribute.c.id,
++                     GenericMovieAttribute.c.movie_id,
++                     GenericMovieAttribute.c.value.label('text')],
++                    GenericMovieAttribute.c.name=='REVIEW').alias('reviews')
++                movie = one_to_many('Movie',
++                                    colname='movie_id',
++                                    backref='reviews')
++
++        activemapper.metadata.bind = testbase.db
++        activemapper.create_tables()
++
++    def tearDownAll(self):
++        clear_mappers()
++        activemapper.drop_tables()
++
++    def test_alias(self):
++        """Test arbitrary selectable as underlying for ActiveMapper."""
++        Movie(id=1, name='A Fish Called Wanda')
++        GenericMovieAttribute(id=1, movie_id=1, name='RATING', value='*****')
++        GenericMovieAttribute(id=2, movie_id=1, name='REVIEW',
++                              value='Excellent! Simply Excellent!')
++        objectstore.flush()
++        objectstore.clear()
++        assert len(Movie.query.get(1).reviews) == 1
++        assert len(GenericMovieAttribute.query.filter_by(movie_id=1).all()) == 2
++        r = Movie.query.get(1).reviews[0]
++        assert r.id == 2
++        assert r.movie_id == 1
++        assert r.text == 'Excellent! Simply Excellent!'
++        # r.c must not contain all columns of GenericMovieAttribute
++        assert 'name' not in r.c
++
++
+ if __name__ == '__main__':
+     testbase.main()

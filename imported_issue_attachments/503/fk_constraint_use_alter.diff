@@ -1,0 +1,13 @@
+Index: schema.py
+===================================================================
+--- schema.py	(revision 2393)
++++ schema.py	(working copy)
+@@ -908,7 +908,7 @@
+         visitor.visit_foreign_key_constraint(self)
+ 
+     def append_element(self, col, refcol):
+-        fk = ForeignKey(refcol, constraint=self)
++        fk = ForeignKey(refcol, constraint=self, use_alter=self.use_alter)
+         fk._set_parent(self.table.c[col])
+         self._append_fk(fk)
+ 

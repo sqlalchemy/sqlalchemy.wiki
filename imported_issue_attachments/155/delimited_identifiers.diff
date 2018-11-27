@@ -1,0 +1,65 @@
+Index: lib/sqlalchemy/schema.py
+===================================================================
+--- lib/sqlalchemy/schema.py	(revision 1754)
++++ lib/sqlalchemy/schema.py	(working copy)
+@@ -326,7 +326,8 @@
+         name = str(name) # in case of incoming unicode
+         super(Column, self).__init__(name, None, type)
+         self.args = args
+-        self.key = kwargs.pop('key', name)
++        #if the unmangled name doesn't cause a problem it might be best to leave it
++        self.key = kwargs.pop('key', util.sanitize_identifier(name))
+         self._primary_key = kwargs.pop('primary_key', False)
+         self.nullable = kwargs.pop('nullable', not self.primary_key)
+         self.hidden = kwargs.pop('hidden', False)
+Index: lib/sqlalchemy/sql.py
+===================================================================
+--- lib/sqlalchemy/sql.py	(revision 1754)
++++ lib/sqlalchemy/sql.py	(working copy)
+@@ -1193,7 +1193,8 @@
+     def _get_label(self):
+         if self.__label is None:
+             if self.table is not None and self.table.named_with_column():
+-                self.__label =  self.table.name + "_" + self.name
++                #make sure the label is legal
++                self.__label =  util.sanitize_identifier(self.table.name) + "_" + util.sanitize_identifier(self.name)
+                 if self.table.c.has_key(self.__label) or len(self.__label) >= 30:
+                     self.__label = self.__label[0:24] + "_" + hex(random.randint(0, 65535))[2:]
+             else:
+Index: lib/sqlalchemy/util.py
+===================================================================
+--- lib/sqlalchemy/util.py	(revision 1754)
++++ lib/sqlalchemy/util.py	(working copy)
+@@ -4,7 +4,7 @@
+ # This module is part of SQLAlchemy and is released under
+ # the MIT License: http://www.opensource.org/licenses/mit-license.php
+ 
+-import thread, threading, weakref, UserList, time, string, inspect, sys, sets
++import thread, threading, weakref, UserList, time, string, inspect, sys, sets, re
+ from exceptions import *
+ import __builtin__
+ 
+@@ -294,4 +294,20 @@
+                 raise AssertionError("instance has no attribute '%s'" % arg)
+ 
+     return newparams
+-    
+\ No newline at end of file
++
++sanitize_pattern = re.compile('[^_A-Za-z0-9]')
++def sanitize_identifier(identifier):
++    retval = identifier
++    #might be faster to simply collapse the identifier with something like:
++    #legal_characters = string.ascii_letters + ascii_digits + '_'
++    #retval = "".join([x for x in identifier if x in legal_characters])
++    
++    #Legal unquoted identifiers begin with an alpha character
++    if not retval[0].isalpha():
++        retval = retval[1:-1]
++        #falsify an initial alpha character if one is not present
++        if not retval[0].isalpha():
++            retval = 'a' + retval
++        #strip string of other characters without reducing the length to avoid some collisions
++        retval = sanitize_pattern.subn('_',retval)[0]
++    return retval
+\ No newline at end of file

@@ -1,0 +1,60 @@
+diff -r cadf31189801 lib/sqlalchemy/ext/declarative.py
+--- a/lib/sqlalchemy/ext/declarative.py	Mon Mar 14 00:11:35 2011 -0400
++++ b/lib/sqlalchemy/ext/declarative.py	Mon Mar 14 14:28:54 2011 -0400
+@@ -941,12 +941,12 @@
+ 
+     if inherited_table_args and not tablename:
+         table_args = None
+-
++        
+     # make sure that column copies are used rather 
+     # than the original columns from any mixins
+     for k, v in mapper_args.iteritems():
+-        mapper_args[k] = column_copies.get(v,v)
+-
++        if k in ['version_id_col', 'polymorphic_on']:
++            mapper_args[k] = column_copies.get(v,v)
+ 
+     if classname in cls._decl_class_registry:
+         util.warn("The classname %r is already in the registry of this"
+@@ -1122,6 +1122,7 @@
+                     # change this ordering when we do [ticket:1892]
+                     our_stuff[k] = p.columns + [col]
+ 
++    
+     cls.__mapper__ = mapper_cls(cls, 
+                                 table, 
+                                 properties=our_stuff, 
+diff -r cadf31189801 test/ext/test_declarative.py
+--- a/test/ext/test_declarative.py	Mon Mar 14 00:11:35 2011 -0400
++++ b/test/ext/test_declarative.py	Mon Mar 14 14:28:54 2011 -0400
+@@ -1270,7 +1270,28 @@
+         assert 'inherits' not in Person.__mapper_args__
+         assert class_mapper(Engineer).polymorphic_identity is None
+         assert class_mapper(Engineer).polymorphic_on is Person.__table__.c.type
+-
++        
++    def test_we_must_only_copy_column_mapper_args(self):
++
++        class Person(Base):
++
++            __tablename__ = 'people'
++            id = Column(Integer, primary_key=True)
++            a=Column(Integer)
++            b=Column(Integer)
++            c=Column(Integer)
++            d=Column(Integer)
++            discriminator = Column('type', String(50))
++            __mapper_args__ = {'polymorphic_on': discriminator,
++                               'polymorphic_identity': 'person',
++                               'version_id_col': 'a',
++                               'column_prefix': 'bar',
++                               'include_properties': ['id', 'a', 'b'],
++                               }
++        assert class_mapper(Person).version_id_col == 'a'
++        assert class_mapper(Person).include_properties == set(['id', 'a', 'b'])
++        
++        
+     def test_custom_join_condition(self):
+ 
+         class Foo(Base):

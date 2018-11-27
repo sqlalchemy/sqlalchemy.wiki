@@ -1,0 +1,191 @@
+======================================================================
+FAIL: Doctest: sqlalchemy.ext.sqlsoup
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/usr/local/lib/python2.4/doctest.py", line 2157, in runTest
+    raise self.failureException(self.format_failure(new.getvalue()))
+AssertionError: Failed doctest test for sqlalchemy.ext.sqlsoup
+  File "./lib/sqlalchemy/ext/sqlsoup.py", line 0, in sqlsoup
+
+----------------------------------------------------------------------
+File "./lib/sqlalchemy/ext/sqlsoup.py", line 38, in sqlalchemy.ext.sqlsoup
+Failed example:
+    users
+Exception raised:
+    Traceback (most recent call last):
+      File "/usr/local/lib/python2.4/doctest.py", line 1248, in __run
+        compileflags, 1) in test.globs
+      File "<doctest sqlalchemy.ext.sqlsoup[8]>", line 1, in ?
+        users
+      File "./lib/sqlalchemy/ext/sqlsoup.py", line 403, in __repr__
+        value = value.encode(encoding)
+    TypeError: encode() argument 1 must be string, not None
+----------------------------------------------------------------------
+File "./lib/sqlalchemy/ext/sqlsoup.py", line 43, in sqlalchemy.ext.sqlsoup
+Failed example:
+    db.users.select(order_by=[db.users.c.name])
+Exception raised:
+    Traceback (most recent call last):
+      File "/usr/local/lib/python2.4/doctest.py", line 1248, in __run
+        compileflags, 1) in test.globs
+      File "<doctest sqlalchemy.ext.sqlsoup[9]>", line 1, in ?
+        db.users.select(order_by=[db.users.c.name])
+      File "./lib/sqlalchemy/ext/sqlsoup.py", line 403, in __repr__
+        value = value.encode(encoding)
+    TypeError: encode() argument 1 must be string, not None
+----------------------------------------------------------------------
+File "./lib/sqlalchemy/ext/sqlsoup.py", line 56, in sqlalchemy.ext.sqlsoup
+Failed example:
+    db.users.select(where, order_by=[desc(db.users.c.name)])
+Exception raised:
+    Traceback (most recent call last):
+      File "/usr/local/lib/python2.4/doctest.py", line 1248, in __run
+        compileflags, 1) in test.globs
+      File "<doctest sqlalchemy.ext.sqlsoup[13]>", line 1, in ?
+        db.users.select(where, order_by=[desc(db.users.c.name)])
+      File "./lib/sqlalchemy/ext/sqlsoup.py", line 403, in __repr__
+        value = value.encode(encoding)
+    TypeError: encode() argument 1 must be string, not None
+----------------------------------------------------------------------
+File "./lib/sqlalchemy/ext/sqlsoup.py", line 62, in sqlalchemy.ext.sqlsoup
+Failed example:
+    db.users.selectone_by(name='Bhargan Basepair')
+Exception raised:
+    Traceback (most recent call last):
+      File "/usr/local/lib/python2.4/doctest.py", line 1248, in __run
+        compileflags, 1) in test.globs
+      File "<doctest sqlalchemy.ext.sqlsoup[14]>", line 1, in ?
+        db.users.selectone_by(name='Bhargan Basepair')
+      File "./lib/sqlalchemy/ext/sqlsoup.py", line 403, in __repr__
+        value = value.encode(encoding)
+    TypeError: encode() argument 1 must be string, not None
+----------------------------------------------------------------------
+File "./lib/sqlalchemy/ext/sqlsoup.py", line 91, in sqlalchemy.ext.sqlsoup
+Failed example:
+    user.email = 'basepair+nospam@example.edu'
+Exception raised:
+    Traceback (most recent call last):
+      File "/usr/local/lib/python2.4/doctest.py", line 1248, in __run
+        compileflags, 1) in test.globs
+      File "<doctest sqlalchemy.ext.sqlsoup[16]>", line 1, in ?
+        user.email = 'basepair+nospam@example.edu'
+    AttributeError: 'NoneType' object has no attribute 'email'
+----------------------------------------------------------------------
+File "./lib/sqlalchemy/ext/sqlsoup.py", line 101, in sqlalchemy.ext.sqlsoup
+Failed example:
+    db.loans.insert(book_id=book_id, user_name=user.name)
+Exception raised:
+    Traceback (most recent call last):
+      File "/usr/local/lib/python2.4/doctest.py", line 1248, in __run
+        compileflags, 1) in test.globs
+      File "<doctest sqlalchemy.ext.sqlsoup[19]>", line 1, in ?
+        db.loans.insert(book_id=book_id, user_name=user.name)
+    AttributeError: 'NoneType' object has no attribute 'name'
+----------------------------------------------------------------------
+File "./lib/sqlalchemy/ext/sqlsoup.py", line 105, in sqlalchemy.ext.sqlsoup
+Failed example:
+    loan = db.loans.selectone_by(book_id=2, user_name='Bhargan Basepair')
+Exception raised:
+    Traceback (most recent call last):
+      File "/usr/local/lib/python2.4/doctest.py", line 1248, in __run
+        compileflags, 1) in test.globs
+      File "<doctest sqlalchemy.ext.sqlsoup[21]>", line 1, in ?
+        loan = db.loans.selectone_by(book_id=2, user_name='Bhargan Basepair')
+      File "./lib/sqlalchemy/orm/query.py", line 201, in selectone_by
+        raise exceptions.InvalidRequestError('No rows returned for selectone_by')
+    InvalidRequestError: No rows returned for selectone_by
+----------------------------------------------------------------------
+File "./lib/sqlalchemy/ext/sqlsoup.py", line 106, in sqlalchemy.ext.sqlsoup
+Failed example:
+    db.delete(loan)
+Exception raised:
+    Traceback (most recent call last):
+      File "/usr/local/lib/python2.4/doctest.py", line 1248, in __run
+        compileflags, 1) in test.globs
+      File "<doctest sqlalchemy.ext.sqlsoup[22]>", line 1, in ?
+        db.delete(loan)
+    NameError: name 'loan' is not defined
+----------------------------------------------------------------------
+le "./lib/sqlalchemy/ext/sqlsoup.py", line 115, in sqlalchemy.extlsoup
+Failed example:
+    db.loans.insert(book_id=book_id, user_name=user.name)
+Exception raised:
+    Traceback (most recent call last):
+      File "/usr/local/lib/python2.4/doctest.py", linecompileflags, 1) in test.globs
+      File "<doctest sqlalchemy.ext.sqlsoup[24]>", line 1, in ?
+        db.loans.insert(book_id=book_id, user_name=user.name)
+    AttributeError: 'NoneType' object has no attribute 'name'
+---------------------------------------------------
+File "./lib/sqlalchemy/ext/sqlsoup.py", line 124, in sqlalchemy.ext.sqlsoup
+Failed example:
+    db.loans.select_by(db.loans.c.book_id==1)
+Exception raised:
+    Traceback ost recent call last):
+      File "/usr/local/lib/python2.4/doctest.py", line 1248, in __run
+        compileflags, 1) in test.globs
+      File "<doctest sqlalchemy.ext.sqlsoup[28]>", line 1 ?
+        db.loans.select_by(db.loans.c.book_id==1)
+      File "./lib/sqlalchemy/ext/sqlsoup.py", line 403, in __repr__
+        value = value.encode(encoding)
+    TypeError: encode() argum1 must be string, not None
+----------------------------------------------------------------------
+File "./lib/sqlalchemy/ext/sqlsoup.py", line 139, in sqlalchemy.ext.sqlsoup
+Failed example:='Joe Student')
+Exception raised:
+    Traceback (most recent call last):
+      File "/usr/local/lib/python2.4/doctest.py", line 1248, in __run
+        compileflags, 1) in test.globs
+      Fsqlalchemy.ext.sqlsoup[30]>", line 1, in ?
+        join1.select_by(name='Joe Student')
+      File "./lib/sqlalchemy/ext/sqlsoup.py", line 403, in __repr__
+        value = value.encode(encoding)
+    TypeError: encode() argument 1 must be string, not Non-----------------------------------------------------
+File "./lib/sqlalchemy/ext/sqlsoup.py", line 154, in sqlalchemy.ext.sqlsoup
+Failed example:
+    join2.select()
+Exception raised:
+    Trmost recent call last):
+      File "/usr/local/lib/python2.4/doctest.py", line 1248, in __run
+        compileflags, 1) in test.globs
+      File "<doctest sqlalchemy.ext.sqlsoup[33]>", line in ?
+        join2.select()
+      File "./lib/sqlalchemy/ext/sqlsoup.py", line 403, in __repr__
+        value = value.encode(encoding)
+    TypeError: encode() argument 1 must be string, not-----------------------------------------------------
+File "./lib/sqlalchemy/ext/sqlsoup.py", line 203, in sqlalchemy.ext.sqlsoup
+Failed example:
+    years_with_count.select_by(published_yer='1989')
+Exception raised:
+    Traceback (most recent call last):
+      File "/usr/local/lib/python2.4/doctest.py", line 1248, in __run
+        compileflags, 1) in test.globs
+      File "<lsoup[44]>", line 1, in ?
+        years_with_count.select_by(published_year='1989')
+      File "./lib/sqlalchemy/ext/sqlsoup.py", line 403, in __repr__
+        value = value.encode(encoding)
+    TypeError: encode() argument 1 must be string, not None
+-------------------------------------------------
+File "./lib/sqlalchemy/ext/sqlsoup.py", line 221, in sqlalchemy.ext.sqlsoup
+Failed example:
+    for name, email in rp.fetchall(): print name
+    Bhargan Basepair basepair+nospam@example.edu
+    Joe Student student@example.edu
+Got:
+    Bhargan Basepair basepair@example.edu
+    Joe Student student@example.edu
+-----------------------------------------------------------------
+File "./lib/sqlalchemy/ext/sqlsoup.py", line 233, in sqlalchemy.ext.sqlsoup
+Failed example:
+    db.users.select(db.users.c.classname==None, orddb.users.c.name])
+Exception raised:
+    Traceback (most recent call last):
+      File "/usr/local/lib/python2.4/doctest.py", line 1248, in __run
+        compileflags, 1) in test.globs
+     [47]>", line 1, in ?
+        db.users.select(db.users.c.classname==None, order_by=[db.users.c.name])
+      File "./lib/sqlalchemy/ext/sqlsoup.py", line 403, in __repr__
+        value = value.encode(encoding)
+    TypeError: encode() argument 1 must be s---------------------------------------------------------------
+Ran 459 tests in 21.960s
+
+FAILED (failures=1)

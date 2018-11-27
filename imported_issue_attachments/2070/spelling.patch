@@ -1,0 +1,12 @@
+diff -r 96579838de75 lib/sqlalchemy/schema.py
+--- a/lib/sqlalchemy/schema.py	Sun Mar 13 13:59:00 2011 -0400
++++ b/lib/sqlalchemy/schema.py	Sun Mar 13 23:13:37 2011 -0400
+@@ -1175,7 +1175,7 @@
+ 
+             if _get_table_key(tname, schema) not in parenttable.metadata:
+                 raise exc.NoReferencedTableError(
+-                    "Foreign key assocated with column '%s' could not find "
++                    "Foreign key associated with column '%s' could not find "
+                     "table '%s' with which to generate a "
+                     "foreign key to target column '%s'" % (self.parent, tname, colname))
+             table = Table(tname, parenttable.metadata,

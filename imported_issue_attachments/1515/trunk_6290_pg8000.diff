@@ -1,0 +1,13 @@
+Index: lib/sqlalchemy/dialects/postgresql/pg8000.py
+===================================================================
+--- lib/sqlalchemy/dialects/postgresql/pg8000.py	(revision 6290)
++++ lib/sqlalchemy/dialects/postgresql/pg8000.py	(working copy)
+@@ -3,7 +3,7 @@
+ Connecting
+ ----------
+ 
+-URLs are of the form `postgresql+pg8000://user@password@host:port/dbname[?key=value&key=value...]`.
++URLs are of the form `postgresql+pg8000://user:password@host:port/dbname[?key=value&key=value...]`.
+ 
+ Unicode
+ -------

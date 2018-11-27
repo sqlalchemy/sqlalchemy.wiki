@@ -1,0 +1,85 @@
+diff -r a041d493760d lib/sqlalchemy/dialects/postgresql/psycopg2.py
+--- a/lib/sqlalchemy/dialects/postgresql/psycopg2.py	Fri Mar 26 15:16:00 2010 -0400
++++ b/lib/sqlalchemy/dialects/postgresql/psycopg2.py	Fri Mar 26 17:43:27 2010 -0400
+@@ -184,6 +184,8 @@
+     statement_compiler = PGCompiler_psycopg2
+     preparer = PGIdentifierPreparer_psycopg2
+ 
++    uses_autocommit = True
++
+     colspecs = util.update_copy(
+         PGDialect.colspecs,
+         {
+@@ -199,23 +201,41 @@
+         self.server_side_cursors = server_side_cursors
+         self.use_native_unicode = use_native_unicode
+         self.supports_unicode_binds = use_native_unicode
++
++    def do_begin(self, connection):
++        connection.set_isolation_level(self.dbapi.extensions.ISOLATION_LEVEL_READ_COMMITTED)
++
++    def do_rollback(self, connection):
++        connection.rollback()
++        connection.set_isolation_level(self.dbapi.extensions.ISOLATION_LEVEL_AUTOCOMMIT)
++
++    def do_commit(self, connection):
++        connection.commit()
++        connection.set_isolation_level(self.dbapi.extensions.ISOLATION_LEVEL_AUTOCOMMIT)
+         
+     @classmethod
+     def dbapi(cls):
+         psycopg = __import__('psycopg2')
++        __import__('psycopg2.extensions')
+         return psycopg
+     
+     def on_connect(self):
+         base_on_connect = super(PGDialect_psycopg2, self).on_connect()
++        
++        extensions = self.dbapi.extensions
++        def use_autocommit(conn):
++            conn.set_isolation_level(extensions.ISOLATION_LEVEL_AUTOCOMMIT)
++            if base_on_connect:
++                base_on_connect(conn)
++        
+         if self.dbapi and self.use_native_unicode:
+             extensions = __import__('psycopg2.extensions').extensions
+             def connect(conn):
+                 extensions.register_type(extensions.UNICODE, conn)
+-                if base_on_connect:
+-                    base_on_connect(conn)
++                use_autocommit(conn)
+             return connect
+         else:
+-            return base_on_connect
++            return use_autocommit
+ 
+     def create_connect_args(self, url):
+         opts = url.translate_connect_args(username='user')
+diff -r a041d493760d lib/sqlalchemy/engine/default.py
+--- a/lib/sqlalchemy/engine/default.py	Fri Mar 26 15:16:00 2010 -0400
++++ b/lib/sqlalchemy/engine/default.py	Fri Mar 26 17:43:27 2010 -0400
+@@ -69,6 +69,13 @@
+     
+     server_version_info = None
+     
++    # if True, the dialect
++    # creates connections in "autocommit"
++    # mode, where no transactional resources
++    # are present on connections outside of
++    # begin/commit
++    uses_autocommit = False
++    
+     # indicates symbol names are 
+     # UPPERCASEd if they are case insensitive
+     # within the database.
+diff -r a041d493760d lib/sqlalchemy/engine/strategies.py
+--- a/lib/sqlalchemy/engine/strategies.py	Fri Mar 26 15:16:00 2010 -0400
++++ b/lib/sqlalchemy/engine/strategies.py	Fri Mar 26 17:43:27 2010 -0400
+@@ -99,6 +99,7 @@
+                 tk = translate.get(k, k)
+                 if tk in kwargs:
+                     pool_args[k] = kwargs.pop(tk)
++            pool_args.setdefault('reset_on_return', not dialect.uses_autocommit)
+             pool_args.setdefault('use_threadlocal', self.pool_threadlocal)
+             pool = poolclass(creator, **pool_args)
+         else:

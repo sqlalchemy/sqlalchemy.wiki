@@ -1,0 +1,173 @@
+diff -r d1ed3dfa2059 lib/sqlalchemy/engine/base.py
+--- a/lib/sqlalchemy/engine/base.py	Mon Mar 18 14:20:28 2013 -0700
++++ b/lib/sqlalchemy/engine/base.py	Tue Mar 19 16:29:59 2013 -0700
+@@ -714,7 +714,14 @@
+ 
+         dialect = self.dialect
+ 
+-        compiled = ddl.compile(dialect=dialect)
++        default_schema = None
++        if "default_schema" in self._execution_options:
++            default_schema = self._execution_options['default_schema']
++            compile_kwargs = {"default_schema": default_schema}
++        else:
++            compile_kwargs = util.defaultdict()
++
++        compiled = ddl.compile(dialect=dialect, compile_kwargs=compile_kwargs)
+         ret = self._execute_context(
+             dialect,
+             dialect.execution_ctx_cls._init_ddl,
+@@ -727,6 +734,7 @@
+                 ddl, multiparams, params, ret)
+         return ret
+ 
++
+     def _execute_clauseelement(self, elem, multiparams, params):
+         """Execute a sql.ClauseElement object."""
+ 
+@@ -742,19 +750,33 @@
+             keys = []
+ 
+         dialect = self.dialect
++
++        default_schema = None
++        if "default_schema" in self._execution_options:
++            default_schema = self._execution_options['default_schema']
++            compile_kwargs = {"default_schema": default_schema}
++        else:
++            compile_kwargs = util.defaultdict()
++
+         if 'compiled_cache' in self._execution_options:
+-            key = dialect, elem, tuple(keys), len(distilled_params) > 1
++            key = dialect, \
++                    elem, \
++                    tuple(keys), \
++                    len(distilled_params) > 1, \
++                    default_schema
+             if key in self._execution_options['compiled_cache']:
+                 compiled_sql = self._execution_options['compiled_cache'][key]
+             else:
+                 compiled_sql = elem.compile(
+                                 dialect=dialect, column_keys=keys,
+-                                inline=len(distilled_params) > 1)
++                                inline=len(distilled_params) > 1,
++                                compile_kwargs=compile_kwargs)
+                 self._execution_options['compiled_cache'][key] = compiled_sql
+         else:
+             compiled_sql = elem.compile(
+                             dialect=dialect, column_keys=keys,
+-                            inline=len(distilled_params) > 1)
++                            inline=len(distilled_params) > 1,
++                            compile_kwargs=compile_kwargs)
+ 
+         ret = self._execute_context(
+             dialect,
+diff -r d1ed3dfa2059 lib/sqlalchemy/sql/compiler.py
+--- a/lib/sqlalchemy/sql/compiler.py	Mon Mar 18 14:20:28 2013 -0700
++++ b/lib/sqlalchemy/sql/compiler.py	Tue Mar 19 16:29:59 2013 -0700
+@@ -1259,10 +1259,12 @@
+         return text
+ 
+     def visit_table(self, table, asfrom=False, iscrud=False, ashint=False,
+-                        fromhints=None, **kwargs):
++                        fromhints=None, default_schema=None, **kwargs):
++
+         if asfrom or ashint:
+-            if getattr(table, "schema", None):
+-                ret = self.preparer.quote_schema(table.schema,
++            schema_name = getattr(table, "schema", None) or default_schema
++            if schema_name:
++                ret = self.preparer.quote_schema(schema_name,
+                                 table.quote_schema) + \
+                                 "." + self.preparer.quote(table.name,
+                                                 table.quote)
+@@ -1843,14 +1845,15 @@
+             text += " CASCADE"
+         return text
+ 
+-    def visit_create_table(self, create):
++    def visit_create_table(self, create, default_schema=None, **kw):
+         table = create.element
+         preparer = self.dialect.identifier_preparer
+ 
+         text = "\n" + " ".join(['CREATE'] + \
+                                     table._prefixes + \
+                                     ['TABLE',
+-                                     preparer.format_table(table),
++                                     preparer.format_table(table,
++                                                default_schema=default_schema),
+                                      "("])
+         separator = "\n"
+ 
+@@ -1927,10 +1930,10 @@
+                         )) if p is not None
+                 )
+ 
+-    def visit_drop_table(self, drop):
++    def visit_drop_table(self, drop, default_schema=None, **kw):
+         return "\nDROP TABLE " + self.preparer.format_table(drop.element)
+ 
+-    def visit_drop_view(self, drop):
++    def visit_drop_view(self, drop, default_schema=None, **kw):
+         return "\nDROP VIEW " + self.preparer.format_table(drop.element)
+ 
+ 
+@@ -1941,7 +1944,8 @@
+ 
+ 
+     def visit_create_index(self, create, include_schema=False,
+-                                include_table_schema=True):
++                                include_table_schema=True,
++                                default_schema=None, **kw):
+         index = create.element
+         self._verify_index_table(index)
+         preparer = self.preparer
+@@ -1992,7 +1996,7 @@
+             index_name = schema_name + "." + index_name
+         return index_name
+ 
+-    def visit_add_constraint(self, create):
++    def visit_add_constraint(self, create, default_schema=None, **kw):
+         return "ALTER TABLE %s ADD %s" % (
+             self.preparer.format_table(create.element.table),
+             self.process(create.element)
+@@ -2011,7 +2015,7 @@
+         return "DROP SEQUENCE %s" % \
+                 self.preparer.format_sequence(drop.element)
+ 
+-    def visit_drop_constraint(self, drop):
++    def visit_drop_constraint(self, drop, default_schema=None, **kw):
+         return "ALTER TABLE %s DROP CONSTRAINT %s%s" % (
+             self.preparer.format_table(drop.element.table),
+             self.preparer.format_constraint(drop.element),
+@@ -2093,7 +2097,8 @@
+         text += self.define_constraint_deferrability(constraint)
+         return text
+ 
+-    def define_constraint_remote_table(self, constraint, table, preparer):
++    def define_constraint_remote_table(self, constraint, table, preparer,
++                                        default_schema=None, **kw):
+         """Format the remote table clause of a CREATE CONSTRAINT clause."""
+ 
+         return preparer.format_table(table)
+@@ -2399,15 +2404,17 @@
+     def format_constraint(self, constraint):
+         return self.quote(constraint.name, constraint.quote)
+ 
+-    def format_table(self, table, use_schema=True, name=None):
++    def format_table(self, table, use_schema=True, name=None,
++                            default_schema=None):
+         """Prepare a quoted table and schema name."""
+ 
+         if name is None:
+             name = table.name
+         result = self.quote(name, table.quote)
++        schema = getattr(table, "schema", None) or default_schema
+         if not self.omit_schema and use_schema \
+-            and getattr(table, "schema", None):
+-            result = self.quote_schema(table.schema, table.quote_schema) + \
++                and schema:
++            result = self.quote_schema(schema, table.quote_schema) + \
+                                 "." + result
+         return result
+ 

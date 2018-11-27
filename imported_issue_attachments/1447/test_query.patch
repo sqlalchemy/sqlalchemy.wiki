@@ -1,0 +1,14 @@
+Index: test/orm/test_query.py
+===================================================================
+--- test/orm/test_query.py	(revision 6066)
++++ test/orm/test_query.py	(working copy)
+@@ -2578,6 +2578,9 @@
+         eq_(sess.query(Node).filter(Node.children.contains(n4)).order_by(Node.data).all(), [Node(data='n1'), Node(data='n3')])
+         eq_(sess.query(Node).filter(not_(Node.children.contains(n4))).order_by(Node.data).all(), [Node(data='n2'), Node(data='n4'), Node(data='n5'), Node(data='n6'), Node(data='n7')])
+ 
++        eq_(sess.query(Node).filter(and_(Node.children.contains(n4), literal(True))).order_by(Node.data).all(), [Node(data='n1'), Node(data='n3')])
++        eq_(sess.query(Node).filter(not_(and_(Node.children.contains(n4), literal(True)))).order_by(Node.data).all(), [Node(data='n2'), Node(data='n4'), Node(data='n5'), Node(data='n6'), Node(data='n7')])
++
+     def test_explicit_join(self):
+         sess = create_session()
+     

@@ -1,0 +1,30 @@
+diff -Naru a/util.py b/util.py
+--- a/util.py	2011-06-18 13:20:50.084303823 +0200
++++ b/util.py	2011-06-18 13:41:39.286498371 +0200
+@@ -5,7 +5,7 @@
+ # the MIT License: http://www.opensource.org/licenses/mit-license.php
+ 
+ 
+-from sqlalchemy import sql, util, event, exc as sa_exc
++from sqlalchemy import sql, util, event, schema, exc as sa_exc
+ from sqlalchemy.sql import expression, util as sql_util, operators
+ from sqlalchemy.orm.interfaces import MapperExtension, EXT_CONTINUE,\
+                                 PropComparator, MapperProperty
+@@ -536,6 +536,8 @@
+ 
+     Raises UnmappedClassError if no mapping is configured.
+ 
++    Raises ArgumentError if a Table was supplied rather than a mappable class.
++
+     """
+ 
+     try:
+@@ -543,6 +545,8 @@
+         mapper = class_manager.mapper
+ 
+     except exc.NO_STATE:
++        if isinstance(class_, schema.Table):
++            raise sa_exc.ArgumentError("Cannot use a Table class (%r) in place of a mapped Object." % class_)
+         raise exc.UnmappedClassError(class_)
+ 
+     if compile and mapperlib.module._new_mappers:

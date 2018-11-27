@@ -1,0 +1,1223 @@
+diff -r 45928167747e -r ca5452d22927 doc/build/orm/tutorial.rst
+--- a/doc/build/orm/tutorial.rst	Fri Nov 05 01:02:48 2010 -0400
++++ b/doc/build/orm/tutorial.rst	Sat Nov 06 10:31:18 2010 -0400
+@@ -902,9 +902,9 @@
+ 
+ :meth:`~sqlalchemy.orm.query.Query.join` knows how to join between ``User`` and ``Address`` because there's only one foreign key between them.  If there were no foreign keys, or several, :meth:`~sqlalchemy.orm.query.Query.join` works better when one of the following forms are used::
+ 
+-    query.join((Address, User.id==Address.user_id))  # explicit condition (note the tuple)
++    query.join(Address, User.id==Address.user_id)    # explicit condition
+     query.join(User.addresses)                       # specify relationship from left to right
+-    query.join((Address, User.addresses))            # same, with explicit target
++    query.join(Address, User.addresses)              # same, with explicit target
+     query.join('addresses')                          # same, using a string
+ 
+ Note that when :meth:`~sqlalchemy.orm.query.Query.join` is called with an explicit target as well as an ON clause, we use a tuple as the argument.  This is so that multiple joins can be chained together, as in::
+@@ -974,7 +974,8 @@
+     >>> adalias2 = aliased(Address)
+     {sql}>>> for username, email1, email2 in \
+     ...     session.query(User.name, adalias1.email_address, adalias2.email_address).\
+-    ...     join((adalias1, User.addresses), (adalias2, User.addresses)).\
++    ...     join(adalias1, User.addresses).\
++    ...     join(adalias2, User.addresses).\
+     ...     filter(adalias1.email_address=='jack@google.com').\
+     ...     filter(adalias2.email_address=='j25@yahoo.com'):
+     ...     print username, email1, email2      # doctest: +NORMALIZE_WHITESPACE
+@@ -1007,7 +1008,7 @@
+ .. sourcecode:: python+sql
+ 
+     {sql}>>> for u, count in session.query(User, stmt.c.address_count).\
+-    ...     outerjoin((stmt, User.id==stmt.c.user_id)).order_by(User.id): # doctest: +NORMALIZE_WHITESPACE
++    ...     outerjoin(stmt, User.id==stmt.c.user_id).order_by(User.id): # doctest: +NORMALIZE_WHITESPACE
+     ...     print u, count
+     SELECT users.id AS users_id, users.name AS users_name,
+     users.fullname AS users_fullname, users.password AS users_password,
+@@ -1031,7 +1032,7 @@
+ 
+     {sql}>>> stmt = session.query(Address).filter(Address.email_address != 'j25@yahoo.com').subquery()
+     >>> adalias = aliased(Address, stmt)
+-    >>> for user, address in session.query(User, adalias).join((adalias, User.addresses)): # doctest: +NORMALIZE_WHITESPACE
++    >>> for user, address in session.query(User, adalias).join(adalias, User.addresses): # doctest: +NORMALIZE_WHITESPACE
+     ...     print user, address
+     SELECT users.id AS users_id, users.name AS users_name, users.fullname AS users_fullname,
+     users.password AS users_password, anon_1.id AS anon_1_id,
+diff -r 45928167747e -r ca5452d22927 lib/sqlalchemy/orm/query.py
+--- a/lib/sqlalchemy/orm/query.py	Fri Nov 05 01:02:48 2010 -0400
++++ b/lib/sqlalchemy/orm/query.py	Sat Nov 06 10:31:18 2010 -0400
+@@ -1117,7 +1117,6 @@
+                     expression.except_all(*([self]+ list(q)))
+                 )
+ 
+-    @util.accepts_a_list_as_starargs(list_deprecation='deprecated')
+     def join(self, *props, **kwargs):
+         """Create a join against this ``Query`` object's criterion
+         and apply generatively, returning the newly resulting ``Query``.
+@@ -1131,9 +1130,12 @@
+           * a class-mapped attribute, i.e. Houses.rooms.  This will create a
+             join from "Houses" table to that of the "rooms" relationship.
+ 
+-          * a 2-tuple containing a target class or selectable, and an "ON"
+-            clause.  The ON clause can be the property name/ attribute like
+-            above, or a SQL expression.
++        A two-element form of \*props may also be passed.   In this form,
++        the first element is a target class or selectable, the second
++        is a string property name, class-mapped attribute, or clause
++        construct representing an "ON" clause.   This supercedes the
++        previous "tuple" calling form - multiple join() calls should
++        be used for multiple (target, onclause) pairs.
+ 
+         e.g.::
+ 
+@@ -1144,7 +1146,7 @@
+             # join the Person entity to an alias of itself,
+             # along the "friends" relationship
+             PAlias = aliased(Person)
+-            session.query(Person).join((Palias, Person.friends))
++            session.query(Person).join(Palias, Person.friends)
+ 
+             # join from Houses to the "rooms" attribute on the
+             # "Colonials" subclass of Houses, then join to the
+@@ -1155,8 +1157,8 @@
+             # using "people JOIN engineers" as the target.  Then join
+             # to the "computers" collection on the Engineer entity.
+             session.query(Company).\
+-                        join((people.join(engineers), 'employees'),
+-                        Engineer.computers)
++                        join(people.join(engineers), 'employees').\\
++                        join(Engineer.computers)
+ 
+             # join from Articles to Keywords, using the "keywords" attribute.
+             # assume this is a many-to-many relationship.
+@@ -1164,11 +1166,10 @@
+ 
+             # same thing, but spelled out entirely explicitly
+             # including the association table.
+-            session.query(Article).join(
+-                (article_keywords,
+-                Articles.id==article_keywords.c.article_id),
+-                (Keyword, Keyword.id==article_keywords.c.keyword_id)
+-                )
++            session.query(Article).join(article_keywords,
++                        Articles.id==article_keywords.c.article_id).\\
++                    join(Keyword, 
++                        Keyword.id==article_keywords.c.keyword_id)
+ 
+         \**kwargs include:
+ 
+@@ -1177,10 +1178,19 @@
+             same table. Consider usage of the aliased(SomeClass) construct as
+             a more explicit approach to this.
+ 
+-            from_joinpoint - when joins are specified using string property
+-            names, locate the property from the mapper found in the most
+-            recent previous join() call, instead of from the root entity.
+-
++            from_joinpoint - the given join conditions will attempt 
++            to join from the right endpoint of the most recent join(),
++            instead of from the query's root entity.  I.e. any chain 
++            of joins, such as::
++                
++                query.join(a, b, c) 
++                
++            is equivalent to::
++                
++                query.join(a).\\
++                        join(b, from_joinpoint=True).\\
++                        join(c, from_joinpoint=True)
++            
+         """
+         aliased, from_joinpoint = kwargs.pop('aliased', False),\
+                                     kwargs.pop('from_joinpoint', False)
+@@ -1191,7 +1201,6 @@
+                             outerjoin=False, create_aliases=aliased, 
+                             from_joinpoint=from_joinpoint)
+ 
+-    @util.accepts_a_list_as_starargs(list_deprecation='deprecated')
+     def outerjoin(self, *props, **kwargs):
+         """Create a left outer join against this ``Query`` object's criterion
+         and apply generatively, retunring the newly resulting ``Query``.
+@@ -1219,16 +1228,25 @@
+         if not from_joinpoint:
+             self._reset_joinpoint()
+         
+-        if len(keys) >= 2 and \
+-                isinstance(keys[1], expression.ClauseElement) and \
+-                not isinstance(keys[1], expression.FromClause):
+-            raise sa_exc.ArgumentError(
+-                "You appear to be passing a clause expression as the second "
+-                "argument to query.join().   Did you mean to use the form "
+-                "query.join((target, onclause))?  Note the tuple.")
+-            
++        warn_tuple = True
++        
++        if len(keys) == 2 and \
++            isinstance(keys[0], (expression.FromClause, 
++                                    type, AliasedClass)) and \
++            isinstance(keys[1], (basestring, expression.ClauseElement, 
++                                        interfaces.PropComparator)):
++            keys = (keys,)
++            warn_tuple = False
++
+         for arg1 in util.to_list(keys):
+             if isinstance(arg1, tuple):
++                if warn_tuple:
++                    util.warn_deprecated("The 'tuple' form of join(), "
++                        "i.e. query.join((target, onclause), (target, onclause)) "
++                        "is superceded by query.join(target, onclause)."
++                        "join(target, onclause)."
++                    )
++
+                 arg1, arg2 = arg1
+             else:
+                 arg2 = None
+diff -r 45928167747e -r ca5452d22927 lib/sqlalchemy/orm/strategies.py
+--- a/lib/sqlalchemy/orm/strategies.py	Fri Nov 05 01:02:48 2010 -0400
++++ b/lib/sqlalchemy/orm/strategies.py	Sat Nov 06 10:31:18 2010 -0400
+@@ -824,7 +824,7 @@
+                 attr = key
+                 
+             if second_to_last:
+-                q = q.join((parent_alias, attr), from_joinpoint=True)
++                q = q.join(parent_alias, attr, from_joinpoint=True)
+             else:
+                 q = q.join(attr, aliased=middle, from_joinpoint=True)
+ 
+diff -r 45928167747e -r ca5452d22927 test/ext/test_serializer.py
+--- a/test/ext/test_serializer.py	Fri Nov 05 01:02:48 2010 -0400
++++ b/test/ext/test_serializer.py	Sat Nov 06 10:31:18 2010 -0400
+@@ -124,8 +124,8 @@
+     def test_aliases(self):
+         u7, u8, u9, u10 = Session.query(User).order_by(User.id).all()
+         ualias = aliased(User)
+-        q = Session.query(User, ualias).join((ualias, User.id
+-                < ualias.id)).filter(User.id < 9).order_by(User.id,
++        q = Session.query(User, ualias).join(ualias, User.id
++                < ualias.id).filter(User.id < 9).order_by(User.id,
+                 ualias.id)
+         eq_(list(q.all()), [(u7, u8), (u7, u9), (u7, u10), (u8, u9),
+             (u8, u10)])
+diff -r 45928167747e -r ca5452d22927 test/orm/inheritance/test_query.py
+--- a/test/orm/inheritance/test_query.py	Fri Nov 05 01:02:48 2010 -0400
++++ b/test/orm/inheritance/test_query.py	Sat Nov 06 10:31:18 2010 -0400
+@@ -237,7 +237,7 @@
+             e = aliased(Person)
+             c = aliased(Company)
+             
+-            q = sess.query(Company, Person, c, e).join((Person, Company.employees)).join((e, c.employees)).\
++            q = sess.query(Company, Person, c, e).join(Person, Company.employees).join(e, c.employees).\
+                     filter(Person.name=='dilbert').filter(e.name=='wally')
+             
+             eq_(q.count(), 1)
+@@ -358,38 +358,38 @@
+             )
+             
+             eq_(
+-                sess.query(Manager.name).join((Paperwork, Manager.paperwork)).order_by(Manager.name).all(),
++                sess.query(Manager.name).join(Paperwork, Manager.paperwork).order_by(Manager.name).all(),
+                 [(u'dogbert',), (u'dogbert',), (u'pointy haired boss',)]
+             )
+ 
+             eq_(
+-                sess.query(Person.name).join((Paperwork, Person.paperwork)).order_by(Person.name).all(),
++                sess.query(Person.name).join(Paperwork, Person.paperwork).order_by(Person.name).all(),
+                 [(u'dilbert',), (u'dilbert',), (u'dogbert',), (u'dogbert',), (u'pointy haired boss',), (u'vlad',), (u'wally',), (u'wally',)]
+             )
+             
+             eq_(
+-                sess.query(Person.name).join((paperwork, Manager.person_id==paperwork.c.person_id)).order_by(Person.name).all(),
++                sess.query(Person.name).join(paperwork, Manager.person_id==paperwork.c.person_id).order_by(Person.name).all(),
+                 [(u'dilbert',), (u'dilbert',), (u'dogbert',), (u'dogbert',), (u'pointy haired boss',), (u'vlad',), (u'wally',), (u'wally',)]
+             )
+             
+             eq_(
+-                sess.query(Manager).join((Paperwork, Manager.paperwork)).order_by(Manager.name).all(),
++                sess.query(Manager).join(Paperwork, Manager.paperwork).order_by(Manager.name).all(),
+                 [m1, b1]
+             )
+ 
+             eq_(
+-                sess.query(Manager.name).join((paperwork, Manager.person_id==paperwork.c.person_id)).order_by(Manager.name).all(),
++                sess.query(Manager.name).join(paperwork, Manager.person_id==paperwork.c.person_id).order_by(Manager.name).all(),
+                 [(u'dogbert',), (u'dogbert',), (u'pointy haired boss',)]
+             )
+ 
+             eq_(
+-                sess.query(Manager.person_id).join((paperwork, Manager.person_id==paperwork.c.person_id)).order_by(Manager.name).all(),
++                sess.query(Manager.person_id).join(paperwork, Manager.person_id==paperwork.c.person_id).order_by(Manager.name).all(),
+                 [(4,), (4,), (3,)]
+             )
+             
+             eq_(
+                 sess.query(Manager.name, Paperwork.description).
+-                    join((Paperwork, Manager.person_id==Paperwork.person_id)).
++                    join(Paperwork, Manager.person_id==Paperwork.person_id).
+                     order_by(Paperwork.paperwork_id).
+                     all(),
+                 [(u'pointy haired boss', u'review #1'), (u'dogbert', u'review #2'), (u'dogbert', u'review #3')]
+@@ -397,7 +397,7 @@
+             
+             malias = aliased(Manager)
+             eq_(
+-                sess.query(malias.name).join((paperwork, malias.person_id==paperwork.c.person_id)).all(),
++                sess.query(malias.name).join(paperwork, malias.person_id==paperwork.c.person_id).all(),
+                 [(u'pointy haired boss',), (u'dogbert',), (u'dogbert',)]
+             )
+         
+@@ -566,19 +566,19 @@
+ 
+         def test_join_to_subclass(self):
+             sess = create_session()
+-            eq_(sess.query(Company).join(('employees', people.join(engineers))).filter(Engineer.primary_language=='java').all(), [c1])
++            eq_(sess.query(Company).join(people.join(engineers), 'employees').filter(Engineer.primary_language=='java').all(), [c1])
+ 
+             if select_type == '':
+                 eq_(sess.query(Company).select_from(companies.join(people).join(engineers)).filter(Engineer.primary_language=='java').all(), [c1])
+-                eq_(sess.query(Company).join(('employees', people.join(engineers))).filter(Engineer.primary_language=='java').all(), [c1])
++                eq_(sess.query(Company).join(people.join(engineers), 'employees').filter(Engineer.primary_language=='java').all(), [c1])
+                 
+                 ealias = aliased(Engineer)
+-                eq_(sess.query(Company).join(('employees', ealias)).filter(ealias.primary_language=='java').all(), [c1])
++                eq_(sess.query(Company).join(ealias, 'employees').filter(ealias.primary_language=='java').all(), [c1])
+ 
+                 eq_(sess.query(Person).select_from(people.join(engineers)).join(Engineer.machines).all(), [e1, e2, e3])
+                 eq_(sess.query(Person).select_from(people.join(engineers)).join(Engineer.machines).filter(Machine.name.ilike("%ibm%")).all(), [e1, e3])
+-                eq_(sess.query(Company).join(('employees', people.join(engineers)), Engineer.machines).all(), [c1, c2])
+-                eq_(sess.query(Company).join(('employees', people.join(engineers)), Engineer.machines).filter(Machine.name.ilike("%thinkpad%")).all(), [c1])
++                eq_(sess.query(Company).join(people.join(engineers), 'employees').join(Engineer.machines).all(), [c1, c2])
++                eq_(sess.query(Company).join(people.join(engineers), 'employees').join(Engineer.machines).filter(Machine.name.ilike("%thinkpad%")).all(), [c1])
+             else:
+                 eq_(sess.query(Company).select_from(companies.join(people).join(engineers)).filter(Engineer.primary_language=='java').all(), [c1])
+                 eq_(sess.query(Company).join('employees').filter(Engineer.primary_language=='java').all(), [c1])
+@@ -647,10 +647,13 @@
+                 c2
+             )
+ 
+-            # same, using explicit join condition.  Query.join() must adapt the on clause
+-            # here to match the subquery wrapped around "people join engineers".
++            # same, using explicit join condition.  Query.join() must 
++            # adapt the on clause here to match the subquery wrapped around 
++            # "people join engineers".
+             eq_(
+-                sess.query(Company).join((Engineer, Company.company_id==Engineer.company_id)).filter(Engineer.engineer_name=='vlad').one(),
++                sess.query(Company).
++                    join(Engineer, Company.company_id==Engineer.company_id).
++                    filter(Engineer.engineer_name=='vlad').one(),
+                 c2
+             )
+                 
+diff -r 45928167747e -r ca5452d22927 test/orm/test_eager_relations.py
+--- a/test/orm/test_eager_relations.py	Fri Nov 05 01:02:48 2010 -0400
++++ b/test/orm/test_eager_relations.py	Sat Nov 06 10:31:18 2010 -0400
+@@ -1170,8 +1170,8 @@
+         sess = create_session()
+         oalias = sa.orm.aliased(Order)
+         def go():
+-            ret = sess.query(User, oalias).join(('orders', oalias)).order_by(User.id,
+-                                                                             oalias.id).all()
++            ret = sess.query(User, oalias).join(oalias, 'orders').\
++                                order_by(User.id,oalias.id).all()
+             eq_(ret, self._assert_result())
+         self.assert_sql_count(testing.db, go, 1)
+ 
+@@ -1191,16 +1191,19 @@
+ 
+         oalias = sa.orm.aliased(Order)
+         def go():
+-            ret = sess.query(User, oalias).options(joinedload('addresses')).join(
+-                ('orders', oalias)).order_by(User.id, oalias.id).all()
++            ret = sess.query(User, oalias).options(joinedload('addresses')).\
++                    join(oalias, 'orders').\
++                    order_by(User.id, oalias.id).all()
+             eq_(ret, self._assert_result())
+         self.assert_sql_count(testing.db, go, 6)
+ 
+         sess.expunge_all()
+         def go():
+-            ret = sess.query(User, oalias).options(joinedload('addresses'),
+-                                                   joinedload(oalias.items)).join(
+-                ('orders', oalias)).order_by(User.id, oalias.id).all()
++            ret = sess.query(User, oalias).\
++                                options(joinedload('addresses'),
++                                           joinedload(oalias.items)).\
++                                join(oalias, 'orders').\
++                                order_by(User.id, oalias.id).all()
+             eq_(ret, self._assert_result())
+         self.assert_sql_count(testing.db, go, 1)
+ 
+@@ -1678,8 +1681,8 @@
+                     ), 
+                 ],
+                 sess.query(User, Order, u1, o1).\
+-                        join((Order, User.orders)).options(joinedload(User.addresses), joinedload(Order.items)).filter(User.id==9).\
+-                        join((o1, u1.orders)).options(joinedload(u1.addresses), joinedload(o1.items)).filter(u1.id==7).\
++                        join(Order, User.orders).options(joinedload(User.addresses), joinedload(Order.items)).filter(User.id==9).\
++                        join(o1, u1.orders).options(joinedload(u1.addresses), joinedload(o1.items)).filter(u1.id==7).\
+                         filter(Order.id<o1.id).\
+                         order_by(User.id, Order.id, u1.id, o1.id).all(),
+             )
+@@ -1713,8 +1716,11 @@
+                     (User(id=9, addresses=[Address(id=5)]), Order(id=2, items=[Item(id=1), Item(id=2), Item(id=3)])),
+                     (User(id=9, addresses=[Address(id=5)]), Order(id=4, items=[Item(id=1), Item(id=5)])),
+                 ],
+-                sess.query(User, oalias).join((User.orders, oalias)).options(joinedload(User.addresses), joinedload(oalias.items)).filter(User.id==9).\
+-                    order_by(User.id, oalias.id).all(),
++                sess.query(User, oalias).join(oalias, User.orders).
++                                    options(joinedload(User.addresses), 
++                                            joinedload(oalias.items)).
++                                            filter(User.id==9).
++                                            order_by(User.id, oalias.id).all(),
+             )
+         self.assert_sql_count(testing.db, go, 1)
+ 
+diff -r 45928167747e -r ca5452d22927 test/orm/test_mapper.py
+--- a/test/orm/test_mapper.py	Fri Nov 05 01:02:48 2010 -0400
++++ b/test/orm/test_mapper.py	Sat Nov 06 10:31:18 2010 -0400
+@@ -1414,7 +1414,7 @@
+         oalias = aliased(Order)
+         opt1 = sa.orm.joinedload(User.orders, Order.items)
+         opt2a, opt2b = sa.orm.contains_eager(User.orders, Order.items, alias=oalias)
+-        u1 = sess.query(User).join((oalias, User.orders)).options(opt1, opt2a, opt2b).first()
++        u1 = sess.query(User).join(oalias, User.orders).options(opt1, opt2a, opt2b).first()
+         ustate = attributes.instance_state(u1)
+         assert opt1 in ustate.load_options
+         assert opt2a not in ustate.load_options
+diff -r 45928167747e -r ca5452d22927 test/orm/test_query.py
+--- a/test/orm/test_query.py	Fri Nov 05 01:02:48 2010 -0400
++++ b/test/orm/test_query.py	Sat Nov 06 10:31:18 2010 -0400
+@@ -737,7 +737,7 @@
+         q1 = s.query(Address).filter(Address.email_address=='jack@bean.com')
+         adalias = aliased(Address, q1.subquery())
+         eq_(
+-            s.query(User, adalias).join((adalias, User.id==adalias.user_id)).all(),
++            s.query(User, adalias).join(adalias, User.id==adalias.user_id).all(),
+             [(User(id=7,name=u'jack'), Address(email_address=u'jack@bean.com',user_id=7,id=1))]
+         )
+         
+@@ -1351,7 +1351,7 @@
+         ualias = aliased(User)
+         self.assert_compile(
+             sess.query(User, ualias).with_hint(ualias, 'USE INDEX (col1_index,col2_index)').
+-                join((ualias, ualias.id > User.id)),
++                join(ualias, ualias.id > User.id),
+             "SELECT users.id AS users_id, users.name AS users_name, "
+             "users_1.id AS users_1_id, users_1.name AS users_1_name "
+             "FROM users INNER JOIN users AS users_1 USE INDEX (col1_index,col2_index) "
+@@ -1670,7 +1670,7 @@
+             , use_default_dialect=True
+         )
+         self.assert_compile(
+-            sess.query(Company).join((Engineer, Company.company_id==Engineer.company_id)).
++            sess.query(Company).join(Engineer, Company.company_id==Engineer.company_id).
+                     filter(Engineer.engineer_name=='vlad'),
+             "SELECT companies.company_id AS companies_company_id, companies.name "
+             "AS companies_name "
+@@ -1696,7 +1696,7 @@
+         sess = create_session()
+ 
+         self.assert_compile(
+-            sess.query(Company).join((people.join(engineers), Company.employees)).
++            sess.query(Company).join(people.join(engineers), Company.employees).
+                 filter(Engineer.name=='dilbert'),
+             "SELECT companies.company_id AS companies_company_id, companies.name AS "
+             "companies_name "
+@@ -1715,8 +1715,8 @@
+         
+         mach_alias = machines.select()
+         self.assert_compile(
+-            sess.query(Company).join((people.join(engineers), Company.employees), 
+-                                        (mach_alias, Engineer.machines)).
++            sess.query(Company).join(people.join(engineers), Company.employees).
++                                join(mach_alias, Engineer.machines, from_joinpoint=True).
+                 filter(Engineer.name=='dilbert').filter(Machine.name=='foo'),
+             "SELECT companies.company_id AS companies_company_id, companies.name AS "
+             "companies_name "
+@@ -1871,22 +1871,46 @@
+             , use_default_dialect=True
+         )
+     
+-    def test_common_mistake(self):
++    def test_deprecated_form(self):
++        """test the 'tuple' form of join, now superceded by the two-element join() form."""
++        
+         sess = create_session()
+         
+-        subq = sess.query(User).subquery()
+-        assert_raises_message(
+-            sa_exc.ArgumentError, "You appear to be passing a clause expression",
+-            sess.query(User).join, subq, User.name==subq.c.name)
+-
+-        subq = sess.query(Order).subquery()
+-        assert_raises_message(
+-            sa_exc.ArgumentError, "You appear to be passing a clause expression",
+-            sess.query(User).join, subq, User.id==subq.c.user_id)
+-
+-        assert_raises_message(
+-            sa_exc.ArgumentError, "You appear to be passing a clause expression",
+-            sess.query(User).join, Order, User.id==Order.user_id)
++        assert_raises(
++            sa.exc.SADeprecationWarning,
++            sess.query(User).join, (Order, User.id==Order.user_id)
++        )
++        
++        @testing.uses_deprecated("The 'tuple' form of join()")
++        def go():
++            self.assert_compile(
++                sess.query(User).join((Order, User.id==Order.user_id)),
++                "SELECT users.id AS users_id, users.name AS users_name "
++                "FROM users JOIN orders ON users.id = orders.user_id",
++                use_default_dialect=True
++            )
++
++            self.assert_compile(
++                sess.query(User).join(
++                                    (Order, User.id==Order.user_id), 
++                                    (Item, Order.items)),
++                "SELECT users.id AS users_id, users.name AS users_name "
++                "FROM users JOIN orders ON users.id = orders.user_id "
++                "JOIN order_items AS order_items_1 ON orders.id = "
++                "order_items_1.order_id JOIN items ON items.id = "
++                "order_items_1.item_id",
++                use_default_dialect=True
++            )
++            
++            # the old "backwards" form
++            self.assert_compile(
++                sess.query(User).join(("orders", Order)),
++                "SELECT users.id AS users_id, users.name AS users_name "
++                "FROM users JOIN orders ON users.id = orders.user_id",
++                use_default_dialect=True
++            )
++
++        go()
+         
+     def test_single_prop(self):
+         sess = create_session()
+@@ -1996,8 +2020,8 @@
+         ualias = aliased(User)
+         self.assert_compile(
+             sess.query(ualias).
+-                    join((oalias1, ualias.orders)).\
+-                    join((Address, ualias.addresses)),
++                    join(oalias1, ualias.orders).\
++                    join(Address, ualias.addresses),
+             "SELECT users_1.id AS users_1_id, users_1.name AS "
+             "users_1_name FROM users AS users_1 JOIN orders AS orders_1 "
+             "ON users_1.id = orders_1.user_id JOIN addresses ON users_1.id "
+@@ -2009,9 +2033,9 @@
+         ualias2 = aliased(User)
+         self.assert_compile(
+             sess.query(ualias).
+-                    join((Address, ualias.addresses)).
+-                    join((ualias2, Address.user)).
+-                    join((Order, ualias.orders)),
++                    join(Address, ualias.addresses).
++                    join(ualias2, Address.user).
++                    join(Order, ualias.orders),
+             "SELECT users_1.id AS users_1_id, users_1.name AS users_1_name FROM users "
+             "AS users_1 JOIN addresses ON users_1.id = addresses.user_id JOIN users AS users_2 "
+             "ON users_2.id = addresses.user_id JOIN orders ON users_1.id = orders.user_id"
+@@ -2035,24 +2059,37 @@
+         
+         for oalias,ialias in [(True, True), (False, False), (True, False), (False, True)]:
+             eq_(
+-                sess.query(User).join('orders', aliased=oalias).join('items', from_joinpoint=True, aliased=ialias).filter(Item.description == 'item 4').all(),
++                sess.query(User).join('orders', aliased=oalias).\
++                                join('items', 
++                                        from_joinpoint=True, 
++                                        aliased=ialias).\
++                                filter(Item.description == 'item 4').all(),
+                 [User(name='jack')]
+             )
+ 
+             # use middle criterion
+             eq_(
+-                sess.query(User).join('orders', aliased=oalias).filter(Order.user_id==9).join('items', from_joinpoint=True, aliased=ialias).filter(Item.description=='item 4').all(),
++                sess.query(User).join('orders', aliased=oalias).\
++                                filter(Order.user_id==9).\
++                                join('items', from_joinpoint=True, 
++                                            aliased=ialias).\
++                                filter(Item.description=='item 4').all(),
+                 []
+             )
+         
+         orderalias = aliased(Order)
+         itemalias = aliased(Item)
+         eq_(
+-            sess.query(User).join(('orders', orderalias), ('items', itemalias)).filter(itemalias.description == 'item 4').all(),
++            sess.query(User).join(orderalias, 'orders'). 
++                                join(itemalias, 'items', from_joinpoint=True).
++                                filter(itemalias.description == 'item 4').all(),
+             [User(name='jack')]
+         )
+         eq_(
+-            sess.query(User).join(('orders', orderalias), ('items', itemalias)).filter(orderalias.user_id==9).filter(itemalias.description=='item 4').all(),
++            sess.query(User).join(orderalias, 'orders').
++                                join(itemalias, 'items', from_joinpoint=True).
++                                filter(orderalias.user_id==9).\
++                                filter(itemalias.description=='item 4').all(),
+             []
+         )
+     
+@@ -2063,7 +2100,8 @@
+         # intentionally join() with a non-existent "left" side
+         self.assert_compile(
+             sess.query(User.id, literal_column('foo')).join(Order.user),
+-            "SELECT users.id AS users_id, foo FROM orders JOIN users ON users.id = orders.user_id"
++            "SELECT users.id AS users_id, foo FROM "
++            "orders JOIN users ON users.id = orders.user_id"
+             , use_default_dialect=True
+         )
+         
+@@ -2076,7 +2114,8 @@
+         sess = create_session()
+ 
+         eq_(
+-            sess.query(User).join(Address.user).filter(Address.email_address=='ed@wood.com').all(),
++            sess.query(User).join(Address.user).\
++                            filter(Address.email_address=='ed@wood.com').all(),
+             [User(id=8,name=u'ed')]
+         )
+ 
+@@ -2091,14 +2130,14 @@
+         # before the error raise was added, this would silently work.....
+         assert_raises(
+             sa_exc.InvalidRequestError,
+-            sess.query(User).join, (Address, Address.user),
++            sess.query(User).join, Address, Address.user,
+         )
+ 
+         # but this one would silently fail 
+         adalias = aliased(Address)
+         assert_raises(
+             sa_exc.InvalidRequestError,
+-            sess.query(User).join, (adalias, Address.user),
++            sess.query(User).join, adalias, Address.user,
+         )
+         
+     def test_multiple_with_aliases(self):
+@@ -2108,7 +2147,8 @@
+         oalias1 = aliased(Order)
+         oalias2 = aliased(Order)
+         self.assert_compile(
+-            sess.query(ualias).join((oalias1, ualias.orders), (oalias2, ualias.orders)).\
++            sess.query(ualias).join(oalias1, ualias.orders).
++                                join(oalias2, ualias.orders).
+                     filter(or_(oalias1.user_id==9, oalias2.user_id==7)),
+             "SELECT users_1.id AS users_1_id, users_1.name AS users_1_name FROM users AS users_1 "
+             "JOIN orders AS orders_1 ON users_1.id = orders_1.user_id JOIN orders AS orders_2 ON "
+@@ -2153,8 +2193,8 @@
+         if False:
+             self.assert_compile(
+                 sess.query(User, ualias).\
+-                        join((oalias1, ualias.orders)).\
+-                        join((oalias2, User.id==oalias2.user_id)).\
++                        join(oalias1, ualias.orders).\
++                        join(oalias2, User.id==oalias2.user_id).\
+                         filter(or_(oalias1.user_id==9, oalias2.user_id==7)),
+                 "SELECT users.id AS users_id, users.name AS users_name, users_1.id AS users_1_id, users_1.name AS "
+                 "users_1_name FROM users JOIN orders AS orders_2 ON users.id = orders_2.user_id, "
+@@ -2224,11 +2264,13 @@
+     def test_onclause_conditional_adaption(self):
+         sess = create_session()
+ 
++        # this is now a very weird test, nobody should really
++        # be using the aliased flag in this way.
+         self.assert_compile(
+-            sess.query(User).join(User.orders, 
+-                (Item, 
+-                    and_(Order.id==order_items.c.order_id, order_items.c.item_id==Item.id)
+-                ),aliased=True
++            sess.query(User).join(User.orders, aliased=True).
++                join(Item, 
++                    and_(Order.id==order_items.c.order_id, order_items.c.item_id==Item.id),
++                    from_joinpoint=True, aliased=True
+                 ),
+             "SELECT users.id AS users_id, users.name AS users_name FROM users JOIN "
+             "orders AS orders_1 ON users.id = orders_1.user_id JOIN items AS items_1 "
+@@ -2236,12 +2278,13 @@
+             use_default_dialect=True
+         )
+         
++        
+         oalias = orders.select()
+         self.assert_compile(
+-            sess.query(User).join((oalias, User.orders), 
+-                (Item, 
+-                    and_(Order.id==order_items.c.order_id, order_items.c.item_id==Item.id)
+-                ),
++            sess.query(User).join(oalias, User.orders).
++                join(Item, 
++                    and_(Order.id==order_items.c.order_id, order_items.c.item_id==Item.id),
++                    from_joinpoint=True
+                 ),
+             "SELECT users.id AS users_id, users.name AS users_name FROM users JOIN "
+             "(SELECT orders.id AS id, orders.user_id AS user_id, orders.address_id AS address_id, orders.description "
+@@ -2250,9 +2293,8 @@
+             use_default_dialect=True
+         )
+         
+-        
+-        # query.join(<stuff>, aliased=True).join((target, sql_expression))
+-        # or: query.join(path_to_some_joined_table_mapper).join((target, sql_expression))
++        # query.join(<stuff>, aliased=True).join(target, sql_expression)
++        # or: query.join(path_to_some_joined_table_mapper).join(target, sql_expression)
+         
+     def test_pure_expression_error(self):
+         sess = create_session()
+@@ -2279,7 +2321,8 @@
+         )
+ 
+         eq_(
+-            sess.query(User).join(Order, (Item, Order.items)).filter(Item.description == 'item 4').all(),
++            sess.query(User).join(Order).join(Item, Order.items)
++                            .filter(Item.description == 'item 4').all(),
+             [User(name='jack')]
+         )
+         
+@@ -2287,30 +2330,27 @@
+         sess = create_session()
+ 
+         eq_(
+-            sess.query(User).join(
+-                (Order, User.id==Order.user_id), 
+-                (order_items, Order.id==order_items.c.order_id), 
+-                (Item, order_items.c.item_id==Item.id)
+-            ).filter(Item.description == 'item 4').all(),
++            sess.query(User).join(Order, User.id==Order.user_id).
++                            join(order_items, Order.id==order_items.c.order_id).
++                            join(Item, order_items.c.item_id==Item.id).
++                            filter(Item.description == 'item 4').all(),
+             [User(name='jack')]
+         )
+ 
+         eq_(
+-            sess.query(User.name).join(
+-                (Order, User.id==Order.user_id), 
+-                (order_items, Order.id==order_items.c.order_id), 
+-                (Item, order_items.c.item_id==Item.id)
+-            ).filter(Item.description == 'item 4').all(),
++            sess.query(User.name).join(Order, User.id==Order.user_id). 
++                                join(order_items, Order.id==order_items.c.order_id).
++                                join(Item, order_items.c.item_id==Item.id).
++                                filter(Item.description == 'item 4').all(),
+             [('jack',)]
+         )
+ 
+         ualias = aliased(User)
+         eq_(
+-            sess.query(ualias.name).join(
+-                (Order, ualias.id==Order.user_id), 
+-                (order_items, Order.id==order_items.c.order_id), 
+-                (Item, order_items.c.item_id==Item.id)
+-            ).filter(Item.description == 'item 4').all(),
++            sess.query(ualias.name).join(Order, ualias.id==Order.user_id).
++                                    join(order_items, Order.id==order_items.c.order_id).
++                                    join(Item, order_items.c.item_id==Item.id).
++                                    filter(Item.description == 'item 4').all(),
+             [('jack',)]
+         )
+ 
+@@ -2318,17 +2358,19 @@
+         # the onclause must be aliased against the query's custom
+         # FROM object
+         eq_(
+-            sess.query(User).order_by(User.id).offset(2).from_self().join(
+-                (Order, User.id==Order.user_id)
+-            ).all(),
++            sess.query(User).order_by(User.id).offset(2).
++                            from_self().
++                            join(Order, User.id==Order.user_id).
++                            all(),
+             [User(name='fred')]
+         )
+ 
+         # same with an explicit select_from()
+         eq_(
+-            sess.query(User).select_from(select([users]).order_by(User.id).offset(2).alias()).join(
+-                (Order, User.id==Order.user_id)
+-            ).all(),
++            sess.query(User).select_from(select([users]).
++                                order_by(User.id).offset(2).alias()).
++                                join(Order, User.id==Order.user_id).
++                                all(),
+             [User(name='fred')]
+         )
+         
+@@ -2371,6 +2413,39 @@
+ 
+         q = sess.query(User, AdAlias).select_from(join(AdAlias, User, AdAlias.user)).filter(User.name=='ed')
+         eq_(l.all(), [(user8, address2),(user8, address3),(user8, address4),])
++
++    def test_expression_onclauses(self):
++        sess = create_session()
++        
++        subq = sess.query(User).subquery()
++        
++        self.assert_compile(
++            sess.query(User).join(subq, User.name==subq.c.name),
++            "SELECT users.id AS users_id, users.name AS users_name "
++            "FROM users JOIN (SELECT users.id AS id, users.name "
++            "AS name FROM users) AS anon_1 ON users.name = anon_1.name",
++            use_default_dialect=True
++        )
++        
++        
++        subq = sess.query(Order).subquery()
++        self.assert_compile(
++            sess.query(User).join(subq, User.id==subq.c.user_id),
++            "SELECT users.id AS users_id, users.name AS users_name FROM "
++            "users JOIN (SELECT orders.id AS id, orders.user_id AS user_id, "
++            "orders.address_id AS address_id, orders.description AS "
++            "description, orders.isopen AS isopen FROM orders) AS "
++            "anon_1 ON users.id = anon_1.user_id",
++            use_default_dialect=True
++        )
++            
++        self.assert_compile(
++            sess.query(User).join(Order, User.id==Order.user_id),
++            "SELECT users.id AS users_id, users.name AS users_name "
++            "FROM users JOIN orders ON users.id = orders.user_id",
++            use_default_dialect=True
++        )
++        
+         
+     def test_implicit_joins_from_aliases(self):
+         sess = create_session()
+@@ -2387,7 +2462,10 @@
+         )
+          
+         eq_(
+-            sess.query(User, OrderAlias, Item.description).join(('orders', OrderAlias), 'items').filter_by(description='item 3').\
++            sess.query(User, OrderAlias, Item.description).
++                        join(OrderAlias, 'orders').
++                        join('items', from_joinpoint=True).
++                        filter_by(description='item 3').\
+                 order_by(User.id, OrderAlias.id).all(),
+             [
+                 (User(name=u'jack',id=7), Order(address_id=1,description=u'order 1',isopen=0,user_id=7,id=1), u'item 3'), 
+@@ -2442,7 +2520,7 @@
+         unioned = first.union(second)
+         subquery = session.query(User.id).subquery()
+         join = subquery, subquery.c.id == User.id
+-        joined = unioned.outerjoin(join)
++        joined = unioned.outerjoin(*join)
+         self.assert_compile(joined,
+                             'SELECT anon_1.users_id AS '
+                             'anon_1_users_id, anon_1.users_name AS '
+@@ -2460,7 +2538,7 @@
+         unioned = first.union(second)
+         subquery = session.query(User.id).subquery()
+         join = subquery, subquery.c.id == User.id
+-        joined = unioned.outerjoin(join)
++        joined = unioned.outerjoin(*join)
+         self.assert_compile(joined,
+                             'SELECT anon_1.users_id AS anon_1_users_id '
+                             'FROM (SELECT users.id AS users_id FROM '
+@@ -2545,7 +2623,7 @@
+         sess = create_session()
+         
+         eq_(
+-            sess.query(User.name).join((addresses, User.id==addresses.c.user_id)).order_by(User.id).all(),
++            sess.query(User.name).join(addresses, User.id==addresses.c.user_id).order_by(User.id).all(),
+             [(u'jack',), (u'ed',), (u'ed',), (u'ed',), (u'fred',)]
+         )
+     
+@@ -2583,7 +2661,7 @@
+         # here, the join really wants to add a second FROM clause
+         # for "Item".  but select_from disallows that
+         self.assert_compile(
+-            sess.query(Item.id).select_from(User).join((Item, User.id==Item.id)),
++            sess.query(Item.id).select_from(User).join(Item, User.id==Item.id),
+             "SELECT items.id AS items_id FROM users JOIN items ON users.id = items.id",
+             use_default_dialect=True
+         )
+@@ -2785,7 +2863,7 @@
+         selectquery = users.outerjoin(adalias).select(use_labels=True, order_by=[users.c.id, adalias.c.id])
+         sess = create_session()
+         q = sess.query(User)
+-    
++
+         # string alias name
+         def go():
+             l = list(q.options(contains_eager('addresses', alias="adalias")).instances(selectquery.execute()))
+@@ -2804,7 +2882,7 @@
+         # Aliased object
+         adalias = aliased(Address)
+         def go():
+-            l = q.options(contains_eager('addresses', alias=adalias)).outerjoin((adalias, User.addresses)).order_by(User.id, adalias.id)
++            l = q.options(contains_eager('addresses', alias=adalias)).outerjoin(adalias, User.addresses).order_by(User.id, adalias.id)
+             assert self.static.user_address_result == l.all()
+         self.assert_sql_count(testing.db, go, 1)
+         sess.expunge_all()
+@@ -2832,8 +2910,10 @@
+         oalias = aliased(Order)
+         ialias = aliased(Item)
+         def go():
+-            l = q.options(contains_eager(User.orders, alias=oalias), contains_eager(User.orders, Order.items, alias=ialias)).\
+-                outerjoin((oalias, User.orders), (ialias, oalias.items)).order_by(User.id, oalias.id, ialias.id)
++            l = q.options(contains_eager(User.orders, alias=oalias), 
++                            contains_eager(User.orders, Order.items, alias=ialias)).\
++                outerjoin(oalias, User.orders).\
++                outerjoin(ialias, oalias.items).order_by(User.id, oalias.id, ialias.id)
+             assert self.static.user_order_result == l.all()
+         self.assert_sql_count(testing.db, go, 1)
+         sess.expunge_all()
+@@ -2843,33 +2923,47 @@
+     
+         q = sess.query(User)
+         def go():
+-            # outerjoin to User.orders, offset 1/limit 2 so we get user 7 + second two orders.
+-            # then joinedload the addresses.  User + Order columns go into the subquery, address
+-            # left outer joins to the subquery, joinedloader for User.orders applies context.adapter 
+-            # to result rows.  This was [ticket:1180].
+-            l = q.outerjoin(User.orders).options(joinedload(User.addresses), contains_eager(User.orders)).order_by(User.id, Order.id).offset(1).limit(2).all()
++            # outerjoin to User.orders, offset 1/limit 2 so we get user
++            # 7 + second two orders. then joinedload the addresses.
++            # User + Order columns go into the subquery, address left
++            # outer joins to the subquery, joinedloader for User.orders
++            # applies context.adapter to result rows.  This was
++            # [ticket:1180].
++
++            l = \
++                q.outerjoin(User.orders).options(joinedload(User.addresses),
++                    contains_eager(User.orders)).order_by(User.id,
++                    Order.id).offset(1).limit(2).all()
+             eq_(l, [User(id=7,
+-            addresses=[Address(email_address=u'jack@bean.com',user_id=7,id=1)],
+-            name=u'jack',
+-            orders=[
+-                Order(address_id=1,user_id=7,description=u'order 3',isopen=1,id=3), 
+-                Order(address_id=None,user_id=7,description=u'order 5',isopen=0,id=5)
+-            ])])
++                addresses=[Address(email_address=u'jack@bean.com',
++                user_id=7, id=1)], name=u'jack',
++                orders=[Order(address_id=1, user_id=7,
++                description=u'order 3', isopen=1, id=3),
++                Order(address_id=None, user_id=7, description=u'order 5'
++                , isopen=0, id=5)])])
++
+         self.assert_sql_count(testing.db, go, 1)
+         sess.expunge_all()
+ 
+         def go():
+-            # same as above, except Order is aliased, so two adapters are applied by the
+-            # eager loader
++
++            # same as above, except Order is aliased, so two adapters
++            # are applied by the eager loader
++
+             oalias = aliased(Order)
+-            l = q.outerjoin((User.orders, oalias)).options(joinedload(User.addresses), contains_eager(User.orders, alias=oalias)).order_by(User.id, oalias.id).offset(1).limit(2).all()
++            l = q.outerjoin(oalias, User.orders).\
++                            options(joinedload(User.addresses),
++                                contains_eager(User.orders, alias=oalias)).\
++                                order_by(User.id, oalias.id).\
++                                offset(1).limit(2).all()
+             eq_(l, [User(id=7,
+-            addresses=[Address(email_address=u'jack@bean.com',user_id=7,id=1)],
+-            name=u'jack',
+-            orders=[
+-                Order(address_id=1,user_id=7,description=u'order 3',isopen=1,id=3), 
+-                Order(address_id=None,user_id=7,description=u'order 5',isopen=0,id=5)
+-            ])])
++                addresses=[Address(email_address=u'jack@bean.com',
++                user_id=7, id=1)], name=u'jack',
++                orders=[Order(address_id=1, user_id=7,
++                description=u'order 3', isopen=1, id=3),
++                Order(address_id=None, user_id=7, description=u'order 5'
++                , isopen=0, id=5)])])
++
+         self.assert_sql_count(testing.db, go, 1)
+     
+     
+@@ -2909,7 +3003,7 @@
+         eq_(list(q2), [(u'ed', u'ed@wood.com'), (u'ed', u'ed@lala.com')])
+     
+         adalias = aliased(Address)
+-        q2 = q.join(('addresses', adalias)).\
++        q2 = q.join(adalias, 'addresses').\
+                 filter(User.name.like('%e%')).\
+                 values(User.name, adalias.email_address)
+         eq_(list(q2), [(u'ed', u'ed@wood.com'), (u'ed', u'ed@bettyboop.com'), 
+@@ -3098,14 +3192,14 @@
+     
+         adalias = aliased(Address)
+         eq_(sess.query(User, func.count(adalias.email_address)).\
+-                outerjoin(('addresses', adalias)).group_by(User).\
++                outerjoin(adalias, 'addresses').group_by(User).\
+                 order_by(User.id).all(), 
+             [(User(name='jack',id=7), 1), (User(name='ed',id=8), 3), 
+             (User(name='fred',id=9), 1), (User(name='chuck',id=10), 0)]
+         )
+ 
+         eq_(sess.query(func.count(adalias.email_address), User).\
+-                outerjoin((User.addresses, adalias)).group_by(User).\
++                outerjoin(adalias, User.addresses).group_by(User).\
+                 order_by(User.id).all(),
+             [(1, User(name=u'jack',id=7)), (3, User(name=u'ed',id=8)), 
+                 (1, User(name=u'fred',id=9)), (0, User(name=u'chuck',id=10))]
+@@ -3114,7 +3208,7 @@
+         # select from aliasing + explicit aliasing
+         eq_(
+             sess.query(User, adalias.email_address, adalias.id).\
+-                    outerjoin((User.addresses, adalias)).\
++                    outerjoin(adalias, User.addresses).\
+                     from_self(User, adalias.email_address).\
+                     order_by(User.id, adalias.id).all(),
+             [
+@@ -3141,11 +3235,11 @@
+         # test eager aliasing, with/without select_from aliasing
+         for q in [
+             sess.query(User, adalias.email_address).\
+-                    outerjoin((User.addresses, adalias)).\
++                    outerjoin(adalias, User.addresses).\
+                     options(joinedload(User.addresses)).\
+                     order_by(User.id, adalias.id).limit(10),
+             sess.query(User, adalias.email_address, adalias.id).\
+-                    outerjoin((User.addresses, adalias)).\
++                    outerjoin(adalias, User.addresses).\
+                     from_self(User, adalias.email_address).\
+                     options(joinedload(User.addresses)).\
+                     order_by(User.id, adalias.id).limit(10),
+@@ -3275,22 +3369,23 @@
+ 
+         for address_entity in (Address, aliased(Address)):
+             q = sess.query(User).add_entity(address_entity).\
+-                            outerjoin(('addresses', address_entity)).\
++                            outerjoin(address_entity, 'addresses').\
+                             order_by(User.id, address_entity.id)
+             eq_(q.all(), expected)
+             sess.expunge_all()
+ 
+             q = sess.query(User).add_entity(address_entity)
+-            q = q.join(('addresses', address_entity)).filter_by(email_address='ed@bettyboop.com')
++            q = q.join(address_entity, 'addresses')
++            q = q.filter_by(email_address='ed@bettyboop.com')
+             eq_(q.all(), [(user8, address3)])
+             sess.expunge_all()
+ 
+-            q = sess.query(User, address_entity).join(('addresses', address_entity)).\
++            q = sess.query(User, address_entity).join(address_entity, 'addresses').\
+                                     filter_by(email_address='ed@bettyboop.com')
+             eq_(q.all(), [(user8, address3)])
+             sess.expunge_all()
+ 
+-            q = sess.query(User, address_entity).join(('addresses', address_entity)).\
++            q = sess.query(User, address_entity).join(address_entity, 'addresses').\
+                                     options(joinedload('addresses')).\
+                                     filter_by(email_address='ed@bettyboop.com')
+             eq_(list(util.OrderedSet(q.all())), [(user8, address3)])
+@@ -3379,7 +3474,7 @@
+     
+         adalias = aliased(Address)
+         q = sess.query(User)
+-        q = q.group_by(users).order_by(User.id).outerjoin(('addresses', adalias)).\
++        q = q.group_by(users).order_by(User.id).outerjoin(adalias, 'addresses').\
+                                 add_column(func.count(adalias.id).label('count'))
+         eq_(q.all(), expected)
+         sess.expunge_all()
+@@ -3404,7 +3499,7 @@
+ 
+         adalias = addresses.alias()
+         q = create_session().query(User).add_column(func.count(adalias.c.id))\
+-            .add_column(("Name:" + users.c.name)).outerjoin(('addresses', adalias))\
++            .add_column(("Name:" + users.c.name)).outerjoin(adalias, 'addresses')\
+             .group_by(users).order_by(users.c.id)
+ 
+         assert q.all() == expected
+@@ -3436,7 +3531,7 @@
+         sess.expunge_all()
+ 
+         q = create_session().query(User).add_column(func.count(adalias.c.id))\
+-            .add_column(("Name:" + users.c.name)).outerjoin(('addresses', adalias))\
++            .add_column(("Name:" + users.c.name)).outerjoin(adalias, 'addresses')\
+             .group_by(users).order_by(users.c.id)
+ 
+         assert q.all() == expected
+@@ -3594,7 +3689,7 @@
+         ualias = aliased(User)
+         
+         self.assert_compile(
+-            sess.query(User).join((sel, User.id>sel.c.id)),
++            sess.query(User).join(sel, User.id>sel.c.id),
+             "SELECT users.id AS users_id, users.name AS users_name FROM "
+             "users JOIN (SELECT users.id AS id, users.name AS name FROM "
+             "users WHERE users.id IN (:id_1, :id_2)) AS anon_1 ON users.id > anon_1.id",
+@@ -3613,16 +3708,16 @@
+         # error is raised.  join() deals with entities, not what's in
+         # select_from().
+         assert_raises(sa_exc.InvalidRequestError,
+-            sess.query(ualias).select_from(sel).join, (ualias, ualias.id>sel.c.id)
++            sess.query(ualias).select_from(sel).join, ualias, ualias.id>sel.c.id
+         )
+ 
+         assert_raises(sa_exc.InvalidRequestError,
+-            sess.query(ualias).select_from(sel).join, (ualias, ualias.id>User.id)
++            sess.query(ualias).select_from(sel).join, ualias, ualias.id>User.id
+         )
+ 
+         salias = aliased(User, sel)
+         self.assert_compile(
+-            sess.query(salias).join((ualias, ualias.id>salias.id)),
++            sess.query(salias).join(ualias, ualias.id>salias.id),
+             "SELECT anon_1.id AS anon_1_id, anon_1.name AS anon_1_name FROM "
+             "(SELECT users.id AS id, users.name AS name FROM users WHERE users.id "
+             "IN (:id_1, :id_2)) AS anon_1 JOIN users AS users_1 ON users_1.id > anon_1.id",
+@@ -3673,7 +3768,7 @@
+         )
+ 
+         adalias = aliased(Address)
+-        eq_(sess.query(User).select_from(sel).join(('addresses', adalias)).
++        eq_(sess.query(User).select_from(sel).join(adalias, 'addresses').
+                     add_entity(adalias).order_by(User.id).order_by(adalias.id).all(),
+             [
+                 (User(name='jack',id=7), Address(user_id=7,email_address='jack@bean.com',id=1)),
+@@ -3842,14 +3937,14 @@
+         n1 = aliased(Node)
+ 
+         self.assert_compile(
+-            sess.query(Node).join((n1, Node.children)).join((Sub, n1.subs)),
++            sess.query(Node).join(n1, Node.children).join(Sub, n1.subs),
+             "SELECT nodes.id AS nodes_id, nodes.parent_id AS nodes_parent_id "
+             "FROM nodes JOIN nodes AS nodes_1 ON nodes.id = nodes_1.parent_id "
+             "JOIN sub_table ON nodes_1.id = sub_table.node_id"
+         )
+     
+         self.assert_compile(
+-            sess.query(Node).join((n1, Node.children)).join((Sub, Node.subs)),
++            sess.query(Node).join(n1, Node.children).join(Sub, Node.subs),
+             "SELECT nodes.id AS nodes_id, nodes.parent_id AS nodes_parent_id "
+             "FROM nodes JOIN nodes AS nodes_1 ON nodes.id = nodes_1.parent_id "
+             "JOIN sub_table ON nodes.id = sub_table.node_id"
+@@ -3861,7 +3956,7 @@
+         n1 = aliased(Node)
+ 
+         self.assert_compile(
+-            sess.query(Node).join((n1, Node.assoc)).join((Sub, n1.subs)),
++            sess.query(Node).join(n1, Node.assoc).join(Sub, n1.subs),
+             "SELECT nodes.id AS nodes_id, nodes.parent_id AS nodes_parent_id "
+             "FROM nodes JOIN assoc_table AS assoc_table_1 ON nodes.id = "
+             "assoc_table_1.left_id JOIN nodes AS nodes_1 ON nodes_1.id = "
+@@ -3869,7 +3964,7 @@
+         )
+     
+         self.assert_compile(
+-            sess.query(Node).join((n1, Node.assoc)).join((Sub, Node.subs)),
++            sess.query(Node).join(n1, Node.assoc).join(Sub, Node.subs),
+             "SELECT nodes.id AS nodes_id, nodes.parent_id AS nodes_parent_id "
+             "FROM nodes JOIN assoc_table AS assoc_table_1 ON nodes.id = "
+             "assoc_table_1.left_id JOIN nodes AS nodes_1 ON nodes_1.id = "
+@@ -4009,7 +4104,8 @@
+         parent = aliased(Node)
+         grandparent = aliased(Node)
+         q = sess.query(Node, parent, grandparent).\
+-            join((Node.parent, parent), (parent.parent, grandparent)).\
++            join(parent, Node.parent).\
++            join(grandparent, parent.parent).\
+                 filter(Node.data=='n122').filter(parent.data=='n12').\
+                 filter(grandparent.data=='n1').from_self().limit(1)
+         
+@@ -4067,7 +4163,7 @@
+         )
+ 
+         self.assert_compile(
+-            sess.query(Node).join((n1, Node.children)).join((n2, n1.children)),
++            sess.query(Node).join(n1, Node.children).join(n2, n1.children),
+             "SELECT nodes.id AS nodes_id, nodes.parent_id AS nodes_parent_id, nodes.data AS "
+             "nodes_data FROM nodes JOIN nodes AS nodes_1 ON nodes.id = nodes_1.parent_id "
+             "JOIN nodes AS nodes_2 ON nodes_1.id = nodes_2.parent_id",
+@@ -4075,7 +4171,7 @@
+         )
+     
+         self.assert_compile(
+-            sess.query(Node).join((n1, Node.children)).join((n2, Node.children)),
++            sess.query(Node).join(n1, Node.children).join(n2, Node.children),
+             "SELECT nodes.id AS nodes_id, nodes.parent_id AS nodes_parent_id, nodes.data AS "
+             "nodes_data FROM nodes JOIN nodes AS nodes_1 ON nodes.id = nodes_1.parent_id "
+             "JOIN nodes AS nodes_2 ON nodes.id = nodes_2.parent_id",
+@@ -4117,7 +4213,7 @@
+     
+         # explicit (new syntax)
+         eq_(
+-            sess.query(n1).join((Node, n1.parent)).filter(Node.data=='n1').all(),
++            sess.query(n1).join(Node, n1.parent).filter(Node.data=='n1').all(),
+             [Node(parent_id=1,data=u'n11',id=2), Node(parent_id=1,data=u'n12',id=3), Node(parent_id=1,data=u'n13',id=4)]
+         )
+     
+@@ -4130,7 +4226,8 @@
+         grandparent = aliased(Node)
+         eq_(
+             sess.query(Node, parent, grandparent).\
+-                join((Node.parent, parent), (parent.parent, grandparent)).\
++                join(parent, Node.parent).\
++                join(grandparent, parent.parent).\
+                     filter(Node.data=='n122').filter(parent.data=='n12').\
+                     filter(grandparent.data=='n1').first(),
+             (Node(data='n122'), Node(data='n12'), Node(data='n1'))
+@@ -4138,7 +4235,8 @@
+ 
+         eq_(
+             sess.query(Node, parent, grandparent).\
+-                join((Node.parent, parent), (parent.parent, grandparent)).\
++                join(parent, Node.parent).\
++                join(grandparent, parent.parent).\
+                     filter(Node.data=='n122').filter(parent.data=='n12').\
+                     filter(grandparent.data=='n1').from_self().first(),
+             (Node(data='n122'), Node(data='n12'), Node(data='n1'))
+@@ -4147,7 +4245,8 @@
+         # same, change order around
+         eq_(
+             sess.query(parent, grandparent, Node).\
+-                join((Node.parent, parent), (parent.parent, grandparent)).\
++                join(parent, Node.parent).\
++                join(grandparent, parent.parent).\
+                     filter(Node.data=='n122').filter(parent.data=='n12').\
+                     filter(grandparent.data=='n1').from_self().first(),
+             (Node(data='n12'), Node(data='n1'), Node(data='n122'))
+@@ -4155,7 +4254,8 @@
+ 
+         eq_(
+             sess.query(Node, parent, grandparent).\
+-                join((Node.parent, parent), (parent.parent, grandparent)).\
++                join(parent, Node.parent).\
++                join(grandparent, parent.parent).\
+                     filter(Node.data=='n122').filter(parent.data=='n12').\
+                     filter(grandparent.data=='n1').\
+                     options(joinedload(Node.children)).first(),
+@@ -4164,7 +4264,8 @@
+ 
+         eq_(
+             sess.query(Node, parent, grandparent).\
+-                join((Node.parent, parent), (parent.parent, grandparent)).\
++                join(parent, Node.parent).\
++                join(grandparent, parent.parent).\
+                     filter(Node.data=='n122').filter(parent.data=='n12').\
+                     filter(grandparent.data=='n1').from_self().\
+                     options(joinedload(Node.children)).first(),
+@@ -4339,13 +4440,13 @@
+     
+         ualias = aliased(User)
+         eq_(
+-            sess.query(Address, ualias).join(('user', ualias)).all(), 
++            sess.query(Address, ualias).join(ualias, 'user').all(), 
+             [(address, address.user) for address in address_result]
+         )
+ 
+         eq_(
+                 sess.query(Address, ualias.count).\
+-                            join(('user', ualias)).\
++                            join(ualias, 'user').\
+                             join('user', aliased=True).\
+                             order_by(Address.id).all(),
+                 [
+@@ -4357,7 +4458,9 @@
+                 ]
+             )
+ 
+-        eq_(sess.query(Address, ualias.concat, ualias.count).join(('user', ualias)).join('user', aliased=True).order_by(Address.id).all(),
++        eq_(sess.query(Address, ualias.concat, ualias.count).
++                        join(ualias, 'user').
++                        join('user', aliased=True).order_by(Address.id).all(),
+             [
+                 (Address(id=1), 14, 1),
+                 (Address(id=2), 16, 3),

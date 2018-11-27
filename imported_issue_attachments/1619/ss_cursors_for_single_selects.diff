@@ -1,0 +1,210 @@
+Index: test/sql/test_generative.py
+===================================================================
+--- test/sql/test_generative.py	(revision 6511)
++++ test/sql/test_generative.py	(working copy)
+@@ -780,7 +780,28 @@
+         self.assert_compile(select_copy, "SELECT FOOBER table1.col1, table1.col2, table1.col3 FROM table1")
+         self.assert_compile(s, "SELECT table1.col1, table1.col2, table1.col3 FROM table1")
+ 
++    def test_options(self):
++        s = select().options(foo='bar')
++        s2 = s.options(bar='baz')
++        s3 = s.options(foo='not bar')
++        # The original select should not be modified.
++        assert s._options == dict(foo='bar')
++        # s2 should have its options based on s, though.
++        assert s2._options == dict(foo='bar', bar='baz')
++        assert s3._options == dict(foo='not bar')
+ 
++    def test_options_in_kwargs(self):
++        s = select(options=dict(foo='bar'))
++        s2 = s.options(bar='baz')
++        # The original select should not be modified.
++        assert s._options == dict(foo='bar')
++        # s2 should have its options based on s, though.
++        assert s2._options == dict(foo='bar', bar='baz')
++
++    def test_options_in_text(self):
++        s = text('select 42', options=dict(foo='bar'))
++        assert s._options == dict(foo='bar')
++
+ class InsertTest(TestBase, AssertsCompiledSQL):
+     """Tests the generative capability of Insert"""
+ 
+Index: test/dialect/test_postgresql.py
+===================================================================
+--- test/dialect/test_postgresql.py	(revision 6511)
++++ test/dialect/test_postgresql.py	(working copy)
+@@ -1367,6 +1367,48 @@
+ 
+         result = ss_engine.execute(select([1]))
+         assert result.cursor.name
++
++    def test_uses_ss_when_explicitly_enabled(self):
++        engine = engines.testing_engine(options={'server_side_cursors':False})
++        result = engine.execute(text("select 1"))
++        # It should be off globally ...
++
++        s = select([1]).options(stream_results=False)
++        result = engine.execute(s)
++        # ... and when we want it off ...
++        assert not result.cursor.name
++
++        s = select([1]).options(stream_results=True)
++        result = engine.execute(s)
++        # ... but enabled for this one.
++        assert result.cursor.name
++
++    def test_orm_queries_with_ss(self):
++        class Foo(object): pass
++        footable = Table('foobar', metadata,
++            Column('id', Integer, primary_key=True),
++        )
++        mapper(Foo, footable)
++        metadata.create_all()
++        sess = create_session()
++
++        engine = engines.testing_engine(options={'server_side_cursors':False})
++        result = engine.execute(sess.query(Foo).statement)
++        assert not result.cursor.name, result.cursor.name
++
++        q = sess.query(Foo).select_options(stream_results=True)
++        result = engine.execute(q.statement)
++        assert result.cursor.name
++
++    def test_text_with_ss(self):
++        engine = engines.testing_engine(options={'server_side_cursors':False})
++        s = text('select 42')
++        result = engine.execute(s)
++        assert not result.cursor.name
++        s = text('select 42', options=dict(stream_results=True))
++        result = engine.execute(s)
++        assert result.cursor.name
++
+         
+     def test_roundtrip(self):
+         test_table = Table('test_table', MetaData(ss_engine),
+Index: test/orm/test_query.py
+===================================================================
+--- test/orm/test_query.py	(revision 6511)
++++ test/orm/test_query.py	(working copy)
+@@ -3701,3 +3701,15 @@
+ 
+         eq_(sess.query(Document.title).all(), zip(['baz']))
+ 
++class SelectOptionsTest(QueryTest):
++
++    def test_select_options_to_statement(self):
++        sess = create_session()
++        query = sess.query(User).select_options(foo='bar')
++        assert query.statement._options == dict(foo='bar')
++
++        query2 = query.filter(User.id == 42).select_options(bar='baz')
++        # The original query should retain its options.
++        assert query.statement._options == dict(foo='bar')
++        assert query2.statement._options == dict(foo='bar', bar='baz')
++        
+Index: lib/sqlalchemy/dialects/postgresql/psycopg2.py
+===================================================================
+--- lib/sqlalchemy/dialects/postgresql/psycopg2.py	(revision 6511)
++++ lib/sqlalchemy/dialects/postgresql/psycopg2.py	(working copy)
+@@ -103,6 +107,7 @@
+     def create_cursor(self):
+         # TODO: coverage for server side cursors + select.for_update()
+         is_server_side = \
++            (self.compiled and getattr(self.compiled.statement, '_options', dict()).get('stream_results', False)) or \
+             self.dialect.server_side_cursors and \
+             not self.should_autocommit and \
+             ((self.compiled and isinstance(self.compiled.statement, expression.Selectable) 
+Index: lib/sqlalchemy/orm/query.py
+===================================================================
+--- lib/sqlalchemy/orm/query.py	(revision 6511)
++++ lib/sqlalchemy/orm/query.py	(working copy)
+@@ -85,6 +85,7 @@
+         self.session = session
+ 
+         self._with_options = []
++        self._select_options = {}
+         self._params = {}
+         self._attributes = {}
+         self._polymorphic_adapters = {}
+@@ -356,9 +357,9 @@
+     @property
+     def statement(self):
+         """The full SELECT statement represented by this Query."""
+-
+         return self._compile_context(labels=self._with_labels).\
+-                        statement._annotate({'_halt_adapt': True})
++                        statement._annotate({'_halt_adapt': True}).\
++                        options(**self._select_options)
+ 
+     def subquery(self):
+         """return the full SELECT statement represented by this Query, embedded within an Alias.
+@@ -668,6 +669,13 @@
+                 opt.process_query(self)
+ 
+     @_generative()
++    def select_options(self, **kwargs):
++        _select_options = self._select_options.copy()
++        for key, value in kwargs.items():
++            _select_options[key] = value
++        self._select_options = _select_options
++
++    @_generative()
+     def with_lockmode(self, mode):
+         """Return a new Query object with the specified locking mode."""
+ 
+Index: lib/sqlalchemy/sql/expression.py
+===================================================================
+--- lib/sqlalchemy/sql/expression.py	(revision 6511)
++++ lib/sqlalchemy/sql/expression.py	(working copy)
+@@ -2189,11 +2197,14 @@
+     _hide_froms = []
+ 
+     def __init__(self, text = "", bind=None, 
+-                    bindparams=None, typemap=None, autocommit=PARSE_AUTOCOMMIT):
++                    bindparams=None, typemap=None, autocommit=PARSE_AUTOCOMMIT, options=None):
+         self._bind = bind
+         self.bindparams = {}
+         self.typemap = typemap
+         self._autocommit = autocommit
++        self._options = options
++        if self._options is None:
++            self._options = {}
+         if typemap is not None:
+             for key in typemap.keys():
+                 typemap[key] = sqltypes.to_instance(typemap[key])
+@@ -3171,13 +3182,17 @@
+             order_by=None,
+             group_by=None,
+             bind=None,
+-            autocommit=False):
++            autocommit=False,
++            options=None):
+         self.use_labels = use_labels
+         self.for_update = for_update
+         self._autocommit = autocommit
+         self._limit = limit
+         self._offset = offset
+         self._bind = bind
++        self._options = options
++        if self._options is None:
++            self._options = dict()
+ 
+         self._order_by_clause = ClauseList(*util.to_list(order_by) or [])
+         self._group_by_clause = ClauseList(*util.to_list(group_by) or [])
+@@ -3289,7 +3304,14 @@
+     def _from_objects(self):
+         return [self]
+ 
++    @_generative
++    def options(self, **kwargs):
++        _options = self._options.copy()
++        for key, value in kwargs.items():
++            _options[key] = value
++        self._options = _options
+ 
++
+ class _ScalarSelect(_Grouping):
+     _from_objects = []
+ 

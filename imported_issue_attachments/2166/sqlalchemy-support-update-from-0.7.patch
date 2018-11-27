@@ -1,0 +1,43 @@
+diff -r fc52837f0986 lib/sqlalchemy/sql/compiler.py
+--- a/lib/sqlalchemy/sql/compiler.py	Sat May 14 14:31:29 2011 -0400
++++ b/lib/sqlalchemy/sql/compiler.py	Tue May 17 16:25:19 2011 +0000
+@@ -1007,6 +1007,17 @@
+                                     update_stmt, update_stmt._returning)
+ 
+         if update_stmt._whereclause is not None:
++            extra_froms = set(update_stmt._whereclause._from_objects)
++        else:
++            extra_froms = set()
++        for c in colparams:
++            if hasattr(c[1], '_from_objects'):
++                extra_froms.update(c[1]._from_objects)
++        extra_froms.discard(update_stmt.table)
++        if extra_froms:
++            text += " FROM " + ', '.join(self.preparer.format_table(t) for t in extra_froms)
++
++        if update_stmt._whereclause is not None:
+             text += " WHERE " + self.process(update_stmt._whereclause)
+ 
+         if self.returning and not self.returning_precedes_values:
+diff -r fc52837f0986 test/sql/test_compiler.py
+--- a/test/sql/test_compiler.py	Sat May 14 14:31:29 2011 -0400
++++ b/test/sql/test_compiler.py	Tue May 17 16:25:19 2011 +0000
+@@ -2627,6 +2627,18 @@
+                 "(SELECT myothertable.othername FROM myothertable "
+                 "WHERE myothertable.otherid = mytable.myid)")
+ 
++        # test correlated FROM implicit in WHERE and SET clauses
++        u = table1.update().values(name=table2.c.othername)\
++                  .where(table2.c.otherid == table1.c.myid)
++        self.assert_compile(u,
++                "UPDATE mytable SET name=myothertable.othername "
++                "FROM myothertable WHERE myothertable.otherid = mytable.myid")
++        u = table1.update().values(name='foo')\
++                  .where(table2.c.otherid == table1.c.myid)
++        self.assert_compile(u,
++                "UPDATE mytable SET name=:name "
++                "FROM myothertable WHERE myothertable.otherid = mytable.myid")
++
+     def test_delete(self):
+         self.assert_compile(
+                         delete(table1, table1.c.myid == 7), 

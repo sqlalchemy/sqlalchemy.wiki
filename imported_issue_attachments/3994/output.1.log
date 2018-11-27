@@ -1,0 +1,110 @@
+INFO:root:Start conneciton to database
+ERROR:root:An error has occured with the database connection
+Traceback (most recent call last):
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\pool.py", line 1122, in _do_get
+    return self._pool.get(wait, self._timeout)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\util\queue.py", line 145, in get
+    raise Empty
+sqlalchemy.util.queue.Empty
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\engine\base.py", line 2147, in _wrap_pool_connect
+    return fn()
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\pool.py", line 328, in unique_connection
+    return _ConnectionFairy._checkout(self)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\pool.py", line 766, in _checkout
+    fairy = _ConnectionRecord.checkout(pool)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\pool.py", line 516, in checkout
+    rec = pool._do_get()
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\pool.py", line 1138, in _do_get
+    self._dec_overflow()
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\util\langhelpers.py", line 66, in __exit__
+    compat.reraise(exc_type, exc_value, exc_tb)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\util\compat.py", line 187, in reraise
+    raise value
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\pool.py", line 1135, in _do_get
+    return self._create_connection()
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\pool.py", line 333, in _create_connection
+    return _ConnectionRecord(self)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\pool.py", line 461, in __init__
+    self.__connect(first_connect_check=True)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\pool.py", line 661, in __connect
+    exec_once(self.connection, self)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\event\attr.py", line 246, in exec_once
+    self(*args, **kw)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\event\attr.py", line 256, in __call__
+    fn(*args, **kw)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\util\langhelpers.py", line 1331, in go
+    return once_fn(*arg, **kw)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\engine\strategies.py", line 181, in first_connect
+    dialect.initialize(c)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\connectors\pyodbc.py", line 165, in initialize
+    super(PyODBCConnector, self).initialize(connection)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\dialects\mssql\base.py", line 1724, in initialize
+    super(MSDialect, self).initialize(connection)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\engine\default.py", line 266, in initialize
+    self.do_rollback(connection.connection)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\engine\default.py", line 440, in do_rollback
+    dbapi_connection.rollback()
+pyodbc.ProgrammingError: ('42000', '[42000] [Microsoft][ODBC Driver 13 for SQL Server][SQL Server]111214;An attempt to complete a transaction has failed. No corresponding transaction found. (111214) (SQLEndTran)')
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\connectivity_test.py", line 27, in <module>
+    engine.connect()  # throws the error
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\engine\base.py", line 2091, in connect
+    return self._connection_cls(self, **kwargs)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\engine\base.py", line 90, in __init__
+    if connection is not None else engine.raw_connection()
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\engine\base.py", line 2177, in raw_connection
+    self.pool.unique_connection, _connection)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\engine\base.py", line 2151, in _wrap_pool_connect
+    e, dialect, self)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\engine\base.py", line 1465, in _handle_dbapi_exception_noconnection
+    exc_info
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\util\compat.py", line 203, in raise_from_cause
+    reraise(type(exception), exception, tb=exc_tb, cause=cause)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\util\compat.py", line 186, in reraise
+    raise value.with_traceback(tb)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\engine\base.py", line 2147, in _wrap_pool_connect
+    return fn()
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\pool.py", line 328, in unique_connection
+    return _ConnectionFairy._checkout(self)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\pool.py", line 766, in _checkout
+    fairy = _ConnectionRecord.checkout(pool)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\pool.py", line 516, in checkout
+    rec = pool._do_get()
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\pool.py", line 1138, in _do_get
+    self._dec_overflow()
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\util\langhelpers.py", line 66, in __exit__
+    compat.reraise(exc_type, exc_value, exc_tb)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\util\compat.py", line 187, in reraise
+    raise value
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\pool.py", line 1135, in _do_get
+    return self._create_connection()
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\pool.py", line 333, in _create_connection
+    return _ConnectionRecord(self)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\pool.py", line 461, in __init__
+    self.__connect(first_connect_check=True)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\pool.py", line 661, in __connect
+    exec_once(self.connection, self)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\event\attr.py", line 246, in exec_once
+    self(*args, **kw)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\event\attr.py", line 256, in __call__
+    fn(*args, **kw)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\util\langhelpers.py", line 1331, in go
+    return once_fn(*arg, **kw)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\engine\strategies.py", line 181, in first_connect
+    dialect.initialize(c)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\connectors\pyodbc.py", line 165, in initialize
+    super(PyODBCConnector, self).initialize(connection)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\dialects\mssql\base.py", line 1724, in initialize
+    super(MSDialect, self).initialize(connection)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\engine\default.py", line 266, in initialize
+    self.do_rollback(connection.connection)
+  File "C:\DEV_JB\source\db_bi_scripts\PythonScripts\EtlScripts\EtlScripts\env\lib\site-packages\sqlalchemy\engine\default.py", line 440, in do_rollback
+    dbapi_connection.rollback()
+sqlalchemy.exc.ProgrammingError: (pyodbc.ProgrammingError) ('42000', '[42000] [Microsoft][ODBC Driver 13 for SQL Server][SQL Server]111214;An attempt to complete a transaction has failed. No corresponding transaction found. (111214) (SQLEndTran)')

@@ -1,0 +1,17 @@
+diff -r 220688a0f4e6 lib/sqlalchemy/orm/session.py
+--- a/lib/sqlalchemy/orm/session.py	Mon Mar 14 18:50:45 2011 -0400
++++ b/lib/sqlalchemy/orm/session.py	Mon Mar 14 18:51:15 2011 -0400
+@@ -1435,9 +1435,10 @@
+         solver..
+ 
+         Database operations will be issued in the current transactional
+-        context and do not affect the state of the transaction.  You may
+-        flush() as often as you like within a transaction to move changes from
+-        Python to the database's transaction buffer.
++        context and do not affect the state of the transaction, unless an
++        error occurs, in which case the entire transaction is rolled back. 
++        You may flush() as often as you like within a transaction to move
++        changes from Python to the database's transaction buffer.
+ 
+         For ``autocommit`` Sessions with no active manual transaction, flush()
+         will create a transaction on the fly that surrounds the entire set of

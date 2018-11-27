@@ -1,0 +1,41 @@
+diff --git a/test/orm/test_mapper.py b/test/orm/test_mapper.py
+index 0ff9c12ad..1e90af86a 100644
+--- a/test/orm/test_mapper.py
++++ b/test/orm/test_mapper.py
+@@ -2344,6 +2344,36 @@ class DeepOptionsTest(_fixtures.FixtureTest):
+             u[0].orders[1].items[0].keywords[1]
+         self.sql_count_(2, go)
+ 
++    def test_deep_options_5(self):
++        Item, User, Order = (self.classes.Item,
++                             self.classes.User,
++                             self.classes.Order)
++
++        sess = create_session()
++
++
++        # joinedload "keywords" on items.  it will lazy load "orders", then
++        # lazy load the "items" on the order, but on "items" it will eager
++        # load the "keywords"
++        q3 = sess.query(User).order_by(User.id).options(
++            sa.orm.joinedload('orders.items.keywords'))
++        u = q3.all()
++
++        def go():
++            u[0].orders[1].items[0].keywords[1]
++        self.sql_count_(2, go)
++
++        sess.rollback()
++        # sess.expunge_all()  # enabling this line will make the test pass
++        # No options here, it should lazy load "orders", then lazy load "items"
++        # and lazy load "keywords"
++        q3 = sess.query(User).order_by(User.id)
++        u = q3.all()
++
++        def go():
++            u[0].orders[1].items[0].keywords[1]
++        self.sql_count_(3, go)  # fails here
++
+ 
+ class ComparatorFactoryTest(_fixtures.FixtureTest, AssertsCompiledSQL):
+ 

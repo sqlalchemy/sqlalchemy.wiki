@@ -1,0 +1,20 @@
+--- A/lib/sqlalchemy/orm/mapper.py	2008-09-08 20:45:23.000000000 +0300
++++ B/lib/sqlalchemy/orm/mapper.py	2008-09-11 15:54:39.000000000 +0300
+@@ -1114,7 +1114,7 @@
+                     for col in mapper._cols_by_table[table]:
+                         if col is mapper.version_id_col:
+                             params[col.key] = 1
+-                        elif col in pks:
++                        elif col in pks and not mapper.polymorphic_on:
+                             value = mapper._get_state_attr_by_column(state, col)
+                             if value is not None:
+                                 params[col.key] = value
+@@ -1145,7 +1145,7 @@
+                                 (added, unchanged, deleted) = attributes.get_history(state, prop.key, passive=True)
+                                 if added:
+                                     hasdata = True
+-                        elif mapper.polymorphic_on and mapper.polymorphic_on.shares_lineage(col):
++                        elif mapper.polymorphic_on and mapper.polymorphic_on.shares_lineage(col) and not col in pks:
+                             pass
+                         else:
+                             if post_update_cols is not None and col not in post_update_cols:

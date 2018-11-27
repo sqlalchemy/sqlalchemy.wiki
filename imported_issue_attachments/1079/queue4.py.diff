@@ -1,0 +1,15 @@
+Index: orm/query.py
+===================================================================
+--- orm/query.py	(revision 4836)
++++ orm/query.py	(working copy)
+@@ -570,6 +570,10 @@
+
+         q = self.__no_statement("order_by")
+
++        if not criterion:       #cancel any order_by
++            q._order_by = False
++            return q
++
+         if self._aliases_tail:
+             criterion = tuple(self._aliases_tail.adapt_list(
+                     [expression._literal_as_text(o) for o in criterion]

@@ -1,0 +1,25 @@
+diff -r c72dc70dba37 lib/sqlalchemy/dialects/mssql/base.py
+--- a/lib/sqlalchemy/dialects/mssql/base.py	Sun Sep 16 21:15:55 2012 -0400
++++ b/lib/sqlalchemy/dialects/mssql/base.py	Thu Nov 08 08:27:56 2012 +0200
+@@ -1417,16 +1417,19 @@
+         C = ischema.key_constraints.alias('C')
+ 
+         # Primary key constraints
+-        s = sql.select([C.c.column_name, TC.c.constraint_type],
++        s = sql.select([C.c.column_name, TC.c.constraint_type, C.c.constraint_name],
+             sql.and_(TC.c.constraint_name == C.c.constraint_name,
+                      C.c.table_name == tablename,
+                      C.c.table_schema == owner)
+         )
+         c = connection.execute(s)
++        constraint_name = None
+         for row in c:
+             if 'PRIMARY' in row[TC.c.constraint_type.name]:
+                 pkeys.append(row[0])
+-        return {'constrained_columns': pkeys, 'name': None}
++                if constraint_name is None:
++                    constraint_name = row[C.c.constraint_name.name]
++        return {'constrained_columns': pkeys, 'name': constraint_name}
+ 
+     @reflection.cache
+     @_db_plus_owner

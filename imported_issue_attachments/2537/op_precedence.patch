@@ -1,0 +1,31 @@
+diff -r 7ecb9cae57f5 lib/sqlalchemy/sql/operators.py
+--- a/lib/sqlalchemy/sql/operators.py	Thu Jul 19 09:49:36 2012 -0400
++++ b/lib/sqlalchemy/sql/operators.py	Sun Jul 22 10:13:00 2012 -0400
+@@ -536,8 +536,8 @@
+ _associative = _commutative.union([concat_op, and_, or_])
+ 
+ 
+-_smallest = symbol('_smallest')
+-_largest = symbol('_largest')
++_smallest = symbol('_smallest', canonical=-100)
++_largest = symbol('_largest', canonical=100)
+ 
+ _PRECEDENCE = {
+     from_: 15,
+@@ -571,12 +571,12 @@
+     inv: 5,
+     and_: 3,
+     or_: 2,
+-    comma_op: -1,
++    comma_op: _smallest - 1,
+     collate: 7,
+-    as_: -1,
++    as_: _smallest - 1,
+     exists: 0,
+-    _smallest: -1000,
+-    _largest: 1000
++    _smallest: _smallest,
++    _largest: _largest
+ }
+ 
+ def is_precedent(operator, against):

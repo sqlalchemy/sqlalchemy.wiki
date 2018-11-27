@@ -1,0 +1,106 @@
+diff --git a/lib/sqlalchemy/orm/query.py b/lib/sqlalchemy/orm/query.py
+index 5912379..5d761ed 100644
+--- a/lib/sqlalchemy/orm/query.py
++++ b/lib/sqlalchemy/orm/query.py
+@@ -90,11 +90,32 @@ class Query(object):
+         self._polymorphic_adapters = {}
+         self._set_entities(entities)
+ 
++    def _handle_relation_entity(self, entity):
++        """
++        If this entity is a many-to-one relation, translate it into the actual
++        class entity and add the appropriate joins to this query. Note that
++        the joins need to be deferred until after all entities are added so
++        that _setup_aliasizers can properly prepare mappers entities.
++        """
++        try:
++            # Is there a better way to test if ``entity`` is a Relation?
++            direction = entity.property.direction.name
++        except AttributeError:
++            return entity
++        else:
++            if direction == 'MANYTOONE':
++                if not hasattr(self, '_defer_joins'):
++                    self._defer_joins = []
++                self._defer_joins.append(entity)
++                # Return the class which this relation points to.
++                return entity.property.mapper.class_
++
+     def _set_entities(self, entities, entity_wrapper=None):
+         if entity_wrapper is None:
+             entity_wrapper = _QueryEntity
+         self._entities = []
+         for ent in util.to_list(entities):
++            ent = self._handle_relation_entity(ent)
+             entity_wrapper(self, ent)
+ 
+         self._setup_aliasizers(self._entities)
+@@ -126,6 +147,11 @@ class Query(object):
+                     d[entity] = (mapper, adapter, selectable, is_aliased_class, with_polymorphic)
+                 ent.setup_entity(entity, *d[entity])
+ 
++        if hasattr(self, '_defer_joins'):
++            for join_on in self._defer_joins:
++                self._join_in_place(join_on, outerjoin=False, create_aliases=False, from_joinpoint=False)
++            self._defer_joins = []
++
+     def __mapper_loads_polymorphically_with(self, mapper, adapter):
+         for m2 in mapper._with_polymorphic_mappers:
+             self._polymorphic_adapters[m2] = adapter
+@@ -578,6 +604,8 @@ class Query(object):
+     def add_entity(self, entity, alias=None):
+         """add a mapped entity to the list of result columns to be returned."""
+ 
++        entity = self._handle_relation_entity(entity)
++
+         if alias is not None:
+             entity = aliased(entity, alias)
+ 
+@@ -939,6 +967,9 @@ class Query(object):
+         format with which to form the actual JOIN constructs.
+         
+         """
++        self._join_in_place(keys, outerjoin, create_aliases, from_joinpoint)
++
++    def _join_in_place(self, keys, outerjoin, create_aliases, from_joinpoint):
+         self._polymorphic_adapters = self._polymorphic_adapters.copy()
+ 
+         if not from_joinpoint:
+diff --git a/test/orm/test_query.py b/test/orm/test_query.py
+index 6982cc7..68911d6 100644
+--- a/test/orm/test_query.py
++++ b/test/orm/test_query.py
+@@ -2730,6 +2730,33 @@ class MixedEntitiesTest(QueryTest, AssertsCompiledSQL):
+         assert q.all() == expected
+         sess.expunge_all()
+ 
++class HandleRelationTest(QueryTest, AssertsCompiledSQL):
++
++    def test_basic(self):
++        sess = create_session()
++
++        eq_(
++            sess.query(Address, Address.user).all(),
++            sess.query(Address, User).join(Address.user).all()
++        )
++
++    def test_filter(self):
++        sess = create_session()
++
++        eq_(
++            sess.query(Address.user).filter(Address.id == 5).all(),
++            sess.query(User).join(Address.user).filter(Address.id == 5).all()
++        )
++
++    def test_add_entity(self):
++        sess = create_session()
++
++        eq_(
++            sess.query(Address).add_entity(Address.user).all(),
++            sess.query(Address, User).join(Address.user).all()
++        )
++ 
++
+ class ImmediateTest(_fixtures.FixtureTest):
+     run_inserts = 'once'
+     run_deletes = None

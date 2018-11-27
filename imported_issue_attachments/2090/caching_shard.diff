@@ -1,0 +1,36 @@
+diff -r 3861c784aa8a examples/beaker_caching/caching_query.py
+--- a/examples/beaker_caching/caching_query.py	Sat Mar 05 12:19:40 2011 -0500
++++ b/examples/beaker_caching/caching_query.py	Sun Mar 06 13:17:43 2011 -0500
+@@ -101,9 +101,9 @@
+         cache, cache_key = _get_cache_parameters(self)
+         cache.put(cache_key, value)
+ 
+-def query_callable(manager):
++def query_callable(manager, query_cls=CachingQuery):
+     def query(*arg, **kw):
+-        return CachingQuery(manager, *arg, **kw)
++        return query_cls(manager, *arg, **kw)
+     return query
+ 
+ def _get_cache_parameters(query):
+diff -r 3861c784aa8a lib/sqlalchemy/ext/horizontal_shard.py
+--- a/lib/sqlalchemy/ext/horizontal_shard.py	Sat Mar 05 12:19:40 2011 -0500
++++ b/lib/sqlalchemy/ext/horizontal_shard.py	Sun Mar 06 13:17:43 2011 -0500
+@@ -23,7 +23,8 @@
+ 
+ 
+ class ShardedSession(Session):
+-    def __init__(self, shard_chooser, id_chooser, query_chooser, shards=None, **kwargs):
++    def __init__(self, shard_chooser, id_chooser, query_chooser, shards=None, 
++                 query_cls=ShardedQuery, **kwargs):
+         """Construct a ShardedSession.
+ 
+         :param shard_chooser: A callable which, passed a Mapper, a mapped instance, and possibly a
+@@ -51,7 +52,6 @@
+         self.query_chooser = query_chooser
+         self.__binds = {}
+         self._mapper_flush_opts = {'connection_callable':self.connection}
+-        self._query_cls = ShardedQuery
+         if shards is not None:
+             for k in shards:
+                 self.bind_shard(k, shards[k])

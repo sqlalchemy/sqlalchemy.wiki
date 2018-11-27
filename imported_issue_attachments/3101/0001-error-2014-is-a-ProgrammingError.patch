@@ -1,0 +1,25 @@
+From b647d92c00aaa29496750f6d4eb9b3715de611a0 Mon Sep 17 00:00:00 2001
+From: Mike Lundy <mike@fluffypenguin.org>
+Date: Tue, 20 Aug 2013 15:35:51 -0700
+Subject: [PATCH] error 2014 is a ProgrammingError
+
+---
+ lib/sqlalchemy/dialects/mysql/base.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/lib/sqlalchemy/dialects/mysql/base.py b/lib/sqlalchemy/dialects/mysql/base.py
+index 095cc6f..2844278 100644
+--- a/lib/sqlalchemy/dialects/mysql/base.py
++++ b/lib/sqlalchemy/dialects/mysql/base.py
+@@ -2004,7 +2004,7 @@ class MySQLDialect(default.DefaultDialect):
+         return [row['data'][0:row['gtrid_length']] for row in resultset]
+ 
+     def is_disconnect(self, e, connection, cursor):
+-        if isinstance(e, self.dbapi.OperationalError):
++        if isinstance(e, (self.dbapi.OperationalError, self.dbapi.ProgrammingError)):
+             return self._extract_error_code(e) in \
+                         (2006, 2013, 2014, 2045, 2055)
+         elif isinstance(e, self.dbapi.InterfaceError):
+-- 
+1.8.3.2
+

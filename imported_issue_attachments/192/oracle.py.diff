@@ -1,0 +1,56 @@
+Index: oracle.py
+===================================================================
+--- oracle.py	(revision 1553)
++++ oracle.py	(working copy)
+@@ -4,9 +4,8 @@
+ # This module is part of SQLAlchemy and is released under
+ # the MIT License: http://www.opensource.org/licenses/mit-license.php
+ 
+-
+ import sys, StringIO, string
+-
++from types import UnicodeType
+ import sqlalchemy.util as util
+ import sqlalchemy.sql as sql
+ import sqlalchemy.engine as engine
+@@ -122,9 +121,38 @@
+     def dbapi(self):
+         return self.module
+ 
++    def convert_compiled_params(self, parameters):
++        # cx_Oracle does not accept unicode parameters
++        parameters= super(OracleDialect,
++                          self).convert_compiled_params(parameters)
++        if not self.convert_unicode:
++            return parameters
++        def _str(v):
++            if type(v)==UnicodeType:
++                return v.encode(self.encoding)
++            elif isinstance(v,list):
++                return map(_str,v)
++            elif isinstance(v,dict):
++                items = [(k,_str(vv)) for (k,vv) in v.items()]
++                return dict(items)
++            return v
++        return _str(parameters)
++
++                
+     def create_connect_args(self, url):
+-        opts = url.translate_connect_args([None, 'dsn', 'user', 'password'])
+-        opts['threaded'] = self.threaded
++        if url.database:
++            # if we have a database, so we have a remote host
++            port = url.port or 1521
++            dsn = self.module.makedsn(url.host,port,url.database)
++        else:
++            # we hav a local tnsname
++            dsn = url.host
++        opts = dict(
++            user=url.username,
++            password=url.password,
++            dsn = dsn,
++            threaded = self.threaded
++            )
+         return ([], opts)
+         
+     def type_descriptor(self, typeobj):

@@ -1,0 +1,36 @@
+Index: lib/sqlalchemy/sql/expression.py
+===================================================================
+--- lib/sqlalchemy/sql/expression.py	(revision 3625)
++++ lib/sqlalchemy/sql/expression.py	(working copy)
+@@ -1222,21 +1222,24 @@
+         return self._in_impl(operators.in_op, operators.notin_op, *other)
+ 
+     def _in_impl(self, op, negate_op, *other):
++        if len(other) == 1:
++            o = other[0]
++            if isinstance(o, (list,tuple)):
++                other = o
++            elif not _is_literal(o) and not isinstance( o, _CompareMixin):
++                assert isinstance(o, Selectable)
++                return self.__compare( op, o, negate=negate_op)   #single selectable
++                
+         if len(other) == 0:
+             return _Grouping(case([(self.__eq__(None), text('NULL'))], else_=text('0')).__eq__(text('1')))
+         elif len(other) == 1:
+-            o = other[0]
+-            if _is_literal(o) or isinstance( o, _CompareMixin):
+-                return self.__eq__( o)    #single item -> ==
+-            else:
+-                assert isinstance(o, Selectable)
+-                return self.__compare( op, o, negate=negate_op)   #single selectable
++            return self.__eq__(other[0])    #single item -> ==
+ 
+         args = []
+         for o in other:
+             if not _is_literal(o):
+                 if not isinstance( o, _CompareMixin):
+-                    raise exceptions.InvalidRequestError( "in() function accepts either non-selectable values, or a single selectable: "+repr(o) )
++                    raise exceptions.InvalidRequestError( "in() function accepts either a list of non-selectable values, or a selectable: "+repr(o) )
+             else:
+                 o = self._bind_param(o)
+             args.append(o)

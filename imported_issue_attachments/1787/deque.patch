@@ -1,0 +1,104 @@
+exporting patches:
+# HG changeset patch
+# User Jon Nelson <jnelson@jamponi.net>
+# Date 1272491760 18000
+# Node ID cb4e675d0e877a3b30a2657c645e1a2e1ef84b3c
+# Parent  1826de369564ea5e32a5a1e6e5acebabc0fa4a13
+- correct a thinko in BufferedRowResultProxy._fetchmany_impl
+- expand the size table in BufferedRowResultProxy to include 250, 500
+  and 1000
+- use collections.deque in BufferedRowResultProxy for speed
+
+diff -r 1826de369564 -r cb4e675d0e87 lib/sqlalchemy/engine/base.py
+--- a/lib/sqlalchemy/engine/base.py	Wed Apr 28 16:16:56 2010 -0400
++++ b/lib/sqlalchemy/engine/base.py	Wed Apr 28 16:56:00 2010 -0500
+@@ -23,6 +23,7 @@
+ from itertools import izip
+ from sqlalchemy import exc, schema, util, types, log
+ from sqlalchemy.sql import expression
++import collections
+ 
+ class Dialect(object):
+     """Define the behavior of a specific database and DB-API combination.
+@@ -2303,16 +2304,19 @@
+     # value in the list for the buffer size until the max
+     # is reached
+     size_growth = {
+-        1 : 5,
+-        5 : 10,
++         1 : 5,
++         5 : 10,
+         10 : 20,
+         20 : 50,
+-        50 : 100
++        50 : 100,
++       100 : 250,
++       250 : 500,
++       500 : 1000,
+     }
+ 
+     def __buffer_rows(self):
+         size = getattr(self, '_bufsize', 1)
+-        self.__rowbuffer = self.cursor.fetchmany(size)
++        self.__rowbuffer = collections.deque( self.cursor.fetchmany(size) )
+         self._bufsize = self.size_growth.get(size, size)
+ 
+     def _fetchone_impl(self):
+@@ -2322,9 +2326,11 @@
+             self.__buffer_rows()
+             if len(self.__rowbuffer) == 0:
+                 return None
+-        return self.__rowbuffer.pop(0)
++        return self.__rowbuffer.popleft()
+ 
+     def _fetchmany_impl(self, size=None):
++        if size is None:
++            return self.fetchall()
+         result = []
+         for x in range(0, size):
+             row = self._fetchone_impl()
+@@ -2334,8 +2340,9 @@
+         return result
+ 
+     def _fetchall_impl(self):
+-        ret = self.__rowbuffer + list(self.cursor.fetchall())
+-        self.__rowbuffer[:] = []
++        self.__rowbuffer.extend(self.cursor.fetchall())
++        ret = self.__rowbuffer
++        self.__rowbuffer = collections.deque()
+         return ret
+ 
+ class FullyBufferedResultProxy(ResultProxy):
+# HG changeset patch
+# User Jon Nelson <jnelson@jamponi.net>
+# Date 1272491903 18000
+# Node ID 94a5a1953b36b38e012e5786da90c596fa4c2161
+# Parent  cb4e675d0e877a3b30a2657c645e1a2e1ef84b3c
+- use dequeu in FullyBufferedResultProxy as well
+
+diff -r cb4e675d0e87 -r 94a5a1953b36 lib/sqlalchemy/engine/base.py
+--- a/lib/sqlalchemy/engine/base.py	Wed Apr 28 16:56:00 2010 -0500
++++ b/lib/sqlalchemy/engine/base.py	Wed Apr 28 16:58:23 2010 -0500
+@@ -2358,11 +2358,11 @@
+         self.__rowbuffer = self._buffer_rows()
+ 
+     def _buffer_rows(self):
+-        return self.cursor.fetchall()
++        return collections.deque( self.cursor.fetchall() )
+         
+     def _fetchone_impl(self):
+         if self.__rowbuffer:
+-            return self.__rowbuffer.pop(0)
++            return self.__rowbuffer.popleft()
+         else:
+             return None
+ 
+@@ -2377,7 +2377,7 @@
+ 
+     def _fetchall_impl(self):
+         ret = self.__rowbuffer
+-        self.__rowbuffer = []
++        self.__rowbuffer = collections.deque()
+         return ret
+ 
+ class BufferedColumnRow(RowProxy):

@@ -1,0 +1,1189 @@
+diff -r 26f423a667ca doc/build/core/tutorial.rst
+--- a/doc/build/core/tutorial.rst	Tue Oct 26 16:12:04 2010 -0400
++++ b/doc/build/core/tutorial.rst	Thu Oct 28 13:59:29 2010 +0800
+@@ -1164,6 +1164,30 @@
+     COMMIT
+     {stop}<sqlalchemy.engine.base.ResultProxy object at 0x...>
+ 
++Updates from JOINs
++------------------
++
++Some dialects (currently MySQL, MSSQL and Postgresql) can update directly from joins with other tables. Form example here is an update that implicity joins ``T`` to ``S``::
++
++  T.update().values({T.c.col:S.c.col1+S.c.col2}).where(T.c.id == S.c.id)
++
++of course you can join to a ``select`` statement if you create an alias for it::
++
++  S1=select([S.c.id,(S.c.col1+S.c.col2).label('sum')]).alias()
++  T.update(T.c.id==S1.c.id,values={T.c.col:S1.c.sum})
++  
++MySQL also permits you to update against a join object (inner or outer)::
++
++  update(join(T,S,S.id == T.id)).values({T.c.col:S.c.col1 + S.c.col2})
++  
++Note that if the table to be updated is much larger than the source table
++then these methods are much more efficent than using a select such as::
++
++  T.update().values({T.c.col:select([S.c.col]).where(S.c.id==T.c.id)})
++  
++since this method updates *all* columns of the T table not just those with an active join.
++
++  
+ Deletes
+ ========
+ 
+diff -r 26f423a667ca lib/sqlalchemy/dialects/mssql/base.py
+--- a/lib/sqlalchemy/dialects/mssql/base.py	Tue Oct 26 16:12:04 2010 -0400
++++ b/lib/sqlalchemy/dialects/mssql/base.py	Thu Oct 28 13:59:29 2010 +0800
+@@ -73,6 +73,18 @@
+ support is available through the ``ROW_NUMBER OVER`` construct. 
+ For versions below 2005, LIMIT with OFFSET usage will fail.
+ 
++UPDATE Support
++--------------
++
++MSSQL UPDATE can now update with values taken directly from other tables::
++
++  T.update().values({T.c.col:S.c.col1+S.c.col2}).where(T.c.id == S.c.id)
++
++or use a select object directly (remember to alias)::
++
++  S1=select([S.c.id,(S.c.col1+S.c.col2).label('sum')]).alias()
++  T.update(T.c.id==S1.c.id,values={T.c.col:S1.c.sum})
++  
+ Nullability
+ -----------
+ MSSQL has support for three levels of column nullability. The default
+@@ -886,7 +898,41 @@
+             return " ORDER BY " + order_by
+         else:
+             return ""
++            
++    def visit_update(self, update_stmt):
++        selectables=sql_util.find_update_selectables(update_stmt)
++        
++        self.stack.append({'from': [update_stmt.table]+list(selectables)})
+ 
++        self.isupdate = True
++        colparams = self._get_colparams(update_stmt)
++
++        text = "UPDATE " + self.preparer.format_table(update_stmt.table)
++        
++        text += ' SET ' + \
++                ', '.join(
++                        self.preparer.quote(c[0].name, c[0].quote) + '=' + c[1]
++                      for c in colparams
++                )
++
++        if selectables:
++            text += ' FROM '+ ','.join(self.process(t,asfrom=True) for t in selectables)
++
++        if update_stmt._returning:
++            self.returning = update_stmt._returning
++            if self.returning_precedes_values:
++                text += " " + self.returning_clause(update_stmt, update_stmt._returning)
++                
++        if update_stmt._whereclause is not None:
++            text += " WHERE " + self.process(update_stmt._whereclause)
++
++        if self.returning and not self.returning_precedes_values:
++            text += " " + self.returning_clause(update_stmt, update_stmt._returning)
++            
++        self.stack.pop(-1)
++
++        return text
++        
+ class MSSQLStrictCompiler(MSSQLCompiler):
+     """A subclass of MSSQLCompiler which disables the usage of bind
+     parameters where not allowed natively by MS-SQL.
+diff -r 26f423a667ca lib/sqlalchemy/dialects/mysql/__init__.py
+--- a/lib/sqlalchemy/dialects/mysql/__init__.py	Tue Oct 26 16:12:04 2010 -0400
++++ b/lib/sqlalchemy/dialects/mysql/__init__.py	Thu Oct 28 13:59:29 2010 +0800
+@@ -11,7 +11,7 @@
+     MEDIUMINT, MEDIUMTEXT, NCHAR, \
+     NVARCHAR, NUMERIC, SET, SMALLINT, REAL, TEXT, TIME, TIMESTAMP, \
+     TINYBLOB, TINYINT, TINYTEXT,\
+-    VARBINARY, VARCHAR, YEAR, dialect
++    VARBINARY, VARCHAR, YEAR, dialect, group_concat
+     
+ __all__ = (
+ 'BIGINT', 'BINARY', 'BIT', 'BLOB', 'BOOLEAN', 'CHAR', 'DATE', 'DATETIME', 'DECIMAL', 'DOUBLE',
+diff -r 26f423a667ca lib/sqlalchemy/dialects/mysql/base.py
+--- a/lib/sqlalchemy/dialects/mysql/base.py	Tue Oct 26 16:12:04 2010 -0400
++++ b/lib/sqlalchemy/dialects/mysql/base.py	Thu Oct 28 13:59:29 2010 +0800
+@@ -153,7 +153,34 @@
+ * UPDATE with LIMIT::
+ 
+     update(..., mysql_limit=10)
+-
++    
++* GROUP_CONCAT:
++    This method has an idiosyncratic syntax see the `Link MySQL reference <http://dev.mysql.com/doc/refman/5.0/en/group-by-functions.html#function_group-concat>`_::
++    
++        select([address.c.user_id,
++            group_concat(address.c.email_address,
++            distinct=True,order_by=address.c.email_address.desc(),
++            separator=';').label('emails')
++            ]).group_by(address.c.user_id)
++    
++* UPDATE from other tables:
++    MySQL UPDATE can update tables with values taken directly from other tables::
++
++        table.update().values({table.c.col:otable.c.col1+otable.c.col2}).\\
++           where(table.c.id == otable.c.id)
++
++    or use a select object directly::
++
++        S=select([otable.c.id,(otable.c.col1+otable.c.col2).label('sum')]).alias()
++        table.update(table.c.id==S.c.id,values={table.c.col:S.c.sum})   
++    
++    The abouve two methods work with MSSQL and Postresql databases too but MySQL also 
++    permits you to update against a join object (inner or outer)
++    (join clauses currently have no update method)::
++
++        update(join(table,otable,otable.id == table.id)).\\
++          values({table.c.col:otable.c.col1 + otable.c.col2})
++    
+ Troubleshooting
+ ---------------
+ 
+@@ -171,6 +198,7 @@
+ from sqlalchemy.sql import operators as sql_operators
+ from sqlalchemy.sql import functions as sql_functions
+ from sqlalchemy.sql import compiler
++from sqlalchemy.sql import util as sql_util
+ from array import array as _array
+ 
+ from sqlalchemy.engine import reflection
+@@ -1232,13 +1260,15 @@
+             return ' \n LIMIT %s' % (limit,)
+ 
+     def visit_update(self, update_stmt):
+-        self.stack.append({'from': set([update_stmt.table])})
+-
++        selectables=[update_stmt.table]+list(sql_util.find_update_selectables(update_stmt))
++        self.stack.append({'from': selectables})
+         self.isupdate = True
++        target=[self.process(t,asfrom=True) for t in selectables]
+         colparams = self._get_colparams(update_stmt)
+ 
+-        text = "UPDATE " + self.preparer.format_table(update_stmt.table) + \
+-                " SET " + ', '.join(["%s=%s" % (self.preparer.format_column(c[0]), c[1]) for c in colparams])
++        text = "UPDATE " + ','.join(target) + \
++                " SET " + ', '.join(["%s=%s" % (self.preparer.format_column(c[0]), c[1]) 
++                                                for c in colparams])
+ 
+         if update_stmt._whereclause is not None:
+             text += " WHERE " + self.process(update_stmt._whereclause)
+@@ -1251,6 +1281,20 @@
+ 
+         return text
+ 
++    def visit_group_concat_func(self,concat_func,**kwargs):
++        distinct='DISTINCT ' if concat_func._distinct else ''
++        cols=self.process(concat_func.clause_expr,**kwargs)
++        # MySQL doesn't like the braces...
++        if cols.startswith('(') and cols.endswith(')'):
++            cols=cols[1:-1]
++        ret='GROUP_CONCAT(%s%s''' % (distinct,cols)
++        if concat_func.order_by is not None:
++            ret += (' ORDER BY %s' % ','.join(self.process(c) for c in concat_func.order_by))
++        if concat_func.separator is not None:
++            ret += (' SEPARATOR %s' % repr(concat_func.separator))
++        return ret+')'
++
++        
+ # ug.  "InnoDB needs indexes on foreign keys and referenced keys [...].
+ #       Starting with MySQL 4.1.2, these indexes are created automatically.
+ #       In older versions, the indexes must be created explicitly or the
+@@ -2538,3 +2582,20 @@
+ 
+     return re.compile(regex, re.I | re.UNICODE)
+ 
++
++from sqlalchemy.sql.expression import Function
++class group_concat(Function):
++    def __init__(self,*clauses,**kwargs):
++        if not clauses:
++             raise exc.ArgumentError(
++               "you haven't specified any columns to concatenate")
++        kwargs.setdefault('type_',sqltypes.String)
++        Function.__init__(self, 'group_concat',*clauses,**kwargs)
++        self.order_by = kwargs.get('order_by')
++        if self.order_by is not None and not hasattr(self.order_by,'__iter__'):
++            self.order_by=[self.order_by]
++        self.separator = kwargs.get('separator')
++        if not (self.separator is None or isinstance(self.separator,basestring)):
++            raise exc.ArgumentError("separator must be a string");
++        self._distinct = not not kwargs.get('distinct',False)# make a boolean
++
+diff -r 26f423a667ca lib/sqlalchemy/dialects/mysql/zxjdbc.py
+--- a/lib/sqlalchemy/dialects/mysql/zxjdbc.py	Tue Oct 26 16:12:04 2010 -0400
++++ b/lib/sqlalchemy/dialects/mysql/zxjdbc.py	Thu Oct 28 13:59:29 2010 +0800
+@@ -92,7 +92,7 @@
+     def _extract_error_code(self, exception):
+         # e.g.: DBAPIError: (Error) Table 'test.u2' doesn't exist
+         # [SQLCode: 1146], [SQLState: 42S02] 'DESCRIBE `u2`' ()
+-        m = re.compile(r"\[SQLCode\: (\d+)\]").search(str(exception.orig.args))
++        m = re.compile(r"\[SQLCode\: (\d+)\]").search(str(exception.args))
+         c = m.group(1)
+         if c:
+             return int(c)
+diff -r 26f423a667ca lib/sqlalchemy/dialects/postgresql/base.py
+--- a/lib/sqlalchemy/dialects/postgresql/base.py	Tue Oct 26 16:12:04 2010 -0400
++++ b/lib/sqlalchemy/dialects/postgresql/base.py	Thu Oct 28 13:59:29 2010 +0800
+@@ -83,6 +83,18 @@
+ 
+   Index('my_index', my_table.c.id, postgresql_where=tbl.c.value > 10)
+ 
++UPDATE Support
++--------------
++
++PostgreSQL UPDATE can now update with values taken directly from other tables::
++
++  table.update().values({table.c.col:otable.c.col1+otable.c.col2}).\\
++       where(table.c.id == otable.c.id)
++
++or use construct a select object directly (remember to alias)::
++
++  S=select([otable.c.id,(otable.c.col1+otable.c.col2).label('sum')]).alias()
++  table.update(table.c.id==S.c.id,values={table.c.col:S.c.sum})
+ """
+ 
+ import re
+@@ -453,6 +465,40 @@
+         return "EXTRACT(%s FROM %s)" % (
+             field, self.process(expr))
+ 
++    def visit_update(self, update_stmt):
++        selectables=sql_util.find_update_selectables(update_stmt)
++        
++        self.stack.append({'from': [update_stmt.table]+list(selectables)})
++
++        self.isupdate = True
++        colparams = self._get_colparams(update_stmt)
++
++        text = "UPDATE " + self.preparer.format_table(update_stmt.table)
++        
++        text += ' SET ' + \
++                ', '.join(
++                        self.preparer.quote(c[0].name, c[0].quote) + '=' + c[1]
++                      for c in colparams
++                )
++
++        if selectables:
++            text += ' FROM '+ ','.join(self.process(t,asfrom=True) for t in selectables)
++
++        if update_stmt._returning:
++            self.returning = update_stmt._returning
++            if self.returning_precedes_values:
++                text += " " + self.returning_clause(update_stmt, update_stmt._returning)
++                
++        if update_stmt._whereclause is not None:
++            text += " WHERE " + self.process(update_stmt._whereclause)
++
++        if self.returning and not self.returning_precedes_values:
++            text += " " + self.returning_clause(update_stmt, update_stmt._returning)
++            
++        self.stack.pop(-1)
++
++        return text
++
+ class PGDDLCompiler(compiler.DDLCompiler):
+     def get_column_specification(self, column, **kwargs):
+         colspec = self.preparer.format_column(column)
+diff -r 26f423a667ca lib/sqlalchemy/sql/util.py
+--- a/lib/sqlalchemy/sql/util.py	Tue Oct 26 16:12:04 2010 -0400
++++ b/lib/sqlalchemy/sql/util.py	Thu Oct 28 13:59:29 2010 +0800
+@@ -704,3 +704,74 @@
+     def __setstate__(self, state):
+         self.__dict__.update(state)
+         self.columns = util.PopulateDict(self._locate_col)
++
++# we can't use find_tables since we 
++# don't want to traverse the children of Select statements
++#from sqlalchemy.sql.util import find_tables
++def recurseClauseElement(ce,f,**opts):
++    if not f(ce): return
++    for c in ce.get_children(**opts):
++        if isinstance(c,sql.ClauseElement):
++            recurseClauseElement(c,f,**opts)
++
++
++
++def find_update_selectables(update_stmt):
++    selectables=set()
++    # search for tables in the values part of UPDATE
++    # skip over SELECT objects
++    # TODO: poss. use if getattr(ce,'__visit_name__',None) == 'select':
++    # instead of if isinstance(ce,Select): e.g. Column <- ColumnClause TableClause
++
++    def findtables(ce):
++        if isinstance(ce,sql.Select):
++            # don't recurse into select 
++            # (it's already implicitly correlated by MySQL and Postgresql)
++            return False # done
++        elif isinstance(ce,schema.Column):
++            if ce.table is not update_stmt.table:
++                selectables.add(ce.table)
++            return False # done
++        elif isinstance(ce,schema.Table) and ce is not update_stmt.table:
++            selectables.add(ce)
++            return False # done
++        return True
++
++        
++    def findselects(ce):
++        if isinstance(ce,sql.FromClause) and ce is not update_stmt.table:
++            # pickup aliases
++            if not isinstance(ce,schema.Table) and not isinstance(ce,sql.Alias):
++                raise exc.CompileError(
++                "selectable (%s) must have an alias: try using the alias() method" % ce)
++            selectables.add(ce)
++            return False # done
++        elif isinstance(ce,schema.Column):
++            return findselects(ce.table)# work up
++        return True
++
++    if update_stmt.parameters is not None:
++        for v in update_stmt.parameters.itervalues():
++            if isinstance(v,sql.ClauseElement):
++                recurseClauseElement(v,findtables)
++
++    if update_stmt._whereclause is not None:
++        recurseClauseElement(update_stmt._whereclause,findselects)
++
++    if not isinstance(update_stmt.table,schema.Table):
++        # Join Clause
++        st=set()
++        def findtables(ce):
++            if isinstance(ce,schema.Column):
++                st.add(ce.table)
++                return False
++            elif isinstance(ce,schema.Table):
++                st.add(ce)
++                return False
++            return True
++        recurseClauseElement(update_stmt.table,findtables)
++        # don't want multiple joins
++        selectables = selectables - st
++
++    return selectables
++
+diff -r 26f423a667ca test/dialect/test_mssql.py
+--- a/test/dialect/test_mssql.py	Tue Oct 26 16:12:04 2010 -0400
++++ b/test/dialect/test_mssql.py	Thu Oct 28 13:59:29 2010 +0800
+@@ -1622,3 +1622,251 @@
+         stream = fp.read(len)
+         fp.close()
+         return stream
++class UpdateMixIn(object):
++    @classmethod  
++    def teardown_class(cls):
++        #print 'dropping tables',[t for t in metadata.tables]
++        metadata.drop_all()
++        #print 'done'
++    NUM=0# -1 fails!
++    @classmethod
++    def setup_class(cls):
++        global metadata,target,desc,pub
++        metadata = MetaData(testing.db)
++
++        target=Table('target',metadata,
++            Column('locus',String(11),primary_key=True),
++            Column('description',String(256)),
++            Column('num',Integer,default=cls.NUM))
++
++        desc=Table('description',metadata,
++            Column('locus',String(11),ForeignKey(target.c.locus),
++                primary_key=True),
++            Column('summary',String(32)),
++            Column('verbose',String(128)),# mssql barfs using Text summary +':'+verbose
++            Column('count1',Integer),
++            Column('count2',Integer)
++            )
++        pub=Table('publications',metadata,
++            Column('locus',String(11),ForeignKey(target.c.locus)),
++            Column('pubid',Integer),
++            UniqueConstraint('locus','pubid')
++            )
++        metadata.drop_all(checkfirst=True)
++        metadata.create_all()
++        cls._load_tabledata()
++    # #rows in our test tables
++    LARGE=200
++    NPUBS=15
++    loci=['At1G%3.3d00.1' % n for n in range(LARGE)]
++    
++    @classmethod   
++    def _load_tabledata(cls):
++        # we use random numbers so that we can't be caught
++        # being too predicatable
++        global SMALL
++        from random import randint
++        r=lambda:randint(0,1000)
++        summary=['protein','tRNA','mRNA','cDNA'] 
++
++        target.insert().execute([dict(locus=l) for l in cls.loci])     
++        loc=[]
++        while len(loc)<2:
++            loc=[l for l in cls.loci if randint(0,10) > 6]
++        
++        SMALL=len(loc)
++        desc.insert().execute([dict(locus=l,summary=summary[idx % len(summary)]
++            ,verbose=l+' has %d'  % r(),count1=r(),count2=r()) 
++                        for idx,l in enumerate(loc)])
++        # try groups
++        def pubids():
++            sid=set()
++            while len(sid)<cls.NPUBS:
++                sid.add(randint(0,5000))
++            return sid
++        pub.insert().execute([dict(locus=l,pubid=id) 
++                        for l in loc for id in pubids()])
++
++    @classmethod
++    def _reload_target(cls):
++        target.update().values({target.c.num:cls.NUM,target.c.description:None}).execute();
++    @classmethod    
++    def _check(cls,rowassert,test_msg):
++        q=select([target]+[col for col in desc.c if not col.primary_key])
++        q=q.select_from(outerjoin(target,desc))
++        nrows=0
++        for row in q.execute():
++            nrows+=1
++            rowassert(row,test_msg)
++        print '%d rows checked' % nrows
++            
++    def create_update_join(self):
++        '''viz: UPDATE (T JOIN S WHERE T.id = S.id) SET T.col=S.col '''
++        s=select([desc.c.locus,(desc.c.summary+':'+desc.c.verbose).label('d2'),
++                 (desc.c.count1+desc.c.count2).label('sum')])
++        s=s.alias('myalias')# must be alias for MySQL otherwise you get 
++                            # 'Every derived tablemust have its own alias' error
++        join_obj=join(target,s,target.c.locus==s.c.locus)
++        q=update(join_obj,values={target.c.description:s.c.d2,target.c.num:s.c.sum})
++        return q
++    # these three work....
++    def create_update_w_select2(self):
++        '''viz: UPDATE T,Selectable SET T.col = Selectable.col WHERE T.id = Selectable.id'''
++        s1=select([pub.c.locus,func.count(pub.c.pubid).label('num2')]).group_by(pub.c.locus)
++        s=s1.alias('myalias')
++        q= target.update().where(target.c.locus==s.c.locus).values({target.c.num:s.c.num2}) 
++        return q,s1 # hack,hack
++    def create_update_w_implicit(self):
++        '''viz: UPDATE T1,T2 SET T1.col=T2.col WHERE T1.id = T2.id'''
++        target_desc=desc.c.summary+':'+ desc.c.verbose
++        num=desc.c.count1+desc.c.count2
++        return target.update(target.c.locus==desc.c.locus,
++            values={target.c.description:target_desc,target.c.num:num})
++    def create_update_w_implicit3(self):
++        j=desc.join(pub,desc.c.locus==pub.c.locus)
++        s1=select([pub.c.locus,func.sum(pub.c.pubid).label('sumpid')]).group_by(pub.c.locus).alias()
++        s=select([desc.c.locus,(desc.c.summary+':'+desc.c.verbose).label('d2'),
++                 ((desc.c.count1-desc.c.count2)).label('sum'),
++                 s1.c.sumpid],desc.c.locus==s1.c.locus)
++        
++
++        s=s.alias('mysuff')
++        return target.update(target.c.locus==s.c.locus,values={target.c.description:'my:'+s.c.d2,target.c.num:s.c.sum+s.c.sumpid})
++    def create_update_w_select(self):
++        '''viz: UPDATE T SET T.col=(SELECT G.col FROM G where G.id = T.id) '''
++        sd=select([desc.c.summary+':'+desc.c.verbose]).where(
++            desc.c.locus==target.c.locus)#.as_scalar()#.limit(1) # don't add as scalar
++        sn=select([desc.c.count1+desc.c.count2]).where(
++            desc.c.locus==target.c.locus)#.limit(1)
++        return target.update().values({
++            target.c.description:sd,
++            target.c.num:  sn
++            })
++    
++    def test_update_w_select(self):
++
++        def update_w_select():
++            q=self.create_update_w_select()
++            r=q.execute()
++            @testing.fails_on('mssql+zxjdbc','rowcount not returned')
++            @testing.fails_on('mssql+pymssql','rowcount not returned')
++            @testing.fails_on('postgresql+zxjdbc','rowcount not returned')
++            @testing.fails_on('mysql+zxjdbc','rowcount not returned')
++            def check_returned_rowcount():
++                print 'expecting %r got %s' % (self.LARGE,r.rowcount)
++                self.assert_(r.rowcount==self.LARGE,
++                "UPDATE using SELECT should (but doesn't) touch all rows in table")
++            check_returned_rowcount()
++            self._check(myassert,"UPDATE with correlated SELECT") 
++
++        def myassert(row,test_msg):
++            self.assert_( row.description is None or row.description == row.summary+':'+row.verbose,
++                test_msg+": update of description column failed")
++            self.assert_( row.num is None or row.num == row.count1+row.count2
++                ,test_msg+": update of num comlumn failed")
++
++        try:
++            self._reload_target()            
++            update_w_select()
++        finally:
++            #meta.drop_all()
++            pass
++    def test_update_implicit(self):    
++        ''' UPDATE T SET T.col = G.col1+G.col2 WHERE T.id = G.id '''
++        def update_w_implicit():
++            q= self.create_update_w_implicit()
++            proxy=q.execute()
++            @testing.fails_on('postgresql+zxjdbc','rowcount not returned')            
++            @testing.fails_on('mysql+zxjdbc','rowcount not returned')
++            @testing.fails_on('mssql+pymssql','rowcount not returned')
++            @testing.fails_on('mssql+zxjdbc','rowcount not returned')
++            def check_returned_rowcount():
++                self.assert_(proxy.rowcount==SMALL,
++                    "UPDATE using SELECT should touch only joined rows")
++            check_returned_rowcount()
++            self._check(myassert,"MySQL implicit join in UPDATE")                
++        def myassert(row,test_msg):
++            self.assert_( row.description is None or row.description == row.summary+':'+row.verbose,
++                test_msg+": update of description column failed")
++            self.assert_( row.num==self.NUM or row.num == row.count1+row.count2,
++                test_msg+": update of num comlumn failed")
++        try:
++            self._reload_target()            
++            update_w_implicit()
++        finally:
++            #meta.drop_all()
++            pass
++    def test_update_implicit3(self):    
++        ''' UPDATE T SET T.col = G.col1+G.col2 WHERE T.id = G.id '''
++        def update_w_implicit3():
++            q= self.create_update_w_implicit3()
++            proxy=q.execute()
++            @testing.fails_on('postgresql+zxjdbc','rowcount not returned')            
++            @testing.fails_on('mysql+zxjdbc','rowcount not returned')
++            @testing.fails_on('mssql+pymssql','rowcount not returned')
++            @testing.fails_on('mssql+zxjdbc','rowcount not returned')
++            def check_returned_rowcount():
++                self.assert_(proxy.rowcount==SMALL,
++                    "UPDATE using SELECT should touch only joined rows")
++            check_returned_rowcount()
++            self._check(myassert,"MySQL implicit join in UPDATE")                
++        def myassert(row,test_msg):
++            def sumid():
++                s1=select([func.sum(pub.c.pubid).label('sumpid')]).group_by(pub.c.locus)
++                s1=s1.where(pub.c.locus==row.locus)
++                sumid=testing.db.execute(s1).fetchone()
++                if sumid is not None: 
++                    sumid=sumid[0]
++                return sumid
++            self.assert_( row.description is None or row.description == 'my:'+ row.summary+':'+row.verbose,
++               test_msg+": update of description column failed")
++            #val=sumid + (row.count1*row.count2)/1000
++            self.assert_( row.num==self.NUM or row.num == sumid() + (row.count1-row.count2),
++                test_msg+": update of num comlumn failed %s != %s" % (row.num,sumid()))
++        try:
++            self._reload_target()            
++            update_w_implicit3()
++        finally:
++            #meta.drop_all()
++            pass
++    def test_update_w_select2(self):
++        def update_w_select2():
++            # slow query for each row
++            def num2(locus):
++                q=s1.where(pub.c.locus==locus)
++                proxy=q.execute()
++                row= proxy.first()
++                return row.num2 if row else None
++
++            def myassert(row,msg):
++                num=num2(row.locus)
++                self.assert_((row.num == num and num == self.NPUBS) or (num is None and row.num ==  self.NUM),msg)
++            q,s1=self.create_update_w_select2()
++            proxy=q.execute()
++            @testing.fails_on('mssql+zxjdbc','rowcount not returned')
++            @testing.fails_on('mssql+pymssql','rowcount not returned')
++            @testing.fails_on('postgresql+zxjdbc','rowcount not returned')
++            @testing.fails_on('mysql+zxjdbc','rowcount not returned')
++            def check_returned_rowcount():
++                self.assert_(proxy.rowcount==SMALL,"UPDATE using SELECT should touch only joined rows")
++            check_returned_rowcount()
++            self._check(myassert,"UPDATE with SELECT")   
++        try:
++            self._reload_target()            
++            update_w_select2()
++        finally:
++            #meta.drop_all()
++            pass  
++
++class MSSQLUpdateTest(UpdateMixIn,TestBase,AssertsCompiledSQL):
++    "Test postgresql update command"
++
++    __only_on__ = 'mssql' 
++    def test_update_w_implicit_compile(self):
++        format = '%(summary_1)s' if testing.db.dialect.paramstyle == 'pyformat' else  '?'
++        self.assert_compile(self.create_update_w_implicit(),(
++         'UPDATE target SET description=(description.summary + %(summary_1)s + description.verbose)'
++         ', num=(description.count1 + description.count2)'
++         ' FROM description WHERE target.locus = description.locus'
++         ).replace('%(summary_1)s',format)); 
++         
+diff -r 26f423a667ca test/dialect/test_mysql.py
+--- a/test/dialect/test_mysql.py	Tue Oct 26 16:12:04 2010 -0400
++++ b/test/dialect/test_mysql.py	Thu Oct 28 13:59:29 2010 +0800
+@@ -1465,3 +1465,304 @@
+ def colspec(c):
+     return testing.db.dialect.ddl_compiler(testing.db.dialect, c.table).get_column_specification(c)
+ 
++from sqlalchemy.dialects.mysql import group_concat
++class UpdateMixIn(object):
++    @classmethod  
++    def teardown_class(cls):
++        metadata.drop_all()
++    @classmethod
++    def setup_class(cls):
++        global metadata,target,desc,pub
++        metadata = MetaData(testing.db)
++
++        target=Table('target',metadata,
++            Column('locus',String(11),primary_key=True),
++            Column('description',String(512)),
++            Column('num',Integer,default=-1))
++
++        desc=Table('description',metadata,
++            Column('locus',String(11),ForeignKey(target.c.locus),
++                primary_key=True),
++            Column('summary',String(32)),
++            Column('verbose',String(128)),# mssql barfs using Text summary +':'+verbose
++            Column('count1',Integer),
++            Column('count2',Integer)
++            )
++        pub=Table('publications',metadata,
++            Column('locus',String(11),ForeignKey(target.c.locus)),
++            Column('pubid',Integer),
++            Column('title',String(64)),
++            Column('idx',Integer),
++            UniqueConstraint('locus','pubid')
++            )
++        metadata.drop_all(checkfirst=True)
++        metadata.create_all()
++        cls._load_tabledata()
++    # #rows in our test tables
++    LARGE=200
++    NPUBS=15
++    loci=['At1G%3.3d00.1' % n for n in range(LARGE)]
++    
++    @classmethod   
++    def _load_tabledata(cls):
++        # we use random numbers so that we can't be caught
++        # being too predictable
++        global SMALL
++        from random import randint
++        r=lambda:randint(0,100000)
++        summary=['protein','tRNA','mRNA','cDNA'] 
++
++        target.insert().execute([dict(locus=l) for l in cls.loci])     
++        loc=[]
++        while len(loc)<2:
++            loc=[l for l in cls.loci if randint(0,10) > 6]
++        
++        SMALL=len(loc)
++        desc.insert().execute([dict(locus=l,summary=summary[idx % len(summary)]
++            ,verbose=l+' has %d'  % r(),count1=r(),count2=r()) 
++                        for idx,l in enumerate(loc)])
++        # try groups
++        def pubids():
++            sid=set()
++            while len(sid)<cls.NPUBS:
++                sid.add(randint(0,5000))
++            return sid
++        pub.insert().execute([dict(locus=l,pubid=id,idx=idx,title=l+':'+str(idx)) 
++                        for l in loc for idx,id in enumerate(pubids())])
++
++    @classmethod
++    def _reload_target(cls):
++        target.update().values({target.c.num:-1,target.c.description:None}).execute();
++    @classmethod    
++    def _check(cls,rowassert,test_msg):
++        q=select([target]+[col for col in desc.c if not col.primary_key])
++        q=q.select_from(outerjoin(target,desc))
++        nrows=0
++        for row in q.execute():
++            nrows+=1
++            rowassert(row,test_msg)
++        print '%d rows checked' % nrows
++            
++    def create_update_join(self):
++        '''viz: UPDATE (T JOIN S WHERE T.id = S.id) SET T.col=S.col '''
++        s=select([desc.c.locus,(desc.c.summary+':'+desc.c.verbose).label('d2'),
++                 (desc.c.count1+desc.c.count2).label('sum')])
++        s=s.alias('myalias')# must be alias for MySQL otherwise you get 
++                            # 'Every derived tablemust have its own alias' error
++        join_obj=join(target,s,target.c.locus==s.c.locus)
++        q=update(join_obj,values={target.c.description:s.c.d2,target.c.num:s.c.sum})
++        return q
++    # these three work....
++    def create_update_w_select2(self):
++        '''viz: UPDATE T,Selectable SET T.col = Selectable.col WHERE T.id = Selectable.id'''
++        s1=select([pub.c.locus,func.count(pub.c.pubid).label('num2'),group_concat(pub.c.locus,'@',pub.c.title,separator='#').label('titles')]).group_by(pub.c.locus)
++        s=s1.alias('myalias')
++        q= target.update().where(target.c.locus==s.c.locus).values({target.c.num:s.c.num2,target.c.description:s.c.titles}) 
++        return q,s1 # hack,hack
++
++    def create_update_w_implicit(self):
++        '''viz: UPDATE T1,T2 SET T1.col=T2.col WHERE T1.id = T2.id'''
++        target_desc=desc.c.summary+':'+ desc.c.verbose
++        num=desc.c.count1+desc.c.count2
++        return target.update(target.c.locus==desc.c.locus,
++            values={target.c.description:target_desc,target.c.num:num})
++    def create_update_w_implicit3(self):
++        j=desc.join(pub,desc.c.locus==pub.c.locus)
++        s1=select([pub.c.locus,func.sum(pub.c.pubid).label('sumpid')]).group_by(pub.c.locus).alias()
++        s=select([desc.c.locus,(desc.c.summary+':'+desc.c.verbose).label('d2'),
++                 ((desc.c.count1-desc.c.count2)).label('sum'),
++                 s1.c.sumpid],desc.c.locus==s1.c.locus)
++        
++
++        s=s.alias('mysuff')
++        return target.update(target.c.locus==s.c.locus,values={target.c.description:'my:'+s.c.d2,target.c.num:s.c.sum+s.c.sumpid})
++    def create_update_w_select(self):
++        '''viz: UPDATE T SET T.col=(SELECT G.col FROM G where G.id = T.id) '''
++        sd=select([desc.c.summary+':'+desc.c.verbose]).where(
++            desc.c.locus==target.c.locus)#.as_scalar()#.limit(1) # don't add as scalar
++        sn=select([desc.c.count1+desc.c.count2]).where(
++            desc.c.locus==target.c.locus)#.limit(1)
++        return target.update().values({
++            target.c.description:sd,
++            target.c.num:  sn
++            })
++    
++    def test_update_w_select(self):
++
++        def update_w_select():
++            q=self.create_update_w_select()
++            r=q.execute()
++            @testing.fails_on('mssql+zxjdbc','rowcount not returned')
++            @testing.fails_on('mssql+pymssql','rowcount not returned')
++            @testing.fails_on('postgresql+zxjdbc','rowcount not returned')
++            @testing.fails_on('mysql+zxjdbc','rowcount not returned')
++            def check_returned_rowcount():
++                print 'expecting %r got %s' % (self.LARGE,r.rowcount)
++                self.assert_(r.rowcount==self.LARGE,
++                "UPDATE using SELECT should (but doesn't) touch all rows in table")
++            check_returned_rowcount()
++            self._check(myassert,"UPDATE with correlated SELECT") 
++
++        def myassert(row,test_msg):
++
++            self.assert_( row.description is None or row.description == row.summary+':'+row.verbose,
++                test_msg+": update of description column failed")
++            self.assert_( row.num is None or row.num == row.count1+row.count2
++                ,test_msg+": update of num comlumn failed")
++
++        try:
++            self._reload_target()            
++            update_w_select()
++        finally:
++            #meta.drop_all()
++            pass
++    def test_update_implicit(self):    
++        ''' UPDATE T SET T.col = G.col1+G.col2 WHERE T.id = G.id '''
++        def update_w_implicit():
++            q= self.create_update_w_implicit()
++            proxy=q.execute()
++            @testing.fails_on('postgresql+zxjdbc','rowcount not returned')            
++            @testing.fails_on('mysql+zxjdbc','rowcount not returned')
++            @testing.fails_on('mssql+pymssql','rowcount not returned')
++            @testing.fails_on('mssql+zxjdbc','rowcount not returned')
++            def check_returned_rowcount():
++                self.assert_(proxy.rowcount==SMALL,
++                    "UPDATE using SELECT should touch only joined rows")
++            check_returned_rowcount()
++            self._check(myassert,"MySQL implicit join in UPDATE")                
++        def myassert(row,test_msg):
++            self.assert_( row.description is None or row.description == row.summary+':'+row.verbose,
++                test_msg+": update of description column failed")
++            self.assert_( row.num==-1 or row.num == row.count1+row.count2,
++                test_msg+": update of num comlumn failed")
++        try:
++            self._reload_target()            
++            update_w_implicit()
++        finally:
++            #meta.drop_all()
++            pass
++    def test_update_implicit3(self):    
++        ''' UPDATE T SET T.col = G.col1+G.col2 WHERE T.id = G.id '''
++
++        def update_w_implicit3():
++            q= self.create_update_w_implicit3()
++            proxy=q.execute()
++            @testing.fails_on('postgresql+zxjdbc','rowcount not returned')            
++            @testing.fails_on('mysql+zxjdbc','rowcount not returned')
++            @testing.fails_on('mssql+pymssql','rowcount not returned')
++            @testing.fails_on('mssql+zxjdbc','rowcount not returned')
++            def check_returned_rowcount():
++                self.assert_(proxy.rowcount==SMALL,
++                    "UPDATE using SELECT should touch only joined rows")
++            check_returned_rowcount()
++            self._check(myassert,"MySQL implicit join in UPDATE")                
++
++        def myassert(row,test_msg):
++            def sumid():
++                s1=select([func.sum(pub.c.pubid).label('sumpid')]).group_by(pub.c.locus)
++                s1=s1.where(pub.c.locus==row.locus)
++                sumid=testing.db.execute(s1).fetchone()
++                if sumid is not None: 
++                    sumid=sumid[0]
++                return sumid
++            self.assert_( row.description is None or row.description == 'my:'+ row.summary+':'+row.verbose,
++               test_msg+": update of description column failed")
++        
++            self.assert_( row.num==-1 or row.num == sumid() + (row.count1-row.count2),
++                test_msg+": update of num comlumn failed %s != %s" % (row.num,sumid()))
++        try:
++            self._reload_target()            
++            update_w_implicit3()
++        finally:
++            #meta.drop_all()
++            pass
++    def test_update_w_select2(self):
++        def update_w_select2():
++            # slow query for each row
++            def num2(locus):
++                q=s1.where(pub.c.locus==locus)
++                proxy=q.execute()
++                row= proxy.first()
++                if row is None: return None,None
++                return row.num2,row.titles
++
++            def myassert(row,msg):
++                num,titles=num2(row.locus)
++                self.assert_((row.num == num and num == self.NPUBS) or (num is None and row.num ==  -1),msg)
++            q,s1=self.create_update_w_select2()
++            proxy=q.execute()
++            @testing.fails_on('mssql+zxjdbc','rowcount not returned')
++            @testing.fails_on('mssql+pymssql','rowcount not returned')
++            @testing.fails_on('postgresql+zxjdbc','rowcount not returned')
++            @testing.fails_on('mysql+zxjdbc','rowcount not returned')
++            def check_returned_rowcount():
++                self.assert_(proxy.rowcount==SMALL,"UPDATE using SELECT should touch only joined rows")
++            check_returned_rowcount()
++            self._check(myassert,"UPDATE with implict join on SELECT")   
++        try:
++            self._reload_target()            
++            update_w_select2()
++        finally:
++            #meta.drop_all()
++            pass  
++
++         
++class UpdateTest(UpdateMixIn,TestBase,AssertsCompiledSQL):
++    "Test MySQL update command"
++
++    __only_on__ = 'mysql'
++    
++    def test_update_join_compile(self): 
++        format = testing.db.dialect.paramstyle == 'format' and '%s' or '?'
++        self.assert_compile(self.create_update_join(),(
++        'UPDATE target INNER JOIN'
++        ' (SELECT description.locus AS locus, concat(concat(description.summary, %s), description.verbose) AS d2'
++        ', description.count1 + description.count2 AS sum FROM description) AS myalias'
++        ' ON target.locus = myalias.locus SET description=myalias.d2, num=myalias.sum').replace('%s',format))    
++
++    def test_update_w_select2_compile(self):
++        format = testing.db.dialect.paramstyle == 'format' and '%s' or '?'
++        self.assert_compile(self.create_update_w_select2()[0],(
++        "UPDATE target,(SELECT publications.locus AS locus, count(publications.pubid) AS num2,"
++        " GROUP_CONCAT(publications.locus, %s, publications.title SEPARATOR '#') AS titles"
++        " FROM publications GROUP BY publications.locus) AS myalias SET description=myalias.titles, num=myalias.num2 WHERE target.locus = myalias.locus").replace('%s',format))
++
++
++    def test_update_w_implicit_compile(self): 
++        format = testing.db.dialect.paramstyle == 'format' and '%s' or '?'
++        self.assert_compile(self.create_update_w_implicit(),(
++        'UPDATE target,description SET description=(concat(concat(description.summary, %s), description.verbose))'
++        ', num=(description.count1 + description.count2) WHERE target.locus = description.locus'
++        ).replace('%s',format));
++
++    def test_update_join(self):
++        def update_w_join():
++            q=self.create_update_join()
++            proxy=q.execute()
++            @testing.fails_on('mysql+zxjdbc','rowcount not returned')
++            def check_returned_rowcount():
++                self.assert_(proxy.rowcount==SMALL,"UPDATE using JOIN should touch joined rows")
++            check_returned_rowcount()
++            self._check(myassert,"MySQL explicit join in UPDATE")   
++            
++        def myassert(row,test_msg):
++            # description and num is untouched or updated
++            self.assert_( row.description is None or row.description == row.summary+':'+row.verbose,
++                test_msg+": update of description column failed")
++            self.assert_( row.num==-1 or row.num == row.count1+row.count2,
++                test_msg+": update of num comlumn failed")
++        try:
++            self._reload_target()            
++            update_w_join()
++        finally:
++            #meta.drop_all()
++            pass
++
++    def test_group_concat(self):
++        gc=group_concat(pub.c.title,separator='#',order_by=pub.c.idx.asc())
++        s=select([pub.c.locus,gc.label('titles')]).group_by(pub.c.locus)
++        for row in s.execute():
++            expecting='#'.join('%s:%d' % (row.locus,i) for i in range(self.NPUBS))
++            self.assert_(row.titles==expecting,
++                    "group_concat row failed expecting: %s got: %s" % (expecting,row.titles))
++
+diff -r 26f423a667ca test/dialect/test_postgresql.py
+--- a/test/dialect/test_postgresql.py	Tue Oct 26 16:12:04 2010 -0400
++++ b/test/dialect/test_postgresql.py	Thu Oct 28 13:59:29 2010 +0800
+@@ -1968,3 +1968,250 @@
+                 matchtable.c.title.match('nutshells'
+                 )))).order_by(matchtable.c.id).execute().fetchall()
+         eq_([1, 3, 5], [r.id for r in results])
++
++class UpdateMixIn(object):
++    @classmethod  
++    def teardown_class(cls):
++        #print 'dropping tables',[t for t in metadata.tables]
++        metadata.drop_all()
++        #print 'done'
++    @classmethod
++    def setup_class(cls):
++        global metadata,target,desc,pub
++        metadata = MetaData(testing.db)
++
++        target=Table('target',metadata,
++            Column('locus',String(11),primary_key=True),
++            Column('description',String(256)),
++            Column('num',Integer,default=-1))
++
++        desc=Table('description',metadata,
++            Column('locus',String(11),ForeignKey(target.c.locus),
++                primary_key=True),
++            Column('summary',String(32)),
++            Column('verbose',String(128)),# mssql barfs using Text summary +':'+verbose
++            Column('count1',Integer),
++            Column('count2',Integer)
++            )
++        pub=Table('publications',metadata,
++            Column('locus',String(11),ForeignKey(target.c.locus)),
++            Column('pubid',Integer),
++            UniqueConstraint('locus','pubid')
++            )
++        metadata.drop_all(checkfirst=True)
++        metadata.create_all()
++        cls._load_tabledata()
++    # #rows in our test tables
++    LARGE=200
++    NPUBS=15
++    loci=['At1G%3.3d00.1' % n for n in range(LARGE)]
++    
++    @classmethod   
++    def _load_tabledata(cls):
++        # we use random numbers so that we can't be caught
++        # being too predicatable
++        global SMALL
++        from random import randint
++        r=lambda:randint(0,100000)
++        summary=['protein','tRNA','mRNA','cDNA'] 
++
++        target.insert().execute([dict(locus=l) for l in cls.loci])     
++        loc=[]
++        while len(loc)<2:
++            loc=[l for l in cls.loci if randint(0,10) > 6]
++        
++        SMALL=len(loc)
++        desc.insert().execute([dict(locus=l,summary=summary[idx % len(summary)]
++            ,verbose=l+' has %d'  % r(),count1=r(),count2=r()) 
++                        for idx,l in enumerate(loc)])
++        # try groups
++        def pubids():
++            sid=set()
++            while len(sid)<cls.NPUBS:
++                sid.add(randint(0,5000))
++            return sid
++        pub.insert().execute([dict(locus=l,pubid=id) 
++                        for l in loc for id in pubids()])
++
++    @classmethod
++    def _reload_target(cls):
++        target.update().values({target.c.num:-1,target.c.description:None}).execute();
++    @classmethod    
++    def _check(cls,rowassert,test_msg):
++        q=select([target]+[col for col in desc.c if not col.primary_key])
++        q=q.select_from(outerjoin(target,desc))
++        nrows=0
++        for row in q.execute():
++            nrows+=1
++            rowassert(row,test_msg)
++        print '%d rows checked' % nrows
++            
++    def create_update_join(self):
++        '''viz: UPDATE (T JOIN S WHERE T.id = S.id) SET T.col=S.col '''
++        s=select([desc.c.locus,(desc.c.summary+':'+desc.c.verbose).label('d2'),
++                 (desc.c.count1+desc.c.count2).label('sum')])
++        s=s.alias('myalias')# must be alias for MySQL otherwise you get 
++                            # 'Every derived tablemust have its own alias' error
++        join_obj=join(target,s,target.c.locus==s.c.locus)
++        q=update(join_obj,values={target.c.description:s.c.d2,target.c.num:s.c.sum})
++        return q
++    # these three work....
++    def create_update_w_select2(self):
++        '''viz: UPDATE T,Selectable SET T.col = Selectable.col WHERE T.id = Selectable.id'''
++        s1=select([pub.c.locus,func.count(pub.c.pubid).label('num2')]).group_by(pub.c.locus)
++        s=s1.alias('myalias')
++        q= target.update().where(target.c.locus==s.c.locus).values({target.c.num:s.c.num2}) 
++        return q,s1 # hack,hack
++    def create_update_w_implicit(self):
++        '''viz: UPDATE T1,T2 SET T1.col=T2.col WHERE T1.id = T2.id'''
++        target_desc=desc.c.summary+':'+ desc.c.verbose
++        num=desc.c.count1+desc.c.count2
++        return target.update(target.c.locus==desc.c.locus,
++            values={target.c.description:target_desc,target.c.num:num})
++    def create_update_w_implicit3(self):
++        j=desc.join(pub,desc.c.locus==pub.c.locus)
++        s1=select([pub.c.locus,func.sum(pub.c.pubid).label('sumpid')]).group_by(pub.c.locus).alias()
++        s=select([desc.c.locus,(desc.c.summary+':'+desc.c.verbose).label('d2'),
++                 ((desc.c.count1-desc.c.count2)).label('sum'),
++                 s1.c.sumpid],desc.c.locus==s1.c.locus)
++        
++
++        s=s.alias('mysuff')
++        return target.update(target.c.locus==s.c.locus,values={target.c.description:'my:'+s.c.d2,target.c.num:s.c.sum+s.c.sumpid})
++    def create_update_w_select(self):
++        '''viz: UPDATE T SET T.col=(SELECT G.col FROM G where G.id = T.id) '''
++        sd=select([desc.c.summary+':'+desc.c.verbose]).where(
++            desc.c.locus==target.c.locus)#.as_scalar()#.limit(1) # don't add as scalar
++        sn=select([desc.c.count1+desc.c.count2]).where(
++            desc.c.locus==target.c.locus)#.limit(1)
++        return target.update().values({
++            target.c.description:sd,
++            target.c.num:  sn
++            })
++    
++    def test_update_w_select(self):
++
++        def update_w_select():
++            q=self.create_update_w_select()
++            r=q.execute()
++            @testing.fails_on('mssql+zxjdbc','rowcount not returned')
++            @testing.fails_on('mssql+pymssql','rowcount not returned')
++            @testing.fails_on('postgresql+zxjdbc','rowcount not returned')
++            @testing.fails_on('mysql+zxjdbc','rowcount not returned')
++            def check_returned_rowcount():
++                print 'expecting %r got %s' % (self.LARGE,r.rowcount)
++                self.assert_(r.rowcount==self.LARGE,
++                "UPDATE using SELECT should (but doesn't) touch all rows in table")
++            check_returned_rowcount()
++            self._check(myassert,"UPDATE with correlated SELECT") 
++
++        def myassert(row,test_msg):
++            self.assert_( row.description is None or row.description == row.summary+':'+row.verbose,
++                test_msg+": update of description column failed")
++            self.assert_( row.num is None or row.num == row.count1+row.count2
++                ,test_msg+": update of num comlumn failed")
++
++        try:
++            self._reload_target()            
++            update_w_select()
++        finally:
++            #meta.drop_all()
++            pass
++    def test_update_implicit(self):    
++        ''' UPDATE T SET T.col = G.col1+G.col2 WHERE T.id = G.id '''
++        def update_w_implicit():
++            q= self.create_update_w_implicit()
++            proxy=q.execute()
++            @testing.fails_on('postgresql+zxjdbc','rowcount not returned')            
++            @testing.fails_on('mysql+zxjdbc','rowcount not returned')
++            @testing.fails_on('mssql+pymssql','rowcount not returned')
++            @testing.fails_on('mssql+zxjdbc','rowcount not returned')
++            def check_returned_rowcount():
++                self.assert_(proxy.rowcount==SMALL,
++                    "UPDATE using SELECT should touch only joined rows")
++            check_returned_rowcount()
++            self._check(myassert,"MySQL implicit join in UPDATE")                
++        def myassert(row,test_msg):
++            self.assert_( row.description is None or row.description == row.summary+':'+row.verbose,
++                test_msg+": update of description column failed")
++            self.assert_( row.num==-1 or row.num == row.count1+row.count2,
++                test_msg+": update of num comlumn failed")
++        try:
++            self._reload_target()            
++            update_w_implicit()
++        finally:
++            #meta.drop_all()
++            pass
++    def test_update_implicit3(self):    
++        ''' UPDATE T SET T.col = G.col1+G.col2 WHERE T.id = G.id '''
++        def update_w_implicit3():
++            q= self.create_update_w_implicit3()
++            proxy=q.execute()
++            @testing.fails_on('postgresql+zxjdbc','rowcount not returned')            
++            @testing.fails_on('mysql+zxjdbc','rowcount not returned')
++            @testing.fails_on('mssql+pymssql','rowcount not returned')
++            @testing.fails_on('mssql+zxjdbc','rowcount not returned')
++            def check_returned_rowcount():
++                self.assert_(proxy.rowcount==SMALL,
++                    "UPDATE using SELECT should touch only joined rows")
++            check_returned_rowcount()
++            self._check(myassert,"MySQL implicit join in UPDATE")                
++        def myassert(row,test_msg):
++            def sumid():
++                s1=select([func.sum(pub.c.pubid).label('sumpid')]).group_by(pub.c.locus)
++                s1=s1.where(pub.c.locus==row.locus)
++                sumid=testing.db.execute(s1).fetchone()
++                if sumid is not None: 
++                    sumid=sumid[0]
++                return sumid
++            self.assert_( row.description is None or row.description == 'my:'+ row.summary+':'+row.verbose,
++               test_msg+": update of description column failed")
++            #val=sumid + (row.count1*row.count2)/1000
++            self.assert_( row.num==-1 or row.num == sumid() + (row.count1-row.count2),
++                test_msg+": update of num comlumn failed %s != %s" % (row.num,sumid()))
++        try:
++            self._reload_target()            
++            update_w_implicit3()
++        finally:
++            #meta.drop_all()
++            pass
++    def test_update_w_select2(self):
++        def update_w_select2():
++            # slow query for each row
++            def num2(locus):
++                q=s1.where(pub.c.locus==locus)
++                proxy=q.execute()
++                row= proxy.first()
++                return row.num2 if row else None
++
++            def myassert(row,msg):
++                num=num2(row.locus)
++                self.assert_((row.num == num and num == self.NPUBS) or (num is None and row.num ==  -1),msg)
++            q,s1=self.create_update_w_select2()
++            proxy=q.execute()
++            @testing.fails_on('mssql+zxjdbc','rowcount not returned')
++            @testing.fails_on('mssql+pymssql','rowcount not returned')
++            @testing.fails_on('postgresql+zxjdbc','rowcount not returned')
++            @testing.fails_on('mysql+zxjdbc','rowcount not returned')
++            def check_returned_rowcount():
++                self.assert_(proxy.rowcount==SMALL,"UPDATE using SELECT should touch only joined rows")
++            check_returned_rowcount()
++            self._check(myassert,"UPDATE with SELECT")   
++        try:
++            self._reload_target()            
++            update_w_select2()
++        finally:
++            #meta.drop_all()
++            pass  
++class PsgUpdateTest(UpdateMixIn,TestBase,AssertsCompiledSQL):
++    "Test postgresql update command"
++
++    __only_on__ = 'postgresql' 
++    def test_update_w_implicit_compile(self):
++        format = '%(summary_1)s' if testing.db.dialect.paramstyle == 'pyformat' else  '?'
++        self.assert_compile(self.create_update_w_implicit(),(
++         'UPDATE target SET description=(description.summary || %(summary_1)s || description."verbose")'
++         ', num=(description.count1 + description.count2)'
++         ' FROM description WHERE target.locus = description.locus'
++         ).replace('%(summary_1)s',format))
++

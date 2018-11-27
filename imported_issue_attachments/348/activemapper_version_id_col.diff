@@ -1,0 +1,91 @@
+Index: test/ext/activemapper.py
+===================================================================
+--- test/ext/activemapper.py	(revision 2008)
++++ test/ext/activemapper.py	(working copy)
+@@ -14,6 +14,7 @@
+         
+         class Person(ActiveMapper):
+             class mapping:
++                __version_id_col__ = 'row_version'
+                 full_name   = column(String)
+                 first_name  = column(String)
+                 middle_name = column(String)
+@@ -24,6 +25,7 @@
+                 home_phone  = column(String)
+                 cell_phone  = column(String)
+                 work_phone  = column(String)
++                row_version = column(Integer, default=0)
+                 prefs_id    = column(Integer, foreign_key=ForeignKey('preferences.id'))
+                 addresses   = one_to_many('Address', colname='person_id', backref='person', order_by=['state', 'city', 'postal_code'])
+                 preferences = one_to_one('Preferences', colname='pref_id', backref='person')
+@@ -137,8 +139,23 @@
+         self.assertEquals(person.id, p1.id)
+         self.assertEquals(len(person.addresses), 2)
+         self.assertEquals(person.addresses[0].postal_code, '30338')
++
++
++    def test_update(self):
++        p1 = self.create_person_one()
++        objectstore.flush()
++        objectstore.clear()
++        
++        person = Person.select()[0]
++        person.gender = 'F'
++        objectstore.flush()
++        objectstore.clear()
++        self.assertEquals(person.row_version, 1)
++
++        #TODO: check that a concurrent modification raises exception on
++        #objectstore.flush() (I'm not sure how to do this in a test case...
++        
+     
+-    
+     def test_delete(self):
+         p1 = self.create_person_one()
+         
+Index: lib/sqlalchemy/ext/activemapper.py
+===================================================================
+--- lib/sqlalchemy/ext/activemapper.py	(revision 2008)
++++ lib/sqlalchemy/ext/activemapper.py	(working copy)
+@@ -206,7 +206,9 @@
+         autoload   = False
+         _metadata  = getattr(sys.modules[cls.__module__], 
+                              "__metadata__", metadata)
+-        
++        version_id_col = None
++        version_id_col_object = None
++
+         if 'mapping' in dict:
+             found_pk = False
+             
+@@ -223,7 +225,10 @@
+                 if '__autoload__' == name:
+                     autoload = True
+                     continue
+-                    
++                
++                if '__version_id_col__' == name:
++                    version_id_col = value
++
+                 if name.startswith('__'): continue
+                 
+                 if isinstance(value, column):
+@@ -263,12 +268,16 @@
+                 cls.columns = cls.table._columns
+             
+             # check for inheritence
++            if version_id_col is not None:
++                version_id_col_object = getattr(cls.table.c, version_id_col, None)
++                assert(version_id_col_object is not None, "version_id_col (%s) does not exist." % version_id_col)
++
+             if hasattr(bases[0], "mapping"):
+                 cls._base_mapper= bases[0].mapper
+                 assign_mapper(objectstore.context, cls, cls.table, 
+-                              inherits=cls._base_mapper)
++                              inherits=cls._base_mapper, version_id_col=version_id_col_object)
+             else:
+-                assign_mapper(objectstore.context, cls, cls.table)
++                assign_mapper(objectstore.context, cls, cls.table, version_id_col=version_id_col_object)
+             cls.relations = relations
+             ActiveMapperMeta.classes[clsname] = cls
+             

@@ -1,0 +1,18 @@
+Index: sqlalchemy/databases/postgres.py
+===================================================================
+--- sqlalchemy/databases/postgres.py	(revision 4201)
++++ sqlalchemy/databases/postgres.py	(working copy)
+@@ -693,6 +693,13 @@
+         else:
+             return text
+ 
++    def visit_function(self, func, result_map=None, **kw):
++        if func.name.upper() == "TIMESTAMP":
++            # TIMESTAMP doesn't need parens
++            text = "%s %s" %(func.name, self.process(func.clauses))
++            return text
++        return super(PGCompiler, self).visit_function(func, **kw)
++
+ class PGSchemaGenerator(compiler.SchemaGenerator):
+     def get_column_specification(self, column, **kwargs):
+         colspec = self.preparer.format_column(column)

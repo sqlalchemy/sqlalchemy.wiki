@@ -1,0 +1,118 @@
+diff -r 95c2c1544340 lib/sqlalchemy/dialects/mysql/base.py
+--- a/lib/sqlalchemy/dialects/mysql/base.py	Mon Jan 30 17:52:28 2012 -0500
++++ b/lib/sqlalchemy/dialects/mysql/base.py	Tue Jan 31 02:08:03 2012 +0000
+@@ -221,6 +221,18 @@
+ an integer. MySQL only allows a length for an index if it is for a CHAR,
+ VARCHAR, TEXT, BINARY, VARBINARY and BLOB.
+ 
++Index Types
++~~~~~~~~~~~~~
++
++Some MySQL storage engines permit you to specify an index type when creating
++an index. SQLAlchemy provides this feature via the ``mysql_using`` parameter::
++
++    Index('my_index', my_table.c.data, mysql_using='hash')
++
++The value passed to the keyword argument will be simply passed through to the
++underlying CREATE INDEX command, so it *must* be a valid index type for your
++MySQL storage engine.
++
+ More information can be found at:
+ http://dev.mysql.com/doc/refman/5.0/en/create-index.html
+ """
+@@ -1421,27 +1433,30 @@
+             table_opts.append(joiner.join((opt, arg)))
+         return ' '.join(table_opts)
+ 
++
+     def visit_create_index(self, create):
+         index = create.element
+         preparer = self.preparer
++        table = preparer.format_table(index.table)
++        columns = [preparer.quote(c.name, c.quote) for c in index.columns]
++        name = preparer.quote(self._index_identifier(index.name), index.quote)
++
+         text = "CREATE "
+         if index.unique:
+             text += "UNIQUE "
+-        text += "INDEX %s ON %s " \
+-                    % (preparer.quote(self._index_identifier(index.name), 
+-                        index.quote),preparer.format_table(index.table))
++        text += "INDEX %s ON %s " % (name, table)
++
++        columns = ', '.join(columns)
+         if 'mysql_length' in index.kwargs:
+             length = index.kwargs['mysql_length']
++            text += "(%s(%d))" % (columns, length)
+         else:
+-            length = None
+-        if length is not None:
+-            text+= "(%s(%d))" \
+-                    % (', '.join(preparer.quote(c.name, c.quote)
+-                                 for c in index.columns), length)
+-        else:
+-            text+= "(%s)" \
+-                    % (', '.join(preparer.quote(c.name, c.quote)
+-                                 for c in index.columns))
++            text += "(%s)" % (columns)
++
++        if 'mysql_using' in index.kwargs:
++            using = index.kwargs['mysql_using']
++            text += " USING %s" % (preparer.quote(using, index.quote))
++
+         return text
+ 
+ 
+diff -r 95c2c1544340 test/dialect/test_mysql.py
+--- a/test/dialect/test_mysql.py	Mon Jan 30 17:52:28 2012 -0500
++++ b/test/dialect/test_mysql.py	Tue Jan 31 02:08:03 2012 +0000
+@@ -29,20 +29,40 @@
+         self.assert_compile(x, 
+             '''SELECT mysql_table.col1, mysql_table.`master_ssl_verify_server_cert` FROM mysql_table''')
+ 
++    def test_create_index_simple(self):
++        m = MetaData()
++        tbl = Table('testtbl', m, Column('data', String(255)))
++        idx = Index('test_idx1', tbl.c.data)
++
++        self.assert_compile(schema.CreateIndex(idx),
++            'CREATE INDEX test_idx1 ON testtbl (data)',
++            dialect=mysql.dialect())
++
+     def test_create_index_with_length(self):
+         m = MetaData()
+         tbl = Table('testtbl', m, Column('data', String(255)))
+-        idx = Index('test_idx1', tbl.c.data,
+-                    mysql_length=10)
+-        idx2 = Index('test_idx2', tbl.c.data,
+-                    mysql_length=5)
++        idx1 = Index('test_idx1', tbl.c.data, mysql_length=10)
++        idx2 = Index('test_idx2', tbl.c.data, mysql_length=5)
+ 
+-        self.assert_compile(schema.CreateIndex(idx),
+-                            'CREATE INDEX test_idx1 ON testtbl (data(10))',
+-                            dialect=mysql.dialect())
++        self.assert_compile(schema.CreateIndex(idx1),
++            'CREATE INDEX test_idx1 ON testtbl (data(10))',
++            dialect=mysql.dialect())
+         self.assert_compile(schema.CreateIndex(idx2),
+-                            "CREATE INDEX test_idx2 ON testtbl (data(5))",
+-                            dialect=mysql.dialect())
++            'CREATE INDEX test_idx2 ON testtbl (data(5))',
++            dialect=mysql.dialect())
++
++    def test_create_index_with_using(self):
++        m = MetaData()
++        tbl = Table('testtbl', m, Column('data', String(255)))
++        idx1 = Index('test_idx1', tbl.c.data, mysql_using='btree')
++        idx2 = Index('test_idx2', tbl.c.data, mysql_using='hash')
++
++        self.assert_compile(schema.CreateIndex(idx1),
++            'CREATE INDEX test_idx1 ON testtbl (data) USING btree',
++            dialect=mysql.dialect())
++        self.assert_compile(schema.CreateIndex(idx2),
++            'CREATE INDEX test_idx2 ON testtbl (data) USING hash',
++            dialect=mysql.dialect())
+ 
+ class DialectTest(fixtures.TestBase):
+     __only_on__ = 'mysql'

@@ -1,0 +1,243 @@
+diff --git a/lib/sqlalchemy/engine/base.py b/lib/sqlalchemy/engine/base.py
+index 249c494..a205ce5 100644
+--- a/lib/sqlalchemy/engine/base.py
++++ b/lib/sqlalchemy/engine/base.py
+@@ -1090,14 +1090,22 @@ class Connection(Connectable):
+             should_wrap = isinstance(e, self.dialect.dbapi.Error) or \
+                 (statement is not None and context is None)
+ 
++            newraise = None
+             if should_wrap and context:
+                 if self._has_events or self.engine._has_events:
+-                    self.dispatch.dbapi_error(self,
+-                                                    cursor,
+-                                                    statement,
+-                                                    parameters,
+-                                                    context,
+-                                                    e)
++                    for fn in self.dispatch.dbapi_error:
++                        per_fn = fn(self,
++                                                cursor,
++                                                statement,
++                                                parameters,
++                                                context,
++                                                newraise
++                                                    if newraise
++                                                    is not None else e)
++                        if per_fn is not None:
++                            newraise = per_fn
++
++
+                 context.handle_dbapi_exception(e)
+ 
+             if not self._is_disconnect:
+@@ -1105,7 +1113,9 @@ class Connection(Connectable):
+                     self._safe_close_cursor(cursor)
+                 self._autorollback()
+ 
+-            if should_wrap:
++            if newraise:
++                util.raise_from_cause(newraise, exc_info)
++            elif should_wrap:
+                 util.raise_from_cause(
+                                     exc.DBAPIError.instance(
+                                         statement,
+diff --git a/lib/sqlalchemy/events.py b/lib/sqlalchemy/events.py
+index 908ce37..866da1a 100644
+--- a/lib/sqlalchemy/events.py
++++ b/lib/sqlalchemy/events.py
+@@ -492,12 +492,12 @@ class ConnectionEvents(event.Events):
+                         parameters, context, executemany)
+                     return statement, parameters
+                 fn = wrap_before_cursor_execute
+-
+         elif retval and \
+-            identifier not in ('before_execute', 'before_cursor_execute'):
++            identifier not in ('before_execute',
++                                    'before_cursor_execute', 'dbapi_error'):
+             raise exc.ArgumentError(
+-                    "Only the 'before_execute' and "
+-                    "'before_cursor_execute' engine "
++                    "Only the 'before_execute', "
++                    "'before_cursor_execute' and 'dbapi_error' engine "
+                     "event listeners accept the 'retval=True' "
+                     "argument.")
+         event_key.with_wrapper(fn).base_listen()
+@@ -616,20 +616,73 @@ class ConnectionEvents(event.Events):
+         existing transaction remains in effect as well as any state
+         on the cursor.
+ 
+-        The use case here is to inject low-level exception handling
+-        into an :class:`.Engine`, typically for logging and
+-        debugging purposes.   In general, user code should **not** modify
+-        any state or throw any exceptions here as this will
+-        interfere with SQLAlchemy's cleanup and error handling
+-        routines.
+-
+-        Subsequent to this hook, SQLAlchemy may attempt any
+-        number of operations on the connection/cursor, including
+-        closing the cursor, rolling back of the transaction in the
+-        case of connectionless execution, and disposing of the entire
+-        connection pool if a "disconnect" was detected.   The
+-        exception is then wrapped in a SQLAlchemy DBAPI exception
+-        wrapper and re-thrown.
++        The use cases supported by this hook include:
++
++        * read-only, low-level exception handling for logging and
++          debugging purposes
++        * exception re-writing (0.9.5 and up only)
++
++        The hook is called while the cursor from the failed operation
++        (if any) is still open and accessible.   Special cleanup operations
++        can be called on this cursor; SQLAlchemy will attempt to close
++        this cursor subsequent to this hook being invoked.  If the connection
++        is in "autocommit" mode, the transaction also remains open within
++        the scope of this hook; the rollback of the per-statement transaction
++        also occurs after the hook is called.
++
++        When cleanup operations are complete, SQLAlchemy wraps the DBAPI-specific
++        exception in a SQLAlchemy-level wrapper mirroring the exception class,
++        and then propagates that new exception object.
++
++        If the user-defined event handler raises an exception of its own,
++        that is interpreted as a failure of the handler to complete its
++        work and the :class:`.Connection` will then be in an undefined
++        state; the exception will be raised without any additional cleanup
++        of cursors or transactional state.  The :class:`.Connection`
++        should be discarded in this case.
++
++        To support the use case of rewriting the DBAPI exception into a new
++        one, the handler should be set up with the ``retval=True`` modifier
++        and the new exception object should be returned; if ``None`` is
++        returned, then the original exception is handled normally.  E.g.::
++
++            @event.listens_for(Engine, "dbapi_error", retval=True)
++            def handle_exception(conn, cursor, statement, parameters, context, exception):
++                if isinstance(exception, psycopg2.OperationalError) and \
++                    "failed" in str(exception):
++                    return MySpecialException("failed operation")
++                else:
++                    return None
++
++        The user-returned exception object, when non-``None``, is **not**
++        wrapped by a SQLAlchemy level exception, even if it is the same
++        exception as the one received; the exception will be raised as-is.
++        There are no limitations on the type of exception raised.
++        If the exception is not a subclass of
++        :class:`sqlalchemy.exc.StatementError`,
++        certain features may not be available; currently this includes
++        the ORM's feature of adding a detail hint about "autoflush" to
++        exceptions raised within the autoflush process.
++
++        Multiple handlers that return new exceptions will be "chained", in that
++        the "exception" argument passed to the handler will be the last
++        non-None exception returned by a previous handler::
++
++            @event.listens_for(engine, 'dbapi_error', retval=True)
++            def err1(conn, cursor, stmt, parameters, context, exception):
++                # "exception" argument will be the DBAPI exception
++                return SpecialExceptionOne()
++
++            @event.listens_for(engine, 'dbapi_error', retval=True)
++            def err2(conn, cursor, stmt, parameters, context, exception):
++                # "exception" argument will be SpecialExceptionOne()
++
++                return None  # no override; SpecialExceptionOne will
++                             # ultimately be raised
++
++        .. versionadded:: 0.9.5 Support for translation of DBAPI exceptions
++           into user-defined exceptions within the
++           :meth:`.ConnectionEvents.dbapi_error` event hook.
+ 
+         :param conn: :class:`.Connection` object
+         :param cursor: DBAPI cursor object
+diff --git a/test/engine/test_execute.py b/test/engine/test_execute.py
+index 78ae404..7724cb1 100644
+--- a/test/engine/test_execute.py
++++ b/test/engine/test_execute.py
+@@ -1131,6 +1131,85 @@ class EngineEventsTest(fixtures.TestBase):
+             assert canary[0][2] is e.orig
+             assert canary[0][0] == "SELECT FOO FROM I_DONT_EXIST"
+ 
++    def test_exception_event_reraise(self):
++        engine = engines.testing_engine()
++
++        class MyException(Exception):
++            pass
++
++        @event.listens_for(engine, 'dbapi_error', retval=True)
++        def err(conn, cursor, stmt, parameters, context, exception):
++            if "ERROR ONE" in str(stmt):
++                return MyException("my exception")
++            elif "ERROR TWO" in str(stmt):
++                return exception
++            else:
++                return None
++
++        conn = engine.connect()
++        # case 1: custom exception
++        assert_raises_message(
++            MyException,
++            "my exception",
++            conn.execute, "SELECT 'ERROR ONE' FROM I_DONT_EXIST"
++        )
++        # case 2: return the DBAPI exception we're given;
++        # no wrapping should occur
++        assert_raises(
++            conn.dialect.dbapi.Error,
++            conn.execute, "SELECT 'ERROR TWO' FROM I_DONT_EXIST"
++        )
++        # case 3: normal wrapping
++        assert_raises(
++            tsa.exc.DBAPIError,
++            conn.execute, "SELECT 'ERROR THREE' FROM I_DONT_EXIST"
++        )
++
++    def test_exception_event_reraise_chaining(self):
++        engine = engines.testing_engine()
++
++        class MyException1(Exception):
++            pass
++
++        class MyException2(Exception):
++            pass
++
++        @event.listens_for(engine, 'dbapi_error', retval=True)
++        def err1(conn, cursor, stmt, parameters, context, exception):
++            if "ERROR ONE" in str(stmt) or "ERROR TWO" in str(stmt) \
++                    or "ERROR THREE" in str(stmt):
++                return MyException1("my exception")
++
++        @event.listens_for(engine, 'dbapi_error', retval=True)
++        def err2(conn, cursor, stmt, parameters, context, exception):
++            if "ERROR ONE" in str(stmt) and isinstance(exception, MyException1):
++                raise MyException2("my exception chained")
++            elif "ERROR TWO" in str(stmt):
++                return exception
++            else:
++                return None
++
++        conn = engine.connect()
++        assert_raises_message(
++            MyException2,
++            "my exception",
++            conn.execute, "SELECT 'ERROR ONE' FROM I_DONT_EXIST"
++        )
++        assert_raises(
++            MyException1,
++            conn.execute, "SELECT 'ERROR TWO' FROM I_DONT_EXIST"
++        )
++        # test that non None from err1 isn't cancelled out
++        # by err2
++        assert_raises(
++            MyException1,
++            conn.execute, "SELECT 'ERROR THREE' FROM I_DONT_EXIST"
++        )
++        assert_raises(
++            tsa.exc.DBAPIError,
++            conn.execute, "SELECT 'ERROR FOUR' FROM I_DONT_EXIST"
++        )
++
+ 
+     @testing.fails_on('firebird', 'Data type unknown')
+     def test_execute_events(self):

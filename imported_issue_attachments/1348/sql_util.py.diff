@@ -1,0 +1,20 @@
+2a3
+> from sqlalchemy.sql import expression as sql_expression
+324d324
+<         import pdb; pdb.set_trace();
+331,334c331,340
+<             if binary.left in consider_as_foreign_keys:
+<                 pairs.append((binary.right, binary.left))
+<             elif binary.right in consider_as_foreign_keys:
+<                 pairs.append((binary.left, binary.right))
+---
+>             left = binary.left
+>             right = binary.right
+>             if isinstance(left, sql_expression._Cast) and isinstance(left.clause, schema.Column):
+>                 left = left.clause
+>             if isinstance(right, sql_expression._Cast) and isinstance(right.clause, schema.Column):
+>                 left = right.clause
+>             if left in consider_as_foreign_keys:
+>                 pairs.append((right, left))
+>             elif right in consider_as_foreign_keys:
+>                 pairs.append((left, right))

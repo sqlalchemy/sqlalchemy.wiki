@@ -1,0 +1,14 @@
+Index: sql.py
+===================================================================
+--- sql.py	(revision 3275)
++++ sql.py	(working copy)
+@@ -2574,7 +2574,8 @@
+         if alias is None:
+             if self.original.named_with_column():
+                 alias = getattr(self.original, 'name', None)
+-            alias = '{ANON %d %s}' % (id(self), alias or 'anon')
++                if alias is None:
++                    alias = '{ANON %d %s}' % (id(self), alias or 'anon')
+         self.name = alias
+         self.encodedname = alias.encode('ascii', 'backslashreplace')
+         

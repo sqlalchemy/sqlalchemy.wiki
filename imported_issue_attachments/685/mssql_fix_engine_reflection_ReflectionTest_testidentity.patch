@@ -1,0 +1,25 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(révision 3035)
++++ lib/sqlalchemy/databases/mssql.py	(copie de travail)
+@@ -539,10 +539,18 @@
+             col_name, type_name = row[3], row[5]
+             if type_name.endswith("identity"):
+                 ic = table.c[col_name]
+-                # setup a psuedo-sequence to represent the identity attribute - we interpret this at table.create() time as the identity attribute
+-                ic.sequence = schema.Sequence(ic.name + '_identity')
+                 # MSSQL: only one identity per table allowed
+                 cursor.close()
++                # now retrieve the seed and increment and setup a pseudo
++                # sequence to represent the identity attribute - we interpret
++                # this at table.create() time as the identity attribute
++                cursor = connection.execute(
++                    "SELECT IDENT_SEED('%(tname)s'), IDENT_INCR('%(tname)s')"
++                    % {'tname':table.name})
++                row = cursor.fetchone()
++                ic.sequence = schema.Sequence(ic.name + '_identity',
++                        start=row[0], increment=row[1])
++                cursor.close()
+                 break
+         if not ic is None:
+             try:

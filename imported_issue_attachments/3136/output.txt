@@ -1,0 +1,77 @@
+SQLAlchemy version: 0.9.7
+2014-07-23 12:42:34,657 INFO sqlalchemy.engine.base.Engine SHOW VARIABLES LIKE 'sql_mode'
+2014-07-23 12:42:34,657 INFO sqlalchemy.engine.base.Engine ()
+2014-07-23 12:42:34,658 INFO sqlalchemy.engine.base.Engine SELECT DATABASE()
+2014-07-23 12:42:34,658 INFO sqlalchemy.engine.base.Engine ()
+2014-07-23 12:42:34,658 INFO sqlalchemy.engine.base.Engine show collation where `Charset` = 'utf8' and `Collation` = 'utf8_bin'
+2014-07-23 12:42:34,659 INFO sqlalchemy.engine.base.Engine ()
+2014-07-23 12:42:34,661 INFO sqlalchemy.engine.base.Engine SELECT CAST('test plain returns' AS CHAR(60)) AS anon_1
+2014-07-23 12:42:34,661 INFO sqlalchemy.engine.base.Engine ()
+2014-07-23 12:42:34,661 INFO sqlalchemy.engine.base.Engine SELECT CAST('test unicode returns' AS CHAR(60)) AS anon_1
+2014-07-23 12:42:34,661 INFO sqlalchemy.engine.base.Engine ()
+2014-07-23 12:42:34,662 INFO sqlalchemy.engine.base.Engine SELECT CAST('test collated returns' AS CHAR CHARACTER SET utf8) COLLATE utf8_bin AS anon_1
+2014-07-23 12:42:34,663 INFO sqlalchemy.engine.base.Engine ()
+2014-07-23 12:42:34,664 INFO sqlalchemy.engine.base.Engine DESCRIBE `naive_timestamps`
+2014-07-23 12:42:34,665 INFO sqlalchemy.engine.base.Engine ()
+2014-07-23 12:42:34,667 INFO sqlalchemy.engine.base.Engine DESCRIBE `aware_timestamps`
+2014-07-23 12:42:34,668 INFO sqlalchemy.engine.base.Engine ()
+2014-07-23 12:42:34,669 INFO sqlalchemy.engine.base.Engine 
+DROP TABLE naive_timestamps
+2014-07-23 12:42:34,669 INFO sqlalchemy.engine.base.Engine ()
+2014-07-23 12:42:34,689 INFO sqlalchemy.engine.base.Engine COMMIT
+2014-07-23 12:42:34,690 INFO sqlalchemy.engine.base.Engine 
+DROP TABLE aware_timestamps
+2014-07-23 12:42:34,690 INFO sqlalchemy.engine.base.Engine ()
+2014-07-23 12:42:34,693 INFO sqlalchemy.engine.base.Engine COMMIT
+2014-07-23 12:42:34,694 INFO sqlalchemy.engine.base.Engine DESCRIBE `aware_timestamps`
+2014-07-23 12:42:34,695 INFO sqlalchemy.engine.base.Engine ()
+2014-07-23 12:42:34,698 INFO sqlalchemy.engine.base.Engine ROLLBACK
+2014-07-23 12:42:34,698 INFO sqlalchemy.engine.base.Engine DESCRIBE `naive_timestamps`
+2014-07-23 12:42:34,699 INFO sqlalchemy.engine.base.Engine ()
+2014-07-23 12:42:34,703 INFO sqlalchemy.engine.base.Engine ROLLBACK
+2014-07-23 12:42:34,704 INFO sqlalchemy.engine.base.Engine 
+CREATE TABLE aware_timestamps (
+	id INTEGER NOT NULL AUTO_INCREMENT, 
+	timestamp DATETIME, 
+	PRIMARY KEY (id)
+)
+
+
+2014-07-23 12:42:34,704 INFO sqlalchemy.engine.base.Engine ()
+2014-07-23 12:42:34,845 INFO sqlalchemy.engine.base.Engine COMMIT
+2014-07-23 12:42:34,846 INFO sqlalchemy.engine.base.Engine 
+CREATE TABLE naive_timestamps (
+	id INTEGER NOT NULL AUTO_INCREMENT, 
+	timestamp DATETIME, 
+	PRIMARY KEY (id)
+)
+
+
+2014-07-23 12:42:34,846 INFO sqlalchemy.engine.base.Engine ()
+2014-07-23 12:42:35,162 INFO sqlalchemy.engine.base.Engine COMMIT
+Adding naive datetime object (2014-07-23 16:42:35.162683)
+2014-07-23 12:42:35,163 INFO sqlalchemy.engine.base.Engine BEGIN (implicit)
+2014-07-23 12:42:35,164 INFO sqlalchemy.engine.base.Engine INSERT INTO naive_timestamps (timestamp) VALUES (%s)
+2014-07-23 12:42:35,164 INFO sqlalchemy.engine.base.Engine (datetime.datetime(2014, 7, 23, 16, 42, 35, 164113),)
+2014-07-23 12:42:35,165 INFO sqlalchemy.engine.base.Engine COMMIT
+Adding timezone aware datetime object (2014-07-23 16:42:35.165554+00:00)
+2014-07-23 12:42:35,165 INFO sqlalchemy.engine.base.Engine BEGIN (implicit)
+2014-07-23 12:42:35,166 INFO sqlalchemy.engine.base.Engine INSERT INTO aware_timestamps (timestamp) VALUES (%s)
+2014-07-23 12:42:35,166 INFO sqlalchemy.engine.base.Engine (datetime.datetime(2014, 7, 23, 16, 42, 35, 166178, tzinfo=<__main__.UTC object at 0x103c96e10>),)
+2014-07-23 12:42:35,166 INFO sqlalchemy.engine.base.Engine ROLLBACK
+Commit failed, rolling back.
+Disabling STRICT_TRANS_TABLES...
+2014-07-23 12:42:35,167 INFO sqlalchemy.engine.base.Engine BEGIN (implicit)
+2014-07-23 12:42:35,167 INFO sqlalchemy.engine.base.Engine set @@sql_mode='no_engine_substitution';
+2014-07-23 12:42:35,167 INFO sqlalchemy.engine.base.Engine ()
+Adding naive datetime object (2014-07-23 16:42:35.167548)
+2014-07-23 12:42:35,167 INFO sqlalchemy.engine.base.Engine INSERT INTO naive_timestamps (timestamp) VALUES (%s)
+2014-07-23 12:42:35,167 INFO sqlalchemy.engine.base.Engine (datetime.datetime(2014, 7, 23, 16, 42, 35, 167801),)
+2014-07-23 12:42:35,168 INFO sqlalchemy.engine.base.Engine COMMIT
+Adding timezone aware datetime object (2014-07-23 16:42:35.168677+00:00)
+2014-07-23 12:42:35,168 INFO sqlalchemy.engine.base.Engine BEGIN (implicit)
+2014-07-23 12:42:35,169 INFO sqlalchemy.engine.base.Engine INSERT INTO aware_timestamps (timestamp) VALUES (%s)
+2014-07-23 12:42:35,169 INFO sqlalchemy.engine.base.Engine (datetime.datetime(2014, 7, 23, 16, 42, 35, 169076, tzinfo=<__main__.UTC object at 0x103c96e10>),)
+/Users/paxswill/.virtualenvs/evesrp2/lib/python2.7/site-packages/sqlalchemy/engine/default.py:436: Warning: Data truncated for column 'timestamp' at row 1
+  cursor.execute(statement, parameters)
+2014-07-23 12:42:35,170 INFO sqlalchemy.engine.base.Engine COMMIT

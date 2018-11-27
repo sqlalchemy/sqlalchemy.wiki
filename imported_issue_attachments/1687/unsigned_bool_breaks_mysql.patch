@@ -1,0 +1,12 @@
+diff -r 1b46f30a4106 lib/sqlalchemy/dialects/mysql/base.py
+--- a/lib/sqlalchemy/dialects/mysql/base.py	Tue Feb 09 09:12:58 2010 +0000
++++ b/lib/sqlalchemy/dialects/mysql/base.py	Thu Feb 11 04:28:46 2010 +0100
+@@ -2178,6 +2178,8 @@
+         if type_ == 'tinyint' and args == '1':
+             type_ = 'boolean'
+             args = None
++            spec['unsigned'] = None
++            spec['zerofill'] = None
+ 
+         try:
+             col_type = self.dialect.ischema_names[type_]

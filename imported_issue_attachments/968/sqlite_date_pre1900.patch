@@ -1,0 +1,54 @@
+Index: test/dialect/sqlite.py
+===================================================================
+--- test/dialect/sqlite.py	(revision 4171)
++++ test/dialect/sqlite.py	(working copy)
+@@ -31,6 +31,27 @@
+         finally:
+             meta.drop_all()
+ 
++    def test_date_pre1900(self):
++        meta = MetaData(testing.db)
++        t = Table('testdate', meta,
++                  Column('id', Integer, primary_key=True),
++                  Column('adate', Date),
++                  Column('adatetime', DateTime))
++        meta.create_all()
++        try:
++            d1 = datetime.date(1850, 10, 30)
++            d2 = datetime.datetime(1850, 10, 30)
++
++            t.insert().execute(adate=d1, adatetime=d2)
++
++            self.assert_(t.select().execute().fetchall()[0] ==
++                         (1, datetime.date(1850, 10, 30),
++                          datetime.datetime(1850, 10, 30)))
++
++        finally:
++            meta.drop_all()
++            
++            
+     @testing.uses_deprecated('Using String type with no length')
+     def test_type_reflection(self):
+         # (ask_for, roundtripped_as_if_different)
+Index: lib/sqlalchemy/databases/sqlite.py
+===================================================================
+--- lib/sqlalchemy/databases/sqlite.py	(revision 4171)
++++ lib/sqlalchemy/databases/sqlite.py	(working copy)
+@@ -49,10 +49,15 @@
+                 # pass string values thru
+                 return value
+             elif value is not None:
++                if isinstance(value, datetime.datetime):
++                    dateStr=value.isoformat(" ")
++                else:
++                    dateStr=value.isoformat()
++                    
+                 if self.__microsecond__ and getattr(value, 'microsecond', None) is not None:
+-                    return value.strftime(self.__format__ + "." + str(value.microsecond))
++                    return dateStr + "." + str(value.microsecond)
+                 else:
+-                    return value.strftime(self.__format__)
++                    return dateStr
+             else:
+                 return None
+         return process

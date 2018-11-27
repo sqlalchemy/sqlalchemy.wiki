@@ -1,0 +1,65 @@
+diff --git a/lib/sqlalchemy/schema.py b/lib/sqlalchemy/schema.py
+index 02653d2..c68d1f1 100644
+--- a/lib/sqlalchemy/schema.py
++++ b/lib/sqlalchemy/schema.py
+@@ -43,8 +43,6 @@ __all__ = ['SchemaItem', 'Table', 'Column', 'ForeignKey', 'Sequence', 'Index',
+            ]
+ __all__.sort()
+ 
+-RETAIN_SCHEMA = util.symbol('retain_schema')
+-
+ class SchemaItem(visitors.Visitable):
+     """Base class for items that define a database schema."""
+ 
+@@ -415,11 +413,11 @@ class Table(SchemaItem, expression.TableClause):
+         """
+         self.metadata.drop_all(bind=bind, checkfirst=checkfirst, tables=[self])
+ 
+-    def tometadata(self, metadata, schema=RETAIN_SCHEMA):
++    def tometadata(self, metadata, schema=None):
+         """Return a copy of this ``Table`` associated with a different ``MetaData``."""
+ 
+         try:
+-            if schema is RETAIN_SCHEMA:
++            if not schema:
+                 schema = self.schema
+             key = _get_table_key(self.name, schema)
+             return metadata.tables[key]
+diff --git a/test/engine/test_metadata.py b/test/engine/test_metadata.py
+index b36dc82..2fadfe2 100644
+--- a/test/engine/test_metadata.py
++++ b/test/engine/test_metadata.py
+@@ -203,31 +203,8 @@ class MetaDataTest(TestBase, ComparesTables):
+ 
+         eq_(str(table_c.join(table2_c).onclause), str(table_c.c.myid == table2_c.c.myid))
+         eq_(str(table_c.join(table2_c).onclause), "someschema.mytable.myid = someschema.othertable.myid")
+-
+-    def test_tometadata_strip_schema(self):
+-        meta = MetaData()
+-
+-        table = Table('mytable', meta,
+-            Column('myid', Integer, primary_key=True),
+-            Column('name', String(40), nullable=True),
+-            Column('description', String(30), CheckConstraint("description='hi'")),
+-            UniqueConstraint('name'),
+-            test_needs_fk=True,
+-        )
+-
+-        table2 = Table('othertable', meta,
+-            Column('id', Integer, primary_key=True),
+-            Column('myid', Integer, ForeignKey('mytable.myid')),
+-            test_needs_fk=True,
+-            )
+-
+-        meta2 = MetaData()
+-        table_c = table.tometadata(meta2, schema=None)
+-        table2_c = table2.tometadata(meta2, schema=None)
+-
+-        eq_(str(table_c.join(table2_c).onclause), str(table_c.c.myid == table2_c.c.myid))
+-        eq_(str(table_c.join(table2_c).onclause), "mytable.myid = othertable.myid")
+-
++        
++        
+     def test_nonexistent(self):
+         assert_raises(tsa.exc.NoSuchTableError, Table,
+                           'fake_table',

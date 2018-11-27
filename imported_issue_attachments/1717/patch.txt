@@ -1,0 +1,155 @@
+Index: test/sql/test_types.py
+===================================================================
+--- test/sql/test_types.py	(revision 6856)
++++ test/sql/test_types.py	(working copy)
+@@ -1024,6 +1024,34 @@
+             (2, 3.5, 5.6, Decimal("12.4"), Decimal("15.75")),
+         ])
+ 
++    @testing.fails_if(_missing_decimal)
++    def test_precision_decimal(self):
++        from decimal import Decimal
++        from sqlalchemy.test.util import round_decimal
++            
++        t = Table('t', MetaData(), Column('x', Numeric(precision=18, scale=12)))
++        t.create(testing.db)
++        try:
++            numbers = set(
++            [
++                decimal.Decimal("54.234246451650"),
++                decimal.Decimal("876734.594069654000"),
++                decimal.Decimal("0.004354"), 
++                decimal.Decimal("900.0"), 
++            ])
++
++            testing.db.execute(t.insert(), [{'x':x} for x in numbers])
++
++            ret = set([row[0] for row in testing.db.execute(t.select()).fetchall()])
++            
++            numbers = set(round_decimal(n, 11) for n in numbers)
++            ret = set(round_decimal(n, 11) for n in ret)
++            
++            eq_(numbers, ret)
++        finally:
++            t.drop(testing.db)
++            
++
+     def test_decimal_fallback(self):
+         from decimal import Decimal
+ 
+Index: lib/sqlalchemy/test/util.py
+===================================================================
+--- lib/sqlalchemy/test/util.py	(revision 6856)
++++ lib/sqlalchemy/test/util.py	(working copy)
+@@ -39,4 +39,11 @@
+     for pickle in picklers:
+         for protocol in -1, 0, 1, 2:
+             yield pickle.loads, lambda d:pickle.dumps(d, protocol)
++    
++    
++def round_decimal(value, prec):
++    import decimal
++    
++    return (value * decimal.Decimal("1" + "0" * prec)).to_integral(decimal.ROUND_FLOOR) / \
++                        pow(10, prec)
+     
+\ No newline at end of file
+Index: lib/sqlalchemy/dialects/postgresql/psycopg2.py
+===================================================================
+--- lib/sqlalchemy/dialects/postgresql/psycopg2.py	(revision 6856)
++++ lib/sqlalchemy/dialects/postgresql/psycopg2.py	(working copy)
+@@ -66,7 +66,7 @@
+     def result_processor(self, dialect, coltype):
+         if self.asdecimal:
+             if coltype in (700, 701):
+-                return processors.to_decimal_processor_factory(decimal.Decimal)
++                return processors.to_decimal_processor_factory(decimal.Decimal, self.precision)
+             elif coltype == 1700:
+                 # pg8000 returns Decimal natively for 1700
+                 return None
+Index: lib/sqlalchemy/processors.py
+===================================================================
+--- lib/sqlalchemy/processors.py	(revision 6856)
++++ lib/sqlalchemy/processors.py	(working copy)
+@@ -38,10 +38,11 @@
+             return UnicodeResultProcessor(encoding, errors).process
+         else:
+             return UnicodeResultProcessor(encoding).process
++    
++    # TODO: add scale argument
++    #def to_decimal_processor_factory(target_class):
++    #    return DecimalResultProcessor(target_class).process
+ 
+-    def to_decimal_processor_factory(target_class):
+-        return DecimalResultProcessor(target_class).process
+-
+ except ImportError:
+     def to_unicode_processor_factory(encoding, errors=None):
+         decoder = codecs.getdecoder(encoding)
+@@ -57,13 +58,14 @@
+                 return decoder(value, errors)[0]
+         return process
+ 
+-    def to_decimal_processor_factory(target_class):
+-        def process(value):
+-            if value is None:
+-                return None
+-            else:
+-                return target_class(str(value))
+-        return process
++    # TODO: add scale argument
++    #def to_decimal_processor_factory(target_class):
++    #    def process(value):
++    #        if value is None:
++    #            return None
++    #        else:
++    #            return target_class(str(value))
++    #    return process
+ 
+     def to_float(value):
+         if value is None:
+@@ -92,3 +94,13 @@
+     str_to_time = str_to_datetime_processor_factory(TIME_RE, datetime.time)
+     str_to_date = str_to_datetime_processor_factory(DATE_RE, datetime.date)
+ 
++
++def to_decimal_processor_factory(target_class, scale):
++    fstring = "%%.%df" % scale
++    
++    def process(value):
++        if value is None:
++            return None
++        else:
++            return target_class(fstring % value)
++    return process
+Index: lib/sqlalchemy/types.py
+===================================================================
+--- lib/sqlalchemy/types.py	(revision 6856)
++++ lib/sqlalchemy/types.py	(working copy)
+@@ -838,7 +838,7 @@
+ #            try:
+ #                from fastdec import mpd as Decimal
+ #            except ImportError:
+-            return processors.to_decimal_processor_factory(_python_Decimal)
++            return processors.to_decimal_processor_factory(_python_Decimal, self.scale)
+         else:
+             return None
+ 
+@@ -877,7 +877,17 @@
+     def adapt(self, impltype):
+         return impltype(precision=self.precision, asdecimal=self.asdecimal)
+ 
++    def result_processor(self, dialect, coltype):
++        if self.asdecimal:
++            #XXX: use decimal from http://www.bytereef.org/libmpdec.html
++#            try:
++#                from fastdec import mpd as Decimal
++#            except ImportError:
++            return processors.to_decimal_processor_factory(_python_Decimal, self.precision)
++        else:
++            return None
+ 
++
+ class DateTime(_DateAffinity, TypeEngine):
+     """A type for ``datetime.datetime()`` objects.
+ 

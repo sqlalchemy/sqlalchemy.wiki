@@ -1,0 +1,60 @@
+Index: lib/sqlalchemy/types.py
+===================================================================
+--- lib/sqlalchemy/types.py	(revision 1116)
++++ lib/sqlalchemy/types.py	(working copy)
+@@ -98,27 +98,27 @@
+         if not engine.convert_unicode or value is None or not isinstance(value, unicode):
+             return value
+         else:
+-            return value.encode('utf-8')
++            return value.encode(engine.encoding)
+     def convert_result_value(self, value, engine):
+         if not engine.convert_unicode or value is None or isinstance(value, unicode):
+             return value
+         else:
+-            return value.decode('utf-8')
++            return value.decode(engine.encoding)
+ 
+ class Unicode(TypeDecorator,String):
+     def __init__(self, length=None):
+         String.__init__(self, length)
+     def convert_bind_param(self, value, engine):
+          if isinstance(value, unicode):
+-              return value.encode('utf-8')
++              return value.encode(engine.encoding)
+          else:
+               return value
+     def convert_result_value(self, value, engine):
+-         if not isinstance(value, unicode):
+-             return value.decode('utf-8')
++         if value is None or isinstance(value, unicode):
++             return value
+          else:
+-             return value
+-              
++             return value.decode(engine.encoding)
++
+ class Integer(NullTypeEngine):
+     """integer datatype"""
+     # TODO: do string bind params need int(value) performed before sending ?  
+Index: lib/sqlalchemy/engine.py
+===================================================================
+--- lib/sqlalchemy/engine.py	(revision 1116)
++++ lib/sqlalchemy/engine.py	(working copy)
+@@ -180,7 +180,7 @@
+     SQLEngines are constructed via the create_engine() function inside this package.
+     """
+     
+-    def __init__(self, pool=None, echo=False, logger=None, default_ordering=False, echo_pool=False, echo_uow=False, convert_unicode=False, **params):
++    def __init__(self, pool=None, echo=False, logger=None, default_ordering=False, echo_pool=False, echo_uow=False, convert_unicode=False, encoding='utf-8', **params):
+         """constructs a new SQLEngine.   SQLEngines should be constructed via the create_engine()
+         function which will construct the appropriate subclass of SQLEngine."""
+         # get a handle on the connection pool via the connect arguments
+@@ -197,6 +197,7 @@
+         self.echo = echo
+         self.echo_uow = echo_uow
+         self.convert_unicode = convert_unicode
++        self.encoding = encoding
+         self.context = util.ThreadLocal(raiseerror=False)
+         self._ischema = None
+         self._figure_paramstyle()

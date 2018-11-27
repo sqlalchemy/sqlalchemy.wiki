@@ -1,0 +1,27 @@
+Description: add BIGINT sqlite's types
+ Sqlalchemy doesn't recognised the metadata for tables it
+ creates when the BIGINT type is used.  This fixes that.
+Author: Russell Stuart <russell-debian@stuart.id.au>
+Bug: http://www.sqlalchemy.org/trac/ticket/2764
+--- a/lib/sqlalchemy/dialects/sqlite/base.py
++++ b/lib/sqlalchemy/dialects/sqlite/base.py
+@@ -96,8 +96,9 @@
+ from sqlalchemy.sql import compiler
+ from sqlalchemy import processors
+ 
+-from sqlalchemy.types import BLOB, BOOLEAN, CHAR, DATE, DATETIME, DECIMAL,\
+-    FLOAT, REAL, INTEGER, NUMERIC, SMALLINT, TEXT, TIME, TIMESTAMP, VARCHAR
++from sqlalchemy.types import BIGINT, BLOB, BOOLEAN, CHAR, DATE, DATETIME,\
++    DECIMAL, FLOAT, REAL, INTEGER, NUMERIC, SMALLINT, TEXT, TIME,\
++    TIMESTAMP, VARCHAR
+ 
+ class _DateTimeMixin(object):
+     _reg = None
+@@ -294,6 +295,7 @@
+ }
+ 
+ ischema_names = {
++    'BIGINT': sqltypes.BIGINT,
+     'BLOB': sqltypes.BLOB,
+     'BOOL': sqltypes.BOOLEAN,
+     'BOOLEAN': sqltypes.BOOLEAN,

@@ -1,0 +1,406 @@
+diff -r 10075961ad68 lib/sqlalchemy/engine/base.py
+--- a/lib/sqlalchemy/engine/base.py	Sat Jun 16 21:29:08 2012 -0400
++++ b/lib/sqlalchemy/engine/base.py	Sun Jun 17 11:48:39 2012 -0400
+@@ -21,7 +21,7 @@
+     'connection_memoize']
+ 
+ import inspect, StringIO, sys, operator
+-from itertools import izip
++from itertools import izip, chain
+ from sqlalchemy import exc, schema, util, types, log, interfaces, \
+     event, events
+ from sqlalchemy.sql import expression, util as sql_util
+@@ -788,6 +788,9 @@
+ 
+     """
+ 
++    dispatch = event.dispatcher(events.ConnectionEvents)
++
++
+     def connect(self, **kwargs):
+         """Return a :class:`.Connection` object.
+ 
+@@ -872,7 +875,9 @@
+     """
+ 
+     def __init__(self, engine, connection=None, close_with_result=False,
+-                 _branch=False, _execution_options=None):
++                 _branch=False, _execution_options=None,
++                 _dispatch=None,
++                 _has_events=False):
+         """Construct a new Connection.
+ 
+         The constructor here is not public and is only called only by an
+@@ -888,7 +893,10 @@
+         self.__savepoint_seq = 0
+         self.__branch = _branch
+         self.__invalid = False
+-        self._has_events = engine._has_events
++        if _dispatch:
++            self.dispatch = _dispatch
++        if _has_events or engine._has_events:
++            self._has_events = True
+         self._echo = self.engine._should_log_info()
+         if _execution_options:
+             self._execution_options =\
+@@ -907,7 +915,10 @@
+ 
+         return self.engine._connection_cls(
+                                 self.engine, 
+-                                self.__connection, _branch=True)
++                                self.__connection, 
++                                _branch=True,
++                                _has_events=self._has_events,
++                                _dispatch=self.dispatch)
+ 
+     def _clone(self):
+         """Create a shallow copy of this Connection.
+@@ -1250,6 +1261,7 @@
+             self.engine.logger.info("BEGIN (implicit)")
+ 
+         if self._has_events:
++            self.dispatch.begin(self)
+             self.engine.dispatch.begin(self)
+ 
+         try:
+@@ -1260,6 +1272,7 @@
+ 
+     def _rollback_impl(self):
+         if self._has_events:
++            self.dispatch.rollback(self)
+             self.engine.dispatch.rollback(self)
+ 
+         if self._still_open_and_connection_is_valid:
+@@ -1276,6 +1289,7 @@
+ 
+     def _commit_impl(self):
+         if self._has_events:
++            self.dispatch.commit(self)
+             self.engine.dispatch.commit(self)
+ 
+         if self._echo:
+@@ -1289,6 +1303,7 @@
+ 
+     def _savepoint_impl(self, name=None):
+         if self._has_events:
++            self.dispatch.savepoint(self, name)
+             self.engine.dispatch.savepoint(self, name)
+ 
+         if name is None:
+@@ -1300,6 +1315,7 @@
+ 
+     def _rollback_to_savepoint_impl(self, name, context):
+         if self._has_events:
++            self.dispatch.rollback_savepoint(self, name, context)
+             self.engine.dispatch.rollback_savepoint(self, name, context)
+ 
+         if self._still_open_and_connection_is_valid:
+@@ -1308,6 +1324,7 @@
+ 
+     def _release_savepoint_impl(self, name, context):
+         if self._has_events:
++            self.dispatch.release_savepoint(self, name, context)
+             self.engine.dispatch.release_savepoint(self, name, context)
+ 
+         if self._still_open_and_connection_is_valid:
+@@ -1316,6 +1333,7 @@
+ 
+     def _begin_twophase_impl(self, xid):
+         if self._has_events:
++            self.dispatch.begin_twophase(self, xid)
+             self.engine.dispatch.begin_twophase(self, xid)
+ 
+         if self._still_open_and_connection_is_valid:
+@@ -1323,6 +1341,7 @@
+ 
+     def _prepare_twophase_impl(self, xid):
+         if self._has_events:
++            self.dispatch.prepare_twophase(self, xid)
+             self.engine.dispatch.prepare_twophase(self, xid)
+ 
+         if self._still_open_and_connection_is_valid:
+@@ -1331,6 +1350,7 @@
+ 
+     def _rollback_twophase_impl(self, xid, is_prepared):
+         if self._has_events:
++            self.dispatch.rollback_twophase(self, xid, is_prepared)
+             self.engine.dispatch.rollback_twophase(self, xid, is_prepared)
+ 
+         if self._still_open_and_connection_is_valid:
+@@ -1340,6 +1360,7 @@
+ 
+     def _commit_twophase_impl(self, xid, is_prepared):
+         if self._has_events:
++            self.dispatch.commit_twophase(self, xid, is_prepared)
+             self.engine.dispatch.commit_twophase(self, xid, is_prepared)
+ 
+         if self._still_open_and_connection_is_valid:
+@@ -1508,7 +1529,10 @@
+         """Execute a schema.ColumnDefault object."""
+ 
+         if self._has_events:
+-            for fn in self.engine.dispatch.before_execute:
++            for fn in chain(
++                        self.dispatch.before_execute,
++                        self.engine.dispatch.before_execute
++                    ):
+                 default, multiparams, params = \
+                     fn(self, default, multiparams, params)
+ 
+@@ -1530,6 +1554,8 @@
+             self.close()
+ 
+         if self._has_events:
++            self.dispatch.after_execute(self, 
++                default, multiparams, params, ret)
+             self.engine.dispatch.after_execute(self, 
+                 default, multiparams, params, ret)
+ 
+@@ -1539,7 +1565,10 @@
+         """Execute a schema.DDL object."""
+ 
+         if self._has_events:
+-            for fn in self.engine.dispatch.before_execute:
++            for fn in chain(
++                    self.dispatch.before_execute,
++                    self.engine.dispatch.before_execute
++                    ):
+                 ddl, multiparams, params = \
+                     fn(self, ddl, multiparams, params)
+ 
+@@ -1562,7 +1591,10 @@
+         """Execute a sql.ClauseElement object."""
+ 
+         if self._has_events:
+-            for fn in self.engine.dispatch.before_execute:
++            for fn in chain(
++                        self.dispatch.before_execute,
++                        self.engine.dispatch.before_execute
++                    ):
+                 elem, multiparams, params = \
+                     fn(self, elem, multiparams, params)
+ 
+@@ -1596,6 +1628,8 @@
+             compiled_sql, distilled_params
+         )
+         if self._has_events:
++            self.dispatch.after_execute(self, 
++                elem, multiparams, params, ret)
+             self.engine.dispatch.after_execute(self, 
+                 elem, multiparams, params, ret)
+         return ret
+@@ -1604,7 +1638,10 @@
+         """Execute a sql.Compiled object."""
+ 
+         if self._has_events:
+-            for fn in self.engine.dispatch.before_execute:
++            for fn in chain(
++                        self.dispatch.before_execute,
++                        self.engine.dispatch.before_execute
++                    ):
+                 compiled, multiparams, params = \
+                     fn(self, compiled, multiparams, params)
+ 
+@@ -1618,6 +1655,8 @@
+             compiled, parameters
+         )
+         if self._has_events:
++            self.dispatch.after_execute(self, 
++                compiled, multiparams, params, ret)
+             self.engine.dispatch.after_execute(self, 
+                 compiled, multiparams, params, ret)
+         return ret
+@@ -1626,7 +1665,10 @@
+         """Execute a string SQL statement."""
+ 
+         if self._has_events:
+-            for fn in self.engine.dispatch.before_execute:
++            for fn in chain(
++                        self.dispatch.before_execute,
++                        self.engine.dispatch.before_execute
++                    ):
+                 statement, multiparams, params = \
+                     fn(self, statement, multiparams, params)
+ 
+@@ -1640,6 +1682,8 @@
+             statement, parameters
+         )
+         if self._has_events:
++            self.dispatch.after_execute(self, 
++                statement, multiparams, params, ret)
+             self.engine.dispatch.after_execute(self, 
+                 statement, multiparams, params, ret)
+         return ret
+@@ -1674,7 +1718,10 @@
+             parameters = parameters[0]
+ 
+         if self._has_events:
+-            for fn in self.engine.dispatch.before_cursor_execute:
++            for fn in chain(
++                        self.dispatch.before_cursor_execute,
++                        self.engine.dispatch.before_cursor_execute
++                    ):
+                 statement, parameters = \
+                             fn(self, cursor, statement, parameters, 
+                                         context, context.executemany)
+@@ -1712,6 +1759,11 @@
+ 
+ 
+         if self._has_events:
++            self.dispatch.after_cursor_execute(self, cursor, 
++                                                statement, 
++                                                parameters, 
++                                                context, 
++                                                context.executemany)
+             self.engine.dispatch.after_cursor_execute(self, cursor, 
+                                                 statement, 
+                                                 parameters, 
+@@ -1820,6 +1872,12 @@
+ 
+             if should_wrap and context:
+                 if self._has_events:
++                    self.dispatch.dbapi_error(self, 
++                                                    cursor, 
++                                                    statement, 
++                                                    parameters, 
++                                                    context, 
++                                                    e)
+                     self.engine.dispatch.dbapi_error(self, 
+                                                     cursor, 
+                                                     statement, 
+@@ -2191,8 +2249,6 @@
+                 )
+             self.update_execution_options(**execution_options)
+ 
+-    dispatch = event.dispatcher(events.ConnectionEvents)
+-
+     def update_execution_options(self, **opt):
+         """Update the default execution_options dictionary 
+         of this :class:`.Engine`.
+diff -r 10075961ad68 test/engine/test_execute.py
+--- a/test/engine/test_execute.py	Sat Jun 16 21:29:08 2012 -0400
++++ b/test/engine/test_execute.py	Sun Jun 17 11:48:39 2012 -0400
+@@ -1018,9 +1018,10 @@
+         Engine.dispatch._clear()
+ 
+     def _assert_stmts(self, expected, received):
++        orig = list(received)
+         for stmt, params, posn in expected:
+             if not received:
+-                assert False
++                assert False, "Nothing available for stmt: %s" % stmt
+             while received:
+                 teststmt, testparams, testmultiparams = \
+                     received.pop(0)
+@@ -1072,6 +1073,26 @@
+ 
+         eq_(canary, ['be1', 'be3', 'be2', 'be1', 'be3'])
+ 
++    def test_per_connection_plus_engine(self):
++        canary = []
++        def be1(conn, stmt, *arg):
++            canary.append('be1')
++        def be2(conn, stmt, *arg):
++            canary.append('be2')
++        e1 = testing_engine(config.db_url)
++
++        event.listen(e1, "before_execute", be1)
++
++        conn = e1.connect()
++        event.listen(conn, "before_execute", be2)
++        canary[:] = []
++        conn.execute(select([1]))
++
++        eq_(canary, ['be2', 'be1'])
++
++        conn._branch().execute(select([1]))
++        eq_(canary, ['be2', 'be1', 'be2', 'be1'])
++
+     def test_argument_format_execute(self):
+         def before_execute(conn, clauseelement, multiparams, params):
+             assert isinstance(multiparams, (list, tuple))
+@@ -1123,11 +1144,11 @@
+         for engine in [
+             engines.testing_engine(options=dict(implicit_returning=False)), 
+             engines.testing_engine(options=dict(implicit_returning=False,
+-                                   strategy='threadlocal'))
++                                   strategy='threadlocal')),
++            testing.db.connect(),
+             ]:
+             event.listen(engine, 'before_execute', execute)
+             event.listen(engine, 'before_cursor_execute', cursor_execute)
+-
+             m = MetaData(engine)
+             t1 = Table('t1', m, 
+                 Column('c1', Integer, primary_key=True), 
+@@ -1142,7 +1163,11 @@
+                     'some data'), (6, 'foo')])
+             finally:
+                 m.drop_all()
+-            engine.dispose()
++
++            if hasattr(engine, 'dispose'):
++                engine.dispose()
++            else:
++                engine.close()
+             compiled = [('CREATE TABLE t1', {}, None),
+                         ('INSERT INTO t1 (c1, c2)', {'c2': 'some data',
+                         'c1': 5}, None), ('INSERT INTO t1 (c1, c2)',
+@@ -1255,10 +1280,15 @@
+     @testing.requires.savepoints
+     @testing.requires.two_phase_transactions
+     def test_transactional_advanced(self):
+-        canary = []
+-        def tracker(name):
++        canary1 = []
++        def tracker1(name):
+             def go(*args, **kw):
+-                canary.append(name)
++                canary1.append(name)
++            return go
++        canary2 = []
++        def tracker2(name):
++            def go(*args, **kw):
++                canary2.append(name)
+             return go
+ 
+         engine = engines.testing_engine()
+@@ -1266,9 +1296,14 @@
+                     'rollback_savepoint', 'release_savepoint',
+                     'rollback', 'begin_twophase', 
+                        'prepare_twophase', 'commit_twophase']:
+-            event.listen(engine, '%s' % name, tracker(name))
++            event.listen(engine, '%s' % name, tracker1(name))
+ 
+         conn = engine.connect()
++        for name in ['begin', 'savepoint', 
++                    'rollback_savepoint', 'release_savepoint',
++                    'rollback', 'begin_twophase', 
++                       'prepare_twophase', 'commit_twophase']:
++            event.listen(conn, '%s' % name, tracker2(name))
+ 
+         trans = conn.begin()
+         trans2 = conn.begin_nested()
+@@ -1284,7 +1319,12 @@
+         trans.prepare()
+         trans.commit()
+ 
+-        eq_(canary, ['begin', 'savepoint', 
++        eq_(canary1, ['begin', 'savepoint', 
++                    'rollback_savepoint', 'savepoint', 'release_savepoint',
++                    'rollback', 'begin_twophase', 
++                       'prepare_twophase', 'commit_twophase']
++        )
++        eq_(canary2, ['begin', 'savepoint', 
+                     'rollback_savepoint', 'savepoint', 'release_savepoint',
+                     'rollback', 'begin_twophase', 
+                        'prepare_twophase', 'commit_twophase']
+@@ -1332,7 +1372,7 @@
+         def assert_stmts(expected, received):
+             for stmt, params, posn in expected:
+                 if not received:
+-                    assert False
++                    assert False, "Nothing available for stmt: %s" % stmt
+                 while received:
+                     teststmt, testparams, testmultiparams = \
+                         received.pop(0)

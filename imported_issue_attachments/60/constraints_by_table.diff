@@ -1,0 +1,13 @@
+Index: information_schema.py
+===================================================================
+--- information_schema.py	(revision 1804)
++++ information_schema.py	(working copy)
+@@ -152,7 +152,7 @@
+     # we are relying on the natural ordering of the constraint_column_usage table to return the referenced columns
+     # in an order that corresponds to the ordinal_position in the key_constraints table, otherwise composite foreign keys
+     # wont reflect properly.  dont see a way around this based on whats available from information_schema
+-    s = select([constraints.c.constraint_name, constraints.c.constraint_type, constraints.c.table_name, key_constraints], use_labels=True, from_obj=[constraints.join(column_constraints, column_constraints.c.constraint_name==constraints.c.constraint_name).join(key_constraints, key_constraints.c.constraint_name==column_constraints.c.constraint_name)], order_by=[key_constraints.c.ordinal_position])
++    s = select([constraints.c.constraint_name, constraints.c.constraint_type, constraints.c.table_name, key_constraints], use_labels=True, from_obj=[constraints.join(column_constraints, and_(column_constraints.c.constraint_name==constraints.c.constraint_name, column_constraints.c.table_name==constraints.c.table_name)).join(key_constraints, and_(key_constraints.c.constraint_name==column_constraints.c.constraint_name, key_constraints.c.table_name==column_constraints.c.table_name))], order_by=[key_constraints.c.ordinal_position])
+     s.append_column(column_constraints)
+     s.append_whereclause(constraints.c.table_name==table.name)
+     s.append_whereclause(constraints.c.table_schema==current_schema)

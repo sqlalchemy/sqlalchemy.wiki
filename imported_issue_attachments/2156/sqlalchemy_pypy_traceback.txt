@@ -1,0 +1,55 @@
+Traceback (most recent call last):
+  File "app_main.py", line 53, in run_toplevel
+  File "/home/tw/w/moin-2.0/env-pypy15/bin/moin", line 8, in <module>
+    load_entry_point('moin==2.0.0a0', 'console_scripts', 'moin')()
+  File "/home/tw/w/moin-2.0/MoinMoin/script/__init__.py", line 40, in main
+    return manager.run(default_command=default_command)
+  File "/home/tw/w/moin-2.0/env-pypy15/site-packages/flaskext/script.py", line 684, in run
+    sys.argv[2:])
+  File "/home/tw/w/moin-2.0/env-pypy15/site-packages/flaskext/script.py", line 653, in handle
+    app = self.create_app(**app_namespace.__dict__)
+  File "/home/tw/w/moin-2.0/env-pypy15/site-packages/flaskext/script.py", line 432, in create_app
+    return self.app(**kwargs)
+  File "/home/tw/w/moin-2.0/MoinMoin/app.py", line 42, in create_app
+    return create_app_ext(flask_config_file=config)
+  File "/home/tw/w/moin-2.0/MoinMoin/app.py", line 81, in create_app_ext
+    app.config.from_pyfile(flask_config_file)
+  File "/home/tw/w/moin-2.0/env-pypy15/site-packages/flask/config.py", line 119, in from_pyfile
+    execfile(filename, d.__dict__)
+  File "/home/tw/w/moin-2.0/wikiconfig_local.py", line 2, in <module>
+    from wikiconfig_tw import *
+  File "/home/tw/w/moin-2.0/wikiconfig_tw.py", line 2, in <module>
+    from wikiconfig import *
+  File "/home/tw/w/moin-2.0/wikiconfig.py", line 11, in <module>
+    class Config(DefaultConfig):
+  File "/home/tw/w/moin-2.0/wikiconfig.py", line 45, in Config
+    after=u'', ),
+  File "/home/tw/w/moin-2.0/MoinMoin/storage/backends/__init__.py", line 81, in create_simple_mapping
+    content, userprofile, trash, router_index_uri = _create_backends(fs2.FS2Backend, instance_uri, index_uri)
+  File "/home/tw/w/moin-2.0/MoinMoin/storage/backends/__init__.py", line 68, in _create_backends
+    backend = BackendClass(backend_uri % parms)
+  File "/home/tw/w/moin-2.0/MoinMoin/storage/backends/fs2.py", line 135, in __init__
+    metadata.create_all()
+  File "/home/tw/w/moin-2.0/env-pypy15/site-packages/sqlalchemy/schema.py", line 2149, in create_all
+    bind.create(self, checkfirst=checkfirst, tables=tables)
+  File "/home/tw/w/moin-2.0/env-pypy15/site-packages/sqlalchemy/engine/base.py", line 1698, in create
+2011-05-01 00:09:11,261 WARNING MoinMoin.log:111 /home/tw/w/pypy-c-jit-43780-b590cf6de419-linux/lib_pypy/_sqlite3.py:1035: RuntimeWarning: C function without declared arguments called
+2011-05-01 00:09:11,262 WARNING MoinMoin.log:111 /home/tw/w/pypy-c-jit-43780-b590cf6de419-linux/lib_pypy/_sqlite3.py:1035: RuntimeWarning: C function without declared return type called
+    connection=connection, **kwargs)
+  File "/home/tw/w/moin-2.0/env-pypy15/site-packages/sqlalchemy/engine/base.py", line 1740, in _run_visitor
+    **kwargs).traverse_single(element)
+  File "/home/tw/w/moin-2.0/env-pypy15/site-packages/sqlalchemy/sql/visitors.py", line 86, in traverse_single
+    return meth(obj, **kw)
+  File "/home/tw/w/moin-2.0/env-pypy15/site-packages/sqlalchemy/engine/ddl.py", line 36, in visit_metadata
+    collection = [t for t in sql_util.sort_tables(tables) if self._can_create(t)]
+  File "/home/tw/w/moin-2.0/env-pypy15/site-packages/sqlalchemy/engine/ddl.py", line 29, in _can_create
+    return not self.checkfirst or not self.dialect.has_table(self.connection, table.name, schema=table.schema)
+  File "/home/tw/w/moin-2.0/env-pypy15/site-packages/sqlalchemy/dialects/sqlite/base.py", line 532, in has_table
+    while cursor.fetchone() is not None:
+  File "/home/tw/w/moin-2.0/env-pypy15/site-packages/sqlalchemy/engine/base.py", line 2565, in fetchone
+    row = self._fetchone_impl()
+  File "/home/tw/w/moin-2.0/env-pypy15/site-packages/sqlalchemy/engine/base.py", line 2485, in _fetchone_impl
+    self._non_result()
+  File "/home/tw/w/moin-2.0/env-pypy15/site-packages/sqlalchemy/engine/base.py", line 2506, in _non_result
+    raise exc.ResourceClosedError("This result object is closed.")
+ResourceClosedError: This result object is closed.

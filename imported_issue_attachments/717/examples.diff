@@ -1,0 +1,776 @@
+Index: examples/nested_sets/nested_sets.py
+===================================================================
+--- examples/nested_sets/nested_sets.py	(revision 5870)
++++ examples/nested_sets/nested_sets.py	(working copy)
+@@ -4,9 +4,9 @@
+ 
+ """
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
+-from sqlalchemy.orm import attributes
++from sqlalchemy import (create_engine, Column, Integer, String, select, case,
++    func)
++from sqlalchemy.orm import sessionmaker, MapperExtension, aliased
+ from sqlalchemy.ext.declarative import declarative_base
+ 
+ engine = create_engine('sqlite://', echo=True)
+Index: examples/custom_attributes/listen_for_events.py
+===================================================================
+--- examples/custom_attributes/listen_for_events.py	(revision 5870)
++++ examples/custom_attributes/listen_for_events.py	(working copy)
+@@ -39,8 +39,8 @@
+ 
+ if __name__ == '__main__':
+ 
+-    from sqlalchemy import *
+-    from sqlalchemy.orm import *
++    from sqlalchemy import Column, Integer, String, ForeignKey
++    from sqlalchemy.orm import relation
+     from sqlalchemy.ext.declarative import declarative_base
+ 
+     class Base(object):
+@@ -82,4 +82,4 @@
+     m1.related.mapped.append(MyMappedClass(data='m2'))
+     del m1.data
+     
+-    
+\ No newline at end of file
++    
+Index: examples/custom_attributes/custom_management.py
+===================================================================
+--- examples/custom_attributes/custom_management.py	(revision 5870)
++++ examples/custom_attributes/custom_management.py	(working copy)
+@@ -9,8 +9,10 @@
+ with a custom attribute system as well.
+ 
+ """
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import (create_engine, MetaData, Table, Column, Integer, Text,
++    ForeignKey)
++from sqlalchemy.orm import (mapper, relation, create_session,
++    InstrumentationManager)
+ 
+ from sqlalchemy.orm.attributes import set_attribute, get_attribute, del_attribute, is_instrumented
+ from sqlalchemy.orm.collections import collection_adapter
+@@ -170,10 +172,10 @@
+     assert isinstance(a1.bs, MyCollection)
+ 
+     sess = create_session()
+-    sess.save(a1)
++    sess.add(a1)
+ 
+     sess.flush()
+-    sess.clear()
++    sess.expunge_all()
+ 
+     a1 = sess.query(A).get(a1.id)
+ 
+@@ -184,7 +186,7 @@
+     a1.bs.remove(a1.bs[0])
+ 
+     sess.flush()
+-    sess.clear()
++    sess.expunge_all()
+ 
+     a1 = sess.query(A).get(a1.id)
+     assert len(a1.bs) == 1
+Index: examples/graphs/graph1.py
+===================================================================
+--- examples/graphs/graph1.py	(revision 5870)
++++ examples/graphs/graph1.py	(working copy)
+@@ -1,7 +1,7 @@
+ """a directed graph example."""
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import MetaData, Table, Column, Integer, ForeignKey
++from sqlalchemy.orm import mapper, relation, create_session
+ 
+ import logging
+ logging.basicConfig()
+@@ -70,10 +70,10 @@
+ n1.add_neighbor(n3)
+ n2.add_neighbor(n1)
+ 
+-[session.save(x) for x in [n1, n2, n3, n4, n5, n6, n7]]
++[session.add(x) for x in [n1, n2, n3, n4, n5, n6, n7]]
+ session.flush()
+ 
+-session.clear()
++session.expunge_all()
+ 
+ n2 = session.query(Node).get(2)
+ n3 = session.query(Node).get(3)
+Index: examples/dynamic_dict/dynamic_dict.py
+===================================================================
+--- examples/dynamic_dict/dynamic_dict.py	(revision 5870)
++++ examples/dynamic_dict/dynamic_dict.py	(working copy)
+@@ -40,8 +40,8 @@
+         self.collection.append(value)
+ 
+ from sqlalchemy.ext.declarative import declarative_base
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import create_engine, Column, Integer, String, ForeignKey
++from sqlalchemy.orm import sessionmaker, dynamic_loader
+ 
+ Base = declarative_base(engine=create_engine('sqlite://'))
+ 
+Index: examples/postgis/postgis.py
+===================================================================
+--- examples/postgis/postgis.py	(revision 5870)
++++ examples/postgis/postgis.py	(working copy)
+@@ -227,8 +227,9 @@
+ 
+ # illustrate usage
+ if __name__ == '__main__':
+-    from sqlalchemy import *
+-    from sqlalchemy.orm import *
++    from sqlalchemy import (create_engine, MetaData, Column, Integer, String,
++        func, literal, select)
++    from sqlalchemy.orm import sessionmaker, column_property
+     from sqlalchemy.ext.declarative import declarative_base
+ 
+     engine = create_engine('postgres://scott:tiger@localhost/gistest', echo=True)
+Index: examples/derived_attributes/attributes.py
+===================================================================
+--- examples/derived_attributes/attributes.py	(revision 5870)
++++ examples/derived_attributes/attributes.py	(working copy)
+@@ -36,8 +36,8 @@
+ 
+ ### Example code
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import MetaData, Table, Column, Integer
++from sqlalchemy.orm import mapper, create_session
+ 
+ metadata = MetaData('sqlite://')
+ metadata.bind.echo = True
+@@ -99,14 +99,14 @@
+ intervals = [Interval1(1,4), Interval1(3,15), Interval1(11,16)]
+ 
+ for interval in intervals:
+-    session.save(interval)
+-    session.save(Interval2(interval.start, interval.length))
++    session.add(interval)
++    session.add(Interval2(interval.start, interval.length))
+ 
+ session.flush()
+ 
+ print "Clear the cache and do some queries"
+ 
+-session.clear()
++session.expunge_all()
+ 
+ for Interval in (Interval1, Interval2):
+     print "Querying using interval class %s" % Interval.__name__
+Index: examples/polymorph/polymorph.py
+===================================================================
+--- examples/polymorph/polymorph.py	(revision 5870)
++++ examples/polymorph/polymorph.py	(working copy)
+@@ -1,5 +1,5 @@
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import MetaData, Table, Column, Integer, String, ForeignKey
++from sqlalchemy.orm import mapper, relation, create_session
+ import sets
+ 
+ # this example illustrates a polymorphic load of two classes
+@@ -73,11 +73,11 @@
+ c.employees.append(Person(name='joesmith', status='HHH'))
+ c.employees.append(Engineer(name='wally', status='CGG', engineer_name='engineer2', primary_language='python'))
+ c.employees.append(Manager(name='jsmith', status='ABA', manager_name='manager2'))
+-session.save(c)
++session.add(c)
+ 
+ print session.new
+ session.flush()
+-session.clear()
++session.expunge_all()
+ 
+ c = session.query(Company).get(1)
+ for e in c.employees:
+@@ -92,7 +92,7 @@
+ dilbert.engineer_name = 'hes dibert!'
+ 
+ session.flush()
+-session.clear()
++session.expunge_all()
+ 
+ c = session.query(Company).get(1)
+ for e in c.employees:
+Index: examples/polymorph/single.py
+===================================================================
+--- examples/polymorph/single.py	(revision 5870)
++++ examples/polymorph/single.py	(working copy)
+@@ -1,5 +1,5 @@
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import MetaData, Table, Column, Integer, String, ForeignKey
++from sqlalchemy.orm import mapper, relation, create_session
+ 
+ metadata = MetaData('sqlite://')
+ metadata.bind.echo = 'debug'
+@@ -48,7 +48,7 @@
+ 
+ 
+ mapper(Company, companies, properties={
+-    'employees': relation(Person, lazy=True, private=True, backref='company')
++    'employees': relation(Person, lazy=True, backref='company')
+ })
+ 
+ session = create_session()
+@@ -58,10 +58,10 @@
+ c.employees.append(Person(name='joesmith', status='HHH'))
+ c.employees.append(Engineer(name='wally', status='CGG', engineer_name='engineer2', primary_language='python'))
+ c.employees.append(Manager(name='jsmith', status='ABA', manager_name='manager2'))
+-session.save(c)
++session.add(c)
+ session.flush()
+ 
+-session.clear()
++session.expunge_all()
+ 
+ c = session.query(Company).get(1)
+ for e in c.employees:
+@@ -76,7 +76,7 @@
+ dilbert.engineer_name = 'hes dibert!'
+ 
+ session.flush()
+-session.clear()
++session.expunge_all()
+ 
+ c = session.query(Company).get(1)
+ for e in c.employees:
+Index: examples/polymorph/concrete.py
+===================================================================
+--- examples/polymorph/concrete.py	(revision 5870)
++++ examples/polymorph/concrete.py	(working copy)
+@@ -1,5 +1,5 @@
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import create_engine, MetaData, Table, Column, Integer, String
++from sqlalchemy.orm import mapper, create_session, polymorphic_union
+ 
+ metadata = MetaData()
+ 
+@@ -56,11 +56,11 @@
+ e1 = Engineer("wally", "engineer1")
+ e2 = Engineer("dilbert", "engineer2")
+ 
+-session.save(m1)
+-session.save(e1)
+-session.save(e2)
++session.add(m1)
++session.add(e1)
++session.add(e2)
+ session.flush()
+ 
+-employees = session.query(Employee).select()
++employees = session.query(Employee)
+ print [e for e in employees]
+ 
+Index: examples/sharding/attribute_shard.py
+===================================================================
+--- examples/sharding/attribute_shard.py	(revision 5870)
++++ examples/sharding/attribute_shard.py	(working copy)
+@@ -18,8 +18,9 @@
+ """
+ 
+ # step 1. imports
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import (create_engine, MetaData, Table, Column, Integer,
++    String, ForeignKey, Float, DateTime)
++from sqlalchemy.orm import sessionmaker, mapper, relation
+ from sqlalchemy.orm.shard import ShardedSession
+ from sqlalchemy.sql import operators
+ from sqlalchemy import sql
+@@ -195,6 +196,6 @@
+ north_american_cities = sess.query(WeatherLocation).filter(WeatherLocation.continent == 'North America')
+ assert [c.city for c in north_american_cities] == ['New York', 'Toronto']
+ 
+-asia_and_europe = sess.query(WeatherLocation).filter(WeatherLocation.continent.in_('Europe', 'Asia'))
++asia_and_europe = sess.query(WeatherLocation).filter(WeatherLocation.continent.in_(['Europe', 'Asia']))
+ assert set([c.city for c in asia_and_europe]) == set(['Tokyo', 'London', 'Dublin'])
+ 
+Index: examples/pickle/custom_pickler.py
+===================================================================
+--- examples/pickle/custom_pickler.py	(revision 5870)
++++ examples/pickle/custom_pickler.py	(working copy)
+@@ -1,7 +1,8 @@
+ """illustrates one way to use a custom pickler that is session-aware."""
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import MetaData, Table, Column, Integer, String, PickleType
++from sqlalchemy.orm import (mapper, create_session, MapperExtension,
++    class_mapper, EXT_CONTINUE)
+ from sqlalchemy.orm.session import object_session
+ from cStringIO import StringIO
+ from pickle import Pickler, Unpickler
+@@ -28,7 +29,7 @@
+         if getattr(obj, "id", None) is None:
+             sess = MyPickler.sessions.current
+             newsess = create_session(bind=sess.connection(class_mapper(Bar)))
+-            newsess.save(obj)
++            newsess.add(obj)
+             newsess.flush()
+         key = "%s:%s" % (type(obj).__name__, obj.id)
+         return key
+@@ -74,9 +75,9 @@
+ sess = create_session()
+ f = Foo()
+ f.bar = Bar('some bar')
+-sess.save(f)
++sess.add(f)
+ sess.flush()
+-sess.clear()
++sess.expunge_all()
+ 
+ del MyPickler.sessions.current
+ 
+Index: examples/elementtree/adjacency_list.py
+===================================================================
+--- examples/elementtree/adjacency_list.py	(revision 5870)
++++ examples/elementtree/adjacency_list.py	(working copy)
+@@ -7,8 +7,9 @@
+ """
+ 
+ ################################# PART I - Imports/Coniguration ###########################################
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import (MetaData, Table, Column, Integer, String, ForeignKey,
++    Unicode, and_)
++from sqlalchemy.orm import mapper, relation, create_session, lazyload
+ 
+ import sys, os, StringIO, re
+ 
+@@ -22,8 +23,7 @@
+ #logging.getLogger('sqlalchemy.engine').setLevel(logging.DEBUG)
+ 
+ 
+-from elementtree import ElementTree
+-from elementtree.ElementTree import Element, SubElement
++from xml.etree import ElementTree
+ 
+ meta = MetaData()
+ meta.bind = 'sqlite://'
+Index: examples/elementtree/optimized_al.py
+===================================================================
+--- examples/elementtree/optimized_al.py	(revision 5870)
++++ examples/elementtree/optimized_al.py	(working copy)
+@@ -6,8 +6,9 @@
+ """
+ 
+ ################################# PART I - Imports/Configuration ###########################################
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import (MetaData, Table, Column, Integer, String, ForeignKey,
++    Unicode, and_)
++from sqlalchemy.orm import mapper, relation, create_session, lazyload
+ 
+ import sys, os, StringIO, re
+ 
+@@ -21,8 +22,7 @@
+ #logging.getLogger('sqlalchemy.engine').setLevel(logging.DEBUG)
+ 
+ 
+-from elementtree import ElementTree
+-from elementtree.ElementTree import Element, SubElement
++from xml.etree import ElementTree
+ 
+ meta = MetaData()
+ meta.bind = 'sqlite://'
+@@ -166,14 +166,14 @@
+ for file in ('test.xml', 'test2.xml', 'test3.xml'):
+     filename = os.path.join(os.path.dirname(sys.argv[0]), file)
+     doc = ElementTree.parse(filename)
+-    session.save(Document(file, doc))
++    session.add(Document(file, doc))
+ 
+ print "\nSaving three documents...", line
+ session.flush()
+ print "Done."
+ 
+ # clear session (to illustrate a full load), restore
+-session.clear()
++session.expunge_all()
+ 
+ print "\nFull text of document 'text.xml':", line
+ document = session.query(Document).filter_by(filename="test.xml").first()
+Index: examples/elementtree/pickle.py
+===================================================================
+--- examples/elementtree/pickle.py	(revision 5870)
++++ examples/elementtree/pickle.py	(working copy)
+@@ -6,8 +6,9 @@
+ styles of persistence are identical, as is the structure of the main Document class.
+ """
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import (create_engine, MetaData, Table, Column, Integer, String,
++    PickleType)
++from sqlalchemy.orm import mapper, create_session
+ 
+ import sys, os
+ 
+@@ -20,7 +21,7 @@
+ # uncomment to show SQL statements and result sets
+ #logging.getLogger('sqlalchemy.engine').setLevel(logging.DEBUG)
+ 
+-from elementtree import ElementTree
++from xml.etree import ElementTree
+ 
+ engine = create_engine('sqlite://')
+ meta = MetaData(engine)
+@@ -53,11 +54,11 @@
+     
+ # save to DB
+ session = create_session()
+-session.save(Document("test.xml", doc))
++session.add(Document("test.xml", doc))
+ session.flush()
+ 
+ # clear session (to illustrate a full load), restore
+-session.clear()
++session.expunge_all()
+ document = session.query(Document).filter_by(filename="test.xml").first()
+ 
+ # print
+Index: examples/vertical/dictlike.py
+===================================================================
+--- examples/vertical/dictlike.py	(revision 5870)
++++ examples/vertical/dictlike.py	(working copy)
+@@ -122,7 +122,8 @@
+ 
+ 
+ if __name__ == '__main__':
+-    from sqlalchemy import *
++    from sqlalchemy import (MetaData, Table, Column, Integer, Unicode,
++        ForeignKey, UnicodeText, and_, not_)
+     from sqlalchemy.orm import mapper, relation, create_session
+     from sqlalchemy.orm.collections import attribute_mapped_collection
+ 
+@@ -183,9 +184,9 @@
+     # stoat.facts collection:
+     print stoat.facts[u'color']
+ 
+-    session.save(stoat)
++    session.add(stoat)
+     session.flush()
+-    session.clear()
++    session.expunge_all()
+ 
+     critter = session.query(Animal).filter(Animal.name == u'stoat').one()
+     print critter[u'color']
+@@ -201,17 +202,17 @@
+     marten = Animal(u'marten')
+     marten[u'color'] = u'brown'
+     marten[u'cuteness'] = u'somewhat'
+-    session.save(marten)
++    session.add(marten)
+ 
+     shrew = Animal(u'shrew')
+     shrew[u'cuteness'] = u'somewhat'
+     shrew[u'poisonous-part'] = u'saliva'
+-    session.save(shrew)
++    session.add(shrew)
+ 
+     loris = Animal(u'slow loris')
+     loris[u'cuteness'] = u'fairly'
+     loris[u'poisonous-part'] = u'elbows'
+-    session.save(loris)
++    session.add(loris)
+     session.flush()
+ 
+     q = (session.query(Animal).
+Index: examples/vertical/vertical.py
+===================================================================
+--- examples/vertical/vertical.py	(revision 5870)
++++ examples/vertical/vertical.py	(working copy)
+@@ -2,8 +2,9 @@
+ represented in distinct database rows.  This allows objects to be created with dynamically changing
+ fields that are all persisted in a normalized fashion."""
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import (create_engine, MetaData, Table, Column, Integer, String,
++    ForeignKey, PickleType, DateTime, and_)
++from sqlalchemy.orm import mapper, relation, sessionmaker, scoped_session
+ from sqlalchemy.orm.collections import mapped_collection
+ import datetime
+ 
+Index: examples/vertical/dictlike-polymorphic.py
+===================================================================
+--- examples/vertical/dictlike-polymorphic.py	(revision 5870)
++++ examples/vertical/dictlike-polymorphic.py	(working copy)
+@@ -29,8 +29,8 @@
+       future version of SQLAlchemy.
+ """
+ 
+-from sqlalchemy.orm.interfaces import PropComparator, MapperProperty
+-from sqlalchemy.orm import session as sessionlib, comparable_property
++from sqlalchemy.orm.interfaces import PropComparator
++from sqlalchemy.orm import comparable_property
+ 
+ # Using the VerticalPropertyDictMixin from the base example
+ from dictlike import VerticalPropertyDictMixin
+@@ -131,7 +131,9 @@
+ 
+ 
+ if __name__ == '__main__':
+-    from sqlalchemy import *
++    from sqlalchemy import (MetaData, Table, Column, Integer, Unicode,
++        ForeignKey, UnicodeText, and_, not_, or_, String, Boolean, cast, text,
++        null, case)
+     from sqlalchemy.orm import mapper, relation, create_session
+     from sqlalchemy.orm.collections import attribute_mapped_collection
+ 
+@@ -198,9 +200,9 @@
+     stoat[u'cuteness'] = 7
+     stoat[u'weasel-like'] = True
+ 
+-    session.save(stoat)
++    session.add(stoat)
+     session.flush()
+-    session.clear()
++    session.expunge_all()
+ 
+     critter = session.query(Animal).filter(Animal.name == u'stoat').one()
+     print critter[u'color']
+@@ -217,14 +219,14 @@
+     marten[u'cuteness'] = 5
+     marten[u'weasel-like'] = True
+     marten[u'poisonous'] = False
+-    session.save(marten)
++    session.add(marten)
+ 
+     shrew = Animal(u'shrew')
+     shrew[u'cuteness'] = 5
+     shrew[u'weasel-like'] = False
+     shrew[u'poisonous'] = True
+ 
+-    session.save(shrew)
++    session.add(shrew)
+     session.flush()
+ 
+     q = (session.query(Animal).
+Index: examples/poly_assoc/poly_assoc.py
+===================================================================
+--- examples/poly_assoc/poly_assoc.py	(revision 5870)
++++ examples/poly_assoc/poly_assoc.py	(working copy)
+@@ -20,8 +20,9 @@
+ 
+ """
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import MetaData, Table, Column, Integer, String, and_
++from sqlalchemy.orm import (mapper, relation, create_session, class_mapper,
++    backref)
+ 
+ metadata = MetaData('sqlite://')
+ 
+@@ -124,11 +125,11 @@
+ a3.street = '444 park ave.'
+ 
+ sess = create_session()
+-sess.save(u1)
+-sess.save(o1)
++sess.add(u1)
++sess.add(o1)
+ sess.flush()
+ 
+-sess.clear()
++sess.expunge_all()
+ 
+ # query objects, get their addresses
+ 
+Index: examples/poly_assoc/poly_assoc_fk.py
+===================================================================
+--- examples/poly_assoc/poly_assoc_fk.py	(revision 5870)
++++ examples/poly_assoc/poly_assoc_fk.py	(working copy)
+@@ -19,8 +19,8 @@
+ poly_assoc_generic.py.
+ """
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import MetaData, Table, Column, Integer, String, ForeignKey
++from sqlalchemy.orm import mapper, relation, create_session, class_mapper
+ 
+ metadata = MetaData('sqlite://')
+ 
+@@ -137,11 +137,11 @@
+ o1.address.street = '444 park ave.'
+ 
+ sess = create_session()
+-sess.save(u1)
+-sess.save(o1)
++sess.add(u1)
++sess.add(o1)
+ sess.flush()
+ 
+-sess.clear()
++sess.expunge_all()
+ 
+ # query objects, get their addresses
+ 
+Index: examples/poly_assoc/poly_assoc_generic.py
+===================================================================
+--- examples/poly_assoc/poly_assoc_generic.py	(revision 5870)
++++ examples/poly_assoc/poly_assoc_generic.py	(working copy)
+@@ -6,8 +6,8 @@
+ "interface".
+ """
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import MetaData, Table, Column, Integer, String, ForeignKey
++from sqlalchemy.orm import mapper, relation, create_session, class_mapper
+ 
+ metadata = MetaData('sqlite://')
+ 
+@@ -133,11 +133,11 @@
+ o1.address.street = '444 park ave.'
+ 
+ sess = create_session()
+-sess.save(u1)
+-sess.save(o1)
++sess.add(u1)
++sess.add(o1)
+ sess.flush()
+ 
+-sess.clear()
++sess.expunge_all()
+ 
+ # query objects, get their addresses
+ 
+Index: examples/association/basic_association.py
+===================================================================
+--- examples/association/basic_association.py	(revision 5870)
++++ examples/association/basic_association.py	(working copy)
+@@ -10,13 +10,14 @@
+ of the price on each Item (since those can change).
+ """
+ 
+-import logging
+ from datetime import datetime
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import (create_engine, MetaData, Table, Column, Integer,
++    String, DateTime, Numeric, ForeignKey, and_)
++from sqlalchemy.orm import mapper, relation, create_session
+ 
+ # Uncomment these to watch database activity.
++#import logging
+ #logging.basicConfig(format='%(message)s')
+ #logging.getLogger('sqlalchemy.engine').setLevel(logging.INFO)
+ 
+@@ -72,10 +73,10 @@
+ session = create_session()
+ 
+ # create our catalog
+-session.save(Item('SA T-Shirt', 10.99))
+-session.save(Item('SA Mug', 6.50))
+-session.save(Item('SA Hat', 8.99))
+-session.save(Item('MySQL Crowbar', 16.99))
++session.add(Item('SA T-Shirt', 10.99))
++session.add(Item('SA Mug', 6.50))
++session.add(Item('SA Hat', 8.99))
++session.add(Item('MySQL Crowbar', 16.99))
+ session.flush()
+ 
+ # function to return items from the DB
+@@ -89,10 +90,10 @@
+ order.order_items.append(OrderItem(item('SA Mug')))
+ order.order_items.append(OrderItem(item('MySQL Crowbar'), 10.99))
+ order.order_items.append(OrderItem(item('SA Hat')))
+-session.save(order)
++session.add(order)
+ session.flush()
+ 
+-session.clear()
++session.expunge_all()
+ 
+ # query the order, print items
+ order = session.query(Order).filter_by(customer_name='john smith').one()
+Index: examples/association/proxied_association.py
+===================================================================
+--- examples/association/proxied_association.py	(revision 5870)
++++ examples/association/proxied_association.py	(working copy)
+@@ -2,8 +2,9 @@
+ the usage of the associationproxy extension."""
+ 
+ from datetime import datetime
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import (create_engine, MetaData, Table, Column, Integer,
++    String, DateTime, Float, ForeignKey, and_)
++from sqlalchemy.orm import mapper, relation, create_session
+ from sqlalchemy.ext.associationproxy import AssociationProxy
+ 
+ engine = create_engine('sqlite://')
+@@ -82,7 +83,7 @@
+ session.add(order)
+ session.flush()
+ 
+-session.clear()
++session.expunge_all()
+ 
+ # query the order, print items
+ order = session.query(Order).filter_by(customer_name='john smith').one()
+Index: examples/collections/large_collection.py
+===================================================================
+--- examples/collections/large_collection.py	(revision 5870)
++++ examples/collections/large_collection.py	(working copy)
+@@ -4,8 +4,10 @@
+ presents a more refined version of some of these patterns.
+ """
+ 
+-from sqlalchemy import *
+-from sqlalchemy.orm import *
++from sqlalchemy import MetaData, Table, Column, Integer, String, ForeignKey
++from sqlalchemy.orm import (mapper, relation, create_session, MapperExtension,
++    object_session)
++
+ meta = MetaData('sqlite://')
+ meta.bind.echo = True
+ 
+@@ -56,11 +58,11 @@
+ org.members.append(Member('member two'))
+ org.members.append(Member('member three'))
+ 
+-sess.save(org)
++sess.add(org)
+ 
+ print "-------------------------\nflush one - save org + 3 members"
+ sess.flush()
+-sess.clear()
++sess.expunge_all()
+ 
+ # reload. load the org and some child members
+ print "-------------------------\nload subset of members"
+@@ -68,7 +70,7 @@
+ members = org.member_query.filter(member_table.c.name.like('%member t%')).all()
+ print members
+ 
+-sess.clear()
++sess.expunge_all()
+ 
+ 
+ # reload.  create some more members and flush, without loading any of the original members
+@@ -80,7 +82,7 @@
+ print "-------------------------\nflush two - save 3 more members"
+ sess.flush()
+ 
+-sess.clear()
++sess.expunge_all()
+ org = sess.query(Organization).get(org.org_id)
+ 
+ # now delete.  note that this will explictily delete members four, five and six because they are in the session,

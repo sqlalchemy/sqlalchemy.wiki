@@ -1,0 +1,13 @@
+Index: lib/sqlalchemy/databases/sqlite.py
+===================================================================
+--- lib/sqlalchemy/databases/sqlite.py	(revision 1970)
++++ lib/sqlalchemy/databases/sqlite.py	(working copy)
+@@ -140,7 +140,7 @@
+     def __init__(self, **kwargs):
+         def vers(num):
+             return tuple([int(x) for x in num.split('.')])
+-        self.supports_cast = (sqlite is not None and vers(sqlite.sqlite_version) >= vers("3.2.3"))
++        self.supports_cast = (sqlite is not None and vers(getattr(sqlite, 'sqlite_version', "0.0.0")) >= vers("3.2.3"))
+         ansisql.ANSIDialect.__init__(self, **kwargs)
+     def compiler(self, statement, bindparams, **kwargs):
+         return SQLiteCompiler(self, statement, bindparams, **kwargs)

@@ -1,0 +1,56 @@
+Index: base.py
+===================================================================
+--- base.py	(revision 6545)
++++ base.py	(working copy)
+@@ -1636,7 +1636,7 @@
+         try:
+             process_row = self._process_row
+             l = [process_row(self, row) for row in self._fetchall_impl()]
+-            self.close()
++            self.nextset()
+             return l
+         except Exception, e:
+             self.connection._handle_dbapi_exception(e, None, None, self.cursor, self.context)
+@@ -1649,7 +1649,7 @@
+             process_row = self._process_row
+             l = [process_row(self, row) for row in self._fetchmany_impl(size)]
+             if len(l) == 0:
+-                self.close()
++                self.nextset()
+             return l
+         except Exception, e:
+             self.connection._handle_dbapi_exception(e, None, None, self.cursor, self.context)
+@@ -1662,8 +1662,24 @@
+             if row is not None:
+                 return self._process_row(self, row)
+             else:
++                self.nextset()
++                return None
++        except Exception, e:
++            self.connection._handle_dbapi_exception(e, None, None, self.cursor, self.context)
++            raise
++
++    def nextset(self):
++        """Move onto the next resultset, just like DB-API ``cursor.nextset()``."""
++
++        try:
++            if not hasattr(self.cursor, 'nextset'):
+                 self.close()
+                 return None
++
++            if not self.cursor.nextset():
++                self.close()
++                return None
++            return True
+         except Exception, e:
+             self.connection._handle_dbapi_exception(e, None, None, self.cursor, self.context)
+             raise
+@@ -1682,7 +1698,7 @@
+             else:
+                 return None
+         finally:
+-            self.close()
++            self.nextset()
+ 
+ class BufferedRowResultProxy(ResultProxy):
+     """A ResultProxy with row buffering behavior.

@@ -1,0 +1,167 @@
+From 090169ed6e35e66f6bf4fd351e8f84eeaca9072b Mon Sep 17 00:00:00 2001
+From: Gabriel <g2p.code@gmail.com>
+Date: Tue, 1 Sep 2009 16:28:38 +0200
+Subject: [PATCH 14/14] SQL schema support.
+
+---
+ lib/sqlalchemy/dialects/postgresql/base.py |   77 +++++++++++++++++++++-------
+ 1 files changed, 59 insertions(+), 18 deletions(-)
+
+diff --git a/lib/sqlalchemy/dialects/postgresql/base.py b/lib/sqlalchemy/dialects/postgresql/base.py
+index 848e835..f791b15 100644
+--- a/lib/sqlalchemy/dialects/postgresql/base.py
++++ b/lib/sqlalchemy/dialects/postgresql/base.py
+@@ -202,7 +202,7 @@ class PGEnum(sqltypes.SchemaDefinedType):
+ 
+     __visit_name__ = 'enum'
+ 
+-    def __init__(self, name, values, schema_item=None, **kw):
++    def __init__(self, name, values, schema_item=None, schema=None, **kw):
+         """Construct a PostgreSQL enum type.
+ 
+         PostgreSQL enum types are part of the database schema.
+@@ -222,8 +222,11 @@ class PGEnum(sqltypes.SchemaDefinedType):
+ 
+         :param values: The range of valid values for this ENUM.
+ 
+-        :param schema_item: A schema item the type will be declared in.
++        :param schema_item: A schema item (MetaData or Table)
++        the type will be declared in.
+         You can add more by calling the add_to_schema_item method.
++
++        :param schema: Name of the SQL schema where the definition is.
+         """
+ 
+         # Checks so that escaping works as expected.
+@@ -237,12 +240,13 @@ class PGEnum(sqltypes.SchemaDefinedType):
+ 
+         self.__name = name
+         self.__values = tuple(values)
++        self.__schema = schema
+         super(PGEnum, self).__init__(schema_item=schema_item, **kw)
+ 
+     @property
+     def name(self):
+         """
+-        Name of this enum type.
++        Non-qualified name of this enum type.
+ 
+         This is not quoted.
+         """
+@@ -250,18 +254,42 @@ class PGEnum(sqltypes.SchemaDefinedType):
+         return self.__name
+ 
+     @property
++    def schema(self):
++        """
++        Name of the SQL schema this enum type is defined in.
++
++        This is not quoted.
++        """
++
++        return self.__schema
++
++    def quoted_name(self, preparer):
++        """
++        Qualified, quoted name of this enum type.
++        """
++
++        if self.schema is None:
++            return preparer.quote(self.name, None)
++        else:
++            return '%s.%s' % (
++                    preparer.quote_schema(self.schema, None),
++                    preparer.quote(self.name, None))
++
++    @property
+     def values(self):
+         return self.__values
+ 
++    @util.memoized_instancemethod
+     def create_statement(self):
+         return CreateEnumType(self)
+ 
++    @util.memoized_instancemethod
+     def drop_statement(self):
+         return DropType(self)
+ 
+     def exists(self, bind):
+         return bind.run_callable(lambda conn:
+-                conn.dialect.has_type(conn, self.name))
++                conn.dialect.has_type(conn, self.name, self.schema))
+ 
+ colspecs = {
+     sqltypes.Interval:INTERVAL
+@@ -423,7 +451,7 @@ class PGDDLCompiler(compiler.DDLCompiler):
+         return text
+ 
+     def visit_create_enum_type(self, create):
+-        quoted_name = self.preparer.quote(create.element.name, None)
++        quoted_name = create.element.quoted_name(self.preparer)
+         # XXX Crappy quoting, but how do I property quote a string literal?
+         # The %r repr works thanks to type tests done in the PGEnum constructor.
+         statement = 'CREATE TYPE %s AS ENUM %r' % \
+@@ -431,7 +459,7 @@ class PGDDLCompiler(compiler.DDLCompiler):
+         return statement
+ 
+     def visit_drop_type(self, drop):
+-        quoted_name = self.preparer.quote(drop.element.name, None)
++        quoted_name = drop.element.quoted_name(self.preparer)
+         return 'DROP TYPE %s' % quoted_name
+ 
+ 
+@@ -525,7 +553,7 @@ class PGTypeCompiler(compiler.GenericTypeCompiler):
+         return self.process(type_.item_type) + '[]'
+ 
+     def visit_enum(self, type_):
+-        return self.dialect.identifier_preparer.quote(type_.name, None)
++        return type_.quoted_name(self.dialect.identifier_preparer)
+ 
+ 
+ class PGIdentifierPreparer(compiler.IdentifierPreparer):
+@@ -658,18 +686,31 @@ class PGDialect(default.DefaultDialect):
+                     ))
+         return bool(cursor.fetchone())
+ 
+-    def has_type(self, connection, type_name):
+-        # XXX Would be nice to handle schemas here.
+-        cursor = connection.execute(
++    def has_type(self, connection, type_name, schema=None):
++        bindparams = [
++            sql.bindparam('typname',
++                unicode(type_name), type_=sqltypes.Unicode),
++            sql.bindparam('nspname',
++                unicode(schema), type_=sqltypes.Unicode),
++            ]
++        if schema is not None:
++            query = """
++            SELECT EXISTS (
++                SELECT * FROM pg_catalog.pg_type t, pg_catalog.pg_namespace n
++                WHERE t.typnamespace = n.oid
++                AND t.typname = :typname
++                AND n.nspname = :nspname
++                )
++                """
++        else:
++            query = """
++            SELECT EXISTS (
++                SELECT * FROM pg_catalog.pg_type t
++                WHERE t.typname = :typname
++                AND pg_type_is_visible(t.oid)
++                )
+                 """
+-                SELECT EXISTS (
+-                    SELECT * FROM pg_catalog.pg_type
+-                    WHERE typname = %s
+-                    AND pg_type_is_visible(oid)
+-                    )
+-                    """,
+-                    type_name,
+-                    )
++        cursor = connection.execute(sql.text(query, bindparams=bindparams))
+         (exists,) = cursor.fetchone()
+         return exists
+ 
+-- 
+1.6.4.2.236.gf324c
+

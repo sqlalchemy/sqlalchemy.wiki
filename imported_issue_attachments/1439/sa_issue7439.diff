@@ -1,0 +1,39 @@
+--- a/sqlalchemy/databases/sqlite.py	2009-12-02 11:18:57.000000000 +0100
++++ b/sqlalchemy/databases/sqlite.py	2009-12-02 14:22:47.000000000 +0100
+@@ -614,6 +614,19 @@
+             colspec += " NOT NULL"
+         return colspec
+ 
++    def visit_index(self, index):
++        preparer = self.preparer
++        self.append("CREATE ")
++        if index.unique:
++            self.append("UNIQUE ")
++        self.append("INDEX %s ON %s (%s)" \
++                    % (preparer.format_index(index,
++                       name=self._validate_identifier(index.name, True)),
++                       preparer.format_table(index.table, use_schema=False),
++                       ', '.join(preparer.quote(c.name, c.quote)
++                                 for c in index.columns)))
++        self.execute()
++
+ class SQLiteIdentifierPreparer(compiler.IdentifierPreparer):
+     reserved_words = set([
+         'add', 'after', 'all', 'alter', 'analyze', 'and', 'as', 'asc',
+@@ -638,6 +651,16 @@
+     def __init__(self, dialect):
+         super(SQLiteIdentifierPreparer, self).__init__(dialect)
+ 
++    def format_index(self, index, use_schema=True, name=None):
++        """Prepare a quoted index and schema name."""
++
++        if name is None:
++            name = index.name
++        result = self.quote(name, index.quote)
++        if not self.omit_schema and use_schema and getattr(index.table, "schema", None):
++            result = self.quote_schema(index.table.schema, index.table.quote_schema) + "." + result
++        return result
++
+ dialect = SQLiteDialect
+ dialect.poolclass = pool.SingletonThreadPool
+ dialect.statement_compiler = SQLiteCompiler

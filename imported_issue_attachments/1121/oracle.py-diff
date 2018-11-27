@@ -1,0 +1,12 @@
+*** oracle.py-ORIG	2008-07-17 22:02:21.000005000 -0400
+--- oracle.py	2008-07-17 22:02:40.000005000 -0400
+***************
+*** 179,184 ****
+--- 179,185 ----
+      'DATETIME' : OracleDateTime,
+      'NUMBER' : OracleNumeric,
+      'BLOB' : OracleBinary,
++     'BFILE' : OracleBinary,
+      'CLOB' : OracleText,
+      'TIMESTAMP' : OracleTimestamp,
+      'RAW' : OracleRaw,

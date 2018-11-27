@@ -1,0 +1,42 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 2402)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -61,8 +61,16 @@
+     # ADODBAPI has a non-standard Connection method
+     connect = dbmodule.Connection
+     def make_connect_string(keys):
+-        return  [["Provider=SQLOLEDB;Data Source=%s;User Id=%s;Password=%s;Initial Catalog=%s" % (
+-            keys.get("host"), keys.get("user"), keys.get("password", ""), keys.get("database"))], {}]        
++        connectors = ["Provider=SQLOLEDB"]
++        connectors.append ("Data Source=%s" % keys.get("host"))
++        connectors.append ("Initial Catalog=%s" % keys.get("database"))
++        user = keys.get("user")
++        if user:
++            connectors.append("User Id=%s" % user)
++            connectors.append("Password=%s" % keys.get("password", ""))
++        else:
++            connectors.append("Integrated Security=SSPI")
++        return [[";".join (connectors)], {}]
+     sane_rowcount = True
+     dialect = MSSQLDialect
+     colspecs[sqltypes.Unicode] = AdoMSUnicode
+@@ -91,8 +99,16 @@
+     import pyodbc as dbmodule
+     connect = dbmodule.connect
+     def make_connect_string(keys):
+-        return [["Driver={SQL Server};Server=%s;UID=%s;PWD=%s;Database=%s" % (
+-            keys.get("host"), keys.get("user"), keys.get("password", ""), keys.get("database"))], {}]        
++        connectors = ["Driver={SQL Server}"]
++        connectors.append("Server=%s" % keys.get("host"))
++        connectors.append("Database=%s" % keys.get("database"))
++        user = keys.get("user")
++        if user:
++            connectors.append("UID=%s" % user)
++            connectors.append("PWD=%s" % keys.get("password", ""))
++        else:
++            connectors.append ("TrustedConnection=Yes")
++        return [[";".join (connectors)], {}]
+     do_commit = True
+     sane_rowcount = False
+     dialect = MSSQLDialect

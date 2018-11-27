@@ -1,0 +1,38 @@
+Index: util.py
+===================================================================
+--- util.py	(revision 3317)
++++ util.py	(working copy)
+@@ -374,18 +374,18 @@
+ 
+     def __delattr__(self, key):
+         try:
+-            del self._tdict["%d_%s" % (thread.get_ident(), key)]
++            del self._tdict[ (thread.get_ident(), key)]
+         except KeyError:
+             raise AttributeError(key)
+ 
+     def __getattr__(self, key):
+         try:
+-            return self._tdict["%d_%s" % (thread.get_ident(), key)]
++            return self._tdict[ (thread.get_ident(), key)]
+         except KeyError:
+             raise AttributeError(key)
+ 
+     def __setattr__(self, key, value):
+-        self._tdict["%d_%s" % (thread.get_ident(), key)] = value
++        self._tdict[ (thread.get_ident(), key)] = value
+ 
+ class DictDecorator(dict):
+     """A Dictionary that delegates items not found to a second wrapped dictionary."""
+Index: topological.py
+===================================================================
+--- topological.py	(revision 3317)
++++ topological.py	(working copy)
+@@ -196,7 +196,6 @@
+         for n in nodes.values():
+             if not edges.has_parents(n):
+                 queue.append(n)
+-        cycles = {}
+         output = []
+         while nodes:
+             if not queue:

@@ -1,0 +1,130 @@
+diff -r d3b8115e3223 lib/sqlalchemy/orm/properties.py
+--- a/lib/sqlalchemy/orm/properties.py	Mon Jul 04 16:31:58 2011 -0400
++++ b/lib/sqlalchemy/orm/properties.py	Tue Jul 05 00:07:29 2011 -0400
+@@ -13,7 +13,7 @@
+ 
+ from sqlalchemy import sql, util, log, exc as sa_exc
+ from sqlalchemy.sql.util import ClauseAdapter, criterion_as_pairs, \
+-    join_condition
++    join_condition, _shallow_annotate
+ from sqlalchemy.sql import operators, expression
+ from sqlalchemy.orm import attributes, dependency, mapper, \
+     object_mapper, strategies, configure_mappers
+@@ -451,7 +451,6 @@
+                 criterion = criterion._annotate({'_halt_adapt': True})
+ 
+             crit = j & criterion
+-
+             return sql.exists([1], crit, from_obj=dest).correlate(source)
+ 
+         def any(self, criterion=None, **kwargs):
+@@ -1498,16 +1497,18 @@
+                 primaryjoin = primaryjoin & single_crit
+ 
+         if aliased:
++            dest_selectable = _shallow_annotate(
++                                dest_selectable, 
++                                {'_no_adapt':True}
++                            )
++
+             if secondary is not None:
+                 secondary = secondary.alias()
+                 primary_aliasizer = ClauseAdapter(secondary)
+-                if dest_selectable is not None:
+-                    secondary_aliasizer = \
+-                        ClauseAdapter(dest_selectable,
+-                            equivalents=self.mapper._equivalent_columns).\
+-                            chain(primary_aliasizer)
+-                else:
+-                    secondary_aliasizer = primary_aliasizer
++                secondary_aliasizer = \
++                    ClauseAdapter(dest_selectable,
++                        equivalents=self.mapper._equivalent_columns).\
++                        chain(primary_aliasizer)
+                 if source_selectable is not None:
+                     primary_aliasizer = \
+                         ClauseAdapter(secondary).\
+@@ -1516,20 +1517,14 @@
+                 secondaryjoin = \
+                     secondary_aliasizer.traverse(secondaryjoin)
+             else:
+-                if dest_selectable is not None:
+-                    primary_aliasizer = ClauseAdapter(dest_selectable,
+-                            exclude=self.local_side,
+-                            equivalents=self.mapper._equivalent_columns)
+-                    if source_selectable is not None:
+-                        primary_aliasizer.chain(
+-                            ClauseAdapter(source_selectable,
+-                                exclude=self.remote_side,
+-                                equivalents=self.parent._equivalent_columns))
+-                elif source_selectable is not None:
+-                    primary_aliasizer = \
++                primary_aliasizer = ClauseAdapter(dest_selectable,
++                        exclude=self.local_side,
++                        equivalents=self.mapper._equivalent_columns)
++                if source_selectable is not None:
++                    primary_aliasizer.chain(
+                         ClauseAdapter(source_selectable,
+                             exclude=self.remote_side,
+-                            equivalents=self.parent._equivalent_columns)
++                            equivalents=self.parent._equivalent_columns))
+                 secondary_aliasizer = None
+             primaryjoin = primary_aliasizer.traverse(primaryjoin)
+             target_adapter = secondary_aliasizer or primary_aliasizer
+diff -r d3b8115e3223 lib/sqlalchemy/sql/expression.py
+--- a/lib/sqlalchemy/sql/expression.py	Mon Jul 04 16:31:58 2011 -0400
++++ b/lib/sqlalchemy/sql/expression.py	Tue Jul 05 00:07:29 2011 -0400
+@@ -3518,7 +3518,7 @@
+ 
+     def _copy_internals(self, clone=_clone):
+         self._reset_exported()
+-        self.element = _clone(self.element)
++        self.element = clone(self.element)
+         baseselectable = self.element
+         while isinstance(baseselectable, Alias):
+             baseselectable = baseselectable.element
+diff -r d3b8115e3223 lib/sqlalchemy/sql/util.py
+--- a/lib/sqlalchemy/sql/util.py	Mon Jul 04 16:31:58 2011 -0400
++++ b/lib/sqlalchemy/sql/util.py	Tue Jul 05 00:07:29 2011 -0400
+@@ -391,8 +391,8 @@
+         # check if element is present in the exclude list.
+         # take into account proxying relationships.
+         if exclude and \
+-                    hasattr(elem, 'proxy_set') and \
+-                    elem.proxy_set.intersection(exclude):
++                        hasattr(elem, 'proxy_set') and \
++                        elem.proxy_set.intersection(exclude):
+             elem = elem._clone()
+         elif annotations != elem._annotations:
+             elem = elem._annotate(annotations.copy())
+@@ -415,6 +415,18 @@
+         element = clone(element)
+     return element
+ 
++def _shallow_annotate(element, annotations):
++    """Annotate the given ClauseElement and copy its internals so that
++    internal objects refer to the new annotated object.
++    
++    Basically used to apply a "dont traverse" annotation to a 
++    selectable, without digging throughout the whole
++    structure wasting time.
++    
++    """
++    element = element._annotate(annotations)
++    element._copy_internals()
++    return element
+ 
+ def splice_joins(left, right, stop_on=None):
+     if left is None:
+diff -r d3b8115e3223 lib/sqlalchemy/sql/visitors.py
+--- a/lib/sqlalchemy/sql/visitors.py	Mon Jul 04 16:31:58 2011 -0400
++++ b/lib/sqlalchemy/sql/visitors.py	Tue Jul 05 00:07:29 2011 -0400
+@@ -258,7 +258,7 @@
+     stack = [obj]
+     while stack:
+         t = stack.pop()
+-        if t in stop_on:
++        if t in stop_on or '_no_adapt' in t._annotations:
+             continue
+         t._copy_internals(clone=clone)
+         for c in t.get_children(**opts):

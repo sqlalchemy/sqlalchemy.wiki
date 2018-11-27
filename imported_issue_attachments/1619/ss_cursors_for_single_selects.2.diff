@@ -1,0 +1,118 @@
+Index: test/dialect/test_postgresql.py
+===================================================================
+--- test/dialect/test_postgresql.py	(revision 6507)
++++ test/dialect/test_postgresql.py	(working copy)
+@@ -1367,6 +1367,40 @@
+ 
+         result = ss_engine.execute(select([1]))
+         assert result.cursor.name
++
++    def test_uses_ss_when_explicitly_enabled(self):
++        ss_engine = engines.testing_engine(options={'server_side_cursors':False})
++        result = ss_engine.execute(text("select 1"))
++        # It should be off globally ...
++
++        s = select([1]).options(postgresql_psycopg2_server_side_cursors=False)
++        result = ss_engine.execute(s)
++        # ... and when we want it off ...
++        assert not result.cursor.name
++
++        s = select([1]).options(postgresql_psycopg2_server_side_cursors=True)
++        result = ss_engine.execute(s)
++        # ... but enabled for this one.
++        assert result.cursor.name
++
++    def test_orm_queries_with_ss(self):
++        class Foo(object): pass
++        footable = Table('foobar', metadata,
++            Column('id', Integer, primary_key=True),
++        )
++        mapper(Foo, footable)
++        metadata.create_all()
++        sess = create_session()
++
++        ss_engine = engines.testing_engine(options={'server_side_cursors':False})
++        result = ss_engine.execute(sess.query(Foo).statement)
++        assert not result.cursor.name, result.cursor.name
++
++        # This should probably instead be a test that checks that
++        # select_options propagate to the resulting statement, though.
++        q = sess.query(Foo).select_options(postgresql_psycopg2_server_side_cursors=True)
++        result = ss_engine.execute(q.statement)
++        assert result.cursor.name
+         
+     def test_roundtrip(self):
+         test_table = Table('test_table', MetaData(ss_engine),
+Index: lib/sqlalchemy/dialects/postgresql/psycopg2.py
+===================================================================
+--- lib/sqlalchemy/dialects/postgresql/psycopg2.py	(revision 6507)
++++ lib/sqlalchemy/dialects/postgresql/psycopg2.py	(working copy)
+@@ -103,6 +107,7 @@
+     def create_cursor(self):
+         # TODO: coverage for server side cursors + select.for_update()
+         is_server_side = \
++            (self.compiled and getattr(self.compiled.statement, '_options', dict()).get('postgresql_psycopg2_server_side_cursors', False)) or \
+             self.dialect.server_side_cursors and \
+             not self.should_autocommit and \
+             ((self.compiled and isinstance(self.compiled.statement, expression.Selectable) 
+Index: lib/sqlalchemy/orm/query.py
+===================================================================
+--- lib/sqlalchemy/orm/query.py	(revision 6507)
++++ lib/sqlalchemy/orm/query.py	(working copy)
+@@ -85,6 +85,7 @@
+         self.session = session
+ 
+         self._with_options = []
++        self._select_options = {}
+         self._params = {}
+         self._attributes = {}
+         self._polymorphic_adapters = {}
+@@ -356,9 +357,9 @@
+     @property
+     def statement(self):
+         """The full SELECT statement represented by this Query."""
+-
+         return self._compile_context(labels=self._with_labels).\
+-                        statement._annotate({'_halt_adapt': True})
++                        statement._annotate({'_halt_adapt': True}).\
++                        options(**self._select_options)
+ 
+     def subquery(self):
+         """return the full SELECT statement represented by this Query, embedded within an Alias.
+@@ -668,6 +669,11 @@
+                 opt.process_query(self)
+ 
+     @_generative()
++    def select_options(self, **kwargs):
++        for key, value in kwargs.items():
++            self._select_options[key] = value
++
++    @_generative()
+     def with_lockmode(self, mode):
+         """Return a new Query object with the specified locking mode."""
+ 
+Index: lib/sqlalchemy/sql/expression.py
+===================================================================
+--- lib/sqlalchemy/sql/expression.py	(revision 6507)
++++ lib/sqlalchemy/sql/expression.py	(working copy)
+@@ -3178,6 +3186,7 @@
+         self._limit = limit
+         self._offset = offset
+         self._bind = bind
++        self._options = dict()
+ 
+         self._order_by_clause = ClauseList(*util.to_list(order_by) or [])
+         self._group_by_clause = ClauseList(*util.to_list(group_by) or [])
+@@ -3289,7 +3298,12 @@
+     def _from_objects(self):
+         return [self]
+ 
++    @_generative
++    def options(self, **kwargs):
++        for key, value in kwargs.items():
++            self._options[key] = value
+ 
++
+ class _ScalarSelect(_Grouping):
+     _from_objects = []
+ 

@@ -1,0 +1,17 @@
+Index: Makefile
+===================================================================
+--- Makefile	(revision 5912)
++++ Makefile	(working copy)
+@@ -28,6 +28,12 @@
+ 	@echo
+ 	@echo "Build finished. The HTML pages are in output/html."
+ 
++htmlhelp:
++	mkdir -p output/htmlhelp output/doctrees
++	$(SPHINXBUILD) -b htmlhelp -A mako_layout=html $(ALLSPHINXOPTS) output/htmlhelp
++	@echo
++	@echo "Build finished. The CHM project files are in output/htmlhelp. Process them with hhc.exe"
++
+ dist-html:
+ 	$(SPHINXBUILD) -b html -A mako_layout=html $(ALLSPHINXOPTS) ..
+ 	@echo

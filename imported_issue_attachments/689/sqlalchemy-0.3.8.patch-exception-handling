@@ -1,0 +1,106 @@
+diff -ruN sqlalchemy-0.3.8.orig/lib/sqlalchemy/databases/mssql.py sqlalchemy-0.3.8/lib/sqlalchemy/databases/mssql.py
+--- sqlalchemy-0.3.8.orig/lib/sqlalchemy/databases/mssql.py	2007-06-03 06:59:46.000000000 +1000
++++ sqlalchemy-0.3.8/lib/sqlalchemy/databases/mssql.py	2007-07-27 11:14:56.000000000 +1000
+@@ -416,6 +416,8 @@
+             c.execute(statement, parameters)
+             self.context.rowcount = c.rowcount
+             c.DBPROP_COMMITPRESERVE = "Y"
++        except (KeyboardInterrupt, SystemExit):
++            raise
+         except Exception, e:
+             raise exceptions.SQLError(statement, parameters, e)
+ 
+diff -ruN sqlalchemy-0.3.8.orig/lib/sqlalchemy/engine/base.py sqlalchemy-0.3.8/lib/sqlalchemy/engine/base.py
+--- sqlalchemy-0.3.8.orig/lib/sqlalchemy/engine/base.py	2007-06-03 06:59:50.000000000 +1000
++++ sqlalchemy-0.3.8/lib/sqlalchemy/engine/base.py	2007-07-27 12:04:35.000000000 +1000
+@@ -466,6 +466,8 @@
+             self.__engine.logger.info("BEGIN")
+             try:
+                 self.__engine.dialect.do_begin(self.connection)
++            except (KeyboardInterrupt, SystemExit):
++                raise
+             except Exception, e:
+                 raise exceptions.SQLError(None, None, e)
+ 
+@@ -474,6 +476,8 @@
+             self.__engine.logger.info("ROLLBACK")
+             try:
+                 self.__engine.dialect.do_rollback(self.connection)
++            except (KeyboardInterrupt, SystemExit):
++                raise
+             except Exception, e:
+                 raise exceptions.SQLError(None, None, e)
+             self.__connection.close_open_cursors()
+@@ -484,6 +488,8 @@
+             self.__engine.logger.info("COMMIT")
+             try:
+                 self.__engine.dialect.do_commit(self.connection)
++            except (KeyboardInterrupt, SystemExit):
++                raise
+             except Exception, e:
+                 raise exceptions.SQLError(None, None, e)
+         self.__transaction = None
+@@ -592,6 +598,8 @@
+                 context.parameters = {}
+         try:
+             context.dialect.do_execute(context.cursor, context.statement, context.parameters, context=context)
++        except (KeyboardInterrupt, SystemExit):
++            raise
+         except Exception, e:
+             if self.dialect.is_disconnect(e):
+                 self.__connection.invalidate(e=e)
+@@ -604,6 +612,8 @@
+     def _executemany(self, context):
+         try:
+             context.dialect.do_executemany(context.cursor, context.statement, context.parameters, context=context)
++        except (KeyboardInterrupt, SystemExit):
++            raise
+         except Exception, e:
+             if self.dialect.is_disconnect(e):
+                 self.__connection.invalidate(e=e)
+diff -ruN sqlalchemy-0.3.8.orig/lib/sqlalchemy/engine/strategies.py sqlalchemy-0.3.8/lib/sqlalchemy/engine/strategies.py
+--- sqlalchemy-0.3.8.orig/lib/sqlalchemy/engine/strategies.py	2007-06-03 06:59:50.000000000 +1000
++++ sqlalchemy-0.3.8/lib/sqlalchemy/engine/strategies.py	2007-07-27 12:04:59.000000000 +1000
+@@ -72,6 +72,8 @@
+             def connect():
+                 try:
+                     return dbapi.connect(*cargs, **cparams)
++                except (KeyboardInterrupt, SystemExit):
++                    raise
+                 except Exception, e:
+                     raise exceptions.DBAPIError("Connection failed", e)
+             creator = kwargs.pop('creator', connect)
+@@ -195,4 +197,4 @@
+         def execute(self, object, *multiparams, **params):
+             raise NotImplementedError()
+ 
+-MockEngineStrategy()
+\ No newline at end of file
++MockEngineStrategy()
+diff -ruN sqlalchemy-0.3.8.orig/lib/sqlalchemy/pool.py sqlalchemy-0.3.8/lib/sqlalchemy/pool.py
+--- sqlalchemy-0.3.8.orig/lib/sqlalchemy/pool.py	2007-06-03 06:59:50.000000000 +1000
++++ sqlalchemy-0.3.8/lib/sqlalchemy/pool.py	2007-07-27 12:06:07.000000000 +1000
+@@ -218,6 +218,7 @@
+             self.connection.close()
+         except Exception, e:
+             self.__pool.log("Connection %s threw an error on close: %s" % (repr(self.connection), str(e)))
++            raise
+ 
+     def __connect(self):
+         try:
+@@ -333,6 +334,7 @@
+             except Exception, e:
+                 if self._connection_record is not None:
+                     self._connection_record.invalidate(e=e)
++                raise
+         if self._connection_record is not None:
+             if self._pool.echo:
+                 self._pool.log("Connection %s being returned to pool" % repr(self.connection))
+@@ -358,6 +360,7 @@
+                 self.cursor.close()
+             except Exception, e:
+                 self.__parent._logger.warn("Error closing cursor: " + str(e))
++                raise
+ 
+     def __getattr__(self, key):
+         return getattr(self.cursor, key)

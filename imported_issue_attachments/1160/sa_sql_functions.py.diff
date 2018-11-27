@@ -1,0 +1,26 @@
+Index: functions.py
+===================================================================
+--- functions.py	(révision 5070)
++++ functions.py	(copie de travail)
+@@ -37,11 +37,20 @@
+         GenericFunction.__init__(self, **kwargs)
+ 
+ 
+-class coalesce(GenericFunction):
++class SameTypeAsArgFunction(GenericFunction):
+     def __init__(self, *args, **kwargs):
+         kwargs.setdefault('type_', _type_from_args(args))
+         GenericFunction.__init__(self, args=args, **kwargs)
+ 
++class coalesce(SameTypeAsArgFunction):
++    pass
++
++class max(SameTypeAsArgFunction):
++    pass
++
++class min(SameTypeAsArgFunction):
++    pass
++
+ class now(GenericFunction):
+     __return_type__ = sqltypes.DateTime
+ 

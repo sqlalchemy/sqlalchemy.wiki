@@ -1,0 +1,61 @@
+diff --git a/lib/sqlalchemy/testing/assertions.py b/lib/sqlalchemy/testing/assertions.py
+index e423769..0eae19c 100644
+--- a/lib/sqlalchemy/testing/assertions.py
++++ b/lib/sqlalchemy/testing/assertions.py
+@@ -229,7 +229,7 @@ def ne_(a, b, msg=None):
+ 
+ def le_(a, b, msg=None):
+     """Assert a <= b, with repr messaging on failure."""
+-    assert a <= b, msg or "%r != %r" % (a, b)
++    assert a <= b, msg or "%r > %r" % (a, b)
+ 
+ 
+ def is_true(a, msg=None):
+diff --git a/test/ext/declarative/test_inheritance.py b/test/ext/declarative/test_inheritance.py
+index 7ced8ec..a61db09 100644
+--- a/test/ext/declarative/test_inheritance.py
++++ b/test/ext/declarative/test_inheritance.py
+@@ -1,5 +1,5 @@
+ 
+-from sqlalchemy.testing import eq_, assert_raises, \
++from sqlalchemy.testing import eq_, le_, assert_raises, \
+     assert_raises_message, is_, is_true, is_false
+ from sqlalchemy.ext import declarative as decl
+ import sqlalchemy as sa
+@@ -8,7 +8,7 @@ from sqlalchemy import Integer, String, ForeignKey
+ from sqlalchemy.testing.schema import Table, Column
+ from sqlalchemy.orm import relationship, create_session, class_mapper, \
+     configure_mappers, clear_mappers, \
+-    polymorphic_union, deferred, Session
++    polymorphic_union, deferred, Session, mapper
+ from sqlalchemy.ext.declarative import declared_attr, AbstractConcreteBase, \
+     ConcreteBase, has_inherited_table
+ from sqlalchemy.testing import fixtures, mock
+@@ -290,6 +290,27 @@ class DeclarativeInheritanceTest(DeclarativeTestBase):
+ 
+         assert class_mapper(Engineer).inherits is class_mapper(Person)
+ 
++    def test_intermediate_class(self):
++        class Person(object):
++            pass
++
++        person_table = Table('people', Base.metadata,
++                             Column('id', Integer, primary_key=True),
++                             Column('kind', String(50)))
++
++        mapper(Person, person_table,
++               polymorphic_on='kind', polymorphic_identity='person')
++
++        class SpecialPerson(Person): pass
++
++        class Manager(SpecialPerson, Base):
++            __tablename__ = 'managers'
++            id = Column(Integer, ForeignKey(Person.id), primary_key=True)
++            __mapper_args__ = {'polymorphic_identity': 'manager'}
++
++        le_(set(class_mapper(Person).class_manager),
++            set(class_mapper(Manager).class_manager))
++
+     def test_with_undefined_foreignkey(self):
+ 
+         class Parent(Base):

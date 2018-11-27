@@ -1,0 +1,11 @@
+--- sqlite.py.bak	2009-03-30 10:30:27.000000000 +0200
++++ sqlite.py	2009-03-30 10:30:46.000000000 +0200
+@@ -526,7 +526,7 @@
+         'reindex', 'rename', 'replace', 'restrict', 'right', 'rollback',
+         'row', 'select', 'set', 'table', 'temp', 'temporary', 'then', 'to',
+         'transaction', 'trigger', 'true', 'union', 'unique', 'update', 'using',
+-        'vacuum', 'values', 'view', 'virtual', 'when', 'where',
++        'vacuum', 'values', 'view', 'virtual', 'when', 'where', 'indexed',
+         ])
+ 
+     def __init__(self, dialect):

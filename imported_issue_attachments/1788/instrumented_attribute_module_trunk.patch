@@ -1,0 +1,53 @@
+# HG changeset patch
+# User Julian Scheid <julians37@gmail.com>
+# Date 1272880270 -43200
+# Node ID 3cad286eeba59e6b83853e6fcae14e4934930098
+# Parent  ea78b3ce9d12eb2b0733d0b2be9853f403316fbf
+ensure instrumented attributes have same __module__ as containing class
+
+diff -r ea78b3ce9d12 -r 3cad286eeba5 lib/sqlalchemy/orm/attributes.py
+--- a/lib/sqlalchemy/orm/attributes.py	Fri Apr 30 15:00:48 2010 -0400
++++ b/lib/sqlalchemy/orm/attributes.py	Mon May 03 21:51:10 2010 +1200
+@@ -1420,6 +1420,7 @@
+         descriptor = InstrumentedAttribute(key, comparator=comparator, parententity=parententity)
+     
+     descriptor.__doc__ = doc
++    descriptor.__module__ = class_.__module__
+         
+     manager.instrument_attribute(key, descriptor)
+ 
+diff -r ea78b3ce9d12 -r 3cad286eeba5 test/orm/test_attributes.py
+--- a/test/orm/test_attributes.py	Fri Apr 30 15:00:48 2010 -0400
++++ b/test/orm/test_attributes.py	Mon May 03 21:51:10 2010 +1200
+@@ -664,6 +664,31 @@
+         except sa_exc.ArgumentError, e:
+             assert False
+ 
++    def test_attribute_module(self):
++        class User(object):pass
++
++        attributes.register_class(User)
++        attributes.register_attribute(User, 'user_id', uselist=False, useobject=False)
++
++        self.assert_(User.user_id.__module__ == User.__module__)
++
++    def test_extended_attribute_module(self):
++        class DummyProp(object):
++            def __set__(s, obj, value):
++                pass
++            def __delete__(s, obj):
++                pass
++            def __get__(s, obj, owner):
++                pass
++
++        class User(object):pass
++
++        attributes.register_class(User)
++        attributes.register_attribute(User, 'user_id', uselist=False, useobject=False,
++                                      proxy_property=DummyProp())
++
++        self.assert_(User.user_id.__module__ == User.__module__)
++
+ class UtilTest(_base.ORMTest):
+     def test_helpers(self):
+         class Foo(object):

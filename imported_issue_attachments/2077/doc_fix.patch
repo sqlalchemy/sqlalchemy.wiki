@@ -1,0 +1,12 @@
+diff -r 5b0b747cdd10 lib/sqlalchemy/sql/expression.py
+--- a/lib/sqlalchemy/sql/expression.py	Sun Mar 13 23:32:23 2011 -0400
++++ b/lib/sqlalchemy/sql/expression.py	Sun Mar 13 23:33:53 2011 -0400
+@@ -4424,7 +4424,7 @@
+     def locate_all_froms(self):
+         """return a Set of all FromClause elements referenced by this Select.
+ 
+-         This set is a superset of that returned by the ``froms`` property,
++        This set is a superset of that returned by the ``froms`` property,
+         which is specifically for those FromClause elements that would
+         actually be rendered.
+ 

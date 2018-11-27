@@ -1,0 +1,172 @@
+Index: test/orm/query.py
+===================================================================
+--- test/orm/query.py	(revision 5719)
++++ test/orm/query.py	(working copy)
+@@ -743,7 +743,24 @@
+             "LEFT OUTER JOIN addresses AS addresses_1 ON anon_1.users_id = addresses_1.user_id ORDER BY addresses_1.id"
+         )
+             
++    def test_aliases(self):
++        s = create_session()
+         
++        ualias = aliased(User)
++        s.query(User, ualias).filter(User.id > ualias.id).from_self().order_by(User.name, ualias.name).all(),
++        s.query(User, ualias).filter(User.id > ualias.id).from_self(ualias, Address).join(ualias.addresses).all(),
++
++        #eq_(
++        #    s.query(User, ualias).filter(User.id > ualias.id).from_self().order_by(User.name, ualias.name).all(),
++        #    []  # ...
++        #)
++
++        #eq_(
++        #    s.query(User, ualias).filter(User.id > ualias.id).from_self(ualias, Address).join(ualias.addresses).all(),
++        #    [] # ...
++        #)
++        
++        
+     def test_multiple_entities(self):
+         sess = create_session()
+ 
+Index: lib/sqlalchemy/orm/query.py
+===================================================================
+--- lib/sqlalchemy/orm/query.py	(revision 5719)
++++ lib/sqlalchemy/orm/query.py	(working copy)
+@@ -895,7 +895,7 @@
+ 
+         clause = self._from_obj
+         right_entity = None
+-
++        
+         for arg1 in util.to_list(keys):
+             aliased_entity = False
+             alias_criterion = False
+@@ -1025,14 +1025,18 @@
+                 else:
+                     # ClauseElement based onclause
+                     onclause = self._adapt_clause(onclause, False, True)
+-                
+-            clause = orm_join(clause, right_entity, onclause, isouter=outerjoin)
++            
++            join_to_left = not is_aliased_class or \
++                            onclause is prop or \
++                            clause is self._from_obj and self._from_obj_alias
++                            
++            clause = orm_join(clause, right_entity, onclause, isouter=outerjoin, join_to_left=join_to_left)
+             if alias_criterion:
+                 self._filter_aliases = right_adapter
+ 
+                 if aliased_entity:
+                     self.__mapper_loads_polymorphically_with(right_mapper, ORMAdapter(right_entity, equivalents=right_mapper._equivalent_columns))
+-
++            
+         self._from_obj = clause
+         self._joinpoint = right_entity
+ 
+Index: lib/sqlalchemy/orm/strategies.py
+===================================================================
+--- lib/sqlalchemy/orm/strategies.py	(revision 5719)
++++ lib/sqlalchemy/orm/strategies.py	(working copy)
+@@ -678,23 +678,14 @@
+                     equivalents=self.mapper._equivalent_columns)
+ 
+         if adapter:
+-            # TODO: the fallback to self.parent_property here is a hack to account for
+-            # an eagerjoin using of_type().  this should be improved such that
+-            # when using of_type(), the subtype is the target of the previous eager join.
+-            # there shouldn't be a fallback here, since mapperutil.outerjoin() can't
+-            # be trusted with a plain MapperProperty.
+             if getattr(adapter, 'aliased_class', None):
+                 onclause = getattr(adapter.aliased_class, self.key, self.parent_property)
+             else:
+                 onclause = getattr(mapperutil.AliasedClass(self.parent, adapter.selectable), self.key, self.parent_property)
+         else:
+-            # For a plain MapperProperty, wrap the mapped table in an AliasedClass anyway.  
+-            # this prevents mapperutil.outerjoin() from aliasing to the left side indiscriminately,
+-            # which can break things if the left side contains multiple aliases of the parent
+-            # mapper already. In the case of eager loading, we know exactly what left side we want to join to.
+-            onclause = getattr(mapperutil.AliasedClass(self.parent, self.parent.mapped_table), self.key)
++            onclause = self.parent_property
+             
+-        context.eager_joins[entity_key] = eagerjoin = mapperutil.outerjoin(towrap, clauses.aliased_class, onclause)
++        context.eager_joins[entity_key] = eagerjoin = mapperutil.outerjoin(towrap, clauses.aliased_class, onclause, join_to_left=False)
+         
+         # send a hint to the Query as to where it may "splice" this join
+         eagerjoin.stop_on = entity.selectable
+Index: lib/sqlalchemy/orm/util.py
+===================================================================
+--- lib/sqlalchemy/orm/util.py	(revision 5719)
++++ lib/sqlalchemy/orm/util.py	(working copy)
+@@ -359,7 +359,9 @@
+     
+     __visit_name__ = expression.Join.__visit_name__
+ 
+-    def __init__(self, left, right, onclause=None, isouter=False):
++    def __init__(self, left, right, onclause=None, isouter=False, join_to_left=True):
++        adapt_from = None
++        
+         if hasattr(left, '_orm_mappers'):
+             left_mapper = left._orm_mappers[1]
+             adapt_from = left.right
+@@ -368,8 +370,6 @@
+             left_mapper, left, left_is_aliased = _entity_info(left)
+             if left_is_aliased or not left_mapper:
+                 adapt_from = left
+-            else:
+-                adapt_from = None
+             
+         right_mapper, right, right_is_aliased = _entity_info(right)
+         if right_is_aliased:
+@@ -387,9 +387,12 @@
+                 # if already set.  we would need to adjust how we calculate
+                 # adapt_from though since it is present in too many cases
+                 # at the moment (query tests illustrate that).
+-                adapt_from = onclause.__clause_element__()
++                if not adapt_from or not join_to_left:
++                    adapt_from = onclause.__clause_element__()
+                 prop = onclause.property
+             elif isinstance(onclause, MapperProperty):
++                if not join_to_left:
++                    adapt_from = None
+                 prop = onclause
+             else:
+                 prop = None
+@@ -406,13 +409,13 @@
+                 
+         expression.Join.__init__(self, left, right, onclause, isouter)
+ 
+-    def join(self, right, onclause=None, isouter=False):
+-        return _ORMJoin(self, right, onclause, isouter)
++    def join(self, right, onclause=None, isouter=False, join_to_left=True):
++        return _ORMJoin(self, right, onclause, isouter, join_to_left)
+ 
+-    def outerjoin(self, right, onclause=None):
+-        return _ORMJoin(self, right, onclause, True)
++    def outerjoin(self, right, onclause=None, join_to_left=True):
++        return _ORMJoin(self, right, onclause, True, join_to_left)
+ 
+-def join(left, right, onclause=None, isouter=False):
++def join(left, right, onclause=None, isouter=False, join_to_left=True):
+     """Produce an inner join between left and right clauses.
+     
+     In addition to the interface provided by 
+@@ -431,9 +434,9 @@
+     no left-side guesswork is performed.
+     
+     """
+-    return _ORMJoin(left, right, onclause, isouter)
++    return _ORMJoin(left, right, onclause, isouter, join_to_left)
+ 
+-def outerjoin(left, right, onclause=None):
++def outerjoin(left, right, onclause=None, join_to_left=True):
+     """Produce a left outer join between left and right clauses.
+     
+     In addition to the interface provided by 
+@@ -443,7 +446,7 @@
+     representing a relation.
+     
+     """
+-    return _ORMJoin(left, right, onclause, True)
++    return _ORMJoin(left, right, onclause, True, join_to_left)
+ 
+ def with_parent(instance, prop):
+     """Return criterion which selects instances with a given parent.

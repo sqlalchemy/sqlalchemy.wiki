@@ -1,0 +1,12 @@
+diff -r 1162b831c2d2 lib/sqlalchemy/orm/util.py
+--- a/lib/sqlalchemy/orm/util.py	Thu May 23 12:59:53 2013 -0400
++++ b/lib/sqlalchemy/orm/util.py	Fri Nov 22 21:06:47 2013 -0500
+@@ -602,6 +602,8 @@
+                 return None
+         elif hasattr(attr, '__get__'):
+             ret = attr.__get__(None, self)
++            if isinstance(ret, attributes.QueryableAttribute):
++                return self.__adapt_prop(ret, key)
+             if isinstance(ret, PropComparator):
+                 return ret.adapted(self.__adapt_element)
+             return ret

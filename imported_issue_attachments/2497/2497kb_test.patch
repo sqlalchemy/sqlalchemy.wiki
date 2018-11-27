@@ -1,0 +1,128 @@
+diff -r fe6bb25ac154 lib/sqlalchemy/orm/strategies.py
+--- a/lib/sqlalchemy/orm/strategies.py	Fri Jun 01 16:31:10 2012 -0400
++++ b/lib/sqlalchemy/orm/strategies.py	Thu Jun 07 07:57:44 2012 -0400
+@@ -833,6 +833,8 @@
+         # these will fire relative to subq_path.
+         q = q._with_current_path(subq_path)
+         q = q._conditional_options(*orig_query._with_options)
++        if orig_query._populate_existing:
++            q._populate_existing = orig_query._populate_existing
+         return q
+ 
+     def _setup_outermost_orderby(self, q):
+diff -r fe6bb25ac154 test/orm/test_subquery_relations.py
+--- a/test/orm/test_subquery_relations.py	Fri Jun 01 16:31:10 2012 -0400
++++ b/test/orm/test_subquery_relations.py	Thu Jun 07 07:57:44 2012 -0400
+@@ -1264,4 +1264,110 @@
+                     Baz(id=4,related=Related(id=2))
+                 ]
+             )
+-        self.assert_sql_count(testing.db, go, 2)
+\ No newline at end of file
++        self.assert_sql_count(testing.db, go, 2)
++        
++class PopulateExistingTest(fixtures.MappedTest):
++    """populate_existing should propagate to subqueryloader. 
++    see #2497"""
++
++    @classmethod
++    def define_tables(cls, metadata):
++        Table('employees', metadata,
++            Column('employee_id', Integer, primary_key=True,
++                test_needs_autoincrement=True),
++            Column('type', String(1), nullable=False),
++            Column('data', String(50)),
++            Column('manager_id', Integer, 
++                ForeignKey('employees.employee_id')),
++        )
++        Table('roles', metadata,
++            Column('employee_id', Integer, 
++                ForeignKey('employees.employee_id'), 
++                primary_key=True),
++            Column('role', String(50), primary_key=True),
++        )    
++
++    @classmethod
++    def setup_classes(cls):
++        class Role(cls.Basic):
++            pass
++        class Employee(cls.Basic):
++            pass
++        class Manager(Employee):
++            pass
++        class Engineer(Employee):
++            pass
++
++    def _setup_mappers(self):
++        t = self.tables
++        mapper(self.classes.Role, t.roles)
++        employee_mapper = mapper(self.classes.Employee, 
++            t.employees,
++            polymorphic_on=t.employees.c.type,
++            polymorphic_identity='E',
++            properties = {
++                # NOTE: order_by
++                'roles': relationship(self.classes.Role, order_by=t.roles.c.role),
++                'staff': relationship(self.classes.Employee,
++                    single_parent=True,
++                    backref=backref('manager', 
++                        remote_side=[t.employees.c.employee_id])),
++                }
++            )    
++        mapper(self.classes.Manager, inherits=employee_mapper,
++            polymorphic_identity='M')
++        mapper(self.classes.Engineer, inherits=employee_mapper,
++            polymorphic_identity='E')
++        self.sess = Session(testing.db)
++
++    def test_subqueryloader_populate_existing(self):
++        """populate_existing() should propagate to subqueryloader,
++        expiring and reordering collections with order_by
++        """
++        self._setup_mappers()
++        c = self.classes
++
++        m=c.Manager(employee_id=1, data='manager')
++        m.roles = [c.Role(role='role A'), c.Role(role='role F')]
++        self.sess.add(m)
++
++        e=c.Engineer(employee_id=2, manager_id=1, data='engineer')
++        e.roles = [c.Role(role='role K'), c.Role(role='role B')]
++        self.sess.add(e)
++
++        self.sess.commit()        
++
++        e = self.sess.query(c.Employee).options(
++            subqueryload(c.Employee.staff),
++            subqueryload(c.Employee.roles),
++            subqueryload(c.Employee.staff,c.Employee.roles)
++            ).get(1)
++
++        from operator import attrgetter
++        rolesort=attrgetter('role')
++        assert e.roles == sorted(e.roles, key=rolesort)
++        assert e.staff[0].roles == sorted(e.staff[0].roles, key=rolesort)
++
++        # Now, we append 'role C' to the end of the collections.
++        # After the populate_existing() refresh, we expect
++        # the roles to be sorted according to the order_by
++        e.roles.append(c.Role(role='role C'))
++        e.staff[0].roles.append(c.Role(role='role C'))
++
++        # assert they aren't sorted
++        assert e.roles != sorted(e.roles, key=rolesort)
++        assert e.staff[0].roles != sorted(e.staff[0].roles, key=rolesort)
++
++        self.sess.flush()
++
++        self.sess.query(c.Employee)\
++            .populate_existing()\
++            .options(
++                subqueryload(c.Employee.staff),
++                subqueryload(c.Employee.roles),
++                subqueryload(c.Employee.staff,c.Employee.roles)
++            ).filter_by(employee_id=1).one()
++
++        # assert they are now sorted
++        assert e.roles == sorted(e.roles, key=rolesort)
++        assert e.staff[0].roles == sorted(e.staff[0].roles, key=rolesort)

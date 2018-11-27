@@ -1,0 +1,16 @@
+...
+File 'c:\\python25\\lib\\site-packages\\sqlalchemy-0.4.0beta4dev_r3384-py2.5.egg\\sqlalchemy\\orm\\query.py', line 619 in __iter__
+  return self._execute_and_instances(statement)
+File 'c:\\python25\\lib\\site-packages\\sqlalchemy-0.4.0beta4dev_r3384-py2.5.egg\\sqlalchemy\\orm\\query.py', line 622 in _execute_and_instances
+  result = self.session.execute(statement, params=self._params, mapper=self.mapper)
+File 'c:\\python25\\lib\\site-packages\\sqlalchemy-0.4.0beta4dev_r3384-py2.5.egg\\sqlalchemy\\orm\\session.py', line 533 in execute
+  return self.__connection(engine, close_with_result=True).execute(clause, params or {}, **kwargs)
+File 'c:\\python25\\lib\\site-packages\\sqlalchemy-0.4.0beta4dev_r3384-py2.5.egg\\sqlalchemy\\orm\\session.py', line 515 in __connection
+  return self.transaction.get_or_add(engine)
+File 'c:\\python25\\lib\\site-packages\\sqlalchemy-0.4.0beta4dev_r3384-py2.5.egg\\sqlalchemy\\orm\\session.py', line 188 in get_or_add
+  c = bind.contextual_connect()
+File 'c:\\python25\\lib\\site-packages\\sqlalchemy-0.4.0beta4dev_r3384-py2.5.egg\\sqlalchemy\\engine\\base.py', line 1123 in contextual_connect
+  return Connection(self, self.pool.connect(), close_with_result=close_with_result, **kwargs)
+File 'c:\\python25\\lib\\site-packages\\sqlalchemy-0.4.0beta4dev_r3384-py2.5.egg\\sqlalchemy\\pool.py', line 158 in connect
+  return self._threadconns[thread.get_ident()]().checkout()
+AttributeError: 'NoneType' object has no attribute 'checkout'

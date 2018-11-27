@@ -1,0 +1,24 @@
+--- ../mssql.py	2009-01-16 14:54:08.734488700 +0100
++++ lib/sqlalchemy/databases/mssql.py	2009-01-16 16:25:27.641814700 +0100
+@@ -334,14 +334,15 @@
+             else:
+                 # FIXME: this will not correct a situation where a float
+                 # gets converted to e-notation.
+-                if isinstance(value, decimal.Decimal) and value._exp < -6:
+-                    value = ((value < 0 and '-' or '')
+-                        + '0.'
+-                        + '0' * -(value._exp+1)
+-                        + value._int)
+-                    return value
++                if isinstance(value, decimal.Decimal) and 'E' in str(value):
++                    return "%s0.%s%s" % (
++                            (value < 0 and '-' or ''),
++                            '0' * abs(value.adjusted()),
++                            "".join([str(nint) for nint in value._int]))
++
+                 else:
+                     return str(value)
++
+         return process
+ 
+     def get_col_spec(self):

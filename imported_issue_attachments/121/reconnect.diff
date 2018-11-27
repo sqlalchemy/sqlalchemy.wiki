@@ -1,0 +1,52 @@
+Index: pool.py
+===================================================================
+--- pool.py	(revision 1171)
++++ pool.py	(working copy)
+@@ -207,6 +207,11 @@
+             self.log("return invalid connection")
+         if self._pool.full():
+             self._overflow -= 1
++
++        try:
++            del self._threadconns[thread.get_ident()]
++        except KeyError:
++            pass
+         
+     def do_get(self):
+         if self._echo:
+Index: databases/postgres.py
+===================================================================
+--- databases/postgres.py	(revision 1171)
++++ databases/postgres.py	(working copy)
+@@ -271,6 +281,14 @@
+         # other tables, not 'self', since it could be a ProxyEngine
+         ischema.reflecttable(table.engine, table, ischema_names)
+ 
++    def should_invalidate(self, e):
++        """Return True if this exception is one that warrants reconnecting to the server"""
++        str_e = str(e)
++        if 'no connection to the server' in str_e or 'could not connect to server' in str_e:
++            return True
++        return False
++        
++
+ class PGCompiler(ansisql.ANSICompiler):
+ 
+         
+Index: engine.py
+===================================================================
+--- engine.py	(revision 1175)
++++ engine.py	(working copy)
+@@ -701,8 +701,13 @@
+                 parameters = {}
+         try:
+             c.execute(statement, parameters)
++        except self.dbapi().OperationalError, e:
++            if self.should_invalidate(e):
++                c.parent.invalidate()
++            raise exceptions.SQLError(statement, parameters, e)
+         except Exception, e:
+             raise exceptions.SQLError(statement, parameters, e)
+         self.context.rowcount = c.rowcount
+     def _executemany(self, c, statement, parameters):
+         c.executemany(statement, parameters)

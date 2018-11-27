@@ -1,0 +1,62 @@
+From f5eecb22ae10b54d91ae6b893ed34835cebdf09b Mon Sep 17 00:00:00 2001
+From: Gabriel <g2p.code@gmail.com>
+Date: Tue, 1 Sep 2009 09:38:32 +0200
+Subject: [PATCH 07/14] Remove dialect param for CreateStatement and DropStatement.
+
+---
+ lib/sqlalchemy/dialects/postgresql/base.py |    4 ++--
+ lib/sqlalchemy/types.py                    |    8 ++++----
+ 2 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/lib/sqlalchemy/dialects/postgresql/base.py b/lib/sqlalchemy/dialects/postgresql/base.py
+index 30d9ff6..33716d2 100644
+--- a/lib/sqlalchemy/dialects/postgresql/base.py
++++ b/lib/sqlalchemy/dialects/postgresql/base.py
+@@ -244,10 +244,10 @@ class PGEnum(sqltypes.SchemaDefinedType):
+     def values(self):
+         return self.__values
+ 
+-    def create_statement(self, dialect):
++    def create_statement(self):
+         return CreateEnumType(self)
+ 
+-    def drop_statement(self, dialect):
++    def drop_statement(self):
+         return DropType(self)
+ 
+ colspecs = {
+diff --git a/lib/sqlalchemy/types.py b/lib/sqlalchemy/types.py
+index d5e28ec..675dc4a 100644
+--- a/lib/sqlalchemy/types.py
++++ b/lib/sqlalchemy/types.py
+@@ -191,13 +191,13 @@ class SchemaDefinedType(TypeEngine):
+             self.add_to_schema(metadata)
+         super(SchemaDefinedType, self).__init__(**kw)
+ 
+-    def create_statement(self, dialect):
++    def create_statement(self):
+         """The DDL statement (a DDLElement) that creates this type.
+         """
+ 
+         raise NotImplementedError(create_statement.__name__)
+ 
+-    def drop_statement(self, dialect):
++    def drop_statement(self):
+         """The DDL statement (a DDLElement) that drops this type.
+         """
+ 
+@@ -205,9 +205,9 @@ class SchemaDefinedType(TypeEngine):
+ 
+     def __ddl_listener(self, event, metadata, bind, tables=None):
+         if event == 'before-create':
+-            bind.execute(self.create_statement(bind.dialect))
++            bind.execute(self.create_statement())
+         elif event == 'after-drop':
+-            bind.execute(self.drop_statement(bind.dialect))
++            bind.execute(self.drop_statement())
+         else:
+             assert False
+ 
+-- 
+1.6.4.2.236.gf324c
+

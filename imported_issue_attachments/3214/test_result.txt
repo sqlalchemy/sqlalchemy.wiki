@@ -1,0 +1,19 @@
+reload(test)
+Test 1
+<Type:<class 'test.Asset'>, entity_type:asset, asset_type:listed>
+<Type:<class 'test.Asset'>, entity_type:asset, asset_type:listed>
+<Type:<class 'test.Asset'>, entity_type:asset, asset_type:listed>
+<Type:<class 'test.Asset'>, entity_type:asset, asset_type:listed>
+<Type:<class 'test.Asset'>, entity_type:asset, asset_type:listed>
+Test 2
+<Type:<class 'test.Listed'>, entity_type:asset, asset_type:listed>
+<Type:<class 'test.Listed'>, entity_type:asset, asset_type:listed>
+<Type:<class 'test.Listed'>, entity_type:asset, asset_type:listed>
+<Type:<class 'test.Listed'>, entity_type:asset, asset_type:listed>
+<Type:<class 'test.Asset'>, entity_type:asset, asset_type:listed>
+Test 3
+<Type:<class 'test.Equity'>, entity_type:asset, asset_type:listed>
+<Type:<class 'test.Equity'>, entity_type:asset, asset_type:listed>
+<Type:<class 'test.Equity'>, entity_type:asset, asset_type:listed>
+<Type:<class 'test.Equity'>, entity_type:asset, asset_type:listed>
+<Type:<class 'test.Asset'>, entity_type:asset, asset_type:listed>

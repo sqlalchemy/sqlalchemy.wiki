@@ -1,0 +1,50 @@
+diff -r ec7650b7cb63 lib/sqlalchemy/orm/properties.py
+--- a/lib/sqlalchemy/orm/properties.py	Sat Feb 25 14:38:00 2012 -0500
++++ b/lib/sqlalchemy/orm/properties.py	Sun Feb 26 18:18:09 2012 -0500
+@@ -1288,7 +1288,8 @@
+         if self.cascade.delete_orphan and not self.single_parent \
+             and (self.direction is MANYTOMANY or self.direction
+                  is MANYTOONE):
+-            util.warn('On %s, delete-orphan cascade is not supported '
++            raise sa_exc.ArgumentError(
++                    'On %s, delete-orphan cascade is not supported '
+                       'on a many-to-many or many-to-one relationship '
+                       'when single_parent is not set.   Set '
+                       'single_parent=True on the relationship().'
+diff -r ec7650b7cb63 test/orm/test_cascade.py
+--- a/test/orm/test_cascade.py	Sat Feb 25 14:38:00 2012 -0500
++++ b/test/orm/test_cascade.py	Sun Feb 26 18:18:09 2012 -0500
+@@ -5,7 +5,7 @@
+ from test.lib.schema import Table, Column
+ from sqlalchemy.orm import mapper, relationship, create_session, \
+     sessionmaker, class_mapper, backref, Session
+-from sqlalchemy.orm import attributes, exc as orm_exc
++from sqlalchemy.orm import attributes, exc as orm_exc, configure_mappers
+ from test.lib import testing
+ from test.lib.testing import eq_
+ from test.lib import fixtures
+@@ -1714,6 +1714,24 @@
+         assert b.count().scalar() == 0
+         assert a.count().scalar() == 0
+ 
++    def test_single_parent_error(self):
++        a, A, B, b, atob = (self.tables.a,
++                                self.classes.A,
++                                self.classes.B,
++                                self.tables.b,
++                                self.tables.atob)
++
++        mapper(A, a, properties={
++            'bs':relationship(B, secondary=atob, 
++                        cascade="all, delete-orphan")
++        })
++        mapper(B, b)
++        assert_raises_message(
++            sa_exc.ArgumentError,
++            "On A.bs, delete-orphan cascade is not supported",
++            configure_mappers
++        )
++
+     def test_single_parent_raise(self):
+         a, A, B, b, atob = (self.tables.a,
+                                 self.classes.A,

@@ -1,0 +1,150 @@
+Index: sql.py
+===================================================================
+--- sql.py	(revision 2368)
++++ sql.py	(working copy)
+@@ -2087,6 +2087,8 @@
+     froms = property(_calc_froms, doc="""A collection containing all elements of the FROM clause""")
+ 
+     def accept_visitor(self, visitor):
++        try: visitor._indentlevel += 1
++        except: pass
+         for f in self.froms:
+             f.accept_visitor(visitor)
+         if self.whereclause is not None:
+@@ -2096,6 +2098,8 @@
+         self.order_by_clause.accept_visitor(visitor)
+         self.group_by_clause.accept_visitor(visitor)
+         visitor.visit_select(self)
++        try: visitor._indentlevel -= 1
++        except: pass
+ 
+     def union(self, other, **kwargs):
+         return union(self, other, **kwargs)
+Index: ansisql.py
+===================================================================
+--- ansisql.py	(revision 2368)
++++ ansisql.py	(working copy)
+@@ -324,19 +324,20 @@
+             self.froms[func] = self.strings[func]
+ 
+     def visit_compound_select(self, cs):
+-        text = string.join([self.get_str(c) for c in cs.selects], " " + cs.keyword + " ")
++        indent, indent_prev = self._indents()
++        text = string.join([self.get_str(c) for c in cs.selects], " " + indent + " " + cs.keyword + indent )
+         group_by = self.get_str(cs.group_by_clause)
+         if group_by:
+-            text += " GROUP BY " + group_by
++            text += indent + "GROUP BY " + group_by
+         order_by = self.get_str(cs.order_by_clause)
+         if order_by:
+-            text += " ORDER BY " + order_by
++            text += indent + "ORDER BY " + order_by
+         text += self.visit_select_postclauses(cs)
+         if cs.parens:
+-            self.strings[cs] = "(" + text + ")"
++            self.strings[cs] = "(\n" + text + indent_prev + ")"
+         else:
+             self.strings[cs] = text
+-        self.froms[cs] = "(" + text + ")"
++        self.froms[cs] = "(\n" + text + indent_prev + ")"
+ 
+     def visit_binary(self, binary):
+         result = self.get_str(binary.left)
+@@ -374,7 +375,16 @@
+         self.froms[alias] = self.get_from_text(alias.original) + " AS " + self.preparer.format_alias(alias)
+         self.strings[alias] = self.get_str(alias.original)
+ 
++    _indentlevel = -1
++    _indenttext  = 4*' '
++    def _indents(self):
++        i     = max( 0, self._indentlevel )
++        iprev = max( 0, self._indentlevel -1)
++        return "\n" + i * self._indenttext, "\n" + iprev * self._indenttext
++
+     def visit_select(self, select):
++        indent, indent_prev = self._indents()
++
+         # the actual list of columns to print in the SELECT column list.
+         inner_columns = util.OrderedDict()
+ 
+@@ -416,7 +426,7 @@
+ 
+         collist = string.join([self.get_str(v) for v in inner_columns.values()], ', ')
+ 
+-        text = "SELECT "
++        text = indent[1:] + "SELECT "
+         text += self.visit_select_precolumns(select)
+         text += collist
+ 
+@@ -452,7 +462,7 @@
+                 froms.append(t)
+ 
+         if len(froms):
+-            text += " \nFROM "
++            text += indent + "FROM "
+             text += string.join(froms, ', ')
+         else:
+             text += self.default_from()
+@@ -460,30 +470,30 @@
+         if whereclause is not None:
+             t = self.get_str(whereclause)
+             if t:
+-                text += " \nWHERE " + t
++                text += indent + "WHERE " + t
+ 
+         group_by = self.get_str(select.group_by_clause)
+         if group_by:
+-            text += " GROUP BY " + group_by
++            text += indent + "GROUP BY " + group_by
+ 
+         if select.having is not None:
+             t = self.get_str(select.having)
+             if t:
+-                text += " \nHAVING " + t
++                text += indent + "HAVING " + t
+ 
+         order_by = self.get_str(select.order_by_clause)
+         if order_by:
+-            text += " ORDER BY " + order_by
++            text += indent + "ORDER BY " + order_by
+ 
+         text += self.visit_select_postclauses(select)
+ 
+         text += self.for_update_clause(select)
+ 
+         if getattr(select, 'parens', False):
+-            self.strings[select] = "(" + text + ")"
++            self.strings[select] = "(\n" + text + indent_prev + ")"
+         else:
+             self.strings[select] = text
+-        self.froms[select] = "(" + text + ")"
++        self.froms[select] = "(\n" + text + indent_prev + ")"
+ 
+     def visit_select_precolumns(self, select):
+         """Called when building a ``SELECT`` statement, position is just before column list."""
+@@ -615,6 +625,7 @@
+         self.strings[insert_stmt] = text
+ 
+     def visit_update(self, update_stmt):
++        indent, indent_prev = self._indents()
+         # scan the table's columns for onupdates that have to be pre-set for an UPDATE
+         # add these columns to the parameter list via visit_update_XXX methods
+         default_params = {}
+@@ -646,7 +657,7 @@
+         text = "UPDATE " + self.preparer.format_table(update_stmt.table) + " SET " + string.join(["%s=%s" % (self.preparer.format_column(c[0]), create_param(*c)) for c in colparams], ', ')
+ 
+         if update_stmt.whereclause:
+-            text += " WHERE " + self.get_str(update_stmt.whereclause)
++            text += indent + "WHERE " + self.get_str(update_stmt.whereclause)
+ 
+         self.strings[update_stmt] = text
+ 
+@@ -710,7 +721,7 @@
+         text = "DELETE FROM " + self.preparer.format_table(delete_stmt.table)
+ 
+         if delete_stmt.whereclause:
+-            text += " WHERE " + self.get_str(delete_stmt.whereclause)
++            text += indent + "WHERE " + self.get_str(delete_stmt.whereclause)
+ 
+         self.strings[delete_stmt] = text
+ 

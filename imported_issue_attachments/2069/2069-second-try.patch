@@ -1,0 +1,182 @@
+# HG changeset patch
+# User diana
+# Date 1300228859 14400
+# Node ID 8b225da57105e70bb8d43f96e4fd2d29c0560067
+# Parent  3d49ee968393768ccbab8e98efa9c3b40b7f482a
+a second pass for issue #2069
+
+diff --git a/lib/sqlalchemy/orm/interfaces.py b/lib/sqlalchemy/orm/interfaces.py
+--- a/lib/sqlalchemy/orm/interfaces.py
++++ b/lib/sqlalchemy/orm/interfaces.py
+@@ -422,7 +422,7 @@
+         state['key'] = tuple(ret)
+         self.__dict__ = state
+ 
+-    def _find_entity( self, query, mapper, raiseerr):
++    def _find_entity_prop_comparator(self, query, token, mapper, raiseerr):
+         if mapperutil._is_aliased_class(mapper):
+             searchfor = mapper
+             isa = False
+@@ -435,9 +435,22 @@
+                 return ent
+         else:
+             if raiseerr:
+-                raise sa_exc.ArgumentError("Can't find entity %s in "
+-                        "Query.  Current list: %r" % (searchfor,
+-                        [str(m.path_entity) for m in query._entities]))
++                message = "Can't find property '%s' on a Mapper in the Query." % (token)
++                raise sa_exc.ArgumentError(message)
++            else:
++                return None
++
++    def _find_entity_basestring(self, query, token, raiseerr):
++        for ent in query._mapper_entities:
++            # TODO: for now just return the first _MapperEntity 
++            # -- not sure how to determine if it's the right mapper
++            # -- probably need a parent in addition to the token
++            return ent
++        else:
++            if raiseerr:
++                message = "Can't find property '%s' on the first Mapper in the Query.  " \
++                          "Consider using an attribute object instead of a string name." % (token)                
++                raise sa_exc.ArgumentError(message)
+             else:
+                 return None
+ 
+@@ -459,13 +472,13 @@
+                 sub_tokens = token.split(".", 1)
+                 token = sub_tokens[0]
+                 tokens.extendleft(sub_tokens[1:])
+-
+                 if not entity:
+                     if current_path:
+                         if current_path[1] == token:
+                             current_path = current_path[2:]
+                             continue
+-                    entity = query._entity_zero()
++                    entity = self._find_entity_basestring(query, 
++                            token, raiseerr)
+                     path_element = entity.path_entity
+                     mapper = entity.mapper
+                 mappers.append(mapper)
+@@ -473,7 +486,6 @@
+                     prop = mapper.get_property(token)
+                 else:
+                     prop = None
+-                key = token
+             elif isinstance(token, PropComparator):
+                 prop = token.property
+                 if not entity:
+@@ -482,14 +494,13 @@
+                                 prop.key]:
+                             current_path = current_path[2:]
+                             continue
+-                    entity = self._find_entity(query,
+-                            token.parententity, raiseerr)
++                    entity = self._find_entity_prop_comparator(query,
++                            prop.key, token.parententity, raiseerr)
+                     if not entity:
+                         return [], []
+                     path_element = entity.path_entity
+                     mapper = entity.mapper
+                 mappers.append(prop.parent)
+-                key = prop.key
+             else:
+                 raise sa_exc.ArgumentError('mapper option expects '
+                         'string key or list of attributes')
+diff --git a/test/orm/test_eager_relations.py b/test/orm/test_eager_relations.py
+--- a/test/orm/test_eager_relations.py
++++ b/test/orm/test_eager_relations.py
+@@ -4,7 +4,7 @@
+ import sqlalchemy as sa
+ from test.lib import testing
+ from sqlalchemy.orm import joinedload, deferred, undefer, \
+-    joinedload_all, backref
++    joinedload_all, backref, eagerload
+ from sqlalchemy import Integer, String, Date, ForeignKey, and_, select, \
+     func
+ from test.lib.schema import Table, Column
+@@ -332,7 +332,6 @@
+         mapper(Item, items, properties = dict(
+                 keywords = relationship(Keyword, secondary=item_keywords, lazy='select',
+                                     order_by=keywords.c.id)))
+-
+         q = create_session().query(Item)
+ 
+         def go():
+@@ -343,6 +342,62 @@
+         self.assert_sql_count(testing.db, go, 1)
+ 
+     @testing.resolve_artifact_names
++    def test_eager_with_mapper_using_basestring(self):
++        self._setup_keyword_and_item_relationship()
++        q = create_session().query(Item).options(eagerload('keywords'))
++
++    @testing.resolve_artifact_names
++    def test_eager_with_mapper_using_PropCompatator(self):
++        self._setup_keyword_and_item_relationship()
++        q = create_session().query(Item).options(eagerload(Item.keywords))
++
++    @testing.resolve_artifact_names
++    def test_eager_with_mapper_then_column_using_basestring(self):
++        self._setup_keyword_and_item_relationship()
++        q = create_session().query(Item, Item.id).options(eagerload('keywords'))
++
++    @testing.resolve_artifact_names
++    def test_eager_with_mapper_then_column_using_PropComparator(self):
++        self._setup_keyword_and_item_relationship()
++        q = create_session().query(Item, Item.id).options(eagerload(Item.keywords))
++
++    @testing.resolve_artifact_names
++    def test_eager_with_column_then_mapper_using_basestring(self):
++        self._setup_keyword_and_item_relationship()
++        q = create_session().query(Item.id, Item).options(eagerload('keywords'))
++
++    @testing.resolve_artifact_names
++    def test_eager_with_column_then_mapper_using_PropComparator(self):
++        self._setup_keyword_and_item_relationship()
++        q = create_session().query(Item.id, Item).options(eagerload(Item.keywords))
++
++    @testing.resolve_artifact_names
++    def test_eager_with_column_using_basestring(self):
++        self._setup_keyword_and_item_relationship()
++        message = r"Can't find property 'keywords' on the first Mapper in the Query\.  " \
++                   "Consider using an attribute object instead of a string name."
++        self._assert_eager_with_just_column_exception(Item.id, 'keywords', message)
++
++    @testing.resolve_artifact_names
++    def test_eager_with_column_using_PropComparator(self):
++        self._setup_keyword_and_item_relationship()
++        message = r"Can't find property 'keywords' on a Mapper in the Query\."
++        self._assert_eager_with_just_column_exception(Item.id, Item.keywords, message)
++
++    @testing.resolve_artifact_names
++    def _setup_keyword_and_item_relationship(self):
++        mapper(Keyword, keywords)
++        mapper(Item, items, properties=dict(keywords=relationship(Keyword, secondary=item_keywords)))
++
++    def  _assert_eager_with_just_column_exception(self, column, eager_option, message):
++        assert_raises_message(
++            sa.exc.ArgumentError,
++            message,
++            create_session().query(column).options,
++            eagerload(eager_option)
++        )
++
++    @testing.resolve_artifact_names
+     def test_cyclical(self):
+         """A circular eager relationship breaks the cycle with a lazy loader"""
+ 
+diff --git a/test/orm/test_mapper.py b/test/orm/test_mapper.py
+--- a/test/orm/test_mapper.py
++++ b/test/orm/test_mapper.py
+@@ -1489,8 +1489,7 @@
+ 
+         assert_raises_message(
+             sa.exc.ArgumentError,
+-            r"Can't find entity Mapper\|Order\|orders in Query.  "
+-            r"Current list: \['Mapper\|User\|users'\]",
++            r"Can't find property 'items' on a Mapper in the Query.",
+             sess.query(User).options, sa.orm.joinedload(Order.items))
+ 
+         # joinedload "keywords" on items.  it will lazy load "orders", then

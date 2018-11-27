@@ -1,0 +1,12 @@
+Index: test/dialect/test_mssql.py
+===================================================================
+--- test/dialect/test_mssql.py	(revision 6188)
++++ test/dialect/test_mssql.py	(working copy)
+@@ -1147,6 +1147,6 @@
+ 
+     def load_stream(self, name, len=3000):
+         f = os.path.join(os.path.dirname(__file__), "..", name)
+-        return file(f).read(len)
++        return file(f, 'rb').read(len)
+ 
+ 

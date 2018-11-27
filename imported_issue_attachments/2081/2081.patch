@@ -1,0 +1,203 @@
+# HG changeset patch
+# User diana
+# Date 1300251110 14400
+# Node ID b44ea3f16680075272027272f978b6e4de6f0ac5
+# Parent  8b225da57105e70bb8d43f96e4fd2d29c0560067
+working on adding a REAL type -- not very confident with this patch
+
+diff --git a/lib/sqlalchemy/__init__.py b/lib/sqlalchemy/__init__.py
+--- a/lib/sqlalchemy/__init__.py
++++ b/lib/sqlalchemy/__init__.py
+@@ -75,6 +75,7 @@
+     NUMERIC,
+     Numeric,
+     PickleType,
++    REAL,
+     SMALLINT,
+     SmallInteger,
+     String,
+diff --git a/lib/sqlalchemy/dialects/drizzle/base.py b/lib/sqlalchemy/dialects/drizzle/base.py
+--- a/lib/sqlalchemy/dialects/drizzle/base.py
++++ b/lib/sqlalchemy/dialects/drizzle/base.py
+@@ -218,7 +218,7 @@
+         super(DOUBLE, self).__init__(precision=precision, scale=scale,
+                                      asdecimal=asdecimal, **kw)
+ 
+-class REAL(_FloatType):
++class REAL(_FloatType, sqltypes.REAL):
+     """Drizzle REAL type."""
+ 
+     __visit_name__ = 'REAL'
+diff --git a/lib/sqlalchemy/dialects/mssql/base.py b/lib/sqlalchemy/dialects/mssql/base.py
+--- a/lib/sqlalchemy/dialects/mssql/base.py
++++ b/lib/sqlalchemy/dialects/mssql/base.py
+@@ -200,12 +200,14 @@
+     ])
+ 
+ 
+-class REAL(sqltypes.Float):
++class REAL(sqltypes.REAL):
+     """A type for ``real`` numbers."""
+ 
+     __visit_name__ = 'REAL'
+ 
+     def __init__(self, **kw):
++        # REAL is a synonym for FLOAT(24) on SQL server
++        # TODO: kw['precision'] = 24
+         kw.setdefault('precision', 24)
+         super(REAL, self).__init__(**kw)
+ 
+@@ -531,9 +533,6 @@
+         else:
+             return "FLOAT(%(precision)s)" % {'precision': precision}
+ 
+-    def visit_REAL(self, type_):
+-        return "REAL"
+-
+     def visit_TINYINT(self, type_):
+         return "TINYINT"
+ 
+diff --git a/lib/sqlalchemy/dialects/mysql/base.py b/lib/sqlalchemy/dialects/mysql/base.py
+--- a/lib/sqlalchemy/dialects/mysql/base.py
++++ b/lib/sqlalchemy/dialects/mysql/base.py
+@@ -354,7 +354,7 @@
+         super(DOUBLE, self).__init__(precision=precision, scale=scale,
+                                      asdecimal=asdecimal, **kw)
+ 
+-class REAL(_FloatType):
++class REAL(_FloatType, sqltypes.REAL):
+     """MySQL REAL type."""
+ 
+     __visit_name__ = 'REAL'
+diff --git a/lib/sqlalchemy/dialects/postgresql/base.py b/lib/sqlalchemy/dialects/postgresql/base.py
+--- a/lib/sqlalchemy/dialects/postgresql/base.py
++++ b/lib/sqlalchemy/dialects/postgresql/base.py
+@@ -97,17 +97,13 @@
+ except ImportError:
+     _python_UUID = None
+ 
+-from sqlalchemy.types import INTEGER, BIGINT, SMALLINT, VARCHAR, \
+-        CHAR, TEXT, FLOAT, NUMERIC, \
+-        DATE, BOOLEAN
++from sqlalchemy.types import INTEGER, BIGINT, SMALLINT, VARCHAR, CHAR, TEXT, \
++    REAL, FLOAT, NUMERIC, DATE, BOOLEAN
+ 
+ _DECIMAL_TYPES = (1231, 1700)
+ _FLOAT_TYPES = (700, 701, 1021, 1022)
+ _INT_TYPES = (20, 21, 23, 26, 1005, 1007, 1016)
+ 
+-class REAL(sqltypes.Float):
+-    __visit_name__ = "REAL"
+-
+ class BYTEA(sqltypes.LargeBinary):
+     __visit_name__ = 'BYTEA'
+ 
+@@ -641,9 +637,6 @@
+     def visit_BYTEA(self, type_):
+         return "BYTEA"
+ 
+-    def visit_REAL(self, type_):
+-        return "REAL"
+-
+     def visit_ARRAY(self, type_):
+         return self.process(type_.item_type) + '[]'
+ 
+diff --git a/lib/sqlalchemy/dialects/sqlite/__init__.py b/lib/sqlalchemy/dialects/sqlite/__init__.py
+--- a/lib/sqlalchemy/dialects/sqlite/__init__.py
++++ b/lib/sqlalchemy/dialects/sqlite/__init__.py
+@@ -11,10 +11,10 @@
+ 
+ 
+ from sqlalchemy.dialects.sqlite.base import \
+-    BLOB, BOOLEAN, CHAR, DATE, DATETIME, DECIMAL, FLOAT, INTEGER,\
++    BLOB, BOOLEAN, CHAR, DATE, DATETIME, DECIMAL, FLOAT, INTEGER, REAL,\
+     NUMERIC, SMALLINT, TEXT, TIME, TIMESTAMP, VARCHAR, dialect
+ 
+ __all__ = (
+     'BLOB', 'BOOLEAN', 'CHAR', 'DATE', 'DATETIME', 'DECIMAL', 'FLOAT', 'INTEGER',
+-    'NUMERIC', 'SMALLINT', 'TEXT', 'TIME', 'TIMESTAMP', 'VARCHAR', 'dialect'
++    'NUMERIC', 'SMALLINT', 'TEXT', 'TIME', 'TIMESTAMP', 'VARCHAR', 'dialect', 'REAL'
+ )
+\ No newline at end of file
+diff --git a/lib/sqlalchemy/dialects/sqlite/base.py b/lib/sqlalchemy/dialects/sqlite/base.py
+--- a/lib/sqlalchemy/dialects/sqlite/base.py
++++ b/lib/sqlalchemy/dialects/sqlite/base.py
+@@ -63,8 +63,7 @@
+ from sqlalchemy import processors
+ 
+ from sqlalchemy.types import BLOB, BOOLEAN, CHAR, DATE, DATETIME, DECIMAL,\
+-                            FLOAT, INTEGER, NUMERIC, SMALLINT, TEXT, TIME,\
+-                            TIMESTAMP, VARCHAR
++    FLOAT, REAL, INTEGER, NUMERIC, SMALLINT, TEXT, TIME, TIMESTAMP, VARCHAR
+ 
+ 
+ class _DateTimeMixin(object):
+@@ -172,7 +171,7 @@
+     'INT': sqltypes.INTEGER,
+     'INTEGER': sqltypes.INTEGER,
+     'NUMERIC': sqltypes.NUMERIC,
+-    'REAL': sqltypes.Numeric,
++    'REAL': sqltypes.REAL,
+     'SMALLINT': sqltypes.SMALLINT,
+     'TEXT': sqltypes.TEXT,
+     'TIME': sqltypes.TIME,
+diff --git a/lib/sqlalchemy/sql/compiler.py b/lib/sqlalchemy/sql/compiler.py
+--- a/lib/sqlalchemy/sql/compiler.py
++++ b/lib/sqlalchemy/sql/compiler.py
+@@ -1467,6 +1467,9 @@
+     def visit_FLOAT(self, type_):
+         return "FLOAT"
+ 
++    def visit_REAL(self, type_):
++        return "REAL"
++
+     def visit_NUMERIC(self, type_):
+         if type_.precision is None:
+             return "NUMERIC"
+@@ -1553,6 +1556,9 @@
+     def visit_integer(self, type_): 
+         return self.visit_INTEGER(type_)
+ 
++    def visit_real(self, type_):
++        return self.visit_REAL(type_)
++
+     def visit_float(self, type_):
+         return self.visit_FLOAT(type_)
+ 
+diff --git a/lib/sqlalchemy/types.py b/lib/sqlalchemy/types.py
+--- a/lib/sqlalchemy/types.py
++++ b/lib/sqlalchemy/types.py
+@@ -13,8 +13,8 @@
+ """
+ __all__ = [ 'TypeEngine', 'TypeDecorator', 'AbstractType', 'UserDefinedType',
+             'INT', 'CHAR', 'VARCHAR', 'NCHAR', 'NVARCHAR','TEXT', 'Text',
+-            'FLOAT', 'NUMERIC', 'DECIMAL', 'TIMESTAMP', 'DATETIME', 'CLOB',
+-            'BLOB', 'BOOLEAN', 'SMALLINT', 'INTEGER', 'DATE', 'TIME',
++            'FLOAT', 'NUMERIC', 'REAL', 'DECIMAL', 'TIMESTAMP', 'DATETIME', 
++            'CLOB', 'BLOB', 'BOOLEAN', 'SMALLINT', 'INTEGER', 'DATE', 'TIME',
+             'String', 'Integer', 'SmallInteger', 'BigInteger', 'Numeric',
+             'Float', 'DateTime', 'Date', 'Time', 'LargeBinary', 'Binary',
+             'Boolean', 'Unicode', 'MutableType', 'Concatenable',
+@@ -1862,6 +1862,11 @@
+         return self.impl._coerce_compared_value(op, value)
+ 
+ 
++class REAL(Float):
++    """The SQL REAL type."""
++
++    __visit_name__ = 'REAL'
++
+ class FLOAT(Float):
+     """The SQL FLOAT type."""
+ 
+diff --git a/test/sql/test_types.py b/test/sql/test_types.py
+--- a/test/sql/test_types.py
++++ b/test/sql/test_types.py
+@@ -54,6 +54,7 @@
+ 
+         for dialect in self._all_dialects():
+             for type_, expected in (
++                (REAL, "REAL"),
+                 (FLOAT, "FLOAT"),
+                 (NUMERIC, "NUMERIC"),
+                 (DECIMAL, "DECIMAL"),

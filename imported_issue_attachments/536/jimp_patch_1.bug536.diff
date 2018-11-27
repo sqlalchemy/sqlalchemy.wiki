@@ -1,0 +1,234 @@
+Index: test/sql/query.py
+===================================================================
+--- test/sql/query.py	(revision 5006)
++++ test/sql/query.py	(working copy)
+@@ -309,6 +309,66 @@
+     test_select_limit_offset = testing.fails_on('maxdb')(test_select_limit_offset)
+     test_select_limit_offset = testing.unsupported('mssql')(test_select_limit_offset)
+ 
++    def test_select_distinct_limit(self):
++        """Test the interaction between limit and distinct"""
++        users.insert().execute(user_id=1, user_name='john')
++        addresses.insert().execute(address_id=1, user_id=1, address='addr1')
++        users.insert().execute(user_id=2, user_name='jack')
++        addresses.insert().execute(address_id=2, user_id=2, address='addr1')
++        users.insert().execute(user_id=3, user_name='ed')
++        addresses.insert().execute(address_id=3, user_id=3, address='addr2')
++        users.insert().execute(user_id=4, user_name='wendy')
++        addresses.insert().execute(address_id=4, user_id=4, address='addr3')
++        users.insert().execute(user_id=5, user_name='laura')
++        addresses.insert().execute(address_id=5, user_id=5, address='addr4')
++        users.insert().execute(user_id=6, user_name='ralph')
++        addresses.insert().execute(address_id=6, user_id=6, address='addr5')
++        users.insert().execute(user_id=7, user_name='fido')
++        addresses.insert().execute(address_id=7, user_id=7, address='addr5')
++        r = sorted([x[0] for x in select([addresses.c.address]).distinct().limit(3).execute().fetchall()])
++        self.assert_(len(r) == 3, repr(r))
++        self.assert_(r[0] != r[1] and r[1] != r[2], repr(r))
++
++    def test_select_distinct_offset(self):
++        """Test the interaction between limit and offset"""
++        users.insert().execute(user_id=1, user_name='john')
++        addresses.insert().execute(address_id=1, user_id=1, address='addr1')
++        users.insert().execute(user_id=2, user_name='jack')
++        addresses.insert().execute(address_id=2, user_id=2, address='addr1')
++        users.insert().execute(user_id=3, user_name='ed')
++        addresses.insert().execute(address_id=3, user_id=3, address='addr2')
++        users.insert().execute(user_id=4, user_name='wendy')
++        addresses.insert().execute(address_id=4, user_id=4, address='addr3')
++        users.insert().execute(user_id=5, user_name='laura')
++        addresses.insert().execute(address_id=5, user_id=5, address='addr4')
++        users.insert().execute(user_id=6, user_name='ralph')
++        addresses.insert().execute(address_id=6, user_id=6, address='addr5')
++        users.insert().execute(user_id=7, user_name='fido')
++        addresses.insert().execute(address_id=7, user_id=7, address='addr5')
++        r = sorted([x[0] for x in select([addresses.c.address]).distinct().offset(1).execute().fetchall()])
++        self.assert_(len(r) == 4, repr(r))
++        self.assert_(r[0] != r[1] and r[1] != r[2] and r[2] != [3], repr(r))
++
++    def test_select_distinct_limit_offset(self):
++        """Test the interaction between limit and limit/offset"""
++        users.insert().execute(user_id=1, user_name='john')
++        addresses.insert().execute(address_id=1, user_id=1, address='addr1')
++        users.insert().execute(user_id=2, user_name='jack')
++        addresses.insert().execute(address_id=2, user_id=2, address='addr1')
++        users.insert().execute(user_id=3, user_name='ed')
++        addresses.insert().execute(address_id=3, user_id=3, address='addr2')
++        users.insert().execute(user_id=4, user_name='wendy')
++        addresses.insert().execute(address_id=4, user_id=4, address='addr3')
++        users.insert().execute(user_id=5, user_name='laura')
++        addresses.insert().execute(address_id=5, user_id=5, address='addr3')
++        users.insert().execute(user_id=6, user_name='ralph')
++        addresses.insert().execute(address_id=6, user_id=6, address='addr4')
++        users.insert().execute(user_id=7, user_name='fido')
++        addresses.insert().execute(address_id=7, user_id=7, address='addr5')
++        r = select([addresses.c.address]).order_by(addresses.c.address).distinct().offset(2).limit(3).execute().fetchall()
++        self.assert_(len(r) == 3, repr(r))
++        self.assert_(r[0] != r[1] and r[1] != r[2], repr(r))
++
+     def test_scalar_select(self):
+         """test that scalar subqueries with labels get their type propigated to the result set."""
+         # mysql and/or mysqldb has a bug here, type isn't propagated for scalar
+Index: test/dialect/oracle.py
+===================================================================
+--- test/dialect/oracle.py	(revision 5006)
++++ test/dialect/oracle.py	(working copy)
+@@ -60,8 +60,9 @@
+         
+         s = select([t]).limit(10).offset(20)
+ 
+-        self.assert_compile(s, "SELECT col1, col2 FROM (SELECT sometable.col1 AS col1, sometable.col2 AS col2, "
+-            "ROW_NUMBER() OVER (ORDER BY sometable.rowid) AS ora_rn FROM sometable) WHERE ora_rn>20 AND ora_rn<=30"
++        self.assert_compile(s, "SELECT col1, col2 FROM (SELECT /*+ FIRST_ROWS */ col1, col2, ROWNUM AS ora_rn "
++            "FROM (SELECT  sometable.col1 AS col1, sometable.col2 AS col2 "
++            "FROM sometable) WHERE ROWNUM <= :ROWNUM_1) WHERE ora_rn > :ora_rn_1"
+         )
+ 
+         # assert that despite the subquery, the columns from the table,
+@@ -71,17 +72,16 @@
+         
+         s = select([s.c.col1, s.c.col2])
+ 
+-        self.assert_compile(s, "SELECT col1, col2 FROM (SELECT col1, col2 FROM (SELECT sometable.col1 AS col1, "
+-            "sometable.col2 AS col2, ROW_NUMBER() OVER (ORDER BY sometable.rowid) AS ora_rn FROM sometable) WHERE ora_rn>20 AND ora_rn<=30)")
++        self.assert_compile(s, "SELECT col1, col2 FROM (SELECT col1, col2 FROM (SELECT /*+ FIRST_ROWS */ col1, col2, ROWNUM AS ora_rn FROM (SELECT  sometable.col1 AS col1, sometable.col2 AS col2 FROM sometable) WHERE ROWNUM <= :ROWNUM_1) WHERE ora_rn > :ora_rn_1)")
+ 
+         # testing this twice to ensure oracle doesn't modify the original statement
+-        self.assert_compile(s, "SELECT col1, col2 FROM (SELECT col1, col2 FROM (SELECT sometable.col1 AS col1, "
+-            "sometable.col2 AS col2, ROW_NUMBER() OVER (ORDER BY sometable.rowid) AS ora_rn FROM sometable) WHERE ora_rn>20 AND ora_rn<=30)")
++        self.assert_compile(s, "SELECT col1, col2 FROM (SELECT col1, col2 FROM (SELECT /*+ FIRST_ROWS */ col1, col2, ROWNUM AS ora_rn FROM (SELECT  sometable.col1 AS col1, sometable.col2 AS col2 FROM sometable) WHERE ROWNUM <= :ROWNUM_1) WHERE ora_rn > :ora_rn_1)")
+ 
+         s = select([t]).limit(10).offset(20).order_by(t.c.col2)
+ 
+-        self.assert_compile(s, "SELECT col1, col2 FROM (SELECT sometable.col1 AS col1, "
+-            "sometable.col2 AS col2, ROW_NUMBER() OVER (ORDER BY sometable.col2) AS ora_rn FROM sometable) WHERE ora_rn>20 AND ora_rn<=30")
++        self.assert_compile(s, "SELECT col1, col2 FROM (SELECT /*+ FIRST_ROWS */ col1, col2, ROWNUM "
++            "AS ora_rn FROM (SELECT  sometable.col1 AS col1, sometable.col2 AS col2 FROM sometable "
++            "ORDER BY sometable.col2) WHERE ROWNUM <= :ROWNUM_1) WHERE ora_rn > :ora_rn_1")
+ 
+     def test_outer_join(self):
+         table1 = table('mytable',
+@@ -128,13 +128,18 @@
+         self.assert_compile(query.select(), "SELECT mytable.myid, mytable.name, mytable.description, myothertable.otherid, myothertable.othername, thirdtable.userid, thirdtable.otherstuff FROM mytable, myothertable, thirdtable WHERE mytable.myid = myothertable.otherid AND thirdtable.userid = myothertable.otherid", dialect=oracle.dialect(use_ansi=False))
+ 
+         query = table1.join(table2, table1.c.myid==table2.c.otherid).outerjoin(table3, table3.c.userid==table2.c.otherid)
+-        self.assert_compile(query.select().order_by(table1.oid_column).limit(10).offset(5), "SELECT myid, name, description, otherid, othername, userid, \
+-otherstuff FROM (SELECT mytable.myid AS myid, mytable.name AS name, \
+-mytable.description AS description, myothertable.otherid AS otherid, \
+-myothertable.othername AS othername, thirdtable.userid AS userid, \
+-thirdtable.otherstuff AS otherstuff, ROW_NUMBER() OVER (ORDER BY mytable.rowid) AS ora_rn \
+-FROM mytable, myothertable, thirdtable WHERE mytable.myid = myothertable.otherid AND thirdtable.userid(+) = myothertable.otherid) \
+-WHERE ora_rn>5 AND ora_rn<=15", dialect=oracle.dialect(use_ansi=False))
++        self.assert_compile(query.select().order_by(table1.oid_column).limit(10).offset(5), "SELECT myid, name, description, otherid, othername, userid, otherstuff \
++FROM (SELECT /*+ FIRST_ROWS */ myid, name, description, otherid, othername, \
++userid, otherstuff, ROWNUM AS ora_rn FROM (SELECT  mytable.myid AS myid, \
++mytable.name AS name, mytable.description AS description, \
++myothertable.otherid AS otherid, myothertable.othername AS othername, \
++thirdtable.userid AS userid, thirdtable.otherstuff AS otherstuff \
++FROM mytable, myothertable, thirdtable \
++WHERE mytable.myid = myothertable.otherid \
++AND thirdtable.userid(+) = myothertable.otherid \
++ORDER BY mytable.rowid) \
++WHERE ROWNUM <= :ROWNUM_1) \
++WHERE ora_rn > :ora_rn_1", dialect=oracle.dialect(use_ansi=False))
+ 
+     def test_alias_outer_join(self):
+         address_types = table('address_types',
+Index: lib/sqlalchemy/databases/oracle.py
+===================================================================
+--- lib/sqlalchemy/databases/oracle.py	(revision 5006)
++++ lib/sqlalchemy/databases/oracle.py	(working copy)
+@@ -664,7 +664,7 @@
+ 
+     def visit_select(self, select, **kwargs):
+         """Look for ``LIMIT`` and OFFSET in a select statement, and if
+-        so tries to wrap it in a subquery with ``row_number()`` criterion.
++        so tries to wrap it in a subquery with ``rownum`` criterion.
+         """
+ 
+         if not getattr(select, '_oracle_visit', None):
+@@ -681,27 +681,54 @@
+                     select._oracle_visit = True
+                 
+             if select._limit is not None or select._offset is not None:
+-                # to use ROW_NUMBER(), an ORDER BY is required.
+-                orderby = self.process(select._order_by_clause)
+-                if not orderby:
+-                    orderby = list(select.oid_column.proxies)[0]
+-                    orderby = self.process(orderby)
++                # See http://www.oracle.com/technology/oramag/oracle/06-sep/o56asktom.html
++                #
++                # Generalized form of an Oracle pagination query:
++                #   select ... from (
++                #     select /*+ FIRST_ROWS */ ...., rownum as ora_rn from (
++                #         select distinct ... where ... order by ...
++                #     ) where ROWNUM <= :limit+:offset
++                #   ) where ora_rn > :offset
++                # Outer select and "ROWNUM as ora_rn" can be dropped if limit=0
+ 
+-                select = select.column(sql.literal_column("ROW_NUMBER() OVER (ORDER BY %s)" % orderby).label("ora_rn")).order_by(None)
++                # clone our select object, so we can modify it (better way?)
++                select = select.prefix_with("")
+                 select._oracle_visit = True
+-                
+-                limitselect = sql.select([c for c in select.c if c.key!='ora_rn'])
++
++                # Wrap the middle select and add the hint
++                limitselect = sql.select([c for c in select.c])
++                limitselect = limitselect.prefix_with("/*+ FIRST_ROWS */")
++
+                 limitselect._oracle_visit = True
+                 limitselect._is_wrapper = True
+-                
+-                if select._offset is not None:
+-                    limitselect.append_whereclause("ora_rn>%d" % select._offset)
+-                    if select._limit is not None:
+-                        limitselect.append_whereclause("ora_rn<=%d" % (select._limit + select._offset))
++
++                # If needed, add the limiting clause
++                if select._limit is not None:
++                    max_row = select._limit
++                    if select._offset is not None:
++                        max_row += select._offset
++                    limitselect.append_whereclause(
++                            sql.literal_column("ROWNUM")<=max_row)
++
++                # If needed, add the ora_rn, and wrap again with offset.
++                if select._offset is None:
++                    select = limitselect
+                 else:
+-                    limitselect.append_whereclause("ora_rn<=%d" % select._limit)
+-                select = limitselect
+-        
++                    limitselect = limitselect.column(
++                            sql.literal_column("ROWNUM").label("ora_rn"))
++                    limitselect._oracle_visit = True
++                    limitselect._is_wrapper = True
++
++                    offsetselect = sql.select(
++                            [c for c in limitselect.c if c.key!='ora_rn'])
++                    offsetselect._oracle_visit = True
++                    offsetselect._is_wrapper = True
++
++                    offsetselect.append_whereclause(
++                            sql.literal_column("ora_rn")>select._offset)
++
++                    select = offsetselect
++
+         kwargs['iswrapper'] = getattr(select, '_is_wrapper', False)
+         return compiler.DefaultCompiler.visit_select(self, select, **kwargs)
+ 
+Index: lib/sqlalchemy/sql/compiler.py
+===================================================================
+--- lib/sqlalchemy/sql/compiler.py	(revision 5006)
++++ lib/sqlalchemy/sql/compiler.py	(working copy)
+@@ -473,7 +473,8 @@
+ 
+         if asfrom or (prev_entry and 'select' in prev_entry):
+             stack_entry['is_subquery'] = True
+-            if prev_entry and 'iswrapper' in prev_entry:
++            stack_entry['iswrapper'] = iswrapper
++            if not iswrapper and prev_entry and 'iswrapper' in prev_entry:
+                 column_clause_args = {'result_map':self.result_map}
+             else:
+                 column_clause_args = {}

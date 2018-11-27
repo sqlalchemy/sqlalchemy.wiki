@@ -1,0 +1,58 @@
+Index: test/orm/inheritance.py
+===================================================================
+--- test/orm/inheritance.py	(revision 2356)
++++ test/orm/inheritance.py	(working copy)
+@@ -464,6 +464,52 @@
+         a.password = 'sadmin'
+         sess.flush()
+         assert user_roles.count().scalar() == 1
+-        
++
++class InheritTest8(testbase.ORMTest):
++    """test mapper extension among inheriting mappers"""
++    def define_tables(self, metadata):
++        global users, roles, user_roles, admins
++        users = Table('users', metadata,
++            Column('id', Integer, primary_key=True),
++            Column('email', String(128)),
++            Column('password', String(16)),
++        )
++
++        admins = Table('admin', metadata,
++            Column('id', Integer, primary_key=True),
++            Column('user_id', Integer, ForeignKey('users.id'))
++        )
++            
++    def testInheritedMapperExtension(self):
++        class SimpleExtension(MapperExtension):
++            def before_insert(self, mapper, connection, instance):
++                instance.email = "before_insert"
++                return EXT_PASS
++            
++            def populate_instance(self, mapper, selectcontext, row, instance, identitykey, isnew):
++                instance.my_attribute = "populate_instance"
++                return EXT_PASS
++
++        	
++        class User(object):pass
++        class Admin(User):pass
++        ext = SimpleExtension() 
++        user_mapper =  mapper(User, users, extension = ext)
++        admin_mapper = mapper(Admin, admins, inherits=user_mapper)
++        sess = create_session()
++        # create an admin 
++        a = Admin()
++        a.password = 'admin'
++        sess.save(a)
++        sess.flush()
++        assert a.email == "before_insert"
++        sess.clear()
++        user = sess.query(User).selectfirst()
++        assert hasattr(user,"my_attribute")
++        assert user.my_attribute == "populate_instance" 
++        admin = sess.query(Admin).selectfirst()
++        assert hasattr(admin,"my_attribute")
++        assert admin.my_attribute == "populate_instance" 
++
+ if __name__ == "__main__":    
+     testbase.main()

@@ -1,0 +1,28 @@
+--- virtualenv/lib/python2.7/site-packages/sqlalchemy/dialects/mysql/mysqldb.py.org 2014-12-16 13:06:51.383990695 -0600
++++ virtualenv/lib/python2.7/site-packages/sqlalchemy/dialects/mysql/mysqldb.py2014-12-16 13:10:30.303021545 -0600
+@@ -79,12 +79,19 @@
+         # https://github.com/farcepest/MySQLdb1/commit/cd44524fef63bd3fcb71947392326e9742d520e8
+         # specific issue w/ the utf8_bin collation and unicode returns
+
+-        has_utf8_bin = connection.scalar(
+-            "show collation where %s = 'utf8' and %s = 'utf8_bin'"
+-            % (
+-                self.identifier_preparer.quote("Charset"),
+-                self.identifier_preparer.quote("Collation")
+-            ))
++        try:
++            # Donghyun.Kim 2014-12-16
++            # mysql 4.1.x doesn't support this statement,
++            # forced has_utf8_bin = False if not supported
++            has_utf8_bin = connection.scalar(
++                "show collation where %s = 'utf8' and %s = 'utf8_bin'"
++                % (
++                    self.identifier_preparer.quote("Charset"),
++                    self.identifier_preparer.quote("Collation")
++                ))
++        except:
++            has_utf8_bin = False
++
+         if has_utf8_bin:
+             additional_tests = [
+                 sql.collate(sql.cast(

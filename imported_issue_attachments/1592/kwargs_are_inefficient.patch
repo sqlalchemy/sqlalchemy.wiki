@@ -1,0 +1,54 @@
+Index: lib/sqlalchemy/orm/strategies.py
+===================================================================
+--- lib/sqlalchemy/orm/strategies.py	(revision 6475)
++++ lib/sqlalchemy/orm/strategies.py	(working copy)
+@@ -114,7 +114,7 @@
+         if adapter:
+             col = adapter.columns[col]
+         if col is not None and col in row:
+-            def new_execute(state, dict_, row, **flags):
++            def new_execute(state, dict_, row, isnew):
+                 dict_[key] = row[col]
+                 
+             if self._should_log_debug:
+Index: lib/sqlalchemy/orm/mapper.py
+===================================================================
+--- lib/sqlalchemy/orm/mapper.py	(revision 6475)
++++ lib/sqlalchemy/orm/mapper.py	(working copy)
+@@ -1588,26 +1588,28 @@
+         new_populators = []
+         existing_populators = []
+ 
+-        def populate_state(state, dict_, row, isnew, only_load_props, **flags):
++        #XXX: using **flags is expensive, are they really useful?
++        def populate_state(state, dict_, row, isnew, only_load_props):
++            if not new_populators:
++                new_populators[:], existing_populators[:] = self._populators(context, path, row, adapter)
++
+             if isnew:
++                populators = new_populators
++
+                 if context.propagate_options:
+                     state.load_options = context.propagate_options
+                 if state.load_options:
+                     state.load_path = context.query._current_path + path
+-
+-            if not new_populators:
+-                new_populators[:], existing_populators[:] = self._populators(context, path, row, adapter)
+-
+-            if isnew:
+-                populators = new_populators
+             else:
+                 populators = existing_populators
+ 
+             if only_load_props:
++                #XXX: I'm pretty sure this list could be built in advance, or
++                #at least cached.
+                 populators = [p for p in populators if p[0] in only_load_props]
+ 
+             for key, populator in populators:
+-                populator(state, dict_, row, isnew=isnew, **flags)
++                populator(state, dict_, row, isnew)
+ 
+         session_identity_map = context.session.identity_map
+ 

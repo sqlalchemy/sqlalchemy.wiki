@@ -1,0 +1,116 @@
+diff --git a/lib/sqlalchemy/orm/events.py b/lib/sqlalchemy/orm/events.py
+index 97019bb..803971b 100644
+--- a/lib/sqlalchemy/orm/events.py
++++ b/lib/sqlalchemy/orm/events.py
+@@ -344,7 +344,7 @@ class _EventsHold(object):
+             else:
+                 collection = target.all_holds[target.class_] = []
+ 
+-            collection.append((identifier, fn, raw, propagate))
++            collection.append((identifier, fn, raw, propagate, util.WeakSet()))
+ 
+             if propagate:
+                 stack = list(target.class_.__subclasses__())
+@@ -360,14 +360,15 @@ class _EventsHold(object):
+     def populate(cls, class_, subject):
+         for subclass in class_.__mro__:
+             if subclass in cls.all_holds:
+-                if subclass is class_:
+-                    collection = cls.all_holds.pop(subclass)
+-                else:
+-                    collection = cls.all_holds[subclass]
+-                for ident, fn, raw, propagate in collection:
++                collection = cls.all_holds[subclass]
++                for ident, fn, raw, propagate, memos in collection:
++                    if subclass is class_ and class_ in memos:
++                        propagate = False
++                    memos.add(subclass)
+                     if propagate or subclass is class_:
+                         subject.dispatch._listen(subject, ident,
+-                                                        fn, raw, propagate)
++                                                        fn, raw=raw,
++                                                        propagate=propagate)
+ 
+ 
+ class _InstanceEventsHold(_EventsHold):
+diff --git a/lib/sqlalchemy/orm/mapper.py b/lib/sqlalchemy/orm/mapper.py
+index 9dfc1e2..e521e04 100644
+--- a/lib/sqlalchemy/orm/mapper.py
++++ b/lib/sqlalchemy/orm/mapper.py
+@@ -478,6 +478,7 @@ class Mapper(_InspectionAttr):
+     def _path_registry(self):
+         return PathRegistry.per_mapper(self)
+ 
++    _inheriting_mappers = ()
+     def _configure_inheritance(self):
+         """Configure settings related to inherting and/or inherited mappers
+         being present."""
+diff --git a/test/orm/test_events.py b/test/orm/test_events.py
+index d2dae8b..85260c9 100644
+--- a/test/orm/test_events.py
++++ b/test/orm/test_events.py
+@@ -362,14 +362,25 @@ class DeferredMapperEventsTest(_RemoveListeners, _fixtures.FixtureTest):
+         class SubUser(User):
+             pass
+ 
+-        canary = []
++        class SubSubUser(SubUser):
++            pass
++
++        canary = Mock()
+         def evt(x, y, z):
+             canary.append(x)
+-        event.listen(User, "before_insert", evt, propagate=True, raw=True)
++        event.listen(User, "before_insert", canary, propagate=True, raw=True)
+ 
+         m = mapper(SubUser, users)
+         m.dispatch.before_insert(5, 6, 7)
+-        eq_(canary, [5])
++        eq_(canary.mock_calls,
++                [call(5, 6, 7)])
++
++        m2 = mapper(SubSubUser, users)
++
++        m2.dispatch.before_insert(8, 9, 10)
++        eq_(canary.mock_calls,
++                [call(5, 6, 7), call(8, 9, 10)])
++
+ 
+     def test_deferred_map_event_subclass_no_propagate(self):
+         """
+@@ -507,23 +518,25 @@ class DeferredMapperEventsTest(_RemoveListeners, _fixtures.FixtureTest):
+         class SubUser2(User):
+             pass
+ 
+-        canary = []
+-        def evt(x):
+-            canary.append(x)
+-        event.listen(User, "load", evt, propagate=True, raw=True)
++        canary = Mock()
++        event.listen(User, "load", canary, propagate=True, raw=False)
+ 
++        # reversing these fixes....
+         m = mapper(SubUser, users)
+         m2 = mapper(User, users)
+ 
+-        m.class_manager.dispatch.load(5)
+-        eq_(canary, [5])
++        instance = Mock()
++        m.class_manager.dispatch.load(instance)
+ 
+-        m2.class_manager.dispatch.load(5)
+-        eq_(canary, [5, 5])
++        eq_(canary.mock_calls, [call(instance.obj())])
++
++        m2.class_manager.dispatch.load(instance)
++        eq_(canary.mock_calls, [call(instance.obj()), call(instance.obj())])
+ 
+         m3 = mapper(SubUser2, users)
+-        m3.class_manager.dispatch.load(5)
+-        eq_(canary, [5, 5, 5])
++        m3.class_manager.dispatch.load(instance)
++        eq_(canary.mock_calls, [call(instance.obj()),
++                        call(instance.obj()), call(instance.obj())])
+ 
+     def test_deferred_instance_event_subclass_no_propagate(self):
+         """

@@ -1,0 +1,19 @@
+--- lib/sqlalchemy/dialects/sqlite/pysqlite.py	2011-01-08 17:20:20.000000000 -0500
++++ lib/sqlalchemy/dialects/sqlite/pysqlite.py	2011-01-28 20:30:18.077779490 -0500
+@@ -148,6 +148,7 @@
+ from sqlalchemy import types as sqltypes
+ from sqlalchemy import util
+ 
++import os
+ 
+ class _SQLite_pysqliteTimeStamp(DATETIME):
+     def bind_processor(self, dialect):
+@@ -227,6 +228,8 @@
+                 " sqlite:///relative/path/to/file.db\n"
+                 " sqlite:////absolute/path/to/file.db" % (url,))
+         filename = url.database or ':memory:'
++        if filename != ':memory:':
++            filename = os.path.abspath(filename)
+ 
+         opts = url.query.copy()
+         util.coerce_kw_type(opts, 'timeout', float)

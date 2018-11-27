@@ -1,0 +1,62 @@
+Index: test/engine/transaction.py
+===================================================================
+--- test/engine/transaction.py	(revision 4265)
++++ test/engine/transaction.py	(working copy)
+@@ -160,7 +160,7 @@
+         connection.close()
+ 
+ 
+-    @testing.unsupported('sqlite', 'mssql', 'firebird', 'sybase', 'access')
++    @testing.unsupported('sqlite', 'firebird', 'sybase', 'access')
+     @testing.exclude('mysql', '<', (5, 0, 3))
+     def testnestedsubtransactionrollback(self):
+         connection = testing.db.connect()
+@@ -178,7 +178,7 @@
+         )
+         connection.close()
+ 
+-    @testing.unsupported('sqlite', 'mssql', 'firebird', 'sybase', 'access')
++    @testing.unsupported('sqlite', 'firebird', 'sybase', 'access')
+     @testing.exclude('mysql', '<', (5, 0, 3))
+     def testnestedsubtransactioncommit(self):
+         connection = testing.db.connect()
+@@ -196,7 +196,7 @@
+         )
+         connection.close()
+ 
+-    @testing.unsupported('sqlite', 'mssql', 'firebird', 'sybase', 'access')
++    @testing.unsupported('sqlite', 'firebird', 'sybase', 'access')
+     @testing.exclude('mysql', '<', (5, 0, 3))
+     def testrollbacktosubtransaction(self):
+         connection = testing.db.connect()
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 4265)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -674,6 +674,11 @@
+         if fknm and scols:
+             table.append_constraint(schema.ForeignKeyConstraint(scols, ['%s.%s' % (t,c) for (s,t,c) in rcols], fknm))
+ 
++    def do_release_savepoint(self, connection, name):
++        # MS SQL Server does not support RELEASE SAVEPOINT
++        pass
++
++
+ class MSSQLDialect_pymssql(MSSQLDialect):
+     supports_sane_rowcount = False
+     max_identifier_length = 30
+@@ -995,8 +1000,14 @@
+             return " ORDER BY " + order_by
+         else:
+             return ""
++    
++    def visit_savepoint(self, savepoint_stmt):
++        return "SAVE TRANSACTION %s" % self.preparer.format_savepoint(savepoint_stmt)
+ 
++    def visit_rollback_to_savepoint(self, savepoint_stmt):
++        return "ROLLBACK TRANSACTION %s" % self.preparer.format_savepoint(savepoint_stmt)
+ 
++
+ class MSSQLSchemaGenerator(compiler.SchemaGenerator):
+     def get_column_specification(self, column, **kwargs):
+         colspec = self.preparer.format_column(column) + " " + column.type.dialect_impl(self.dialect, _for_ddl=column).get_col_spec()

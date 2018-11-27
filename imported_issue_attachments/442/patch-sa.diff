@@ -1,0 +1,27 @@
+Index: lib/sqlalchemy/databases/postgres.py
+===================================================================
+--- lib/sqlalchemy/databases/postgres.py	(revision 2255)
++++ lib/sqlalchemy/databases/postgres.py	(working copy)
+@@ -517,12 +517,21 @@
+             self.append("DROP SEQUENCE %s" % sequence.name)
+             self.execute()
+ 
++import re
++_serialMatch = re.compile(r"""(nextval\(')([^']+)('.*$)""")
+ class PGDefaultRunner(ansisql.ANSIDefaultRunner):
+     def get_column_default(self, column, isinsert=True):
+         if column.primary_key:
+             # passive defaults on primary keys have to be overridden
+             if isinstance(column.default, schema.PassiveDefault):
+-                c = self.proxy("select %s" % column.default.arg)
++                passive = str(column.default.arg)
++                match = _serialMatch.search(passive)
++                if match is not None:
++                    sch = column.table.schema
++                    if '.' not in match.group(2) and sch is not None:
++                        passive = match.group(1) + sch + '.' + match.group(2) + match.group(3)
++
++                c = self.proxy("select %s" % passive)
+                 return c.fetchone()[0]
+             elif (isinstance(column.type, sqltypes.Integer) and column.autoincrement) and (column.default is None or (isinstance(column.default, schema.Sequence) and column.default.optional)):
+                 sch = column.table.schema

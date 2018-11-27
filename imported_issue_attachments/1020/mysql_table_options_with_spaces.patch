@@ -1,0 +1,13 @@
+diff --git a/lib/sqlalchemy/databases/mysql.py b/lib/sqlalchemy/databases/mysql.py
+index 314cb8d..1fc7def 100644
+--- a/lib/sqlalchemy/databases/mysql.py
++++ b/lib/sqlalchemy/databases/mysql.py
+@@ -2044,7 +2044,7 @@ class MySQLSchemaGenerator(compiler.SchemaGenerator):
+         table_opts = []
+         for k in table.kwargs:
+             if k.startswith('mysql_'):
+-                opt = k[6:].upper()
++                opt = k[6:].upper().replace('_', ' ')
+                 joiner = '='
+                 if opt in ('TABLESPACE', 'DEFAULT CHARACTER SET',
+                            'CHARACTER SET', 'COLLATE'):

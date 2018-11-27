@@ -1,0 +1,105 @@
+diff -r 94ad0972a766 lib/sqlalchemy/orm/properties.py
+--- a/lib/sqlalchemy/orm/properties.py	Wed Apr 25 10:38:24 2012 -0400
++++ b/lib/sqlalchemy/orm/properties.py	Wed Apr 25 13:18:05 2012 -0400
+@@ -445,7 +445,6 @@
+             else:
+                 j = _orm_annotate(pj, exclude=self.property.remote_side)
+ 
+-            # MARKMARK
+             if criterion is not None and target_adapter:
+                 # limit this adapter to annotated only?
+                 criterion = target_adapter.traverse(criterion)
+@@ -460,8 +459,10 @@
+ 
+             crit = j & criterion
+ 
+-            return sql.exists([1], crit, from_obj=dest).\
+-                            correlate(source._annotate({'_orm_adapt':True}))
++            ex = sql.exists([1], crit, from_obj=dest).correlate_except(dest)
++            if secondary is not None:
++                ex = ex.correlate_except(secondary)
++            return ex
+ 
+         def any(self, criterion=None, **kwargs):
+             """Produce an expression that tests a collection against
+diff -r 94ad0972a766 lib/sqlalchemy/sql/expression.py
+--- a/lib/sqlalchemy/sql/expression.py	Wed Apr 25 10:38:24 2012 -0400
++++ b/lib/sqlalchemy/sql/expression.py	Wed Apr 25 13:18:05 2012 -0400
+@@ -3484,9 +3484,14 @@
+     def select(self, whereclause=None, **params):
+         return select([self], whereclause, **params)
+ 
+-    def correlate(self, fromclause):
++    def correlate(self, *fromclause):
+         e = self._clone()
+-        e.element = self.element.correlate(fromclause).self_group()
++        e.element = self.element.correlate(*fromclause).self_group()
++        return e
++
++    def correlate_except(self, *fromclause):
++        e = self._clone()
++        e.element = self.element.correlate_except(*fromclause).self_group()
+         return e
+ 
+     def select_from(self, clause):
+@@ -4692,7 +4697,8 @@
+     _hints = util.immutabledict()
+     _distinct = False
+     _from_cloned = None
+-
++    _correlate = ()
++    _correlate_except = ()
+     _memoized_property = _SelectBase._memoized_property
+ 
+     def __init__(self, 
+@@ -4734,7 +4740,6 @@
+                                 for e in util.to_list(distinct)
+                             ]
+ 
+-        self._correlate = set()
+         if from_obj is not None:
+             self._from_obj = util.OrderedSet(
+                                 _literal_as_text(f) 
+@@ -4821,10 +4826,13 @@
+             # using a list to maintain ordering
+             froms = [f for f in froms if f not in toremove]
+ 
+-        if len(froms) > 1 or self._correlate:
++        if len(froms) > 1 or self._correlate or self._correlate_except:
+             if self._correlate:
+                 froms = [f for f in froms if f not in _cloned_intersection(froms,
+                         self._correlate)]
++            if self._correlate_except:
++                froms = [f for f in froms if f in _cloned_intersection(froms, 
++                        self._correlate_except)]
+             if self._should_correlate and existing_froms:
+                 froms = [f for f in froms if f not in _cloned_intersection(froms,
+                         existing_froms)]
+@@ -5183,16 +5191,24 @@
+         """
+         self._should_correlate = False
+         if fromclauses and fromclauses[0] is None:
+-            self._correlate = set()
++            self._correlate = ()
+         else:
+-            self._correlate = self._correlate.union(fromclauses)
++            self._correlate = set(self._correlate).union(fromclauses)
++
++    @_generative
++    def correlate_except(self, *fromclauses):
++        self._should_correlate = False
++        if fromclauses and fromclauses[0] is None:
++            self._correlate_except = ()
++        else:
++            self._correlate_except = set(self._correlate_except).union(fromclauses)
+ 
+     def append_correlation(self, fromclause):
+         """append the given correlation expression to this select()
+         construct."""
+ 
+         self._should_correlate = False
+-        self._correlate = self._correlate.union([fromclause])
++        self._correlate = set(self._correlate).union([fromclause])
+ 
+     def append_column(self, column):
+         """append the given column expression to the columns clause of this

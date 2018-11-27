@@ -1,0 +1,90 @@
+diff -r 85ff28126280 lib/sqlalchemy/engine/base.py
+--- a/lib/sqlalchemy/engine/base.py	Tue Apr 09 14:48:59 2013 -0400
++++ b/lib/sqlalchemy/engine/base.py	Thu Apr 11 22:22:42 2013 +0800
+@@ -1772,6 +1772,7 @@
+         try:
+             cursor.close()
+         except Exception, e:
++            exc_type, exc_value, exc_tb = sys.exc_info()
+             try:
+                 ex_text = str(e)
+             except TypeError:
+@@ -1779,7 +1780,9 @@
+             self.connection._logger.warn("Error closing cursor: %s", ex_text)
+ 
+             if isinstance(e, (SystemExit, KeyboardInterrupt)):
+-                raise
++                raise exc_type, exc_value, exc_tb
++        finally:
++            exc_type, exc_value, exc_tb = None, None, None
+ 
+     def _handle_dbapi_exception(self,
+                                     e,
+@@ -1949,8 +1952,11 @@
+             trans.commit()
+             return ret
+         except:
++            exc_type, exc_value, exc_tb = sys.exc_info()
+             trans.rollback()
+-            raise
++            raise exc_type, exc_value, exc_tb
++        finally:
++            exc_type, exc_value, exc_tb = None, None, None
+ 
+     def run_callable(self, callable_, *args, **kwargs):
+         """Given a callable object or function, execute it, passing
+@@ -2056,8 +2062,11 @@
+             try:
+                 self.commit()
+             except:
++                exc_type, exc_value, exc_tb = sys.exc_info()
+                 self.rollback()
+-                raise
++                raise exc_type, exc_value, exc_tb
++            finally:
++                exc_type, exc_value, exc_tb = None, None, None
+         else:
+             self.rollback()
+ 
+diff -r 85ff28126280 lib/sqlalchemy/orm/session.py
+--- a/lib/sqlalchemy/orm/session.py	Tue Apr 09 14:48:59 2013 -0400
++++ b/lib/sqlalchemy/orm/session.py	Thu Apr 11 22:22:42 2013 +0800
+@@ -356,8 +356,11 @@
+                 for t in set(self._connections.values()):
+                     t[1].prepare()
+             except:
++                exc_type, exc_value, exc_tb = sys.exc_info()
+                 self.rollback()
+-                raise
++                raise exc_type, exc_value, exc_tb
++            finally:
++                exc_type, exc_value, exc_tb = None, None, None
+ 
+         self._deactivate()
+         self._prepared = True
+@@ -455,8 +458,11 @@
+             try:
+                 self.commit()
+             except:
++                exc_type, exc_value, exc_tb = sys.exc_info()
+                 self.rollback()
+-                raise
++                raise exc_type, exc_value, exc_tb
++            finally:
++                exc_type, exc_value, exc_tb = None, None, None
+         else:
+             self.rollback()
+ 
+@@ -1820,8 +1826,11 @@
+             transaction.commit()
+ 
+         except:
++            exc_type, exc_value, exc_tb = sys.exc_info()
+             transaction.rollback(_capture_exception=True)
+-            raise
++            raise exc_type, exc_value, exc_tb
++        finally:
++            exc_type, exc_value, exc_tb = None, None, None
+ 
+ 
+     def is_modified(self, instance, include_collections=True,

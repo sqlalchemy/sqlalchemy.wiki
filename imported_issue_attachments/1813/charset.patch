@@ -1,0 +1,111 @@
+# HG changeset patch
+# User Winston Ewert <winstonewert@gmail.com>
+# Date 1274730544 25200
+# Node ID cd3d78f6f55dd9d7f998d6e2df8b44498b457bbe
+# Parent  19922de7317c9e8aa283885bfbeedfcd638f49a5
+Added support for character sets to firebird dialect
+
+diff --git a/lib/sqlalchemy/dialects/firebird/base.py b/lib/sqlalchemy/dialects/firebird/base.py
+--- a/lib/sqlalchemy/dialects/firebird/base.py
++++ b/lib/sqlalchemy/dialects/firebird/base.py
+@@ -78,9 +78,31 @@
+ from sqlalchemy.sql import compiler
+ 
+ 
+-from sqlalchemy.types import (BIGINT, BLOB, BOOLEAN, CHAR, DATE,
++from sqlalchemy.types import (BIGINT, BLOB, BOOLEAN, DATE,
+                               FLOAT, INTEGER, NUMERIC, SMALLINT,
+-                              TEXT, TIME, TIMESTAMP, VARCHAR)
++                              TEXT, TIME, TIMESTAMP)
++
++
++class _StringType(sqltypes.String):
++    """Base for Firebird string types."""
++
++    def __init__(self, charset = None, **kw):
++        self.charset = charset
++        super(_StringType, self).__init__(**kw)
++
++class VARCHAR(_StringType, sqltypes.VARCHAR):
++    """Firebird VARCHAR type"""
++    __visit_name__ = 'VARCHAR'
++
++    def __init__(self, length = None, **kwargs):
++        super(VARCHAR, self).__init__(length=length, **kwargs) 
++
++class CHAR(_StringType, sqltypes.CHAR):
++    """Firebird CHAR type"""
++    __visit_name__ = 'CHAR'
++
++    def __init__(self, length = None, **kwargs):
++        super(CHAR, self).__init__(length=length, **kwargs)
+ 
+ 
+ RESERVED_WORDS = set([
+@@ -159,6 +181,22 @@
+     def visit_BLOB(self, type_):
+         return "BLOB SUB_TYPE 0"
+ 
++    def _extend_string(self, type_, basic):
++        charset = getattr(type_, 'charset',  None)
++        if charset is None:
++            return basic
++        else:
++            return '%s CHARACTER SET %s' % (basic, charset)
++
++    def visit_CHAR(self, type_):
++        basic = super(FBTypeCompiler, self).visit_CHAR(type_)
++        return self._extend_string(type_, basic)
++
++    def visit_VARCHAR(self, type_):
++        basic = super(FBTypeCompiler, self).visit_VARCHAR(type_)
++        return self._extend_string(type_, basic)
++        
+ 
+ class FBCompiler(sql.compiler.SQLCompiler):
+     """Firebird specific idiosincrasies"""
+diff --git a/test/dialect/test_firebird.py b/test/dialect/test_firebird.py
+--- a/test/dialect/test_firebird.py
++++ b/test/dialect/test_firebird.py
+@@ -259,6 +259,41 @@
+         i = insert(table1, values=dict(name='foo')).returning(func.length(table1.c.name))
+         self.assert_compile(i, "INSERT INTO mytable (name) VALUES (:name) RETURNING char_length(mytable.name) AS length_1")
+ 
++    def test_charset(self):
++        """Exercise CHARACTER SET  options on string types."""
++
++        columns = [
++            (firebird.CHAR, [1], {},
++             'CHAR(1)'),
++            (firebird.CHAR, [1], {'charset' : 'OCTETS'},
++              'CHAR(1) CHARACTER SET OCTETS'),
++            (firebird.VARCHAR, [1], {},
++             'VARCHAR(1)'),
++            (firebird.VARCHAR, [1], {'charset' : 'OCTETS'},
++             'VARCHAR(1) CHARACTER SET OCTETS'),
++        ]
++
++        table_args = ['test_firebird_charset', MetaData(testing.db)]
++        for index, spec in enumerate(columns):
++            type_, args, kw, res = spec
++            table_args.append(Column('c%s' % index, type_(*args, **kw)))
++
++        charset_table = Table(*table_args)
++        gen = testing.db.dialect.ddl_compiler(testing.db.dialect, charset_table)
++
++        for col in charset_table.c:
++            index = int(col.name[1:])
++            eq_(gen.get_column_specification(col),
++                           "%s %s" % (col.name, columns[index][3]))
++            self.assert_(repr(col))
++
++        try:
++            charset_table.create(checkfirst=True)
++            assert True
++        except:
++            raise
++        charset_table.drop()
++
+ 
+ 
+ 

@@ -1,0 +1,47 @@
+Index: test/orm/session.py
+===================================================================
+--- test/orm/session.py	(revision 3775)
++++ test/orm/session.py	(working copy)
+@@ -882,6 +882,20 @@
+         Session.mapper(MyClass, table2)
+ 
+         assert MyClass().expunge() == "an expunge !"
++    
++    def test_save_method(self):
++        assert not hasattr(SomeObject, 'save')
++        
++        class MyClass(object):
++            pass
++            
++        Session.mapper(MyClass, table, save_on_init=False)
++        
++        obj = MyClass()
++        obj.data = 'savetest'
++        obj.save()
++        Session().flush()
++        assert Session().query(MyClass).filter_by(data='savetest').one() is obj
+ 
+ class ScopedMapperTest2(ORMTest):
+     def define_tables(self, metadata):
+Index: lib/sqlalchemy/orm/scoping.py
+===================================================================
+--- lib/sqlalchemy/orm/scoping.py	(revision 3775)
++++ lib/sqlalchemy/orm/scoping.py	(working copy)
+@@ -113,10 +113,16 @@
+                 return getattr(self.context.registry().query(class_), key)
+             def __call__(s):
+                 return self.context.registry().query(class_)
+-
++        
++        def save(instance):
++            self.context.registry().save(instance)
++        
+         if not 'query' in class_.__dict__: 
+             class_.query = query()
+         
++        if not 'save' in class_.__dict__ and not self.save_on_init:
++            class_.save = save
++    
+     def init_instance(self, mapper, class_, oldinit, instance, args, kwargs):
+         if not isinstance(oldinit, types.MethodType):
+             for key, value in kwargs.items():

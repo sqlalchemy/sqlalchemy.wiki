@@ -1,0 +1,12 @@
+diff --git a/lib/sqlalchemy/dialects/postgresql/hstore.py b/lib/sqlalchemy/dialects/postgresql/hstore.py
+index 959bf47..b1a0f83 100644
+--- a/lib/sqlalchemy/dialects/postgresql/hstore.py
++++ b/lib/sqlalchemy/dialects/postgresql/hstore.py
+@@ -180,6 +180,7 @@ class HSTORE(sqltypes.Concatenable, sqltypes.TypeEngine):
+     """
+ 
+     __visit_name__ = 'HSTORE'
++    hashable = False
+ 
+     class comparator_factory(sqltypes.Concatenable.Comparator):
+         """Define comparison operations for :class:`.HSTORE`."""

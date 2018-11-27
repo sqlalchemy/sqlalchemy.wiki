@@ -1,0 +1,44 @@
+diff --git a/lib/sqlalchemy/sql/schema.py b/lib/sqlalchemy/sql/schema.py
+index 621ac20..a8147a0 100644
+--- a/lib/sqlalchemy/sql/schema.py
++++ b/lib/sqlalchemy/sql/schema.py
+@@ -707,8 +707,13 @@ class Table(DialectKWArgs, SchemaItem, TableClause):
+             *args, **self.kwargs
+             )
+         for c in self.constraints:
+-            table.append_constraint(c.copy(schema=schema, target_table=table))
++            if isinstance(c, ForeignKeyConstraint):
++                target_schema = c._target_schema
++                fk_constraint_schema = schema if target_schema == self.schema else RETAIN_SCHEMA
++                table.append_constraint(c.copy(schema=fk_constraint_schema, target_table=table))
+ 
++            else:
++                table.append_constraint(c.copy(schema=schema, target_table=table))
+         for index in self.indexes:
+             # skip indexes that would be generated
+             # by the 'index' flag on Column
+@@ -1429,6 +1434,10 @@ class ForeignKey(DialectKWArgs, SchemaItem):
+         else:
+             return self._colspec
+ 
++    @property
++    def _target_schema(self):
++        return self._column_tokens[0]
++
+ 
+     def _table_key(self):
+         if self._table_column is not None:
+@@ -2447,6 +2456,13 @@ class ForeignKeyConstraint(Constraint):
+                 columns[0].table is not None:
+             self._set_parent_with_dispatch(columns[0].table)
+ 
++    @property
++    def _target_schema(self):
++        for elem in self._elements.values():
++            return elem._target_schema
++        else:
++            return None
++
+     def _validate_dest_table(self, table):
+         table_keys = set([elem._table_key() for elem in self._elements.values()])
+         if None not in table_keys and len(table_keys) > 1:

@@ -1,0 +1,99 @@
+Index: test/sql/testtypes.py
+===================================================================
+--- test/sql/testtypes.py	(revision 2193)
++++ test/sql/testtypes.py	(working copy)
+@@ -166,6 +166,12 @@
+             self.assert_(isinstance(x['plain_data'], unicode) and x['plain_data'] == unicodedata)
+         finally:
+             db.engine.dialect.convert_unicode = prev_unicode
++    
++    @testbase.supported('mssql')
++    def testmssqltype(self):
++        col = Column('', Unicode(length=10))
++        coltype = col.type.dialect_impl(db.dialect).get_col_spec()
++        self.assert_(coltype == 'NVARCHAR(10)')
+ 
+ 
+ class BinaryTest(AssertMixin):
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 2193)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -262,10 +262,10 @@
+ 
+ 
+ class MSSQLDialect(ansisql.ANSIDialect):
+-    def __init__(self, module=None, auto_identity_insert=False, **params):
++    def __init__(self, module=None, auto_identity_insert=False, encoding=None, **params):
+         self.module = module or dbmodule
+         self.auto_identity_insert = auto_identity_insert
+-        ansisql.ANSIDialect.__init__(self, **params)
++        ansisql.ANSIDialect.__init__(self, encoding=encoding, **params)
+         self.set_default_schema_name("dbo")
+         
+     def create_connect_args(self, url):
+@@ -546,7 +546,7 @@
+ class MSSQLSchemaGenerator(ansisql.ANSISchemaGenerator):
+     def get_column_specification(self, column, **kwargs):
+         colspec = self.preparer.format_column(column) + " " + column.type.engine_impl(self.engine).get_col_spec()
+-
++        
+         # install a IDENTITY Sequence if we have an implicit IDENTITY column
+         if column.primary_key and column.autoincrement and isinstance(column.type, sqltypes.Integer) and not column.foreign_key:
+             if column.default is None or (isinstance(column.default, schema.Sequence) and column.default.optional):
+Index: lib/sqlalchemy/types.py
+===================================================================
+--- lib/sqlalchemy/types.py	(revision 2193)
++++ lib/sqlalchemy/types.py	(working copy)
+@@ -81,8 +81,11 @@
+     def dialect_impl(self, dialect):
+         try:
+             return self.impl_dict[dialect]
+-        except:
+-            typedesc = dialect.type_descriptor(self.impl)
++        except KeyError:
++            try:
++                typedesc = dialect.type_descriptor(self)
++            except exceptions.MissingTypeError:
++                typedesc = dialect.type_descriptor(self.impl)
+             tt = self.copy()
+             if not isinstance(tt, self.__class__):
+                 raise exceptions.AssertionError("Type object %s does not properly implement the copy() method, it must return an object of type %s" % (self, self.__class__))
+@@ -139,7 +142,7 @@
+             pass
+     else:
+         # couldnt adapt...raise exception ?
+-        return typeobj
++        raise exceptions.MissingTypeError()
+     # if we adapted the given generic type to a database-specific type, 
+     # but it turns out the originally given "generic" type
+     # is actually a subclass of our resulting type, then we were already
+@@ -184,12 +187,12 @@
+ class Unicode(TypeDecorator):
+     impl = String
+     def convert_bind_param(self, value, dialect):
+-         if value is not None and isinstance(value, unicode):
++         if value is not None and isinstance(value, unicode) and dialect.encoding:
+               return value.encode(dialect.encoding)
+          else:
+               return value
+     def convert_result_value(self, value, dialect):
+-         if value is not None and not isinstance(value, unicode):
++         if value is not None and not isinstance(value, unicode) and dialect.encoding:
+              return value.decode(dialect.encoding)
+          else:
+              return value
+Index: lib/sqlalchemy/exceptions.py
+===================================================================
+--- lib/sqlalchemy/exceptions.py	(revision 2193)
++++ lib/sqlalchemy/exceptions.py	(working copy)
+@@ -60,3 +60,8 @@
+     def __init__(self, message, orig):
+         SQLAlchemyError.__init__(self, "(%s) (%s) %s"% (message, orig.__class__.__name__, str(orig)))
+         self.orig = orig
++
++class MissingTypeError(SQLAlchemyError):
++    """no database type is available for the sa type"""
++    pass
++    
+\ No newline at end of file

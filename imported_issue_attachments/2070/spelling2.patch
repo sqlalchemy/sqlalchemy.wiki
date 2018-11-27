@@ -1,0 +1,12 @@
+diff -r c54f9de4fa9a test/engine/test_reflection.py
+--- a/test/engine/test_reflection.py	Sun Mar 13 23:35:10 2011 -0400
++++ b/test/engine/test_reflection.py	Mon Mar 14 00:10:54 2011 -0400
+@@ -547,7 +547,7 @@
+             )
+ 
+         assert_raises_message(sa.exc.InvalidRequestError,
+-                            "Foreign key assocated with column 'slots.pkg_id' "
++                            "Foreign key associated with column 'slots.pkg_id' "
+                             "could not find table 'pkgs' with which to generate "
+                             "a foreign key to target column 'pkg_id'",
+                               metadata.create_all)

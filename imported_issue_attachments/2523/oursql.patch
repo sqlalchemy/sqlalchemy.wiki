@@ -1,0 +1,12 @@
+*** oursql.py	2012-06-22 10:33:14.077137900 -0400
+--- oursql.py	2012-06-22 10:24:39.489122900 -0400
+***************
+*** 208,213 ****
+--- 208,214 ----
+          util.coerce_kw_type(opts, 'port', int)
+          util.coerce_kw_type(opts, 'compress', bool)
+          util.coerce_kw_type(opts, 'autoping', bool)
++         util.coerce_kw_type(opts, 'raise_on_warnings', bool)
+  
+          util.coerce_kw_type(opts, 'default_charset', bool)
+          if opts.pop('default_charset', False):

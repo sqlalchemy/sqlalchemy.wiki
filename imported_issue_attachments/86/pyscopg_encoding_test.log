@@ -1,0 +1,30 @@
+Traceback (most recent call last):
+  File "pyscopg_encoding_test.py", line 17, in ?
+    DB.objectstore.get_session().commit()
+  File "e:\cygwin\usr\local\python2.4.2\lib\site-packages\SQLAlchemy-0.1.4.27.03.06-py2.4.egg\sqlalchemy\mapping\objectstore.py", line 157, in commit
+    self._commit_uow()
+  File "e:\cygwin\usr\local\python2.4.2\lib\site-packages\SQLAlchemy-0.1.4.27.03.06-py2.4.egg\sqlalchemy\mapping\objectstore.py", line 140, in _commit_uow
+    self.uow.commit(*obj)
+  File "e:\cygwin\usr\local\python2.4.2\lib\site-packages\SQLAlchemy-0.1.4.27.03.06-py2.4.egg\sqlalchemy\mapping\unitofwork.py", line 248, in commit
+    commit_context.execute(echo=echo_commit)
+  File "e:\cygwin\usr\local\python2.4.2\lib\site-packages\SQLAlchemy-0.1.4.27.03.06-py2.4.egg\sqlalchemy\mapping\unitofwork.py", line 373, in execute
+    head.execute(self)
+  File "e:\cygwin\usr\local\python2.4.2\lib\site-packages\SQLAlchemy-0.1.4.27.03.06-py2.4.egg\sqlalchemy\mapping\unitofwork.py", line 527, in execute
+    self.mapper.save_obj(self.tosave_objects(), trans)
+  File "e:\cygwin\usr\local\python2.4.2\lib\site-packages\SQLAlchemy-0.1.4.27.03.06-py2.4.egg\sqlalchemy\mapping\mapper.py", line 666, in save_obj
+    c = statement.execute(params)
+  File "e:\cygwin\usr\local\python2.4.2\lib\site-packages\SQLAlchemy-0.1.4.27.03.06-py2.4.egg\sqlalchemy\sql.py", line 436, in execute
+    return c.execute(*multiparams, **params)
+  File "e:\cygwin\usr\local\python2.4.2\lib\site-packages\SQLAlchemy-0.1.4.27.03.06-py2.4.egg\sqlalchemy\sql.py", line 330, in execute
+    return self.engine.execute_compiled(self, params)
+  File "e:\cygwin\usr\local\python2.4.2\lib\site-packages\SQLAlchemy-0.1.4.27.03.06-py2.4.egg\sqlalchemy\engine.py", line 645, in execute_compiled
+    proxy(str(compiled), parameters)
+  File "e:\cygwin\usr\local\python2.4.2\lib\site-packages\SQLAlchemy-0.1.4.27.03.06-py2.4.egg\sqlalchemy\engine.py", line 640, in proxy
+    self.execute(statement, parameters, connection=connection, cursor=cursor, return_raw=True)        
+  File "e:\cygwin\usr\local\python2.4.2\lib\site-packages\SQLAlchemy-0.1.4.27.03.06-py2.4.egg\sqlalchemy\engine.py", line 689, in execute
+    self._executemany(cursor, statement, parameters)
+  File "e:\cygwin\usr\local\python2.4.2\lib\site-packages\SQLAlchemy-0.1.4.27.03.06-py2.4.egg\sqlalchemy\databases\postgres.py", line 257, in _executemany
+    raise exceptions.SQLError(statement, param, e)
+sqlalchemy.exceptions.SQLError: (ProgrammingError) ERROR:  column "fins2" does not exist
+
+UPDATE equipment.types SET long=Fins2 WHERE types.type_id = 1 'UPDATE equipment.types SET long=%(long)s WHERE types.type_id = %(types_type_id)s' {'types_type_id': 1, 'long': u'Fins2'}

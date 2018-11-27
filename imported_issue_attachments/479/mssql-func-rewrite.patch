@@ -1,0 +1,19 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 2321)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -617,6 +617,14 @@
+             binary.left, binary.right = binary.right, binary.left
+         super(MSSQLCompiler, self).visit_binary(binary)
+ 
++    function_rewrites = \
++    {
++        'current_date': 'getdate',
++        'length':     'len',
++    }
++    def visit_function(self, func):
++        func.name = self.function_rewrites.get(func.name, func.name)
++        super(MSSQLCompiler, self).visit_function(func)            
+ 
+ class MSSQLSchemaGenerator(ansisql.ANSISchemaGenerator):
+     def get_column_specification(self, column, **kwargs):

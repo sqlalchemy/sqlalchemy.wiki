@@ -1,0 +1,27 @@
+diff -r f3cf0d197d0f test/dialect/test_mysql.py
+--- a/test/dialect/test_mysql.py	Sun Feb 21 21:26:11 2010 +0000
++++ b/test/dialect/test_mysql.py	Sun Feb 21 18:39:49 2010 -0500
+@@ -697,6 +697,23 @@
+             ")"
+         )
+         
++    def test_innodb_autoincrement(self):
++        t1 = Table('sometable', MetaData(),
++                Column('assigned_id', Integer(), primary_key=True, autoincrement=False),
++                Column('id', Integer(), primary_key=True, autoincrement=True),
++                mysql_engine='InnoDB'
++        )
++
++        self.assert_compile(
++            schema.CreateTable(t1),
++            "CREATE TABLE sometable ("
++            "assigned_id INTEGER NOT NULL, "
++            "id INTEGER NOT NULL AUTO_INCREMENT, "
++            "PRIMARY KEY (assigned_id, id), "
++            "KEY `idx_autoinc_id`(`id`)"
++            ")ENGINE=InnoDB"
++        )
++
+     @testing.exclude('mysql', '<', (4,), "3.23 can't handle an ENUM of ''")
+     @testing.uses_deprecated('Manually quoting ENUM value literals')
+     def test_enum_parse(self):

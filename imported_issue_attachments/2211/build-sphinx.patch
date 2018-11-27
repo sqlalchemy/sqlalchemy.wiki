@@ -1,0 +1,15 @@
+diff -r bf43b93f3ea4 doc/build/conf.py
+--- a/doc/build/conf.py	Tue Jul 05 18:13:31 2011 +0200
++++ b/doc/build/conf.py	Thu Jul 07 13:59:31 2011 +0200
+@@ -35,8 +35,9 @@
+ extensions = ['sphinx.ext.autodoc',
+                 'sphinx.ext.doctest', 'builder.builders']
+ 
+-# Add any paths that contain templates here, relative to this directory.
+-templates_path = ['templates']
++# Add any paths that contain templates here.
++# The cwd may change once this file is loaded, so use absolute paths.
++templates_path = [os.path.abspath('templates')]
+ 
+ nitpicky = True
+ 

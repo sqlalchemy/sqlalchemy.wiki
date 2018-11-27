@@ -1,0 +1,13 @@
+Index: lib/sqlalchemy/mapping/mapper.py
+===================================================================
+--- lib/sqlalchemy/mapping/mapper.py	(revision 1277)
++++ lib/sqlalchemy/mapping/mapper.py	(working copy)
+@@ -749,7 +749,7 @@
+         for c in self.table.c:
+             newrow[c.key] = row[c]
+         for c in tomapper.table.c:
+-            newrow[c] = newrow[c.key]
++            newrow[c] = newrow[c.name]
+         return newrow
+         
+     def populate_instance(self, session, instance, row, identitykey, imap, isnew, frommapper=None):

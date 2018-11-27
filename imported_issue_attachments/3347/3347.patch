@@ -1,0 +1,106 @@
+diff --git a/lib/sqlalchemy/orm/strategies.py b/lib/sqlalchemy/orm/strategies.py
+index 0b2672d..01fb9a6 100644
+--- a/lib/sqlalchemy/orm/strategies.py
++++ b/lib/sqlalchemy/orm/strategies.py
+@@ -1332,34 +1332,8 @@ class JoinedLoader(AbstractRelationshipLoader):
+ 
+         assert clauses.aliased_class is not None
+ 
+-        join_to_outer = innerjoin and isinstance(towrap, sql.Join) and \
+-            towrap.isouter
+-
+-        if chained_from_outerjoin and \
+-                join_to_outer and innerjoin != 'unnested':
+-            inner = orm_util.join(
+-                towrap.right,
+-                clauses.aliased_class,
+-                onclause,
+-                isouter=False
+-            )
+-
+-            eagerjoin = orm_util.join(
+-                towrap.left,
+-                inner,
+-                towrap.onclause,
+-                isouter=True
+-            )
+-            eagerjoin._target_adapter = inner._target_adapter
+-        else:
+-            if chained_from_outerjoin:
+-                innerjoin = False
+-            eagerjoin = orm_util.join(
+-                towrap,
+-                clauses.aliased_class,
+-                onclause,
+-                isouter=not innerjoin
+-            )
++        eagerjoin = self._splice_in_join(
++            path, innerjoin, towrap, clauses, onclause)
+         context.eager_joins[entity_key] = eagerjoin
+ 
+         # send a hint to the Query as to where it may "splice" this join
+@@ -1389,6 +1363,64 @@ class JoinedLoader(AbstractRelationshipLoader):
+                     )
+                 )
+ 
++    def _splice_in_join(
++            self, path, innerjoin, join_obj,
++            clauses, onclause, splicing=False):
++        if not isinstance(join_obj, sql.Join):
++            if not splicing or \
++                    join_obj.is_derived_from(path[-2].selectable):
++                return orm_util.join(
++                    join_obj,
++                    clauses.aliased_class,
++                    onclause,
++                    isouter=not innerjoin
++                )
++            else:
++                return None
++        elif innerjoin == 'unnested' or not innerjoin:
++            return orm_util.join(
++                join_obj,
++                clauses.aliased_class,
++                onclause,
++                isouter=not innerjoin or join_obj.isouter
++            )
++        elif not join_obj.isouter and \
++                join_obj.right.is_derived_from(path[-2].selectable):
++            return orm_util.join(
++                join_obj,
++                clauses.aliased_class,
++                onclause,
++                isouter=False
++            )
++        else:
++            right_splice = self._splice_in_join(
++                path, innerjoin, join_obj.right, clauses, onclause, True)
++            if right_splice is not None:
++                eagerjoin = orm_util.join(
++                    join_obj.left,
++                    right_splice,
++                    join_obj.onclause,
++                    isouter=join_obj.isouter)
++                eagerjoin._target_adapter = right_splice._target_adapter
++                return eagerjoin
++            left_splice = self._splice_in_join(
++                path, innerjoin, join_obj.left, clauses, onclause, True)
++            if left_splice is not None:
++                eagerjoin = orm_util.join(
++                    left_splice,
++                    join_obj.right,
++                    join_obj.onclause,
++                    isouter=join_obj.isouter)
++                eagerjoin._target_adapter = left_splice._target_adapter
++                return eagerjoin
++
++            return orm_util.join(
++                join_obj,
++                clauses.aliased_class,
++                onclause,
++                isouter=True
++            )
++
+     def _create_eager_adapter(self, context, result, adapter, path, loadopt):
+         user_defined_adapter = self._init_user_defined_eager_proc(
+             loadopt, context) if loadopt else False

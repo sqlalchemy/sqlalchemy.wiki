@@ -1,0 +1,128 @@
+From d06a30a8c4fad652ccdfb73d7570e15440ca39d8 Mon Sep 17 00:00:00 2001
+From: Gabriel <g2p.code@gmail.com>
+Date: Tue, 1 Sep 2009 15:05:43 +0200
+Subject: [PATCH 12/14] Rename add_to_schema(metadata) to add_to_schema_item(schema_item).
+
+---
+ lib/sqlalchemy/dialects/postgresql/base.py |   17 ++++++++---------
+ lib/sqlalchemy/types.py                    |   24 ++++++++++++------------
+ test/dialect/test_postgresql.py            |    2 +-
+ 3 files changed, 21 insertions(+), 22 deletions(-)
+
+diff --git a/lib/sqlalchemy/dialects/postgresql/base.py b/lib/sqlalchemy/dialects/postgresql/base.py
+index 79e18a5..848e835 100644
+--- a/lib/sqlalchemy/dialects/postgresql/base.py
++++ b/lib/sqlalchemy/dialects/postgresql/base.py
+@@ -202,18 +202,17 @@ class PGEnum(sqltypes.SchemaDefinedType):
+ 
+     __visit_name__ = 'enum'
+ 
+-    def __init__(self, name, values, metadata=None, **kw):
++    def __init__(self, name, values, schema_item=None, **kw):
+         """Construct a PostgreSQL enum type.
+ 
+         PostgreSQL enum types are part of the database schema.
+-        You must bind them to one or several metadata instances
+-        before declaring tables that have columns of this type
+-        in that metadata instance.
++        You must bind them to one or more schema items (MetaData most likely)
++        that outlive the tables with columns of this type.
+ 
+         Example:
+ 
+           widget_type = PGEnum('widget_type', ('acme', 'bhv', 'ccc'))
+-          widget_type.add_to_schema(metadata)
++          widget_type.add_to_schema_item(metadata)
+           table = Table('schemdeftable', metadata,
+               Column('id', postgresql.PGUuid, primary_key=True),
+               Column('widget_type', widget_type),
+@@ -223,8 +222,8 @@ class PGEnum(sqltypes.SchemaDefinedType):
+ 
+         :param values: The range of valid values for this ENUM.
+ 
+-        :param metadata: A MetaData instance whose schema the type will be declared in.
+-        You can add more by calling the add_to_schema method.
++        :param schema_item: A schema item the type will be declared in.
++        You can add more by calling the add_to_schema_item method.
+         """
+ 
+         # Checks so that escaping works as expected.
+@@ -238,7 +237,7 @@ class PGEnum(sqltypes.SchemaDefinedType):
+ 
+         self.__name = name
+         self.__values = tuple(values)
+-        super(PGEnum, self).__init__(metadata=metadata, **kw)
++        super(PGEnum, self).__init__(schema_item=schema_item, **kw)
+ 
+     @property
+     def name(self):
+@@ -873,7 +872,7 @@ class PGDialect(default.DefaultDialect):
+                 elif attype in enums:
+                     # We should look if the schema parameter has this type,
+                     # so that we can reuse a type if it is already defined.
+-                    # That way, we can track if add_to_schema was called.
++                    # That way, we can track if add_to_schema_item was called.
+                     enum = enums[attype]
+                     coltype = PGEnum
+                     kwargs['name'] = attype
+diff --git a/lib/sqlalchemy/types.py b/lib/sqlalchemy/types.py
+index e05a476..90a23f1 100644
+--- a/lib/sqlalchemy/types.py
++++ b/lib/sqlalchemy/types.py
+@@ -186,10 +186,10 @@ class SchemaDefinedType(TypeEngine):
+     the type can be created, dropped, and used in a table definition.
+     """
+ 
+-    def __init__(self, metadata=None, **kw):
+-        self.__metadatas = weakref.WeakKeyDictionary()
+-        if metadata is not None:
+-            self.add_to_schema(metadata)
++    def __init__(self, schema_item=None, **kw):
++        self.__schema_items = weakref.WeakKeyDictionary()
++        if schema_item is not None:
++            self.add_to_schema_item(schema_item)
+         super(SchemaDefinedType, self).__init__(**kw)
+ 
+     def create_statement(self):
+@@ -204,17 +204,17 @@ class SchemaDefinedType(TypeEngine):
+ 
+         raise NotImplementedError(drop_statement.__name__)
+ 
+-    def add_to_schema(self, metadata):
+-        """Add the type definition to this metadata's schema, using the DDL.
++    def add_to_schema_item(self, schema_item):
++        """Add the type definition to this schema item, using the DDL.
+         """
+ 
+-        if metadata in self.__metadatas:
+-            util.warn('Type %s already added to metadata %s' \
+-                    % (self, metadata))
++        if schema_item in self.__schema_items:
++            util.warn('Type %s already added to schema item %s' \
++                    % (self, schema_item))
+             return
+-        self.create_statement().execute_at('before-create', metadata)
+-        self.drop_statement().execute_at('after-drop', metadata)
+-        self.__metadatas[metadata] = True
++        self.create_statement().execute_at('before-create', schema_item)
++        self.drop_statement().execute_at('after-drop', schema_item)
++        self.__schema_items[schema_item] = True
+ 
+ class TypeDecorator(AbstractType):
+     """Allows the creation of types which add additional functionality
+diff --git a/test/dialect/test_postgresql.py b/test/dialect/test_postgresql.py
+index 96425c6..9617705 100644
+--- a/test/dialect/test_postgresql.py
++++ b/test/dialect/test_postgresql.py
+@@ -1161,7 +1161,7 @@ class SchemaDefinedTypesTest(TestBase, ComparesTables, AssertsExecutionResults):
+         metadata = MetaData(testing.db)
+ 
+         widget_type = postgresql.PGEnum('widget_type', ('acme', 'bhv', 'ccc'))
+-        widget_type.add_to_schema(metadata)
++        widget_type.add_to_schema_item(metadata)
+         table = Table('schemdeftable', metadata,
+             Column('id', postgresql.PGUuid, primary_key=True),
+             Column('widget_type', widget_type),
+-- 
+1.6.4.2.236.gf324c
+

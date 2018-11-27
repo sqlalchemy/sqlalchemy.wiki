@@ -1,0 +1,42 @@
+From 367b400c2cfdd6263a9ae466e96216c14dc206ea Mon Sep 17 00:00:00 2001
+From: Gabriel <g2p.code@gmail.com>
+Date: Tue, 1 Sep 2009 09:50:06 +0200
+Subject: [PATCH 08/14] Don't keep strong references to metadatas in SchemaDefinedType.
+
+---
+ lib/sqlalchemy/types.py |    5 +++--
+ 1 files changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/lib/sqlalchemy/types.py b/lib/sqlalchemy/types.py
+index 675dc4a..d88b931 100644
+--- a/lib/sqlalchemy/types.py
++++ b/lib/sqlalchemy/types.py
+@@ -23,6 +23,7 @@ __all__ = [ 'TypeEngine', 'TypeDecorator', 'AbstractType', 'UserDefinedType',
+ 
+ import inspect
+ import datetime as dt
++import weakref
+ from decimal import Decimal as _python_Decimal
+ 
+ from sqlalchemy import exc
+@@ -186,7 +187,7 @@ class SchemaDefinedType(TypeEngine):
+     """
+ 
+     def __init__(self, metadata=None, **kw):
+-        self.__metadatas = set()
++        self.__metadatas = weakref.WeakKeyDictionary()
+         if metadata is not None:
+             self.add_to_schema(metadata)
+         super(SchemaDefinedType, self).__init__(**kw)
+@@ -221,7 +222,7 @@ class SchemaDefinedType(TypeEngine):
+             return
+         metadata.append_ddl_listener('before-create', self.__ddl_listener)
+         metadata.append_ddl_listener('after-drop', self.__ddl_listener)
+-        self.__metadatas.add(metadata)
++        self.__metadatas[metadata] = True
+ 
+ class TypeDecorator(AbstractType):
+     """Allows the creation of types which add additional functionality
+-- 
+1.6.4.2.236.gf324c
+

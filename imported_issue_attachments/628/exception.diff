@@ -1,0 +1,11 @@
+--- sqlalchemy/orm/mapper.py~	2007-06-02 16:59:48.000000000 -0400
++++ sqlalchemy/orm/mapper.py	2007-06-28 12:02:31.000000000 -0400
+@@ -676,7 +676,7 @@ class Mapper(object):
+                             session.expunge(self)
+                     except:
+                         pass # raise original exception instead
+-                    raise e
++                    raise
+         # override oldinit, insuring that its not already a Mapper-decorated init method
+         if oldinit is None or not hasattr(oldinit, '_sa_mapper_init'):
+             init._sa_mapper_init = True

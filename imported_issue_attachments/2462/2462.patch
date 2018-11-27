@@ -1,0 +1,150 @@
+diff -r 64e57ff24c70 lib/sqlalchemy/dialects/__init__.py
+--- a/lib/sqlalchemy/dialects/__init__.py	Sun Apr 08 11:18:39 2012 -0400
++++ b/lib/sqlalchemy/dialects/__init__.py	Mon Apr 09 13:51:21 2012 -0400
+@@ -17,3 +17,27 @@
+     'sqlite',
+     'sybase',
+     )
++
++from sqlalchemy import util
++
++def _auto_fn(name):
++    """default dialect importer.
++    
++    plugs into the :class:`.PluginLoader`
++    as a first-hit system.
++    
++    """
++    dialect, driver = name.split(".")
++    try:
++        module = __import__('sqlalchemy.dialects.%s' % (dialect, )).dialects
++    except ImportError:
++        return None
++
++    module = getattr(module, dialect)
++    if hasattr(module, driver):
++        module = getattr(module, driver)
++        return lambda: module.dialect
++    else:
++        return None
++
++registry = util.PluginLoader("sqlalchemy.dialects", auto_fn=_auto_fn)
+\ No newline at end of file
+diff -r 64e57ff24c70 lib/sqlalchemy/engine/url.py
+--- a/lib/sqlalchemy/engine/url.py	Sun Apr 08 11:18:39 2012 -0400
++++ b/lib/sqlalchemy/engine/url.py	Mon Apr 09 13:51:21 2012 -0400
+@@ -96,49 +96,12 @@
+         to this URL's driver name.
+         """
+ 
+-        try:
+-            if '+' in self.drivername:
+-                dialect, driver = self.drivername.split('+')
+-            else:
+-                dialect, driver = self.drivername, 'base'
+-
+-            module = __import__('sqlalchemy.dialects.%s' % (dialect, )).dialects
+-            module = getattr(module, dialect)
+-            if hasattr(module, driver):
+-                module = getattr(module, driver)
+-            else:
+-                module = self._load_entry_point()
+-                if module is None:
+-                    raise exc.ArgumentError(
+-                        "Could not determine dialect for '%s'." % 
+-                        self.drivername)
+-
+-            return module.dialect
+-        except ImportError:
+-            module = self._load_entry_point()
+-            if module is not None:
+-                return module
+-            else:
+-                raise exc.ArgumentError(
+-                    "Could not determine dialect for '%s'." % self.drivername)
+-
+-    def _load_entry_point(self):
+-        """attempt to load this url's dialect from entry points, or return None
+-        if pkg_resources is not installed or there is no matching entry point.
+-
+-        Raise ImportError if the actual load fails.
+-
+-        """
+-        try:
+-            import pkg_resources
+-        except ImportError:
+-            return None
+-
+-        for res in pkg_resources.iter_entry_points('sqlalchemy.dialects'):
+-            if res.name == self.drivername.replace("+", "."):
+-                return res.load()
++        if '+' not in self.drivername:
++            name = self.drivername + ".base"
+         else:
+-            return None
++            name = self.drivername.replace('+', '.')
++        from sqlalchemy.dialects import registry
++        return registry.load(name)
+ 
+     def translate_connect_args(self, names=[], **kw):
+         """Translate url attributes into a dictionary of connection arguments.
+diff -r 64e57ff24c70 lib/sqlalchemy/util/__init__.py
+--- a/lib/sqlalchemy/util/__init__.py	Sun Apr 08 11:18:39 2012 -0400
++++ b/lib/sqlalchemy/util/__init__.py	Mon Apr 09 13:51:21 2012 -0400
+@@ -27,7 +27,7 @@
+     duck_type_collection, assert_arg_type, symbol, dictlike_iteritems,\
+     classproperty, set_creation_order, warn_exception, warn, NoneType,\
+     constructor_copy, methods_equivalent, chop_traceback, asint,\
+-    generic_repr, counter
++    generic_repr, counter, PluginLoader
+ 
+ from deprecations import warn_deprecated, warn_pending_deprecation, \
+     deprecated, pending_deprecation
+diff -r 64e57ff24c70 lib/sqlalchemy/util/langhelpers.py
+--- a/lib/sqlalchemy/util/langhelpers.py	Sun Apr 08 11:18:39 2012 -0400
++++ b/lib/sqlalchemy/util/langhelpers.py	Mon Apr 09 13:51:21 2012 -0400
+@@ -52,6 +52,44 @@
+         return update_wrapper(decorated, fn)
+     return update_wrapper(decorate, target)
+ 
++class PluginLoader(object):
++    def __init__(self, group, auto_fn=None):
++        self.group = group
++        self.impls = {}
++        self.auto_fn = auto_fn
++
++    def load(self, name):
++        if name in self.impls:
++             return self.impls[name]()
++
++        if self.auto_fn:
++            loader = self.auto_fn(name)
++            if loader:
++                self.impls[name] = loader
++                return loader()
++
++        try:
++            import pkg_resources
++        except ImportError:
++            pass
++        else:
++            for impl in pkg_resources.iter_entry_points(
++                                self.group, name):
++                self.impls[name] = impl.load
++                return impl.load()
++
++        raise Exception(
++                "Can't load plugin: %s:%s" % 
++                (self.group, name))
++
++    def register(self, name, modulepath, objname):
++        def load():
++            mod = __import__(modulepath)
++            for token in modulepath.split(".")[1:]:
++                mod = getattr(mod, token)
++            return getattr(mod, objname)
++        self.impls[name] = load
++
+ 
+ def get_cls_kwargs(cls):
+     """Return the full set of inherited kwargs for the given `cls`.

@@ -1,0 +1,161 @@
+diff --git a/lib/sqlalchemy/dialects/mysql/base.py b/lib/sqlalchemy/dialects/mysql/base.py
+index 61698b0..5876e1f 100644
+--- a/lib/sqlalchemy/dialects/mysql/base.py
++++ b/lib/sqlalchemy/dialects/mysql/base.py
+@@ -732,7 +732,7 @@ class BIT(sqltypes.TypeEngine):
+ class TIME(sqltypes.TIME):
+     """MySQL TIME type.
+ 
+-    Recent versions of MySQL add support for
++    MySQL 5.6.4 add up add support for
+     fractional seconds precision.   While the
+     :class:`.mysql.TIME` type now supports this,
+     note that many DBAPI drivers may not yet
+@@ -779,9 +779,68 @@ class TIME(sqltypes.TIME):
+ 
+ 
+ class TIMESTAMP(sqltypes.TIMESTAMP):
+-    """MySQL TIMESTAMP type."""
++    """MySQL TIMESTAMP type.
++
++    MySQL 5.6.4 add up add support for
++    fractional seconds precision.   While the
++    :class:`.mysql.TIMESTAMP` type now supports this,
++    note that many DBAPI drivers may not yet
++    include support.
++
++    """
++
+     __visit_name__ = 'TIMESTAMP'
+ 
++    def __init__(self, timezone=False, fsp=None):
++        """Construct a MySQL TIMESTAMP type.
++
++        :param timezone: not used by the MySQL dialect.
++        :param fsp: fractional seconds precision value.
++         MySQL 5.6.4 supports storage of fractional seconds;
++         this parameter will be used when emitting DDL
++         for the TIMESTAMP type.  Note that many DBAPI
++         drivers may not yet have support for fractional
++         seconds, however.
++
++        .. versionadded:: 0.9 The MySQL-specific TIMESTAMP
++           type as well as fractional seconds support.
++
++        """
++        super(TIMESTAMP, self).__init__(timezone=timezone)
++        self.fsp = fsp
++
++
++class DATETIME(sqltypes.DATETIME):
++    """MySQL DATETIME type.
++
++    MySQL 5.6.4 add up add support for
++    fractional seconds precision.   While the
++    :class:`.mysql.DATETIME` type now supports this,
++    note that many DBAPI drivers may not yet
++    include support.
++
++    """
++
++    __visit_name__ = 'DATETIME'
++
++    def __init__(self, timezone=False, fsp=None):
++        """Construct a MySQL DATETIME type.
++
++        :param timezone: not used by the MySQL dialect.
++        :param fsp: fractional seconds precision value.
++         MySQL 5.6.4 supports storage of fractional seconds;
++         this parameter will be used when emitting DDL
++         for the DATETIME type.  Note that many DBAPI
++         drivers may not yet have support for fractional
++         seconds, however.
++
++        .. versionadded:: 0.9 The MySQL-specific DATETIME
++           type as well as fractional seconds support.
++
++        """
++        super(DATETIME, self).__init__(timezone=timezone)
++        self.fsp = fsp
++
+ 
+ class YEAR(sqltypes.TypeEngine):
+     """MySQL YEAR type, for single byte storage of years 1901-2155."""
+@@ -1854,7 +1913,10 @@ class MySQLTypeCompiler(compiler.GenericTypeCompiler):
+             return "BIT"
+ 
+     def visit_DATETIME(self, type_):
+-        return "DATETIME"
++        if getattr(type_, 'fsp', None):
++            return "DATETIME(%d)" % type_.fsp
++        else:
++            return "DATETIME"
+ 
+     def visit_DATE(self, type_):
+         return "DATE"
+@@ -1866,7 +1928,10 @@ class MySQLTypeCompiler(compiler.GenericTypeCompiler):
+             return "TIME"
+ 
+     def visit_TIMESTAMP(self, type_):
+-        return 'TIMESTAMP'
++        if getattr(type_, 'fsp', None):
++            return "TIMESTAMP(%d)" % type_.fsp
++        else:
++            return "TIMESTAMP"
+ 
+     def visit_YEAR(self, type_):
+         if type_.display_width is None:
+diff --git a/setup.cfg b/setup.cfg
+index 0748bf5..5bc8671 100644
+--- a/setup.cfg
++++ b/setup.cfg
+@@ -34,10 +34,11 @@ postgres=postgresql://scott:tiger@127.0.0.1:5432/test
+ pg8000=postgresql+pg8000://scott:tiger@127.0.0.1:5432/test
+ postgresql_jython=postgresql+zxjdbc://scott:tiger@127.0.0.1:5432/test
+ mysql_jython=mysql+zxjdbc://scott:tiger@127.0.0.1:5432/test
+-mysql=mysql://scott:tiger@127.0.0.1:3306/test
++mysql=mysql://alchemy:woIW23sk@127.0.0.1:3306/sqlalchemy
+ mssql=mssql+pyodbc://scott:tiger@ms_2005
+ oursql=mysql+oursql://scott:tiger@127.0.0.1:3306/test
+ pymysql=mysql+pymysql://scott:tiger@127.0.0.1:3306/test?charset=utf8
+ oracle=oracle://scott:tiger@127.0.0.1:1521
+ oracle8=oracle://scott:tiger@127.0.0.1:1521/?use_ansi=0
+ maxdb=maxdb://MONA:RED@/maxdb1
++mysqlconnector=mysql+mysqlconnector://alchemist:woIW23sk@127.0.0.1:3306/sqlalchemy
+\ No newline at end of file
+diff --git a/test/dialect/mysql/test_types.py b/test/dialect/mysql/test_types.py
+index acf9c1e..0f63f41 100644
+--- a/test/dialect/mysql/test_types.py
++++ b/test/dialect/mysql/test_types.py
+@@ -411,6 +411,11 @@ class TypesTest(fixtures.TestBase, AssertsExecutionResults, AssertsCompiledSQL):
+     def test_timestamp(self):
+         """Exercise funky TIMESTAMP default syntax."""
+ 
++        self.assert_compile(
++                mysql.TIMESTAMP(fsp=5),
++                "TIMESTAMP(5)"
++        )
++
+         columns = [
+             ([TIMESTAMP],
+              'TIMESTAMP NULL'),
+@@ -473,6 +478,19 @@ class TypesTest(fixtures.TestBase, AssertsExecutionResults, AssertsCompiledSQL):
+             [(now, now), (None, now)]
+         )
+ 
++    def test_datetime(self):
++
++        self.assert_compile(
++                mysql.DATETIME(),
++                "DATETIME"
++        )
++
++        self.assert_compile(
++                mysql.DATETIME(fsp=4),
++                "DATETIME(4)"
++        )
++
++
+     def test_time(self):
+         """"Exercise TIME."""
+ 

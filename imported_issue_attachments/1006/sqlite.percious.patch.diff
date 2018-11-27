@@ -1,0 +1,11 @@
+--- sqlite.py	2008-04-09 10:00:24.000000000 -0600
++++ sqlite.py_	2008-04-08 20:22:37.000000000 -0600
+@@ -425,7 +425,7 @@
+         preparer = self.preparer
+ 
+         if not colparams:
+-            return "INSERT INTO %s DEFAULT VALUES" % (
++            return "INSERT INTO %s VALUES(NULL)" % (
+                 (preparer.format_table(insert_stmt.table),))
+         else:
+             return ("INSERT INTO %s (%s) VALUES (%s)" %

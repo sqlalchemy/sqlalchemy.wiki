@@ -1,0 +1,16 @@
+Index: lib/sqlalchemy/databases/mysql.py
+===================================================================
+--- lib/sqlalchemy/databases/mysql.py	(révision 3452)
++++ lib/sqlalchemy/databases/mysql.py	(copie de travail)
+@@ -404,10 +404,9 @@
+           underlying database API, which continue to be numeric.
+         """
+ 
+-        if length is not None:
+-            self.length=length
+         _NumericType.__init__(self, **kw)
+         sqltypes.Float.__init__(self, precision, asdecimal=asdecimal)
++        self.length=length
+ 
+     def get_col_spec(self):
+         if hasattr(self, 'length') and self.length is not None:

@@ -1,0 +1,53 @@
+On PAGE 16 This was there:
+
+>>> from sqlalchemy import ForeignKey
+>>> from sqlalchemy.orm import relationship, backref
+>>> class Address(Base):
+... __tablename__ = ’addresses’
+... id = Column(Integer, primary_key=True)
+... email_address = Column(String, nullable=False)
+... user_id = Column(Integer, ForeignKey(’users.id’))
+...
+... user = relationship(User, backref=backref(’addresses’, order_by=id))
+...
+... def __init__(self, email_address):
+... self.email_address = email_address
+...
+... def __repr__(self):
+... return "<Address(’%s’)>" % self.email_address
+
+A normal Python inheritance goes thus:
+
+class Parent(object):
+    def __init__(self.fname):
+        self.fname = fname
+        .....
+
+class Child(Parent):
+    def __init__(self, fname, lname):
+        self.lname = lname
+        Parent.__init__(self, fname)
+        ......
+
+I am on Python 3.2 and SQLAlchemy 0.7b3 (I don't actually know much about Python 2.7.
+I know this was written on Python 2.7. I started from Python 3.0 just in-case)    
+A new user would easily fall prey to this as I did because it took me some time
+to figure this out.
+
+I was actually thinking the backref, join and relationship modules would do that
+automatically.
+
+Thank you.
+
+NB. my first post was on this same page.
+
+One can not access for example:
+
+usr1.addresses
+
+But if the inheritance had gone thus:
+
+class Address(User):
+	....
+
+It would be accessible.

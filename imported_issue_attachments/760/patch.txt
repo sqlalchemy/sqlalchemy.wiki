@@ -1,0 +1,12 @@
+Index: lib/sqlalchemy/orm/scoping.py
+===================================================================
+--- lib/sqlalchemy/orm/scoping.py       (revision 3414)
++++ lib/sqlalchemy/orm/scoping.py       (working copy)
+@@ -56,6 +56,7 @@
+             extension.append(self.extension.validating())
+         else:
+             extension.append(self.extension)
++        kwargs['extension'] = extension
+         return mapper(*args, **kwargs)
+
+     def configure(self, **kwargs):

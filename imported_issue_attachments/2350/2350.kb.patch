@@ -1,0 +1,218 @@
+diff -U5 -r sqlalchemy-default.untarred/lib/sqlalchemy/orm/session.py sqlalchemy-default/lib/sqlalchemy/orm/session.py
+--- sqlalchemy-default.untarred/lib/sqlalchemy/orm/session.py	2011-12-15 11:42:50.000000000 -0500
++++ sqlalchemy-default/lib/sqlalchemy/orm/session.py	2012-01-02 13:31:12.000000000 -0500
+@@ -523,10 +523,11 @@
+         self._new = {}   # InstanceState->object, strong refs object
+         self._deleted = {}  # same
+         self.bind = bind
+         self.__binds = {}
+         self._flushing = False
++        self._get_committed = False
+         self.transaction = None
+         self.hash_key = _new_sessionid()
+         self.autoflush = autoflush
+         self.autocommit = autocommit
+         self.expire_on_commit = expire_on_commit
+diff -U5 -r sqlalchemy-default.untarred/lib/sqlalchemy/orm/strategies.py sqlalchemy-default/lib/sqlalchemy/orm/strategies.py
+--- sqlalchemy-default.untarred/lib/sqlalchemy/orm/strategies.py	2011-12-15 11:42:50.000000000 -0500
++++ sqlalchemy-default/lib/sqlalchemy/orm/strategies.py	2012-01-02 13:31:12.000000000 -0500
+@@ -408,11 +408,11 @@
+ 
+         # use the "committed state" only if we're in a flush
+         # for this state.
+ 
+         sess = sessionlib._state_session(state)
+-        if sess is not None and sess._flushing:
++        if sess is not None and sess._get_committed:
+             def visit_bindparam(bindparam):
+                 if bindparam._identifying_key in bind_to_col:
+                     bindparam.callable = \
+                         lambda: mapper._get_committed_state_attr_by_column(
+                             state, dict_, 
+@@ -486,11 +486,11 @@
+             )
+ 
+         # if we have a simple primary key load, check the 
+         # identity map without generating a Query at all
+         if self.use_get:
+-            if session._flushing:
++            if session._get_committed:
+                 get_attr = instance_mapper._get_committed_state_attr_by_column
+             else:
+                 get_attr = instance_mapper._get_state_attr_by_column
+ 
+             dict_ = state.dict
+diff -U5 -r sqlalchemy-default.untarred/lib/sqlalchemy/orm/unitofwork.py sqlalchemy-default/lib/sqlalchemy/orm/unitofwork.py
+--- sqlalchemy-default.untarred/lib/sqlalchemy/orm/unitofwork.py	2011-12-15 11:42:50.000000000 -0500
++++ sqlalchemy-default/lib/sqlalchemy/orm/unitofwork.py	2012-01-02 13:31:12.000000000 -0500
+@@ -157,35 +157,38 @@
+ 
+         # cache the objects, not the states; the strong reference here
+         # prevents newly loaded objects from being dereferenced during the
+         # flush process
+ 
+-        if hashkey in self.attributes:
+-            history, state_history, cached_passive = self.attributes[hashkey]
+-            # if the cached lookup was "passive" and now 
+-            # we want non-passive, do a non-passive lookup and re-cache
+-            if cached_passive is not attributes.PASSIVE_OFF \
+-                and passive is attributes.PASSIVE_OFF:
++        self.session._get_committed = True
++        try:
++            if hashkey in self.attributes:
++                history, state_history, cached_passive = self.attributes[hashkey]
++                # if the cached lookup was "passive" and now 
++                # we want non-passive, do a non-passive lookup and re-cache
++                if cached_passive is not attributes.PASSIVE_OFF \
++                    and passive is attributes.PASSIVE_OFF:
++                    impl = state.manager[key].impl
++                    history = impl.get_history(state, state.dict, 
++                                        attributes.PASSIVE_OFF)
++                    if history and impl.uses_objects:
++                        state_history = history.as_state()
++                    else:
++                        state_history = history
++                    self.attributes[hashkey] = (history, state_history, passive)
++            else:
+                 impl = state.manager[key].impl
+-                history = impl.get_history(state, state.dict, 
+-                                    attributes.PASSIVE_OFF)
++                # TODO: store the history as (state, object) tuples
++                # so we don't have to keep converting here
++                history = impl.get_history(state, state.dict, passive)
+                 if history and impl.uses_objects:
+                     state_history = history.as_state()
+                 else:
+                     state_history = history
+                 self.attributes[hashkey] = (history, state_history, passive)
+-        else:
+-            impl = state.manager[key].impl
+-            # TODO: store the history as (state, object) tuples
+-            # so we don't have to keep converting here
+-            history = impl.get_history(state, state.dict, passive)
+-            if history and impl.uses_objects:
+-                state_history = history.as_state()
+-            else:
+-                state_history = history
+-            self.attributes[hashkey] = (history, state_history, passive)
+-
++        finally:
++            self.session._get_committed = False
+         return state_history
+ 
+     def has_dep(self, processor):
+         return (processor, True) in self.presort_actions
+ 
+diff -U5 -r sqlalchemy-default.untarred/test/orm/test_unitofworkv2.py sqlalchemy-default/test/orm/test_unitofworkv2.py
+--- sqlalchemy-default.untarred/test/orm/test_unitofworkv2.py	2011-12-15 11:42:50.000000000 -0500
++++ sqlalchemy-default/test/orm/test_unitofworkv2.py	2012-01-02 13:11:13.000000000 -0500
+@@ -1284,5 +1284,109 @@
+                 "INSERT INTO t (id, data) VALUES (:id, :data)",
+                 {'data': 't11', 'id': 11}
+             ),
+         )
+ 
++
++class APIHooksTest(UOWTest):
++
++    def _mapper_setup(self, passive_updates=True):
++        users, Address, addresses, User = (self.tables.users,
++                                self.classes.Address,
++                                self.tables.addresses,
++                                self.classes.User)
++
++        mapper(User, users, properties={
++            'addresses':relationship(Address, 
++                order_by=addresses.c.email_address,
++                passive_updates=passive_updates,
++                backref='user')
++        })
++        mapper(Address, addresses)
++        return create_session(autocommit=False)
++
++    def test_before_update_m2o(self):
++        """Expect normal many to one attribute load behavior 
++        (should not get committed value) 
++        from within public 'before_update' event"""
++        sess = self._mapper_setup()
++
++        Address, User = self.classes.Address, self.classes.User
++
++        def before_update(mapper, connection, target):
++            # if get committed is used to find target.user, then 
++            # it will be still be u1 instead of u2
++            assert target.user.id == target.user_id == u2.id
++        from sqlalchemy import event
++        event.listen(Address, 'before_update', before_update)
++
++        a1 = Address(email_address='a1')
++        u1 = User(name='u1', addresses=[a1])
++        sess.add(u1)
++
++        u2 = User(name='u2')
++        sess.add(u2)        
++        sess.commit()
++
++        sess.expunge_all()
++        # lookup an address and move it to the other user
++        a1 = sess.query(Address).get(a1.id)
++        
++        # move address to another user's fk
++        assert a1.user_id == u1.id
++        a1.user_id = u2.id
++        
++        sess.flush()
++
++    def test_before_update_o2m_passive(self):
++        """Expect normal one to many attribute load behavior 
++        (should not get committed value) 
++        from within public 'before_update' event"""
++        self._test_before_update_o2m(True)
++
++    def test_before_update_o2m_notpassive(self):
++        """Expect normal one to many attribute load behavior 
++        (should not get committed value) 
++        from within public 'before_update' event with passive_updates=False"""
++        self._test_before_update_o2m(False)
++
++    def _test_before_update_o2m(self, passive_updates):
++        sess = self._mapper_setup(passive_updates=passive_updates)
++
++        Address, User = self.classes.Address, self.classes.User
++
++        class AvoidReferencialError(Exception):
++            pass
++
++        def before_update(mapper, connection, target):
++            if passive_updates:
++                # we shouldn't be using committed value.
++                # so, having switched target's primary key,
++                # we expect no related items in the collection 
++                # since we are using passive_updates
++                eq_(target.addresses, [])
++            else:
++                # in contrast with passive_updates=True,
++                # here we expect the orm to have looked up the addresses 
++                # with the committed value (it needs to in order to
++                # update the foreign keys).  So we expect addresses 
++                # collection to move with the user, 
++                # (just like they will be after the update)
++                eq_([a.id for a in target.addresses], [a.id for a in [a1, a2]])
++            raise AvoidReferencialError()
++        from sqlalchemy import event
++        event.listen(User, 'before_update', before_update)
++
++        a1 = Address(email_address='jack1')
++        a2 = Address(email_address='jack2')
++        u1 = User(id=1, name='jack', addresses=[a1, a2])
++        sess.add(u1)
++        sess.commit()
++
++        sess.expunge_all()
++        u1 = sess.query(User).get(u1.id)
++        u1.id = 2
++        try:
++            sess.flush()
++        except AvoidReferencialError:
++            pass    
++

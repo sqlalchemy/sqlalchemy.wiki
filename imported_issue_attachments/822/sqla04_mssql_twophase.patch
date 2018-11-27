@@ -1,0 +1,22 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 3643)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -486,6 +486,17 @@
+             params = ()
+         super(MSSQLDialect, self).do_execute(cursor, statement, params, **kwargs)
+ 
++    def do_begin_twophase(self, connection, xid):
++        connection.execute("BEGIN TRAN %s" % xid)
++    
++    def do_commit_twophase(self, connection, is_prepared=True,
++                           recover=False):
++        connection.execute("COMMIT TRAN %s" % xid)
++
++    def do_rollback_twophase(self, connection, is_prepared=True, 
++                             recover=False):
++        connection.execute("ROLLBACK TRAN %s" % xid)
++
+     def _execute(self, c, statement, parameters):
+         try:
+             if parameters == {}:

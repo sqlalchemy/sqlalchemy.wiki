@@ -1,0 +1,31 @@
+Index: test/orm/alltests.py
+===================================================================
+--- test/orm/alltests.py	(revision 1700)
++++ test/orm/alltests.py	(working copy)
+@@ -25,7 +25,8 @@
+         'orm.inheritance',
+         'orm.inheritance2',
+         'orm.inheritance3',
+-        'orm.polymorph'        
++        'orm.polymorph',
++        'orm.merge'
+         )
+     alltests = unittest.TestSuite()
+     for name in modules_to_test:
+Index: lib/sqlalchemy/orm/session.py
+===================================================================
+--- lib/sqlalchemy/orm/session.py	(revision 1700)
++++ lib/sqlalchemy/orm/session.py	(working copy)
+@@ -320,7 +320,11 @@
+                 # TODO: copy the state of the given object into this one.  tricky !
+                 inst = u.identity_map[key]
+             else:
+-                inst = self.get(object.__class__, *key[1])
++                if len(key[1]) == 1:
++                    ident = key[1][0]
++                else:
++                    ident = key[1]
++                inst = self.get(object.__class__, ident)
+             if obj is object:
+                 instance = inst
+                 

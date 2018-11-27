@@ -1,0 +1,46 @@
+# HG changeset patch
+# User Nathan Wright <thatnateguy@gmail.com>
+# Date 1306524090 25200
+# Node ID b88373b0655125ce8353d2298f208882fcd7fff8
+# Parent  3a6f06216a66c5836a9ec24362b3292c71b01ff3
+Avoid compiling deferred ColumnProperty's when fetching the parent class
+
+NOTE: resultproxy.c must be updated to reflect this change.
+
+Depending on the value of 'key', the NoSuchColumnError message can be
+expensive to build, and since ResultMetaData._has_key simply ignores
+the message, it's safe to not generate it in the first place. It need
+only be compiled when displayed back to the developer when accessing
+an invalid item on a row proxy.
+
+This can result in a 30%-40% speed increase when querying for a mapped
+class which has two nontrivial SELECT expressions as deferred properties.
+
+diff -r 3a6f06216a66 -r b88373b06551 lib/sqlalchemy/engine/base.py
+--- a/lib/sqlalchemy/engine/base.py	Thu May 26 13:30:26 2011 -0400
++++ b/lib/sqlalchemy/engine/base.py	Fri May 27 12:21:30 2011 -0700
+@@ -2198,7 +2198,11 @@
+             try:
+                 processor, index = self._keymap[key]
+             except KeyError:
+-                processor, index = self._parent._key_fallback(key)
++                try:
++                    processor, index = self._parent._key_fallback(key)
++                except exc.NoSuchColumnError:
++                    raise exc.NoSuchColumnError(
++                        "Could not locate column in row for column '%s'" % key)
+             except TypeError:
+                 if isinstance(key, slice):
+                     l = []
+@@ -2383,8 +2387,7 @@
+             elif hasattr(key, 'name') and key.name.lower() in map:
+                 result = map[key.name.lower()]
+         if result is None:
+-            raise exc.NoSuchColumnError(
+-                "Could not locate column in row for column '%s'" % key)
++            raise exc.NoSuchColumnError()
+         else:
+             map[key] = result
+         return result
+exporting patch:
+<fdopen>

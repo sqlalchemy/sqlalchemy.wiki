@@ -1,0 +1,367 @@
+Index: test/orm/mapper.py
+===================================================================
+--- test/orm/mapper.py	(revision 5488)
++++ test/orm/mapper.py	(working copy)
+@@ -404,7 +404,7 @@
+             have = set([p.key for p in class_mapper(cls).iterate_properties])
+             want = set(want)
+             eq_(have, want)
+-            
++
+         assert_props(Person, ['id', 'name', 'type'])
+         assert_instrumented(Person, ['id', 'name', 'type'])
+         assert_props(Employee, ['boss', 'boss_id', 'employee_number',
+@@ -413,10 +413,10 @@
+                                                         'id', 'name', 'type'])
+         assert_props(Manager, ['boss', 'boss_id', 'employee_number', 'peon',
+                                'id', 'name', 'type'])
+-                               
++
+         # 'peon' and 'type' are both explicitly stated properties
+         assert_instrumented(Manager, ['peon', 'type', 'id'])
+-        
++
+         assert_props(Vendor, ['vendor_id', 'id', 'name', 'type'])
+         assert_props(Hoho, ['id', 'name', 'type'])
+         assert_props(Lala, ['p_employee_number', 'p_id', 'p_name', 'p_type'])
+@@ -425,7 +425,7 @@
+         class Foo(Person):
+             pass
+         self.assertRaises(sa.exc.InvalidRequestError, mapper, Foo, inherits=Person, polymorphic_identity='foo', exclude_properties=('type',) )
+-    
++
+     @testing.resolve_artifact_names
+     def test_mapping_to_join(self):
+         """Mapping to a join"""
+@@ -570,14 +570,14 @@
+     @testing.resolve_artifact_names
+     def test_override_2(self):
+         """exclude_properties cancels the error."""
+-        
++
+         mapper(User, users,
+                exclude_properties=['name'],
+                properties=dict(
+                    name=relation(mapper(Address, addresses))))
+-        
++
+         assert bool(User.name)
+-        
++
+     @testing.resolve_artifact_names
+     def test_override_3(self):
+         """The column being named elsewhere also cancels the error,"""
+@@ -1092,7 +1092,7 @@
+             def validate_name(self, key, name):
+                 assert name != 'fred'
+                 return name + ' modified'
+-                
++
+         mapper(User, users)
+         sess = create_session()
+         u1 = User(name='ed')
+@@ -1103,8 +1103,8 @@
+         sess.flush()
+         sess.clear()
+         eq_(sess.query(User).filter_by(name='ed modified').one(), User(name='ed'))
+-        
+ 
++
+     @testing.resolve_artifact_names
+     def test_collection(self):
+         class User(_base.ComparableEntity):
+@@ -1112,7 +1112,7 @@
+             def validate_address(self, key, ad):
+                 assert '@' in ad.email_address
+                 return ad
+-                
++
+         mapper(User, users, properties={'addresses':relation(Address)})
+         mapper(Address, addresses)
+         sess = create_session()
+@@ -1123,7 +1123,7 @@
+         sess.flush()
+         sess.clear()
+         eq_(
+-            sess.query(User).filter_by(name='edward').one(), 
++            sess.query(User).filter_by(name='edward').one(),
+             User(name='edward', addresses=[Address(email_address='foo@bar.com')])
+         )
+ 
+@@ -1133,12 +1133,12 @@
+         class DummyComposite(object):
+             def __init__(self, x, y):
+                 pass
+-        
++
+         from sqlalchemy.orm.interfaces import PropComparator
+-        
++
+         class MyFactory(PropComparator):
+             pass
+-            
++
+         for args in (
+             (column_property, users.c.name),
+             (deferred, users.c.name),
+@@ -1152,11 +1152,11 @@
+             fn = args[0]
+             args = args[1:]
+             fn(comparator_factory=MyFactory, *args)
+-        
++
+     @testing.resolve_artifact_names
+     def test_column(self):
+         from sqlalchemy.orm.properties import ColumnProperty
+-        
++
+         class MyFactory(ColumnProperty.Comparator):
+             def __eq__(self, other):
+                 return func.foobar(self.__clause_element__()) == func.foobar(other)
+@@ -1185,10 +1185,10 @@
+         class MyFactory2(PropertyLoader.Comparator):
+             def __eq__(self, other):
+                 return func.foobar(self.__clause_element__().c.id) == func.foobar(other.user_id)
+-                
++
+         mapper(User, users)
+         mapper(Address, addresses, properties={
+-            'user':relation(User, comparator_factory=MyFactory, 
++            'user':relation(User, comparator_factory=MyFactory,
+                 backref=backref("addresses", comparator_factory=MyFactory2)
+             )
+             }
+@@ -1199,7 +1199,7 @@
+         self.assert_compile(aliased(Address).user == User(id=5), "foobar(addresses_1.user_id) = foobar(:foobar_1)", dialect=default.DefaultDialect())
+         self.assert_compile(aliased(User).addresses == Address(id=5, user_id=7), "foobar(users_1.id) = foobar(:foobar_1)", dialect=default.DefaultDialect())
+ 
+-    
++
+ class DeferredTest(_fixtures.FixtureTest):
+ 
+     @testing.resolve_artifact_names
+@@ -1249,7 +1249,7 @@
+             'isopen':synonym('_isopen', map_column=True),
+             'description':deferred(orders.c.description, group='foo')
+         })
+-        
++
+         sess = create_session()
+         o1 = sess.query(Order).get(1)
+         eq_(o1.description, "order 1")
+@@ -1395,7 +1395,7 @@
+ 
+         def go():
+             q.all()[0].user_id
+-                
++
+         self.sql_eq_(go, [
+             ("SELECT orders.id AS orders_id, "
+              "orders.address_id AS orders_address_id, "
+@@ -1507,7 +1507,7 @@
+ 
+         mapper(Human, human, properties={"thing": relation(Thing)})
+         mapper(Thing, thing, properties={"name": deferred(thing.c.name)})
+-    
++
+     @testing.resolve_artifact_names
+     def insert_data(self):
+         thing.insert().execute([
+@@ -1517,7 +1517,7 @@
+         human.insert().execute([
+             {"id": 1, "thing_id": 1, "name": "Clark Kent"},
+         ])
+-        
++
+     def _test(self, thing):
+         assert "name" in attributes.instance_state(thing).dict
+ 
+@@ -1541,7 +1541,7 @@
+         result = session.query(Thing).first()
+         thing = session.query(Thing).options(sa.orm.undefer("name")).first()
+         self._test(thing)
+-    
++
+     @testing.resolve_artifact_names
+     def test_eagerload_with_clear(self):
+         session = create_session()
+@@ -1571,8 +1571,8 @@
+         result = session.query(Human).add_entity(Thing).join("thing").first()
+         thing = session.query(Thing).options(sa.orm.undefer("name")).first()
+         self._test(thing)
+-    
+-        
++
++
+ class CompositeTypesTest(_base.MappedTest):
+ 
+     def define_tables(self, metadata):
+@@ -1601,7 +1601,7 @@
+             Column('x3', Integer, default=15),
+             Column('x4', Integer)
+         )
+-        
++
+     @testing.resolve_artifact_names
+     def test_basic(self):
+         class Point(object):
+@@ -1677,6 +1677,50 @@
+         eq_(sess.query(Edge).filter(Edge.start==None).all(), [])
+ 
+     @testing.resolve_artifact_names
++    def test_comparator(self):
++        class Point(object):
++            def __init__(self, x, y):
++                self.x = x
++                self.y = y
++            def __composite_values__(self):
++                return [self.x, self.y]
++            def __eq__(self, other):
++                return other.x == self.x and other.y == self.y
++            def __ne__(self, other):
++                return not self.__eq__(other)
++
++        class Graph(object):
++            pass
++        class Edge(object):
++            def __init__(self, start, end):
++                self.start = start
++                self.end = end
++
++        mapper(Graph, graphs, properties={
++            'edges':relation(Edge)
++        })
++        mapper(Edge, edges, properties={
++            'start':sa.orm.composite(Point, edges.c.x1, edges.c.y1),
++            'end': sa.orm.composite(Point, edges.c.x2, edges.c.y2)
++        })
++
++        sess = create_session()
++        g = Graph()
++        g.id = 1
++        g.version_id=1
++        g.edges.append(Edge(Point(3, 4), Point(5, 6)))
++        g.edges.append(Edge(Point(14, 5), Point(2, 7)))
++        sess.save(g)
++        sess.flush()
++
++        sess.clear()
++        query = sess.query(Graph)
++        statement = query.statement.with_only_columns([Edge.start])
++        result= sess.execute(statement)
++
++
++
++    @testing.resolve_artifact_names
+     def test_pk(self):
+         """Using a composite type as a primary key"""
+ 
+@@ -1717,7 +1761,7 @@
+         sess.flush()
+         g3 = sess.query(Graph).get(Version(2, 1))
+         eq_(g2.version, g3.version)
+-        
++
+         # test pk with one column NULL
+         # TODO: can't seem to get NULL in for a PK value
+         # in either mysql or postgres, autoincrement=False etc.
+@@ -1731,7 +1775,7 @@
+             g2 = sess.query(Graph).filter_by(version=Version(2, None)).one()
+             eq_(g.version, g2.version)
+         go()
+-        
++
+     @testing.resolve_artifact_names
+     def test_attributes_with_defaults(self):
+         class Foobar(object):
+@@ -1761,12 +1805,12 @@
+         sess.flush()
+ 
+         assert f1.foob == FBComposite(2, 5, 15, None)
+-    
++
+     @testing.resolve_artifact_names
+     def test_set_composite_values(self):
+         class Foobar(object):
+             pass
+-        
++
+         class FBComposite(object):
+             def __init__(self, x1, x2, x3, x4):
+                 self.x1val = x1
+@@ -1784,26 +1828,26 @@
+                 return other.x1val == self.x1val and other.x2val == self.x2val and other.x3 == self.x3 and other.x4 == self.x4
+             def __ne__(self, other):
+                 return not self.__eq__(other)
+-        
++
+         mapper(Foobar, foobars, properties=dict(
+             foob=sa.orm.composite(FBComposite, foobars.c.x1, foobars.c.x2, foobars.c.x3, foobars.c.x4)
+         ))
+-        
++
+         sess = create_session()
+         f1 = Foobar()
+         f1.foob = FBComposite(None, 5, None, None)
+         sess.save(f1)
+         sess.flush()
+-        
++
+         assert f1.foob == FBComposite(2, 5, 15, None)
+-    
++
+     @testing.resolve_artifact_names
+     def test_save_null(self):
+         """test saving a null composite value
+-        
++
+         See google groups thread for more context:
+         http://groups.google.com/group/sqlalchemy/browse_thread/thread/0c6580a1761b2c29
+-        
++
+         """
+         class Point(object):
+             def __init__(self, x, y):
+@@ -1837,12 +1881,12 @@
+         g.version_id=1
+         e = Edge(None, None)
+         g.edges.append(e)
+-        
++
+         sess.save(g)
+         sess.flush()
+-        
++
+         sess.clear()
+-        
++
+         g2 = sess.query(Graph).get([1, 1])
+         assert g2.edges[-1].start.x is None
+         assert g2.edges[-1].start.y is None
+@@ -1890,7 +1934,7 @@
+ 
+ class MapperExtensionTest(_fixtures.FixtureTest):
+     run_inserts = None
+-    
++
+     def extension(self):
+         methods = []
+ 
+@@ -2105,7 +2149,7 @@
+         self.assertRaises(sa.exc.ArgumentError, mapper, OldStyle, ht1)
+ 
+         self.assertRaises(sa.exc.ArgumentError, mapper, 123)
+-        
++
+         class NoWeakrefSupport(str):
+             pass
+ 
+@@ -2245,7 +2289,7 @@
+         sess.save(c)
+         sess.flush()
+         sess.clear()
+-    
++
+         for C, M in ((Cartographer, Map),
+                      (sa.orm.aliased(Cartographer), sa.orm.aliased(Map))):
+             c1 = (sess.query(C).

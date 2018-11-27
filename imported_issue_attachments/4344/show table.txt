@@ -1,0 +1,39 @@
+root@demo/Chinook dbcli> SHOW CREATE TABLE `Track`
++---------+-------------------------------------------------------------------------------------------------------+
+| Table   | Create Table                                                                                          |
+|---------+-------------------------------------------------------------------------------------------------------|
+| Track   | CREATE TABLE `Track` (                                                                                |
+|         |   `TrackId` int(11) NOT NULL,                                                                         |
+|         |   `Name` varchar(200) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL,                            |
+|         |   `AlbumId` int(11) DEFAULT NULL,                                                                     |
+|         |   `MediaTypeId` int(11) NOT NULL,                                                                     |
+|         |   `GenreId` int(11) DEFAULT NULL,                                                                     |
+|         |   `Composer` varchar(220) CHARACTER SET utf8 COLLATE utf8_general_ci DEFAULT NULL,                    |
+|         |   `Milliseconds` int(11) NOT NULL,                                                                    |
+|         |   `Bytes` int(11) DEFAULT NULL,                                                                       |
+|         |   `UnitPrice` decimal(10,2) NOT NULL,                                                                 |
+|         |   PRIMARY KEY (`TrackId`),                                                                            |
+|         |   KEY `IFK_TrackAlbumId` (`AlbumId`),                                                                 |
+|         |   KEY `IFK_TrackGenreId` (`GenreId`),                                                                 |
+|         |   KEY `IFK_TrackMediaTypeId` (`MediaTypeId`),                                                         |
+|         |   CONSTRAINT `FK_TrackAlbumId` FOREIGN KEY (`AlbumId`) REFERENCES `Album` (`albumid`),                |
+|         |   CONSTRAINT `FK_TrackGenreId` FOREIGN KEY (`GenreId`) REFERENCES `Genre` (`genreid`),                |
+|         |   CONSTRAINT `FK_TrackMediaTypeId` FOREIGN KEY (`MediaTypeId`) REFERENCES `MediaType` (`mediatypeid`) |
+|         | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci                                    |
++---------+-------------------------------------------------------------------------------------------------------+
+1 row in set
+
+root@demo/Chinook dbcli> SHOW CREATE TABLE `PlaylistTrack`
++---------------+------------------------------------------------------------------------------------------------------------+
+| Table         | Create Table                                                                                               |
+|---------------+------------------------------------------------------------------------------------------------------------|
+| PlaylistTrack | CREATE TABLE `PlaylistTrack` (                                                                             |
+|               |   `PlaylistId` int(11) NOT NULL,                                                                           |
+|               |   `TrackId` int(11) NOT NULL,                                                                              |
+|               |   PRIMARY KEY (`PlaylistId`,`TrackId`),                                                                    |
+|               |   KEY `IFK_PlaylistTrackTrackId` (`TrackId`),                                                              |
+|               |   CONSTRAINT `FK_PlaylistTrackPlaylistId` FOREIGN KEY (`PlaylistId`) REFERENCES `Playlist` (`playlistid`), |
+|               |   CONSTRAINT `FK_PlaylistTrackTrackId` FOREIGN KEY (`TrackId`) REFERENCES `Track` (`trackid`)              |
+|               | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci                                         |
++---------------+------------------------------------------------------------------------------------------------------------+
+1 row in set

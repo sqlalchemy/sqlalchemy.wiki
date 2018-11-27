@@ -1,0 +1,34 @@
+Index: /sqlalchemy/lib/sqlalchemy/databases/postgres.py
+===================================================================
+--- /sqlalchemy/lib/sqlalchemy/databases/postgres.py	(revision 1272)
++++ /sqlalchemy/lib/sqlalchemy/databases/postgres.py	(working copy)
+@@ -270,7 +270,7 @@
+         # give ischema the given table's engine with which to look up 
+         # other tables, not 'self', since it could be a ProxyEngine
+         ischema.reflecttable(table.engine, table, ischema_names)
+-
++    
+ class PGCompiler(ansisql.ANSICompiler):
+ 
+         
+@@ -297,6 +297,20 @@
+             return '||'
+         else:
+             return ansisql.ANSICompiler.binary_operator_string(self, binary)        
++            
++    def _quoteString(self, value):
++        if value.islower():
++            return value
++        else:
++            return '"%s"' % value
++            
++    def visit_column(self, column):
++        ansisql.ANSICompiler.visit_column(self, column)
++        self.strings[column] = '.'.join([self._quoteString(value) for value in self.strings[column].split('.')])
++        
++    def visit_table(self, table):
++        ansisql.ANSICompiler.visit_table(self, table)
++        self.froms[table] = self._quoteString(self.froms[table])
+         
+ class PGSchemaGenerator(ansisql.ANSISchemaGenerator):
+         

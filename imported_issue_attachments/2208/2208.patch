@@ -1,0 +1,1760 @@
+diff -r 08714c55e5d7 -r e53c0b36c8e7 doc/build/core/engines.rst
+--- a/doc/build/core/engines.rst	Tue Apr 03 10:34:48 2012 -0400
++++ b/doc/build/core/engines.rst	Wed Apr 04 19:08:05 2012 -0400
+@@ -319,7 +319,7 @@
+ ====================
+ 
+ Python's standard `logging
+-<http://www.python.org/doc/lib/module-logging.html>`_ module is used to
++<http://docs.python.org/library/logging.html>`_ module is used to
+ implement informational and debug log output with SQLAlchemy. This allows
+ SQLAlchemy's logging to integrate in a standard way with other applications
+ and libraries. The ``echo`` and ``echo_pool`` flags that are present on
+diff -r 08714c55e5d7 -r e53c0b36c8e7 lib/sqlalchemy/__init__.py
+--- a/lib/sqlalchemy/__init__.py	Tue Apr 03 10:34:48 2012 -0400
++++ b/lib/sqlalchemy/__init__.py	Wed Apr 04 19:08:05 2012 -0400
+@@ -4,7 +4,7 @@
+ # This module is part of SQLAlchemy and is released under
+ # the MIT License: http://www.opensource.org/licenses/mit-license.php
+ 
+-import inspect
++import inspect as _inspect
+ import sys
+ 
+ import sqlalchemy.exc as exceptions
+@@ -111,15 +111,17 @@
+     UniqueConstraint,
+     )
+ 
++from sqlalchemy.inspection import inspect
++
+ from sqlalchemy.engine import create_engine, engine_from_config
+ 
+ 
+ __all__ = sorted(name for name, obj in locals().items()
+-                 if not (name.startswith('_') or inspect.ismodule(obj)))
++                 if not (name.startswith('_') or _inspect.ismodule(obj)))
+ 
+ __version__ = '0.7.7'
+ 
+-del inspect, sys
++del _inspect, sys
+ 
+ from sqlalchemy import util as _sa_util
+ _sa_util.importlater.resolve_all()
+diff -r 08714c55e5d7 -r e53c0b36c8e7 lib/sqlalchemy/engine/reflection.py
+--- a/lib/sqlalchemy/engine/reflection.py	Tue Apr 03 10:34:48 2012 -0400
++++ b/lib/sqlalchemy/engine/reflection.py	Wed Apr 04 19:08:05 2012 -0400
+@@ -30,7 +30,8 @@
+ from sqlalchemy.util import topological
+ from sqlalchemy.types import TypeEngine
+ from sqlalchemy import schema as sa_schema
+-
++from sqlalchemy import inspection
++from sqlalchemy.engine.base import Connectable
+ 
+ @util.decorator
+ def cache(fn, self, con, *args, **kw):
+@@ -118,6 +119,10 @@
+             return bind.dialect.inspector(bind)
+         return Inspector(bind)
+ 
++    @inspection._inspects(Connectable)
++    def _insp(bind):
++        return Inspector.from_engine(bind)
++
+     @property
+     def default_schema_name(self):
+         """Return the default schema name presented by the dialect
+diff -r 08714c55e5d7 -r e53c0b36c8e7 lib/sqlalchemy/inspection.py
+--- /dev/null	Thu Jan 01 00:00:00 1970 +0000
++++ b/lib/sqlalchemy/inspection.py	Wed Apr 04 19:08:05 2012 -0400
+@@ -0,0 +1,44 @@
++# sqlalchemy/inspect.py
++# Copyright (C) 2005-2012 the SQLAlchemy authors and contributors <see AUTHORS file>
++#
++# This module is part of SQLAlchemy and is released under
++# the MIT License: http://www.opensource.org/licenses/mit-license.php
++
++"""Base inspect API.
++
++:func:`.inspect` provides access to a contextual object
++regarding a subject.   
++
++Various subsections of SQLAlchemy,
++such as the :class:`.Inspector`, :class:`.Mapper`, and
++others register themselves with the "inspection registry" here
++so that they may return a context object given a certain kind
++of argument.
++"""
++
++from sqlalchemy import util
++_registrars = util.defaultdict(list)
++
++def inspect(subject):
++    type_ = type(subject)
++    for cls in type_.__mro__:
++        if cls in _registrars:
++            reg = _registrars[cls]
++            break
++    else:
++        raise exc.InvalidRequestError(
++                "No inspection system is "
++                "available for object of type %s" % 
++                type_)
++    return reg(subject)
++
++def _inspects(*types):
++    def decorate(fn_or_cls):
++        for type_ in types:
++            if type_ in _registrars:
++                raise AssertionError(
++                            "Type %s is already "
++                            "registered" % type_)
++            _registrars[type_] = fn_or_cls
++        return fn_or_cls
++    return decorate
+diff -r 08714c55e5d7 -r e53c0b36c8e7 lib/sqlalchemy/orm/attributes.py
+--- a/lib/sqlalchemy/orm/attributes.py	Tue Apr 03 10:34:48 2012 -0400
++++ b/lib/sqlalchemy/orm/attributes.py	Wed Apr 04 19:08:05 2012 -0400
+@@ -16,7 +16,7 @@
+ import operator
+ from operator import itemgetter
+ 
+-from sqlalchemy import util, event, exc as sa_exc
++from sqlalchemy import util, event, exc as sa_exc, inspection
+ from sqlalchemy.orm import interfaces, collections, events, exc as orm_exc
+ 
+ 
+@@ -77,7 +77,6 @@
+ 
+ """)
+ 
+-
+ class QueryableAttribute(interfaces.PropComparator):
+     """Base class for class-bound attributes. """
+ 
+@@ -147,6 +146,10 @@
+         return self.comparator.property
+ 
+ 
++@inspection._inspects(QueryableAttribute)
++def _get_prop(source):
++    return source.property
++
+ class InstrumentedAttribute(QueryableAttribute):
+     """Class bound instrumented attribute which adds descriptor methods."""
+ 
+@@ -184,11 +187,13 @@
+ 
+         """
+ 
+-        def __init__(self, class_, key, descriptor, comparator, 
++        def __init__(self, class_, key, descriptor, property_, 
++                                comparator, 
+                                 adapter=None, doc=None):
+             self.class_ = class_
+             self.key = key
+             self.descriptor = descriptor
++            self.original_property = property_
+             self._comparator = comparator
+             self.adapter = adapter
+             self.__doc__ = doc
+@@ -525,7 +530,7 @@
+ 
+         if self.dispatch.remove:
+             self.fire_remove_event(state, dict_, old, None)
+-        state.modified_event(dict_, self, old)
++        state._modified_event(dict_, self, old)
+         del dict_[self.key]
+ 
+     def get_history(self, state, dict_, passive=PASSIVE_OFF):
+@@ -545,7 +550,7 @@
+         if self.dispatch.set:
+             value = self.fire_replace_event(state, dict_, 
+                                                 value, old, initiator)
+-        state.modified_event(dict_, self, old)
++        state._modified_event(dict_, self, old)
+         dict_[self.key] = value
+ 
+     def fire_replace_event(self, state, dict_, value, previous, initiator):
+@@ -704,7 +709,7 @@
+         for fn in self.dispatch.remove:
+             fn(state, value, initiator or self)
+ 
+-        state.modified_event(dict_, self, value)
++        state._modified_event(dict_, self, value)
+ 
+     def fire_replace_event(self, state, dict_, value, previous, initiator):
+         if self.trackparent:
+@@ -716,7 +721,7 @@
+         for fn in self.dispatch.set:
+             value = fn(state, value, previous, initiator or self)
+ 
+-        state.modified_event(dict_, self, previous)
++        state._modified_event(dict_, self, previous)
+ 
+         if self.trackparent:
+             if value is not None:
+@@ -799,7 +804,7 @@
+         for fn in self.dispatch.append:
+             value = fn(state, value, initiator or self)
+ 
+-        state.modified_event(dict_, self, NEVER_SET, True)
++        state._modified_event(dict_, self, NEVER_SET, True)
+ 
+         if self.trackparent and value is not None:
+             self.sethasparent(instance_state(value), state, True)
+@@ -807,7 +812,7 @@
+         return value
+ 
+     def fire_pre_remove_event(self, state, dict_, initiator):
+-        state.modified_event(dict_, self, NEVER_SET, True)
++        state._modified_event(dict_, self, NEVER_SET, True)
+ 
+     def fire_remove_event(self, state, dict_, value, initiator):
+         if self.trackparent and value is not None:
+@@ -816,13 +821,13 @@
+         for fn in self.dispatch.remove:
+             fn(state, value, initiator or self)
+ 
+-        state.modified_event(dict_, self, NEVER_SET, True)
++        state._modified_event(dict_, self, NEVER_SET, True)
+ 
+     def delete(self, state, dict_):
+         if self.key not in dict_:
+             return
+ 
+-        state.modified_event(dict_, self, NEVER_SET, True)
++        state._modified_event(dict_, self, NEVER_SET, True)
+ 
+         collection = self.get_collection(state, state.dict)
+         collection.clear_with_event()
+@@ -849,7 +854,7 @@
+             value = self.fire_append_event(state, dict_, value, initiator)
+             assert self.key not in dict_, \
+                     "Collection was loaded during event handling."
+-            state.get_pending(self.key).append(value)
++            state._get_pending_mutation(self.key).append(value)
+         else:
+             collection.append_with_event(value, initiator)
+ 
+@@ -862,7 +867,7 @@
+             self.fire_remove_event(state, dict_, value, initiator)
+             assert self.key not in dict_, \
+                     "Collection was loaded during event handling."
+-            state.get_pending(self.key).remove(value)
++            state._get_pending_mutation(self.key).remove(value)
+         else:
+             collection.remove_with_event(value, initiator)
+ 
+@@ -918,7 +923,7 @@
+             return
+ 
+         # place a copy of "old" in state.committed_state
+-        state.modified_event(dict_, self, old, True)
++        state._modified_event(dict_, self, old, True)
+ 
+         old_collection = getattr(old, '_sa_adapter')
+ 
+@@ -939,12 +944,12 @@
+ 
+         state.commit(dict_, [self.key])
+ 
+-        if self.key in state.pending:
++        if self.key in state._pending_mutations:
+             # pending items exist.  issue a modified event,
+             # add/remove new items.
+-            state.modified_event(dict_, self, user_data, True)
++            state._modified_event(dict_, self, user_data, True)
+ 
+-            pending = state.pending.pop(self.key)
++            pending = state._pending_mutations.pop(self.key)
+             added = pending.added_items
+             removed = pending.deleted_items
+             for item in added:
+@@ -1391,5 +1396,5 @@
+     """
+     state, dict_ = instance_state(instance), instance_dict(instance)
+     impl = state.manager[key].impl
+-    state.modified_event(dict_, impl, NO_VALUE)
++    state._modified_event(dict_, impl, NO_VALUE)
+ 
+diff -r 08714c55e5d7 -r e53c0b36c8e7 lib/sqlalchemy/orm/descriptor_props.py
+--- a/lib/sqlalchemy/orm/descriptor_props.py	Tue Apr 03 10:34:48 2012 -0400
++++ b/lib/sqlalchemy/orm/descriptor_props.py	Wed Apr 04 19:08:05 2012 -0400
+@@ -64,6 +64,7 @@
+                         self.parent.class_,
+                         self.key, 
+                         self.descriptor,
++                        self,
+                         lambda: self._comparator_factory(mapper),
+                         doc=self.doc
+                     )
+diff -r 08714c55e5d7 -r e53c0b36c8e7 lib/sqlalchemy/orm/dynamic.py
+--- a/lib/sqlalchemy/orm/dynamic.py	Tue Apr 03 10:34:48 2012 -0400
++++ b/lib/sqlalchemy/orm/dynamic.py	Wed Apr 04 19:08:05 2012 -0400
+@@ -97,7 +97,7 @@
+         if self.key not in state.committed_state:
+             state.committed_state[self.key] = CollectionHistory(self, state)
+ 
+-        state.modified_event(dict_, 
++        state._modified_event(dict_, 
+                                 self,
+                                 attributes.NEVER_SET)
+ 
+diff -r 08714c55e5d7 -r e53c0b36c8e7 lib/sqlalchemy/orm/instrumentation.py
+--- a/lib/sqlalchemy/orm/instrumentation.py	Tue Apr 03 10:34:48 2012 -0400
++++ b/lib/sqlalchemy/orm/instrumentation.py	Wed Apr 04 19:08:05 2012 -0400
+@@ -23,7 +23,7 @@
+ 
+ from sqlalchemy.orm import exc, collections, events
+ from operator import attrgetter, itemgetter
+-from sqlalchemy import event, util
++from sqlalchemy import event, util, inspection
+ import weakref
+ from sqlalchemy.orm import state, attributes
+ 
+diff -r 08714c55e5d7 -r e53c0b36c8e7 lib/sqlalchemy/orm/mapper.py
+--- a/lib/sqlalchemy/orm/mapper.py	Tue Apr 03 10:34:48 2012 -0400
++++ b/lib/sqlalchemy/orm/mapper.py	Wed Apr 04 19:08:05 2012 -0400
+@@ -33,6 +33,7 @@
+ import sys
+ sessionlib = util.importlater("sqlalchemy.orm", "session")
+ properties = util.importlater("sqlalchemy.orm", "properties")
++descriptor_props = util.importlater("sqlalchemy.orm", "descriptor_props")
+ 
+ __all__ = (
+     'Mapper',
+@@ -1392,12 +1393,35 @@
+                         continue
+                 yield c
+ 
+-    @property
+-    def properties(self):
+-        raise NotImplementedError(
+-                    "Public collection of MapperProperty objects is "
+-                    "provided by the get_property() and iterate_properties "
+-                    "accessors.")
++    @util.memoized_property
++    def attr(self):
++        if _new_mappers:
++            configure_mappers()
++        return util.ImmutableProperties(self._props)
++
++    @_memoized_configured_property
++    def synonyms(self):
++        return self._filter_properties(descriptor_props.SynonymProperty)
++
++    @_memoized_configured_property
++    def column_attrs(self):
++        return self._filter_properties(properties.ColumnProperty)
++
++    @_memoized_configured_property
++    def relationships(self):
++        return self._filter_properties(properties.RelationshipProperty)
++
++    @_memoized_configured_property
++    def composites(self):
++        return self._filter_properties(descriptor_props.CompositeProperty)
++
++    def _filter_properties(self, type_):
++        if _new_mappers:
++            configure_mappers()
++        return util.ImmutableProperties(dict(
++            (k, v) for k, v in self._props.iteritems()
++            if isinstance(v, type_)
++        ))
+ 
+     @_memoized_configured_property
+     def _get_clause(self):
+diff -r 08714c55e5d7 -r e53c0b36c8e7 lib/sqlalchemy/orm/properties.py
+--- a/lib/sqlalchemy/orm/properties.py	Tue Apr 03 10:34:48 2012 -0400
++++ b/lib/sqlalchemy/orm/properties.py	Wed Apr 04 19:08:05 2012 -0400
+@@ -33,9 +33,9 @@
+ 
+ class ColumnProperty(StrategizedProperty):
+     """Describes an object attribute that corresponds to a table column.
+-    
++
+     Public constructor is the :func:`.orm.column_property` function.
+-    
++
+     """
+ 
+     def __init__(self, *columns, **kwargs):
+@@ -99,6 +99,13 @@
+         else:
+             self.strategy_class = strategies.ColumnLoader
+ 
++    @property
++    def expression(self):
++        """Return the primary column or expression for this ColumnProperty.
++
++        """
++        return self.columns[0]
++
+     def instrument_class(self, mapper):
+         if not self.instrument:
+             return
+@@ -177,13 +184,13 @@
+ class RelationshipProperty(StrategizedProperty):
+     """Describes an object property that holds a single item or list
+     of items that correspond to a related database table.
+-    
++
+     Public constructor is the :func:`.orm.relationship` function.
+-    
++
+     Of note here is the :class:`.RelationshipProperty.Comparator`
+     class, which implements comparison operations for scalar-
+     and collection-referencing mapped attributes.
+-    
++
+     """
+ 
+     strategy_wildcard_key = 'relationship:*'
+@@ -276,7 +283,6 @@
+         else:
+             self.backref = backref
+ 
+-
+     def instrument_class(self, mapper):
+         attributes.register_descriptor(
+             mapper.class_, 
+@@ -293,7 +299,7 @@
+         def __init__(self, prop, mapper, of_type=None, adapter=None):
+             """Construction of :class:`.RelationshipProperty.Comparator`
+             is internal to the ORM's attribute mechanics.
+-            
++
+             """
+             self.prop = prop
+             self.mapper = mapper
+@@ -332,10 +338,10 @@
+         def of_type(self, cls):
+             """Produce a construct that represents a particular 'subtype' of
+             attribute for the parent class.
+-            
++
+             Currently this is usable in conjunction with :meth:`.Query.join`
+             and :meth:`.Query.outerjoin`.
+-            
++
+             """
+             return RelationshipProperty.Comparator(
+                                         self.property, 
+@@ -345,7 +351,7 @@
+         def in_(self, other):
+             """Produce an IN clause - this is not implemented 
+             for :func:`~.orm.relationship`-based attributes at this time.
+-            
++
+             """
+             raise NotImplementedError('in_() not yet supported for '
+                     'relationships.  For a simple many-to-one, use '
+@@ -362,15 +368,15 @@
+ 
+             this will typically produce a
+             clause such as::
+-  
++
+               mytable.related_id == <some id>
+-  
++
+             Where ``<some id>`` is the primary key of the given 
+             object.
+-  
++
+             The ``==`` operator provides partial functionality for non-
+             many-to-one comparisons:
+-  
++
+             * Comparisons against collections are not supported.
+               Use :meth:`~.RelationshipProperty.Comparator.contains`.
+             * Compared to a scalar one-to-many, will produce a 
+@@ -465,42 +471,42 @@
+         def any(self, criterion=None, **kwargs):
+             """Produce an expression that tests a collection against
+             particular criterion, using EXISTS.
+-            
++
+             An expression like::
+-            
++
+                 session.query(MyClass).filter(
+                     MyClass.somereference.any(SomeRelated.x==2)
+                 )
+-                
+-                
++
++
+             Will produce a query like::
+-            
++
+                 SELECT * FROM my_table WHERE
+                 EXISTS (SELECT 1 FROM related WHERE related.my_id=my_table.id 
+                 AND related.x=2)
+-                
++
+             Because :meth:`~.RelationshipProperty.Comparator.any` uses
+             a correlated subquery, its performance is not nearly as
+             good when compared against large target tables as that of
+             using a join.
+-            
++
+             :meth:`~.RelationshipProperty.Comparator.any` is particularly
+             useful for testing for empty collections::
+-            
++
+                 session.query(MyClass).filter(
+                     ~MyClass.somereference.any()
+                 )
+-            
++
+             will produce::
+-            
++
+                 SELECT * FROM my_table WHERE
+                 NOT EXISTS (SELECT 1 FROM related WHERE related.my_id=my_table.id)
+-                
++
+             :meth:`~.RelationshipProperty.Comparator.any` is only
+             valid for collections, i.e. a :func:`.relationship`
+             that has ``uselist=True``.  For scalar references,
+             use :meth:`~.RelationshipProperty.Comparator.has`.
+-            
++
+             """
+             if not self.property.uselist:
+                 raise sa_exc.InvalidRequestError(
+@@ -515,14 +521,14 @@
+             particular criterion, using EXISTS.
+ 
+             An expression like::
+-            
++
+                 session.query(MyClass).filter(
+                     MyClass.somereference.has(SomeRelated.x==2)
+                 )
+-                
+-                
++
++
+             Will produce a query like::
+-            
++
+                 SELECT * FROM my_table WHERE
+                 EXISTS (SELECT 1 FROM related WHERE related.id==my_table.related_id
+                 AND related.x=2)
+@@ -531,12 +537,12 @@
+             a correlated subquery, its performance is not nearly as
+             good when compared against large target tables as that of
+             using a join.
+-            
++
+             :meth:`~.RelationshipProperty.Comparator.has` is only
+             valid for scalar references, i.e. a :func:`.relationship`
+             that has ``uselist=False``.  For collection references,
+             use :meth:`~.RelationshipProperty.Comparator.any`.
+-            
++
+             """
+             if self.property.uselist:
+                 raise sa_exc.InvalidRequestError(
+@@ -547,44 +553,44 @@
+         def contains(self, other, **kwargs):
+             """Return a simple expression that tests a collection for 
+             containment of a particular item.
+-            
++
+             :meth:`~.RelationshipProperty.Comparator.contains` is
+             only valid for a collection, i.e. a
+             :func:`~.orm.relationship` that implements
+             one-to-many or many-to-many with ``uselist=True``.
+-            
++
+             When used in a simple one-to-many context, an 
+             expression like::
+-            
++
+                 MyClass.contains(other)
+-                
++
+             Produces a clause like::
+-            
++
+                 mytable.id == <some id>
+-                
++
+             Where ``<some id>`` is the value of the foreign key
+             attribute on ``other`` which refers to the primary
+             key of its parent object. From this it follows that
+             :meth:`~.RelationshipProperty.Comparator.contains` is
+             very useful when used with simple one-to-many
+             operations.
+-            
++
+             For many-to-many operations, the behavior of
+             :meth:`~.RelationshipProperty.Comparator.contains`
+             has more caveats. The association table will be
+             rendered in the statement, producing an "implicit"
+             join, that is, includes multiple tables in the FROM
+             clause which are equated in the WHERE clause::
+-            
++
+                 query(MyClass).filter(MyClass.contains(other))
+-                
++
+             Produces a query like::
+-            
++
+                 SELECT * FROM my_table, my_association_table AS
+                 my_association_table_1 WHERE
+                 my_table.id = my_association_table_1.parent_id
+                 AND my_association_table_1.child_id = <some id>
+-                
++
+             Where ``<some id>`` would be the primary key of
+             ``other``. From the above, it is clear that
+             :meth:`~.RelationshipProperty.Comparator.contains`
+@@ -598,7 +604,7 @@
+             a less-performant alternative using EXISTS, or refer
+             to :meth:`.Query.outerjoin` as well as :ref:`ormtutorial_joins`
+             for more details on constructing outer joins.
+-            
++
+             """
+             if not self.property.uselist:
+                 raise sa_exc.InvalidRequestError(
+@@ -649,19 +655,19 @@
+             """Implement the ``!=`` operator.
+ 
+             In a many-to-one context, such as::
+-  
++
+               MyClass.some_prop != <some object>
+-  
++
+             This will typically produce a clause such as::
+-  
++
+               mytable.related_id != <some id>
+-  
++
+             Where ``<some id>`` is the primary key of the
+             given object.
+-  
++
+             The ``!=`` operator provides partial functionality for non-
+             many-to-one comparisons:
+-  
++
+             * Comparisons against collections are not supported.
+               Use
+               :meth:`~.RelationshipProperty.Comparator.contains`
+@@ -682,7 +688,7 @@
+               membership tests.
+             * Comparisons against ``None`` given in a one-to-many
+               or many-to-many context produce an EXISTS clause.
+-                
++
+             """
+             if isinstance(other, (NoneType, expression._Null)):
+                 if self.property.direction == MANYTOONE:
+@@ -804,6 +810,27 @@
+                 dest_state.get_impl(self.key).set(dest_state,
+                         dest_dict, obj, None)
+ 
++    def _value_as_iterable(self, state, dict_, key, 
++                                    passive=attributes.PASSIVE_OFF):
++        """Return a list of tuples (state, obj) for the given
++        key.
++
++        returns an empty list if the value is None/empty/PASSIVE_NO_RESULT
++        """
++
++        impl = state.manager[key].impl
++        x = impl.get(state, dict_, passive=passive)
++        if x is attributes.PASSIVE_NO_RESULT or x is None:
++            return []
++        elif hasattr(impl, 'get_collection'):
++            return [
++                (attributes.instance_state(o), o) for o in 
++                impl.get_collection(state, dict_, x, passive=passive)
++            ]
++        else:
++            return [(attributes.instance_state(x), x)]
++
++
+     def cascade_iterator(self, type_, state, dict_, visited_states, halt_on=None):
+         #assert type_ in self.cascade
+ 
+@@ -818,7 +845,7 @@
+                         get_all_pending(state, dict_)
+ 
+         else:
+-            tuples = state.value_as_iterable(dict_, self.key,
++            tuples = self._value_as_iterable(state, dict_, self.key,
+                             passive=passive)
+ 
+         skip_pending = type_ == 'refresh-expire' and 'delete-orphan' \
+@@ -880,9 +907,9 @@
+     def mapper(self):
+         """Return the targeted :class:`.Mapper` for this 
+         :class:`.RelationshipProperty`.
+-        
++
+         This is a lazy-initializing static attribute.
+-        
++
+         """
+         if isinstance(self.argument, type):
+             mapper_ = mapper.class_mapper(self.argument,
+@@ -952,9 +979,9 @@
+     def _process_dependent_arguments(self):
+         """Convert incoming configuration arguments to their 
+         proper form.
+-        
++
+         Callables are resolved, ORM annotations removed.
+-        
++
+         """
+         # accept callables for other attributes which may require
+         # deferred initialization.  This technique is used
+@@ -1011,10 +1038,10 @@
+     def _determine_joins(self):
+         """Determine the 'primaryjoin' and 'secondaryjoin' attributes,
+         if not passed to the constructor already.
+-        
++
+         This is based on analysis of the foreign key relationships
+         between the parent and target mapped selectables.
+-        
++
+         """
+         if self.secondaryjoin is not None and self.secondary is None:
+             raise sa_exc.ArgumentError("Property '" + self.key
+@@ -1056,7 +1083,7 @@
+     def _columns_are_mapped(self, *cols):
+         """Return True if all columns in the given collection are 
+         mapped by the tables referenced by this :class:`.Relationship`.
+-        
++
+         """
+         for c in cols:
+             if self.secondary is not None \
+@@ -1071,11 +1098,11 @@
+         """Determine a list of "source"/"destination" column pairs
+         based on the given join condition, as well as the
+         foreign keys argument.
+-        
++
+         "source" would be a column referenced by a foreign key,
+         and "destination" would be the column who has a foreign key
+         reference to "source".
+-        
++
+         """
+ 
+         fks = self._user_defined_foreign_keys
+@@ -1186,7 +1213,7 @@
+     def _determine_synchronize_pairs(self):
+         """Resolve 'primary'/foreign' column pairs from the primaryjoin
+         and secondaryjoin arguments.
+-        
++
+         """
+         if self.local_remote_pairs:
+             if not self._user_defined_foreign_keys:
+@@ -1221,10 +1248,10 @@
+     def _determine_direction(self):
+         """Determine if this relationship is one to many, many to one, 
+         many to many.
+-        
++
+         This is derived from the primaryjoin, presence of "secondary",
+         and in the case of self-referential the "remote side".
+-        
++
+         """
+         if self.secondaryjoin is not None:
+             self.direction = MANYTOMANY
+@@ -1304,7 +1331,7 @@
+         """Determine pairs of columns representing "local" to 
+         "remote", where "local" columns are on the parent mapper,
+         "remote" are on the target mapper.
+-        
++
+         These pairs are used on the load side only to generate
+         lazy loading clauses.
+ 
+diff -r 08714c55e5d7 -r e53c0b36c8e7 lib/sqlalchemy/orm/session.py
+--- a/lib/sqlalchemy/orm/session.py	Tue Apr 03 10:34:48 2012 -0400
++++ b/lib/sqlalchemy/orm/session.py	Wed Apr 04 19:08:05 2012 -0400
+@@ -835,7 +835,7 @@
+ 
+         """
+         for state in self.identity_map.all_states() + list(self._new):
+-            state.detach()
++            state._detach()
+ 
+         self.identity_map = self._identity_cls()
+         self._new = {}
+@@ -1135,7 +1135,7 @@
+             state.expire(state.dict, self.identity_map._modified)
+         elif state in self._new:
+             self._new.pop(state)
+-            state.detach()
++            state._detach()
+ 
+     @util.deprecated("0.7", "The non-weak-referencing identity map "
+                         "feature is no longer needed.")
+@@ -1177,11 +1177,11 @@
+     def _expunge_state(self, state):
+         if state in self._new:
+             self._new.pop(state)
+-            state.detach()
++            state._detach()
+         elif self.identity_map.contains_state(state):
+             self.identity_map.discard(state)
+             self._deleted.pop(state, None)
+-            state.detach()
++            state._detach()
+         elif self.transaction:
+             self.transaction._deleted.pop(state, None)
+ 
+diff -r 08714c55e5d7 -r e53c0b36c8e7 lib/sqlalchemy/orm/state.py
+--- a/lib/sqlalchemy/orm/state.py	Tue Apr 03 10:34:48 2012 -0400
++++ b/lib/sqlalchemy/orm/state.py	Wed Apr 04 19:08:05 2012 -0400
+@@ -18,9 +18,11 @@
+ from sqlalchemy.orm import exc as orm_exc, attributes, interfaces,\
+         util as orm_util
+ from sqlalchemy.orm.attributes import PASSIVE_OFF, PASSIVE_NO_RESULT, \
+-    PASSIVE_NO_FETCH, NEVER_SET, ATTR_WAS_SET, NO_VALUE
++    PASSIVE_NO_FETCH, NEVER_SET, ATTR_WAS_SET, NO_VALUE,\
++    PASSIVE_NO_INITIALIZE
+ 
+ mapperlib = util.importlater("sqlalchemy.orm", "mapperlib")
++sessionlib = util.importlater("sqlalchemy.orm", "session")
+ 
+ import sys
+ 
+@@ -47,22 +49,81 @@
+         self.committed_state = {}
+ 
+     @util.memoized_property
++    def attr(self):
++        return util.ImmutableProperties(
++            dict(
++                (key, InspectAttr(self, key))
++                for key in self.manager
++            )
++        )
++
++    @property
++    def transient(self):
++        return self.key is None and \
++            not self._attached
++
++    @property
++    def pending(self):
++        return self.key is None and \
++            self._attached
++
++    @property
++    def persistent(self):
++        return self.key is not None and \
++            self._attached
++
++    @property
++    def detached(self):
++        return self.key is not None and \
++            not self._attached
++
++    @property
++    def _attached(self):
++        return self.session_id is not None and \
++            self.session_id in sessionlib._sessions
++
++    @property
++    def session(self):
++        return sessionlib._state_session(self)
++
++    @property
++    def object(self):
++        return self.obj()
++
++    @property
++    def identity(self):
++        if self.key is None:
++            return None
++        else:
++            return self.key[1]
++
++    @property
++    def identity_key(self):
++        # TODO: just change .key to .identity_key across
++        # the board ?  probably
++        return self.key
++
++    @util.memoized_property
+     def parents(self):
+         return {}
+ 
+     @util.memoized_property
+-    def pending(self):
++    def _pending_mutations(self):
+         return {}
+ 
++    @util.memoized_property
++    def mapper(self):
++        return self.manager.mapper
++
+     @property
+     def has_identity(self):
+         return bool(self.key)
+ 
+-    def detach(self):
++    def _detach(self):
+         self.session_id = None
+ 
+-    def dispose(self):
+-        self.detach()
++    def _dispose(self):
++        self._detach()
+         del self.obj
+ 
+     def _cleanup(self, ref):
+@@ -106,35 +167,16 @@
+     def get_impl(self, key):
+         return self.manager[key].impl
+ 
+-    def get_pending(self, key):
+-        if key not in self.pending:
+-            self.pending[key] = PendingCollection()
+-        return self.pending[key]
+-
+-    def value_as_iterable(self, dict_, key, passive=PASSIVE_OFF):
+-        """Return a list of tuples (state, obj) for the given
+-        key.
+-
+-        returns an empty list if the value is None/empty/PASSIVE_NO_RESULT
+-        """
+-
+-        impl = self.manager[key].impl
+-        x = impl.get(self, dict_, passive=passive)
+-        if x is PASSIVE_NO_RESULT or x is None:
+-            return []
+-        elif hasattr(impl, 'get_collection'):
+-            return [
+-                (attributes.instance_state(o), o) for o in 
+-                impl.get_collection(self, dict_, x, passive=passive)
+-            ]
+-        else:
+-            return [(attributes.instance_state(x), x)]
++    def _get_pending_mutation(self, key):
++        if key not in self._pending_mutations:
++            self._pending_mutations[key] = PendingCollection()
++        return self._pending_mutations[key]
+ 
+     def __getstate__(self):
+         d = {'instance':self.obj()}
+         d.update(
+             (k, self.__dict__[k]) for k in (
+-                'committed_state', 'pending', 'modified', 'expired', 
++                'committed_state', '_pending_mutations', 'modified', 'expired', 
+                 'callables', 'key', 'parents', 'load_options', 'mutable_dict',
+                 'class_',
+             ) if k in self.__dict__ 
+@@ -169,7 +211,7 @@
+             mapperlib.configure_mappers()
+ 
+         self.committed_state = state.get('committed_state', {})
+-        self.pending = state.get('pending', {})
++        self._pending_mutations = state.get('_pending_mutations', {})
+         self.parents = state.get('parents', {})
+         self.modified = state.get('modified', False)
+         self.expired = state.get('expired', False)
+@@ -234,7 +276,7 @@
+ 
+         self.committed_state.clear()
+ 
+-        self.__dict__.pop('pending', None)
++        self.__dict__.pop('_pending_mutations', None)
+         self.__dict__.pop('mutable_dict', None)
+ 
+         # clear out 'parents' collection.  not
+@@ -252,7 +294,7 @@
+         self.manager.dispatch.expire(self, None)
+ 
+     def expire_attributes(self, dict_, attribute_names):
+-        pending = self.__dict__.get('pending', None)
++        pending = self.__dict__.get('_pending_mutations', None)
+         mutable_dict = self.mutable_dict
+ 
+         for key in attribute_names:
+@@ -336,7 +378,7 @@
+     def _is_really_none(self):
+         return self.obj()
+ 
+-    def modified_event(self, dict_, attr, previous, collection=False):
++    def _modified_event(self, dict_, attr, previous, collection=False):
+         if attr.key not in self.committed_state:
+             if collection:
+                 if previous is NEVER_SET:
+@@ -415,7 +457,7 @@
+         """
+ 
+         self.committed_state.clear()
+-        self.__dict__.pop('pending', None)
++        self.__dict__.pop('_pending_mutations', None)
+ 
+         callables = self.callables
+         for key in list(callables):
+@@ -432,6 +474,27 @@
+         self.modified = self.expired = False
+         self._strong_obj = None
+ 
++class InspectAttr(object):
++    """Provide inspection interface to an object's state."""
++
++    def __init__(self, state, key):
++        self.state = state
++        self.key = key
++
++    @property
++    def loaded_value(self):
++        return self.state.dict.get(self.key, NO_VALUE)
++
++    @property
++    def value(self):
++        return self.state.manager[self.key].__get__(
++                        self.state.obj(), self.state.class_)
++
++    @property
++    def history(self):
++        return self.state.get_history(self.key, 
++                    PASSIVE_NO_INITIALIZE)
++
+ class MutableAttrInstanceState(InstanceState):
+     """InstanceState implementation for objects that reference 'mutable' 
+     attributes.
+@@ -524,7 +587,7 @@
+             instance_dict = self._instance_dict()
+             if instance_dict:
+                 instance_dict.discard(self)
+-            self.dispose()
++            self._dispose()
+ 
+     def __resurrect(self):
+         """A substitute for the obj() weakref function which resurrects."""
+diff -r 08714c55e5d7 -r e53c0b36c8e7 lib/sqlalchemy/orm/util.py
+--- a/lib/sqlalchemy/orm/util.py	Tue Apr 03 10:34:48 2012 -0400
++++ b/lib/sqlalchemy/orm/util.py	Wed Apr 04 19:08:05 2012 -0400
+@@ -5,7 +5,7 @@
+ # the MIT License: http://www.opensource.org/licenses/mit-license.php
+ 
+ 
+-from sqlalchemy import sql, util, event, exc as sa_exc
++from sqlalchemy import sql, util, event, exc as sa_exc, inspection
+ from sqlalchemy.sql import expression, util as sql_util, operators
+ from sqlalchemy.orm.interfaces import MapperExtension, EXT_CONTINUE,\
+                                 PropComparator, MapperProperty
+@@ -616,15 +616,34 @@
+ 
+     Raises UnmappedInstanceError if no mapping is configured.
+ 
++    This function is available via the inspection system as::
++    
++        inspect(instance).mapper
++
++    """
++    return object_state(instance).mapper
++
++@inspection._inspects(object)
++def object_state(instance):
++    """Given an object, return the primary Mapper associated with the object
++    instance.
++
++    Raises UnmappedInstanceError if no mapping is configured.
++
++    This function is available via the inspection system as::
++    
++        inspect(instance)
++
+     """
+     try:
+-        state = attributes.instance_state(instance)
+-        return state.manager.mapper
++        return attributes.instance_state(instance)
+     except exc.UnmappedClassError:
+         raise exc.UnmappedInstanceError(instance)
+     except exc.NO_STATE:
+         raise exc.UnmappedInstanceError(instance)
+ 
++
++@inspection._inspects(type)
+ def class_mapper(class_, compile=True):
+     """Given a class, return the primary :class:`.Mapper` associated 
+     with the key.
+@@ -633,6 +652,10 @@
+     on the given class, or :class:`.ArgumentError` if a non-class
+     object is passed.
+ 
++    This function is available via the inspection system as::
++    
++        inspect(some_mapped_class)
++    
+     """
+ 
+     try:
+diff -r 08714c55e5d7 -r e53c0b36c8e7 test/base/test_inspect.py
+--- /dev/null	Thu Jan 01 00:00:00 1970 +0000
++++ b/test/base/test_inspect.py	Wed Apr 04 19:08:05 2012 -0400
+@@ -0,0 +1,62 @@
++"""test the inspection registry system."""
++
++from test.lib.testing import eq_, assert_raises
++from sqlalchemy import exc, util
++from sqlalchemy import inspection, inspect
++from test.lib import fixtures
++
++class TestFixture(object):
++    pass
++
++class TestEvents(fixtures.TestBase):
++    """Test class- and instance-level event registration."""
++
++    def tearDown(self):
++        for type_ in list(inspection._registrars):
++            if issubclass(type_, TestFixture):
++                del inspection._registrars[type_]
++
++    def test_def_insp(self):
++        class SomeFoo(TestFixture):
++            pass
++
++        @inspection._inspects(SomeFoo)
++        def insp_somefoo(subject):
++            return {"insp":subject}
++
++        somefoo = SomeFoo()
++        insp = inspect(somefoo)
++        assert insp["insp"] is somefoo
++
++    def test_class_insp(self):
++        class SomeFoo(TestFixture):
++            pass
++
++        @inspection._inspects(SomeFoo)
++        class SomeFooInspect(object):
++            def __init__(self, target):
++                self.target = target
++
++        somefoo = SomeFoo()
++        insp = inspect(somefoo)
++        assert isinstance(insp, SomeFooInspect)
++        assert insp.target is somefoo
++
++    def test_hierarchy_insp(self):
++        class SomeFoo(TestFixture):
++            pass
++
++        class SomeSubFoo(SomeFoo):
++            pass
++
++        @inspection._inspects(SomeFoo)
++        def insp_somefoo(subject):
++            return 1
++
++        @inspection._inspects(SomeSubFoo)
++        def insp_somesubfoo(subject):
++            return 2
++
++        somefoo = SomeFoo()
++        eq_(inspect(SomeFoo()), 1)
++        eq_(inspect(SomeSubFoo()), 2)
+diff -r 08714c55e5d7 -r e53c0b36c8e7 test/engine/test_reflection.py
+--- a/test/engine/test_reflection.py	Tue Apr 03 10:34:48 2012 -0400
++++ b/test/engine/test_reflection.py	Wed Apr 04 19:08:05 2012 -0400
+@@ -1,8 +1,7 @@
+ from test.lib.testing import eq_, assert_raises, assert_raises_message
+ import StringIO, unicodedata
+ from sqlalchemy import types as sql_types
+-from sqlalchemy import schema, events, event
+-from sqlalchemy.engine.reflection import Inspector
++from sqlalchemy import schema, events, event, inspect
+ from sqlalchemy import MetaData, Integer, String
+ from test.lib.schema import Table, Column
+ import sqlalchemy as sa
+@@ -10,8 +9,6 @@
+                             testing, engines, AssertsCompiledSQL
+ from test.lib import fixtures
+ 
+-create_inspector = Inspector.from_engine
+-
+ metadata, users = None, None
+ 
+ class ReflectionTest(fixtures.TestBase, ComparesTables):
+@@ -773,7 +770,7 @@
+     def test_inspector_conn_closing(self):
+         m1 = MetaData()
+         c = testing.db.connect()
+-        i = Inspector.from_engine(testing.db)
++        i = inspect(testing.db)
+         assert not c.closed
+ 
+     @testing.provide_metadata
+@@ -1050,7 +1047,7 @@
+ 
+     @testing.requires.unicode_connections
+     def test_get_names(self):
+-        inspector = Inspector.from_engine(self.bind)
++        inspector = inspect(self.bind)
+         names = dict(
+             (tname, (cname, ixname)) for tname, cname, ixname in self.names
+         )
+@@ -1362,18 +1359,18 @@
+ 
+     @testing.requires.schemas
+     def test_get_schema_names(self):
+-        insp = Inspector(testing.db)
++        insp = inspect(testing.db)
+ 
+         self.assert_('test_schema' in insp.get_schema_names())
+ 
+     def test_dialect_initialize(self):
+         engine = engines.testing_engine()
+         assert not hasattr(engine.dialect, 'default_schema_name')
+-        insp = Inspector(engine)
++        insp = inspect(engine)
+         assert hasattr(engine.dialect, 'default_schema_name')
+ 
+     def test_get_default_schema_name(self):
+-        insp = Inspector(testing.db)
++        insp = inspect(testing.db)
+         eq_(insp.default_schema_name, testing.db.dialect.default_schema_name)
+ 
+     @testing.provide_metadata
+@@ -1384,7 +1381,7 @@
+         meta.create_all()
+         _create_views(meta.bind, schema)
+         try:
+-            insp = Inspector(meta.bind)
++            insp = inspect(meta.bind)
+             if table_type == 'view':
+                 table_names = insp.get_view_names(schema)
+                 table_names.sort()
+@@ -1428,7 +1425,7 @@
+             _create_views(meta.bind, schema)
+             table_names = ['users_v', 'email_addresses_v']
+         try:
+-            insp = Inspector(meta.bind)
++            insp = inspect(meta.bind)
+             for table_name, table in zip(table_names, (users,
+                     addresses)):
+                 schema_name = schema
+@@ -1490,7 +1487,7 @@
+         meta = self.metadata
+         users, addresses, dingalings = createTables(meta, schema)
+         meta.create_all()
+-        insp = Inspector(meta.bind)
++        insp = inspect(meta.bind)
+         users_pkeys = insp.get_primary_keys(users.name,
+                                             schema=schema)
+         eq_(users_pkeys,  ['user_id'])
+@@ -1517,7 +1514,7 @@
+         meta = self.metadata
+         users, addresses, dingalings = createTables(meta, schema)
+         meta.create_all()
+-        insp = Inspector(meta.bind)
++        insp = inspect(meta.bind)
+         expected_schema = schema
+         # users
+         users_fkeys = insp.get_foreign_keys(users.name,
+@@ -1561,7 +1558,7 @@
+         createIndexes(meta.bind, schema)
+         # The database may decide to create indexes for foreign keys, etc.
+         # so there may be more indexes than expected.
+-        insp = Inspector(meta.bind)
++        insp = inspect(meta.bind)
+         indexes = insp.get_indexes('users', schema=schema)
+         expected_indexes = [
+             {'unique': False,
+@@ -1590,7 +1587,7 @@
+         view_name1 = 'users_v'
+         view_name2 = 'email_addresses_v'
+         try:
+-            insp = Inspector(meta.bind)
++            insp = inspect(meta.bind)
+             v1 = insp.get_view_definition(view_name1, schema=schema)
+             self.assert_(v1)
+             v2 = insp.get_view_definition(view_name2, schema=schema)
+@@ -1613,7 +1610,7 @@
+         meta = self.metadata
+         users, addresses, dingalings = createTables(meta, schema)
+         meta.create_all()
+-        insp = create_inspector(meta.bind)
++        insp = inspect(meta.bind)
+         oid = insp.get_table_oid(table_name, schema)
+         self.assert_(isinstance(oid, (int, long)))
+ 
+diff -r 08714c55e5d7 -r e53c0b36c8e7 test/orm/_fixtures.py
+--- a/test/orm/_fixtures.py	Tue Apr 03 10:34:48 2012 -0400
++++ b/test/orm/_fixtures.py	Wed Apr 04 19:08:05 2012 -0400
+@@ -2,7 +2,8 @@
+ from sqlalchemy import util
+ from test.lib.schema import Table
+ from test.lib.schema import Column
+-from sqlalchemy.orm import attributes
++from sqlalchemy.orm import attributes, mapper, relationship, \
++    backref, configure_mappers
+ from test.lib import fixtures
+ 
+ __all__ = ()
+@@ -49,6 +50,48 @@
+             pass
+ 
+     @classmethod
++    def _setup_stock_mapping(cls):
++        Node, composite_pk_table, users, Keyword, items, Dingaling, \
++            order_items, item_keywords, Item, User, dingalings, \
++            Address, keywords, CompositePk, nodes, Order, orders, \
++            addresses = cls.classes.Node, \
++            cls.tables.composite_pk_table, cls.tables.users, \
++            cls.classes.Keyword, cls.tables.items, \
++            cls.classes.Dingaling, cls.tables.order_items, \
++            cls.tables.item_keywords, cls.classes.Item, \
++            cls.classes.User, cls.tables.dingalings, \
++            cls.classes.Address, cls.tables.keywords, \
++            cls.classes.CompositePk, cls.tables.nodes, \
++            cls.classes.Order, cls.tables.orders, cls.tables.addresses
++
++        mapper(User, users, properties={
++            'addresses':relationship(Address, backref='user', order_by=addresses.c.id),
++            'orders':relationship(Order, backref='user', order_by=orders.c.id), # o2m, m2o
++        })
++        mapper(Address, addresses, properties={
++            'dingaling':relationship(Dingaling, uselist=False, backref="address")  #o2o
++        })
++        mapper(Dingaling, dingalings)
++        mapper(Order, orders, properties={
++            'items':relationship(Item, secondary=order_items, order_by=items.c.id),  #m2m
++            'address':relationship(Address),  # m2o
++        })
++        mapper(Item, items, properties={
++            'keywords':relationship(Keyword, secondary=item_keywords) #m2m
++        })
++        mapper(Keyword, keywords)
++
++        mapper(Node, nodes, properties={
++            'children':relationship(Node, 
++                backref=backref('parent', remote_side=[nodes.c.id])
++            )
++        })
++
++        mapper(CompositePk, composite_pk_table)
++
++        configure_mappers()
++
++    @classmethod
+     def define_tables(cls, metadata):
+         Table('users', metadata,
+               Column('id', Integer, primary_key=True, test_needs_autoincrement=True),
+diff -r 08714c55e5d7 -r e53c0b36c8e7 test/orm/test_backref_mutations.py
+--- a/test/orm/test_backref_mutations.py	Tue Apr 03 10:34:48 2012 -0400
++++ b/test/orm/test_backref_mutations.py	Wed Apr 04 19:08:05 2012 -0400
+@@ -551,7 +551,7 @@
+         # list is still here.
+         eq_(
+             set(attributes.instance_state(i1).
+-                pending['keywords'].added_items),
++                _pending_mutations['keywords'].added_items),
+             set([k2])
+         )
+         # because autoflush is off, k2 is still
+@@ -564,7 +564,7 @@
+         # the pending collection was removed
+         assert 'keywords' not in attributes.\
+                                 instance_state(i1).\
+-                                pending
++                                _pending_mutations
+ 
+     def test_duplicate_adds(self):
+         Item, Keyword = (self.classes.Item, self.classes.Keyword)
+diff -r 08714c55e5d7 -r e53c0b36c8e7 test/orm/test_inspect.py
+--- /dev/null	Thu Jan 01 00:00:00 1970 +0000
++++ b/test/orm/test_inspect.py	Wed Apr 04 19:08:05 2012 -0400
+@@ -0,0 +1,290 @@
++"""test the inspection registry system."""
++
++from test.lib.testing import eq_, assert_raises, is_
++from sqlalchemy import exc, util
++from sqlalchemy import inspect
++from test.orm import _fixtures
++from sqlalchemy.orm import class_mapper, synonym, Session
++from sqlalchemy.orm.attributes import instance_state, NO_VALUE
++from test.lib import testing
++
++class TestORMInspection(_fixtures.FixtureTest):
++    @classmethod
++    def setup_mappers(cls):
++        cls._setup_stock_mapping()
++        inspect(cls.classes.User).add_property(
++            "name_syn",synonym("name")
++        )
++
++    def test_class_mapper(self):
++        User = self.classes.User
++
++        assert inspect(User) is class_mapper(User)
++
++    def test_instance_state(self):
++        User = self.classes.User
++        u1 = User()
++
++        assert inspect(u1) is instance_state(u1)
++
++    def test_column_collection_iterate(self):
++        User = self.classes.User
++        user_table = self.tables.users
++        insp = inspect(User)
++        eq_(
++            list(insp.columns),
++            [user_table.c.id, user_table.c.name]
++        )
++        is_(
++            insp.columns.id, user_table.c.id
++        )
++
++    def test_primary_key(self):
++        User = self.classes.User
++        user_table = self.tables.users
++        insp = inspect(User)
++        eq_(insp.primary_key, 
++            (user_table.c.id,)
++        )
++
++    def test_local_table(self):
++        User = self.classes.User
++        user_table = self.tables.users
++        insp = inspect(User)
++        is_(insp.local_table, user_table)
++
++    def test_property(self):
++        User = self.classes.User
++        user_table = self.tables.users
++        insp = inspect(User)
++        is_(insp.attr.id, class_mapper(User).get_property('id'))
++
++    def test_col_property(self):
++        User = self.classes.User
++        user_table = self.tables.users
++        insp = inspect(User)
++        id_prop = insp.attr.id
++
++        eq_(id_prop.columns, [user_table.c.id])
++        is_(id_prop.expression, user_table.c.id)
++
++        assert not hasattr(id_prop, 'mapper')
++
++    def test_attr_keys(self):
++        User = self.classes.User
++        insp = inspect(User)
++        eq_(
++            set(insp.attr.keys()), 
++            set(['addresses', 'orders', 'id', 'name', 'name_syn'])
++        )
++
++    def test_col_filter(self):
++        User = self.classes.User
++        insp = inspect(User)
++        eq_(
++            list(insp.column_attrs),
++            [insp.get_property('id'), insp.get_property('name')]
++        )
++        eq_(
++            insp.column_attrs.keys(),
++            ['id', 'name']
++        )
++        is_(
++            insp.column_attrs.id,
++            User.id.property
++        )
++
++    def test_synonym_filter(self):
++        User = self.classes.User
++        syn = inspect(User).synonyms
++
++        eq_(
++            list(syn.keys()), ['name_syn']
++        )
++        is_(syn.name_syn, User.name_syn.original_property)
++        eq_(dict(syn), {
++            "name_syn":User.name_syn.original_property
++        })
++
++    def test_relationship_filter(self):
++        User = self.classes.User
++        rel = inspect(User).relationships
++
++        eq_(
++            rel.addresses,
++            User.addresses.property
++        )
++        eq_(
++            set(rel.keys()), 
++            set(['orders', 'addresses'])
++        )
++
++    def test_insp_prop(self):
++        User = self.classes.User
++        prop = inspect(User.addresses)
++        is_(prop, User.addresses.property)
++
++    def test_rel_accessors(self):
++        User = self.classes.User
++        Address = self.classes.Address
++        prop = inspect(User.addresses)
++        is_(prop.parent, class_mapper(User))
++        is_(prop.mapper, class_mapper(Address))
++
++        assert not hasattr(prop, 'columns')
++        assert not hasattr(prop, 'expression')
++
++    def test_instance_state(self):
++        User = self.classes.User
++        u1 = User()
++        insp = inspect(u1)
++        is_(insp, instance_state(u1))
++
++    def test_instance_state_attr(self):
++        User = self.classes.User
++        u1 = User(name='ed')
++        insp = inspect(u1)
++
++        eq_(
++            set(insp.attr.keys()),
++            set(['id', 'name', 'name_syn', 'addresses', 'orders'])
++        )
++        eq_(
++            insp.attr.name.value,
++            'ed'
++        )
++        eq_(
++            insp.attr.name.loaded_value,
++            'ed'
++        )
++
++    def test_instance_state_attr_passive_value_scalar(self):
++        User = self.classes.User
++        u1 = User(name='ed')
++        insp = inspect(u1)
++        # value was not set, NO_VALUE
++        eq_(
++            insp.attr.id.loaded_value,
++            NO_VALUE
++        )
++        # regular accessor sets it
++        eq_(
++            insp.attr.id.value,
++            None
++        )
++        # now the None is there
++        eq_(
++            insp.attr.id.loaded_value,
++            None
++        )
++
++    def test_instance_state_attr_passive_value_collection(self):
++        User = self.classes.User
++        u1 = User(name='ed')
++        insp = inspect(u1)
++        # value was not set, NO_VALUE
++        eq_(
++            insp.attr.addresses.loaded_value,
++            NO_VALUE
++        )
++        # regular accessor sets it
++        eq_(
++            insp.attr.addresses.value,
++            []
++        )
++        # now the None is there
++        eq_(
++            insp.attr.addresses.loaded_value,
++            []
++        )
++
++    def test_instance_state_attr_hist(self):
++        User = self.classes.User
++        u1 = User(name='ed')
++        insp = inspect(u1)
++        hist = insp.attr.addresses.history
++        eq_(
++            hist.unchanged, None
++        )
++        u1.addresses
++        hist = insp.attr.addresses.history
++        eq_(
++            hist.unchanged, []
++        )
++
++    def test_instance_state_ident_transient(self):
++        User = self.classes.User
++        u1 = User(name='ed')
++        insp = inspect(u1)
++        is_(insp.identity, None)
++
++    def test_instance_state_ident_persistent(self):
++        User = self.classes.User
++        u1 = User(name='ed')
++        s = Session(testing.db)
++        s.add(u1)
++        s.flush()
++        insp = inspect(u1)
++        eq_(insp.identity, (u1.id,))
++        is_(s.query(User).get(insp.identity), u1)
++
++    def test_identity_key(self):
++        User = self.classes.User
++        u1 = User(name='ed')
++        s = Session(testing.db)
++        s.add(u1)
++        s.flush()
++        insp = inspect(u1)
++        eq_(
++            insp.identity_key,
++            (User, (11, ))
++        )
++
++    def test_persistence_states(self):
++        User = self.classes.User
++        u1 = User(name='ed')
++        insp = inspect(u1)
++
++        eq_(
++            (insp.transient, insp.pending,
++            insp.persistent, insp.detached),
++            (True, False, False, False)
++        )
++        s = Session(testing.db)
++        s.add(u1)
++
++        eq_(
++            (insp.transient, insp.pending,
++            insp.persistent, insp.detached),
++            (False, True, False, False)
++        )
++
++        s.flush()
++        eq_(
++            (insp.transient, insp.pending,
++            insp.persistent, insp.detached),
++            (False, False, True, False)
++        )
++        s.expunge(u1)
++        eq_(
++            (insp.transient, insp.pending,
++            insp.persistent, insp.detached),
++            (False, False, False, True)
++        )
++
++    def test_session_accessor(self):
++        User = self.classes.User
++        u1 = User(name='ed')
++        insp = inspect(u1)
++
++        is_(insp.session, None)
++        s = Session()
++        s.add(u1)
++        is_(insp.session, s)
++
++    def test_object_accessor(self):
++        User = self.classes.User
++        u1 = User(name='ed')
++        insp = inspect(u1)
++        is_(insp.object, u1)
++
+diff -r 08714c55e5d7 -r e53c0b36c8e7 test/orm/test_mapper.py
+--- a/test/orm/test_mapper.py	Tue Apr 03 10:34:48 2012 -0400
++++ b/test/orm/test_mapper.py	Wed Apr 04 19:08:05 2012 -0400
+@@ -87,14 +87,6 @@
+ 
+ 
+ 
+-    def test_prop_accessor(self):
+-        users, User = self.tables.users, self.classes.User
+-
+-        mapper(User, users)
+-        assert_raises(NotImplementedError,
+-                          getattr, sa.orm.class_mapper(User), 'properties')
+-
+-
+     def test_friendly_attribute_str_on_uncompiled_boom(self):
+         User, users = self.classes.User, self.tables.users
+ 
+diff -r 08714c55e5d7 -r e53c0b36c8e7 test/orm/test_query.py
+--- a/test/orm/test_query.py	Tue Apr 03 10:34:48 2012 -0400
++++ b/test/orm/test_query.py	Wed Apr 04 19:08:05 2012 -0400
+@@ -29,45 +29,7 @@
+ 
+     @classmethod
+     def setup_mappers(cls):
+-        Node, composite_pk_table, users, Keyword, items, Dingaling, \
+-            order_items, item_keywords, Item, User, dingalings, \
+-            Address, keywords, CompositePk, nodes, Order, orders, \
+-            addresses = cls.classes.Node, \
+-            cls.tables.composite_pk_table, cls.tables.users, \
+-            cls.classes.Keyword, cls.tables.items, \
+-            cls.classes.Dingaling, cls.tables.order_items, \
+-            cls.tables.item_keywords, cls.classes.Item, \
+-            cls.classes.User, cls.tables.dingalings, \
+-            cls.classes.Address, cls.tables.keywords, \
+-            cls.classes.CompositePk, cls.tables.nodes, \
+-            cls.classes.Order, cls.tables.orders, cls.tables.addresses
+-
+-        mapper(User, users, properties={
+-            'addresses':relationship(Address, backref='user', order_by=addresses.c.id),
+-            'orders':relationship(Order, backref='user', order_by=orders.c.id), # o2m, m2o
+-        })
+-        mapper(Address, addresses, properties={
+-            'dingaling':relationship(Dingaling, uselist=False, backref="address")  #o2o
+-        })
+-        mapper(Dingaling, dingalings)
+-        mapper(Order, orders, properties={
+-            'items':relationship(Item, secondary=order_items, order_by=items.c.id),  #m2m
+-            'address':relationship(Address),  # m2o
+-        })
+-        mapper(Item, items, properties={
+-            'keywords':relationship(Keyword, secondary=item_keywords) #m2m
+-        })
+-        mapper(Keyword, keywords)
+-
+-        mapper(Node, nodes, properties={
+-            'children':relationship(Node, 
+-                backref=backref('parent', remote_side=[nodes.c.id])
+-            )
+-        })
+-
+-        mapper(CompositePk, composite_pk_table)
+-
+-        configure_mappers()
++        cls._setup_stock_mapping()
+ 
+ class MiscTest(QueryTest):
+     run_create_tables = None
+diff -r 08714c55e5d7 -r e53c0b36c8e7 test/orm/test_session.py
+--- a/test/orm/test_session.py	Tue Apr 03 10:34:48 2012 -0400
++++ b/test/orm/test_session.py	Wed Apr 04 19:08:05 2012 -0400
+@@ -1158,7 +1158,7 @@
+         for obj in objs:
+             state = attributes.instance_state(obj)
+             sess.identity_map.discard(state)
+-            state.dispose()
++            state._dispose()
+ 
+     def _test_session(self, **kwargs):
+         global sess

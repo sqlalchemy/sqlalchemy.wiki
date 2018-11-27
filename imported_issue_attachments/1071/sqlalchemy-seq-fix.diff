@@ -1,0 +1,12 @@
+diff -r 63eb338807a3 lib/sqlalchemy/dialects/postgresql/base.py
+--- a/lib/sqlalchemy/dialects/postgresql/base.py	Tue Apr 06 12:32:51 2010 -0400
++++ b/lib/sqlalchemy/dialects/postgresql/base.py	Tue Apr 06 17:21:32 2010 -0500
+@@ -870,7 +870,7 @@
+         SQL_COLS = """
+             SELECT a.attname,
+               pg_catalog.format_type(a.atttypid, a.atttypmod),
+-              (SELECT substring(d.adsrc for 128) FROM pg_catalog.pg_attrdef d
++              (SELECT substring(pg_catalog.pg_get_expr(d.adbin, d.adrelid) for 128) FROM pg_catalog.pg_attrdef d
+                WHERE d.adrelid = a.attrelid AND d.adnum = a.attnum AND a.atthasdef)
+               AS DEFAULT,
+               a.attnotnull, a.attnum, a.attrelid as table_oid

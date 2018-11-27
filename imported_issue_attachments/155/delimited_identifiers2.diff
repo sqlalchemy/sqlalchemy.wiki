@@ -1,0 +1,286 @@
+Index: lib/sqlalchemy/ansisql.py
+===================================================================
+--- lib/sqlalchemy/ansisql.py	(revision 1766)
++++ lib/sqlalchemy/ansisql.py	(working copy)
+@@ -170,20 +170,19 @@
+             # for this column which is used to translate result set values
+             self.typemap.setdefault(column.name.lower(), column.type)
+         if column.table is None or not column.table.named_with_column():
+-            self.strings[column] = column.name
++            self.strings[column] = self._prepare_identifier(column)
+         else:
+             if column.table.oid_column is column:
+                 n = self.dialect.oid_column_name()
+                 if n is not None:
+-                    self.strings[column] = "%s.%s" % (column.table.name, n)
++                    self.strings[column] = "%s.%s" % (self._prepare_identifier(column.table), n)
+                 elif len(column.table.primary_key) != 0:
+-                    self.strings[column] = "%s.%s" % (column.table.name, column.table.primary_key[0].name)
++                    self.strings[column] = "%s.%s" % (self._prepare_identifier(column.table), column.table.primary_key[0].name)
+                 else:
+                     self.strings[column] = None
+             else:
+-                self.strings[column] = "%s.%s" % (column.table.name, column.name)
++                self.strings[column] = "%s.%s" % (self._prepare_identifier(column.table), self._prepare_identifier(column))
+ 
+-
+     def visit_fromclause(self, fromclause):
+         self.froms[fromclause] = fromclause.from_name
+ 
+@@ -424,7 +423,7 @@
+             return " OFFSET " + str(select.offset)
+ 
+     def visit_table(self, table):
+-        self.froms[table] = table.fullname
++        self.froms[table] = self._prepare_identifier(table)
+         self.strings[table] = ""
+ 
+     def visit_join(self, join):
+@@ -498,7 +497,7 @@
+                 else:
+                     return self.get_str(p)
+ 
+-        text = ("INSERT INTO " + insert_stmt.table.fullname + " (" + string.join([c[0].name for c in colparams], ', ') + ")" +
++        text = ("INSERT INTO " + self._prepare_identifier(insert_stmt.table) + " (" + string.join([self._prepare_identifier(c[0]) for c in colparams], ', ') + ")" +
+          " VALUES (" + string.join([create_param(c[1]) for c in colparams], ', ') + ")")
+ 
+         self.strings[insert_stmt] = text
+@@ -529,7 +528,7 @@
+                 else:
+                     return self.get_str(p)
+                 
+-        text = "UPDATE " + update_stmt.table.fullname + " SET " + string.join(["%s=%s" % (c[0].name, create_param(c[1])) for c in colparams], ', ')
++        text = "UPDATE " + self._prepare_identifier(update_stmt.table) + " SET " + string.join(["%s=%s" % (self._prepare_identifier(c[0]), create_param(c[1])) for c in colparams], ', ')
+         
+         if update_stmt.whereclause:
+             text += " WHERE " + self.get_str(update_stmt.whereclause)
+@@ -593,13 +592,25 @@
+         return values
+ 
+     def visit_delete(self, delete_stmt):
+-        text = "DELETE FROM " + delete_stmt.table.fullname
++        text = "DELETE FROM " + self._prepare_identifier(delete_stmt.table)
+         
+         if delete_stmt.whereclause:
+             text += " WHERE " + self.get_str(delete_stmt.whereclause)
+          
+         self.strings[delete_stmt] = text
+         
++    def _quote_identifier(self, value):
++        return '"' + value.replace('"', '""') + '"'
++    
++    def _prepare_identifier(self, obj):
++        names = [obj.name]
++        if 'schema' in dir(obj) and obj.schema:
++            names.insert(0, obj.schema)
++        if 'quote' in dir(obj) and obj.quote:
++            for x in names:
++                x = self._quote_identifier(x)
++        return ".".join(names)
++
+     def __str__(self):
+         return self.get_str(self.statement)
+ 
+@@ -619,7 +630,7 @@
+         if self.checkfirst and self.engine.dialect.has_table(self.connection, table.name):
+             return
+             
+-        self.append("\nCREATE TABLE " + table.fullname + " (")
++        self.append("\nCREATE TABLE " + self._prepare_identifier(table) + " (")
+         
+         separator = "\n"
+         
+@@ -669,9 +680,9 @@
+         if constraint.name is not None:
+             self.append("CONSTRAINT %s " % constraint.name)
+         self.append("FOREIGN KEY(%s) REFERENCES %s (%s)" % (
+-            string.join([f.parent.name for f in constraint.elements], ', '),
+-            list(constraint.elements)[0].column.table.fullname,
+-            string.join([f.column.name for f in constraint.elements], ', ')
++            string.join([self._prepare_identifier(f.parent) for f in constraint.elements], ', '),
++            self._prepare_identifier(list(constraint.elements)[0].column.table),
++            string.join([self._prepare_identifier(f.column) for f in constraint.elements], ', ')
+         ))
+         if constraint.ondelete is not None:
+             self.append(" ON DELETE %s" % constraint.ondelete)
+@@ -686,11 +697,22 @@
+         if index.unique:
+             self.append('UNIQUE ')
+         self.append('INDEX %s ON %s (%s)' \
+-                    % (index.name, index.table.fullname,
+-                       string.join([c.name for c in index.columns], ', ')))
++                    % (index.name, self._prepare_identifier(index.table),
++                       string.join([self._prepare_identifier(c) for c in index.columns], ', ')))
+         self.execute()
+         
++    def _quote_identifier(self, value):
++        return '"' + value.replace('"', '""') + '"'
+     
++    def _prepare_identifier(self, obj):
++        names = [obj.name]
++        if 'schema' in dir(obj) and obj.schema:
++            names.insert(0, obj.schema)
++        if 'quote' in dir(obj) and obj.quote:
++            for x in names:
++                x = self._quote_identifier(x)
++        return ".".join(names)
++    
+ class ANSISchemaDropper(engine.SchemaIterator):
+     def __init__(self, engine, proxy, connection=None, checkfirst=False, **params):
+         super(ANSISchemaDropper, self).__init__(engine, proxy, **params)
+@@ -706,9 +728,20 @@
+         # no need to drop them individually
+         if self.checkfirst and not self.engine.dialect.has_table(self.connection, table.name):
+             return
+-        self.append("\nDROP TABLE " + table.fullname)
++        self.append("\nDROP TABLE " + self._prepare_identifier(table))
+         self.execute()
+ 
++    def _quote_identifier(self, value):
++        return '"' + value.replace('"', '""') + '"'
++    
++    def _prepare_identifier(self, obj):
++        names = [obj.name]
++        if 'schema' in dir(obj) and obj.schema:
++            names.insert(0, obj.schema)
++        if 'quote' in dir(obj) and obj.quote:
++            for x in names:
++                x = self._quote_identifier(x)
++        return ".".join(names)
+ 
+ class ANSIDefaultRunner(engine.DefaultRunner):
+     pass
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 1766)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -510,7 +510,8 @@
+         if column.table is not None and self.tablealiases.has_key(column.table):
+             self.strings[column] = \
+                 self.strings[self.tablealiases[column.table].corresponding_column(column)]
+-
++    def _quote_identifier(self, value):
++        return '[' + value + ']'
+         
+ class MSSQLSchemaGenerator(ansisql.ANSISchemaGenerator):
+     def get_column_specification(self, column, **kwargs):
+@@ -532,13 +533,15 @@
+                 colspec += " DEFAULT " + default
+         
+         return colspec
++    def _quote_identifier(self, value):
++        return '[' + value + ']'
+ 
+-
+ class MSSQLSchemaDropper(ansisql.ANSISchemaDropper):
+     def visit_index(self, index):
+         self.append("\nDROP INDEX " + index.table.name + "." + index.name)
+         self.execute()
+-
++    def _quote_identifier(self, value):
++        return '[' + value + ']'
+ class MSSQLDefaultRunner(ansisql.ANSIDefaultRunner):
+     pass
+ 
+Index: lib/sqlalchemy/databases/mysql.py
+===================================================================
+--- lib/sqlalchemy/databases/mysql.py	(revision 1766)
++++ lib/sqlalchemy/databases/mysql.py	(working copy)
+@@ -412,7 +412,10 @@
+                 text += " \n LIMIT 18446744073709551615"
+             text += " OFFSET " + str(select.offset)
+         return text
+-        
++
++    def _quote_identifier(self, value):
++        return '`' + value + '`'
++
+ class MySQLSchemaGenerator(ansisql.ANSISchemaGenerator):
+     def get_column_specification(self, column, override_pk=False, first_pk=False):
+         colspec = column.name + " " + column.type.engine_impl(self.engine).get_col_spec()
+@@ -433,10 +436,16 @@
+             return " TYPE=%s" % mysql_engine
+         else:
+             return ""
++
++    def _quote_identifier(self, value):
++        return '`' + value + '`'
+ 
+ class MySQLSchemaDropper(ansisql.ANSISchemaDropper):
+     def visit_index(self, index):
+         self.append("\nDROP INDEX " + index.name + " ON " + index.table.name)
+         self.execute()
++
++    def _quote_identifier(self, value):
++        return '`' + value + '`'
+ 
+ dialect = MySQLDialect
+Index: lib/sqlalchemy/databases/sqlite.py
+===================================================================
+--- lib/sqlalchemy/databases/sqlite.py	(revision 1766)
++++ lib/sqlalchemy/databases/sqlite.py	(working copy)
+@@ -273,6 +273,12 @@
+             return '||'
+         else:
+             return ansisql.ANSICompiler.binary_operator_string(self, binary)
++    def _prepare_identifier(self, obj):
++        #sqlite doesn't support schemas
++        name = obj.name
++        if 'quote' in dir(obj) and obj.quote:
++            name = self._quote_identifier(name)
++        return name
+ 
+ class SQLiteSchemaGenerator(ansisql.ANSISchemaGenerator):
+     def get_column_specification(self, column, **kwargs):
+@@ -284,6 +290,12 @@
+         if not column.nullable:
+             colspec += " NOT NULL"
+         return colspec
++    def _prepare_identifier(self, obj):
++        #sqlite doesn't support schemas
++        name = obj.name
++        if 'quote' in dir(obj) and obj.quote:
++            name = self._quote_identifier(name)
++        return name
+ 
+     # this doesnt seem to be needed, although i suspect older versions of sqlite might still
+     # not directly support composite primary keys
+Index: lib/sqlalchemy/schema.py
+===================================================================
+--- lib/sqlalchemy/schema.py	(revision 1766)
++++ lib/sqlalchemy/schema.py	(working copy)
+@@ -142,6 +142,9 @@
+         
+         owner=None : optional owning user of this table.  useful for databases such as Oracle to aid in table
+         reflection.
++        
++        quote=False : indicates that the Table and Namespace identifier must be properly escaped and quoted before being sent 
++        to the database.
+         """
+         super(Table, self).__init__(name)
+         self._metadata = metadata
+@@ -155,6 +158,7 @@
+         else:
+             self.fullname = self.name
+         self.owner = kwargs.pop('owner', None)
++        self.quote = kwargs.pop('quote', False)
+         self.kwargs = kwargs
+ 
+     def _set_primary_key(self, pk):
+@@ -322,6 +326,8 @@
+         specify the same index name will all be included in the index, in the
+         order of their creation.
+ 
++        quote=False : indicates that the Column identifier must be properly escaped and quoted before being sent 
++        to the database.
+         """
+         name = str(name) # in case of incoming unicode
+         super(Column, self).__init__(name, None, type)
+@@ -333,6 +339,7 @@
+         self.default = kwargs.pop('default', None)
+         self.index = kwargs.pop('index', None)
+         self.unique = kwargs.pop('unique', None)
++        self.quote = kwargs.pop('quote', False)
+         self.onupdate = kwargs.pop('onupdate', None)
+         if self.index is not None and self.unique is not None:
+             raise exceptions.ArgumentError("Column may not define both index and unique")

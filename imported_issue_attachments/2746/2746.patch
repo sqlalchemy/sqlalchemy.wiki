@@ -1,0 +1,103 @@
+diff --git a/lib/sqlalchemy/sql/expression.py b/lib/sqlalchemy/sql/expression.py
+index 3f9aef2..ca022bf 100644
+--- a/lib/sqlalchemy/sql/expression.py
++++ b/lib/sqlalchemy/sql/expression.py
+@@ -5170,6 +5170,7 @@ class Select(HasPrefixes, SelectBase):
+     _from_cloned = None
+     _correlate = ()
+     _correlate_except = ()
++    _correlate_except_froms = False
+     _memoized_property = SelectBase._memoized_property
+ 
+     def __init__(self,
+@@ -5290,24 +5291,31 @@ class Select(HasPrefixes, SelectBase):
+             # using a list to maintain ordering
+             froms = [f for f in froms if f not in toremove]
+ 
+-        if not asfrom:
+-            if self._correlate:
++        if self._correlate:
++            to_correlate = [c for (c, f) in self._correlate if f or not asfrom]
++
++            if to_correlate:
+                 froms = [
+                     f for f in froms if f not in
+                     _cloned_intersection(
+                         _cloned_intersection(froms, existing_froms or ()),
+-                        self._correlate
+-                    )
+-                ]
+-            if self._correlate_except:
+-                froms = [
+-                    f for f in froms if f in
+-                    _cloned_intersection(
+-                        froms,
+-                        self._correlate_except
++                        to_correlate
+                     )
+                 ]
+ 
++        if self._correlate_except and (
++                not asfrom or self._correlate_except_froms
++            ):
++
++            froms = [
++                f for f in froms if f in
++                _cloned_intersection(
++                    froms,
++                    self._correlate_except
++                )
++            ]
++
++        if not asfrom:
+             if self._auto_correlate and existing_froms and len(froms) > 1:
+                 froms = [
+                     f for f in froms if f not in
+@@ -5428,7 +5436,7 @@ class Select(HasPrefixes, SelectBase):
+         # RelationshipProperty.Comparator._criterion_exists() does
+         # this). Also keep _correlate liberally open with it's previous
+         # contents, as this set is used for matching, not rendering.
+-        self._correlate = set(clone(f) for f in
++        self._correlate = set((clone(f), flag) for (f, flag) in
+                               self._correlate).union(self._correlate)
+ 
+         # 4. clone other things.   The difficulty here is that Column
+@@ -5663,7 +5671,7 @@ class Select(HasPrefixes, SelectBase):
+         self.append_from(fromclause)
+ 
+     @_generative
+-    def correlate(self, *fromclauses):
++    def correlate(self, *fromclauses, **kw):
+         """return a new select() construct which will correlate the given FROM
+         clauses to that of an enclosing select(), if a match is found.
+ 
+@@ -5685,15 +5693,17 @@ class Select(HasPrefixes, SelectBase):
+             :ref:`correlated_subqueries`
+ 
+         """
++        froms = kw.get('froms', False)
++
+         self._auto_correlate = False
+         if fromclauses and fromclauses[0] is None:
+             self._correlate = ()
+         else:
+             self._correlate = set(self._correlate).union(
+-                    _interpret_as_from(f) for f in fromclauses)
++                    (_interpret_as_from(f), froms) for f in fromclauses)
+ 
+     @_generative
+-    def correlate_except(self, *fromclauses):
++    def correlate_except(self, *fromclauses, **kw):
+         """"Return a new select() construct which will auto-correlate
+         on FROM clauses of enclosing selectables, except for those FROM
+         clauses specified here.
+@@ -5705,6 +5715,9 @@ class Select(HasPrefixes, SelectBase):
+             :ref:`correlated_subqueries`
+ 
+         """
++        self._correlate_except_froms = self._correlate_except_froms or \
++                                        kw.get('froms', False)
++
+         self._auto_correlate = False
+         if fromclauses and fromclauses[0] is None:
+             self._correlate_except = ()

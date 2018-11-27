@@ -1,0 +1,13 @@
+Index: lib/sqlalchemy/sql.py
+===================================================================
+--- lib/sqlalchemy/sql.py	(revision 2748)
++++ lib/sqlalchemy/sql.py	(working copy)
+@@ -2775,7 +2775,7 @@
+         self.is_scalar = scalar
+         if scalar:
+             # allow corresponding_column to return None
+-            self.orig_set = []
++            self.orig_set = util.Set()
+             
+         # indicates if this select statement, as a subquery, should automatically correlate
+         # its FROM clause to that of an enclosing select, update, or delete statement.

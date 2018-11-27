@@ -1,0 +1,130 @@
+diff -r a58169a8042c lib/sqlalchemy/dialects/oracle/base.py
+--- a/lib/sqlalchemy/dialects/oracle/base.py	Thu Feb 25 10:07:59 2010 +0000
++++ b/lib/sqlalchemy/dialects/oracle/base.py	Thu Feb 25 15:38:06 2010 -0500
+@@ -218,6 +218,7 @@
+     'CLOB' : CLOB,
+     'NCLOB' : NCLOB,
+     'TIMESTAMP' : TIMESTAMP,
++    'TIMESTAMP WITH TIME ZONE': TIMESTAMP,
+     'RAW' : RAW,
+     'FLOAT' : FLOAT,
+     'DOUBLE PRECISION' : DOUBLE_PRECISION,
+@@ -228,11 +229,19 @@
+ class OracleTypeCompiler(compiler.GenericTypeCompiler):
+     # Note:
+     # Oracle DATE == DATETIME
++    # Oracle has no DATE WITH TIME ZONE, so it must be rendered as TIMESTAMP WITH TIME ZONE
++    # (version 9+)
+     # Oracle does not allow milliseconds in DATE
+     # Oracle does not support TIME columns
+-    
++
++    def visit_date(self, type_):
++        return self.visit_DATE(type_)
++          
+     def visit_datetime(self, type_):
+-        return self.visit_DATE(type_)
++        if type_.timezone and self.dialect.server_version_info[0] >= 9:
++            return self.visit_TIMESTAMP(type_) + ' WITH TIME ZONE'
++        else:
++            return self.visit_DATE(type_)
+     
+     def visit_float(self, type_):
+         return self.visit_FLOAT(type_)
+@@ -730,6 +739,8 @@
+                 coltype = NUMBER(precision, scale)
+             elif coltype=='CHAR' or coltype=='VARCHAR2':
+                 coltype = self.ischema_names.get(coltype)(length)
++            elif 'WITH TIME ZONE' in coltype:
++                coltype = TIMESTAMP(timezone=True)
+             else:
+                 coltype = re.sub(r'\(\d+\)', '', coltype)
+                 try:
+diff -r a58169a8042c lib/sqlalchemy/dialects/oracle/cx_oracle.py
+--- a/lib/sqlalchemy/dialects/oracle/cx_oracle.py	Thu Feb 25 10:07:59 2010 +0000
++++ b/lib/sqlalchemy/dialects/oracle/cx_oracle.py	Thu Feb 25 15:38:06 2010 -0500
+@@ -82,7 +82,7 @@
+ from datetime import datetime
+ import random
+ 
+-class _OracleDate(sqltypes.Date):
++class _OracleDate(sqltypes.Date):        
+     def bind_processor(self, dialect):
+         return None
+ 
+diff -r a58169a8042c test/dialect/test_oracle.py
+--- a/test/dialect/test_oracle.py	Thu Feb 25 10:07:59 2010 +0000
++++ b/test/dialect/test_oracle.py	Thu Feb 25 15:38:06 2010 -0500
+@@ -437,7 +437,7 @@
+                 dict(id=2, data="value 2"),
+                 dict(id=3, data="value 3")
+             )
+-
++            
+             eq_(t.select().where(t.c.data=='value 2').execute().fetchall(), 
+                 [(2, 'value 2                       ')]
+                 )
+@@ -728,3 +728,62 @@
+             [(1,)]
+         )
+ 
++
++class TimezoneTest(TestBase, AssertsExecutionResults):
++    """Test timezone-aware datetimes.
++
++    """
++
++    __only_on__ = 'oracle'
++
++    @classmethod
++    def setup_class(cls):
++        global tztable, notztable, metadata
++        metadata = MetaData(testing.db)
++
++        # sysdate() in Oracle returns TIMESTAMP WITH TIMEZONE
++        tztable = Table('tztable', metadata,
++            Column("id", Integer, primary_key=True),
++            Column("date", DateTime(timezone=True), onupdate=func.sysdate()),
++            Column("name", String(20)),
++        )
++        notztable = Table('notztable', metadata,
++            Column("id", Integer, primary_key=True),
++            Column("date", DateTime(timezone=False), onupdate=cast(func.sysdate(), DateTime(timezone=False))),
++            Column("name", String(20)),
++        )
++        metadata.create_all()
++    @classmethod
++    def teardown_class(cls):
++        metadata.drop_all()
++
++    def test_with_timezone(self):
++        # get a date with a tzinfo
++        somedate = testing.db.connect().scalar(func.sysdate().select())
++        tztable.insert().execute(id=1, name='row1', date=somedate)
++        c = tztable.update(tztable.c.id==1).execute(name='newname')
++        print tztable.select(tztable.c.id==1).execute().first()
++
++    def test_without_timezone(self):
++        # get a date without a tzinfo
++        somedate = datetime.datetime(2005, 10,20, 11, 52, 00)
++        notztable.insert().execute(id=1, name='row1', date=somedate)
++        c = notztable.update(notztable.c.id==1).execute(name='newname')
++        print notztable.select(tztable.c.id==1).execute().first()
++
++    def test_date_reflection(self):
++        m1 = MetaData(testing.db)
++        c1 = Column('date1', DateTime(timezone=True))
++        t1 = Table('oracle_date', m1,
++            Column('date1', DateTime(timezone=True)),
++            Column('date2', DateTime(timezone=False))
++            )
++        m1.create_all()
++        try:
++            m2 = MetaData(testing.db)
++            t2 = Table('oracle_date', m2, autoload=True)
++            assert t2.c.date1.type.timezone is True
++            assert not hasattr(t2.c.date2.type, 'timezone')
++        finally:
++            m1.drop_all()
++        
+\ No newline at end of file

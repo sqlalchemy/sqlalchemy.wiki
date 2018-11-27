@@ -1,0 +1,12 @@
+Index: lib/sqlalchemy/sql.py
+===================================================================
+--- lib/sqlalchemy/sql.py	(revision 2686)
++++ lib/sqlalchemy/sql.py	(working copy)
+@@ -2682,6 +2682,7 @@
+         self.is_compound = True
+         self.is_where = False
+         self.is_scalar = False
++        self.is_subquery = False
+ 
+         self.selects = selects
+ 

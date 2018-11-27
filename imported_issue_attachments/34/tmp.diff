@@ -1,0 +1,33 @@
+Index: doc/build/content/adv_datamapping.myt
+===================================================================
+--- doc/build/content/adv_datamapping.myt	(revision 799)
++++ doc/build/content/adv_datamapping.myt	(working copy)
+@@ -321,7 +321,7 @@
+ 
+ 
+ <&|doclib.myt:item, name="inheritance", description="Mapping a Class with Table Inheritance" &>
+-    <p>Table Inheritance indicates the pattern where two tables, in a parent-child relationship, are mapped to an inheritance chain of classes.  If a table "employees" contains additional information about managers in the table "mangaers", a corresponding object inheritance pattern would have an Employee class and a Manager class.  Loading a Mangaer object means you are joining managers to employees.  For SQLAlchemy, this pattern is just a special case of a mapper that maps against a joined relationship, and is provided via the <span class="codeline">inherits</span> keyword.
++    <p>Table Inheritance indicates the pattern where two tables, in a parent-child relationship, are mapped to an inheritance chain of classes.  If a table "employees" contains additional information about managers in the table "managers", a corresponding object inheritance pattern would have an Employee class and a Manager class.  Loading a Manager object means you are joining managers to employees.  For SQLAlchemy, this pattern is just a special case of a mapper that maps against a joined relationship, and is provided via the <span class="codeline">inherits</span> keyword.
+     <&|formatting.myt:code&>
+         class User(object):
+             """a user object."""
+Index: doc/build/content/datamapping.myt
+===================================================================
+--- doc/build/content/datamapping.myt	(revision 799)
++++ doc/build/content/datamapping.myt	(working copy)
+@@ -331,7 +331,7 @@
+             >>> a1.user is user and a2.user is user
+             True
+         </&>
+-<p>The backreference feature also works with many-to-many relationships, which are described later.  When creating a backreference, a corresponding property is placed on the child mapper.  This proeprty can be overridden with a custom property using the <span class="codeline">add_property</span> function:
++<p>The backreference feature also works with many-to-many relationships, which are described later.  When creating a backreference, a corresponding property is placed on the child mapper.  This property can be overridden with a custom property using the <span class="codeline">add_property</span> function:
+         <&|formatting.myt:code&>
+             Address.mapper = mapper(Address, addresses)
+             
+@@ -751,4 +751,4 @@
+         
+ </&>
+ 
+-</&>
+\ No newline at end of file
++</&>

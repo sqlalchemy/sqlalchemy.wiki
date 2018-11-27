@@ -1,0 +1,105 @@
+Index: test/sql/testtypes.py
+===================================================================
+--- test/sql/testtypes.py	(revision 5899)
++++ test/sql/testtypes.py	(working copy)
+@@ -381,7 +381,35 @@
+         """checks the database correctly understands the length of a unicode string"""
+         teststr = u'aaa\x1234'
+         self.assert_(testing.db.func.length(teststr).scalar() == len(teststr))
++    
++    @testing.fails_on('sqlite', 'FIXME: sqlite throws dbapi errors when getting invalid utf-8')
++    def test_ignoring_unicode_error(self):
++        """checks String(unicode_error='ignore') is passed to underneath codec.""" 
+ 
++        metadata2=MetaData(testing.db)
++   
++        unicode_table2 = Table('unicode_table2', metadata2,
++            Column('plain_varchar_no_coding_error', 
++                   String(248, convert_unicode=True, unicode_error='ignore'))
++            )
++        unicode_table2.delete().execute()
++        metadata2.create_all()
++        
++        rawdata = '\x05e9\x92\x05e9'  # \x92 is not a valid unicode
++        ignored_rawdata ='\x05e9\x05e9'
++        
++        unicode_table2.insert().execute(plain_varchar_no_coding_error=rawdata)
++
++        row = unicode_table2.select().execute().fetchone()
++        
++        x = row['plain_varchar_no_coding_error']
++
++        from binascii import hexlify
++        a = hexlify(x)
++        b = hexlify(ignored_rawdata)
++        self.assertEquals(a,b)
++    
++
+ class BinaryTest(TestBase, AssertsExecutionResults):
+     __excluded_on__ = (
+         ('mysql', '<', (4, 1, 1)),  # screwy varbinary types
+Index: lib/sqlalchemy/databases/mysql.py
+===================================================================
+--- lib/sqlalchemy/databases/mysql.py	(revision 5899)
++++ lib/sqlalchemy/databases/mysql.py	(working copy)
+@@ -927,7 +927,7 @@
+         """
+         _StringType.__init__(self, **kwargs)
+         sqltypes.String.__init__(self, length,
+-                                 kwargs.get('convert_unicode', False), kwargs.get('assert_unicode', None))
++                                 kwargs.get('convert_unicode', False), kwargs.get('assert_unicode', None), kwargs.get('unicode_error', 'strict'))
+ 
+     def get_col_spec(self):
+         if self.length:
+Index: lib/sqlalchemy/types.py
+===================================================================
+--- lib/sqlalchemy/types.py	(revision 5899)
++++ lib/sqlalchemy/types.py	(working copy)
+@@ -400,7 +400,7 @@
+ 
+     """
+ 
+-    def __init__(self, length=None, convert_unicode=False, assert_unicode=None):
++    def __init__(self, length=None, convert_unicode=False, assert_unicode=None, unicode_error='strict'):
+         """
+         Create a string-holding type.
+ 
+@@ -433,13 +433,18 @@
+ 
+           If true, will raise an :exc:`sqlalchemy.exc.InvalidRequestError`.
+ 
++        :param unicode_error: default is 'strict'. It is passed on to python codec.
++          May use 'ignore', 'replace' to ignore codec errors. 
++          See docs.python.org codecs for acceptable options.
++          
+         """
+         self.length = length
+         self.convert_unicode = convert_unicode
+         self.assert_unicode = assert_unicode
+-
++        self.unicode_error = unicode_error
++        
+     def adapt(self, impltype):
+-        return impltype(length=self.length, convert_unicode=self.convert_unicode, assert_unicode=self.assert_unicode)
++        return impltype(length=self.length, convert_unicode=self.convert_unicode, assert_unicode=self.assert_unicode, unicode_error=self.unicode_error)
+ 
+     def bind_processor(self, dialect):
+         if self.convert_unicode or dialect.convert_unicode:
+@@ -449,7 +454,7 @@
+                 assert_unicode = self.assert_unicode
+             def process(value):
+                 if isinstance(value, unicode):
+-                    return value.encode(dialect.encoding)
++                    return value.encode(dialect.encoding, self.unicode_error)
+                 elif assert_unicode and not isinstance(value, (unicode, NoneType)):
+                     if assert_unicode == 'warn':
+                         util.warn("Unicode type received non-unicode bind "
+@@ -467,7 +472,7 @@
+         if self.convert_unicode or dialect.convert_unicode:
+             def process(value):
+                 if value is not None and not isinstance(value, unicode):
+-                    return value.decode(dialect.encoding)
++                    return value.decode(dialect.encoding, self.unicode_error)
+                 else:
+                     return value
+             return process

@@ -1,0 +1,55 @@
+From 68b97bf6360b90c39c95fcf3c6e0b5658c0f754e Mon Sep 17 00:00:00 2001
+From: Gabriel <g2p.code@gmail.com>
+Date: Mon, 31 Aug 2009 09:50:54 +0200
+Subject: [PATCH 3/5] Get rid of the get_col_spec indirection for SchemaDefinedType
+
+---
+ lib/sqlalchemy/dialects/postgresql/base.py |    6 +-----
+ lib/sqlalchemy/types.py                    |    7 -------
+ 2 files changed, 1 insertions(+), 12 deletions(-)
+
+diff --git a/lib/sqlalchemy/dialects/postgresql/base.py b/lib/sqlalchemy/dialects/postgresql/base.py
+index 4c0f1f0..7b1576c 100644
+--- a/lib/sqlalchemy/dialects/postgresql/base.py
++++ b/lib/sqlalchemy/dialects/postgresql/base.py
+@@ -236,10 +236,6 @@ class PGEnum(sqltypes.SchemaDefinedType):
+     def values(self):
+         return self.__values
+ 
+-    def get_col_spec(self, dialect):
+-        # Or return a Clause (can TypeCompiler handle it?) and need no dialect
+-        return self.quoted_name(dialect)
+-
+     def create_statement(self, dialect):
+         quoted_name = self.quoted_name(dialect)
+         # XXX Crappy quoting, but how do I property quote a string literal?
+@@ -502,7 +498,7 @@ class PGTypeCompiler(compiler.GenericTypeCompiler):
+         return self.process(type_.item_type) + '[]'
+ 
+     def visit_enum(self, type_):
+-        return type_.get_col_spec(self.dialect)
++        return type_.quoted_name(self.dialect)
+ 
+ 
+ class PGIdentifierPreparer(compiler.IdentifierPreparer):
+diff --git a/lib/sqlalchemy/types.py b/lib/sqlalchemy/types.py
+index 2250e8c..f86798b 100644
+--- a/lib/sqlalchemy/types.py
++++ b/lib/sqlalchemy/types.py
+@@ -201,13 +201,6 @@ class SchemaDefinedType(TypeEngine):
+             self.add_to_schema(metadata)
+         super(SchemaDefinedType, self).__init__(**kw)
+ 
+-    def get_col_spec(self, dialect):
+-        """The type name, as used in a column definition.
+-        """
+-
+-        # XXX Can we return a clause and avoid the dialect param?
+-        raise NotImplementedError(get_col_spec.__name__)
+-
+     def create_statement(self, dialect):
+         """The DDL statement (a sqlalchemy.schema.DDL) that creates this type.
+         """
+-- 
+1.6.4.183.g04423
+

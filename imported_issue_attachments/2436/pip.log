@@ -1,0 +1,766 @@
+------------------------------------------------------------
+C:\Python25-x64\Scripts\pip-script.py run on 03/15/12 11:33:32
+Downloading/unpacking sqlalchemy
+  Getting page http://pypi.python.org/simple/sqlalchemy
+  URLs to search for versions for sqlalchemy:
+  * http://pypi.python.org/simple/sqlalchemy/
+  Getting page http://pypi.python.org/simple/sqlalchemy/
+  Getting page http://www.sqlalchemy.org
+  Analyzing links from page http://pypi.python.org/simple/SQLAlchemy/
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.3.7.tar.gz#md5=f3314698a270e8fc6a69fe95e98cf34e (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.3.7
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.2.4.tar.gz#md5=08b02a5c4e39e6ed494c5cff760da978 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.2.4
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.4.4.zip#md5=4b1d072f6493421088126e451bd8cb6e (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.4.4
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.3.11.tar.gz#md5=4b8c0921de350343814ed7ed50499578 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.3.11
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.4.0beta6.tar.gz#md5=a5b1d1345d9b3ddd50fa997d202efac4 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.4.0beta6
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.5.7.tar.gz#md5=857769f0739dcfc48466f96361e83421 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.5.7
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.2.0.tar.gz#md5=6aff5da3003d171280e889d690486128 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.2.0
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.3.2.tar.gz#md5=bff15c1a9bc32072dcd9742a1206d2e2 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.3.2
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.1.7.tar.gz#md5=1c9c0124ad057c9fbcf8c4e16ecae960 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.1.7
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.5.0beta1.tar.gz#md5=ebcabad52dd1c21fcd91b0e409cf63e3 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.5.0beta1
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.2.7.tar.gz#md5=d1c4e9f4c512d6d68e3e453f10df896e (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.2.7
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.6.7.tar.gz#md5=e87e91440d3e4f3a62c477295e1547d1 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.6.7
+    Skipping link http://pypi.python.org/packages/2.4/S/SQLAlchemy/SQLAlchemy-0.1.3-py2.4.egg#md5=0e0a074a8afad39511b422e7cfede6d9 (from http://pypi.python.org/simple/SQLAlchemy/); unknown archive format: .egg
+    Skipping link http://pypi.python.org/packages/2.4/S/SQLAlchemy/SQLAlchemy-0.1.2-py2.4.egg#md5=74862475a8366f74ccca6ca1ce9b0c99 (from http://pypi.python.org/simple/SQLAlchemy/); unknown archive format: .egg
+    Skipping link http://pypi.python.org/packages/2.4/S/SQLAlchemy/SQLAlchemy-0.1.1-py2.4.egg#md5=d88344c2a5628cc05d8d70ac5ddbe8ee (from http://pypi.python.org/simple/SQLAlchemy/); unknown archive format: .egg
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.4.0beta3.tar.gz#md5=2ba22b38ebf88293e1db55e49635a379 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.4.0beta3
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.4.6.tar.gz#md5=3d1e737bb408de25b2fadb19a736b40e (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.4.6
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.5.0rc4.tar.gz#md5=f931e6d0de35b4c63b04d4daa6a4910c (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.5.0rc4
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.4.4.tar.gz#md5=ff8ec0cfda50563575f1cfaa07764554 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.4.4
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.1.2.tar.gz#md5=ed9915ef36053cb30a634641d1757679 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.1.2
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.1.1.tar.gz#md5=3c5de520f25e12ed84f216da8b28a8ed (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.1.1
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.4.1.tar.gz#md5=be6fe319806141d577f8ab02f90870a2 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.4.1
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.1.0.tar.gz#md5=b74ed3d0d824ffaba34fc887784db4f3 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.1.0
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.5.4p2.tar.gz#md5=408dfb0868018abc1654b17a2fafaf70 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.5.4p2
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.5.2.tar.gz#md5=616893cbfb7b04a4f0ca9587bded3a1c (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.5.2
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.7.1.tar.gz#md5=f422e5979c83da65641b33f90ec1964a (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.7.1
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.6.4.tar.gz#md5=f1e553e73ca989c162ea039b55bd93f5 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.6.4
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.3.6.tar.gz#md5=06cd60950d8f97f9466a323d3fae5cb5 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.3.6
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.6.6.tar.gz#md5=359f02242c52e92aa881c36c8e3720d8 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.6.6
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.4.2b.tar.gz#md5=696284480db9999617a827e09f12bad6 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.4.2b
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.5.0rc2.tar.gz#md5=0039a7a7ffb9ff1b38e67eb169f0a765 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.5.0rc2
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.5.4.tar.gz#md5=8fa4584bf5f857b87a731fad9f8b4e0a (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.5.4
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.6beta2.tar.gz#md5=58b9d40aedb831fbe67e73bd6614cee7 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.6beta2
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.5.6.tar.gz#md5=65c6d2007969bf5d70307afc65687391 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.5.6
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.2.3.tar.gz#md5=2f25d45b3199e2c680fd520c682c8519 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.2.3
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.6beta3.tar.gz#md5=1556518d889521ab0bd9a8c36bb7489e (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.6beta3
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.5.0rc3.tar.gz#md5=9ae8976f2365ce9464c48753dac21a03 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.5.0rc3
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.2.6.tar.gz#md5=feb6c89b24a6b9b20ece9a1f78bccda4 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.2.6
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.1.5.tar.gz#md5=0d762c8d53ec39fb1edb1fbc351a77c6 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.1.5
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.6.3.tar.gz#md5=14953e2d511123eef2f5f9527f318f0a (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.6.3
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.4.0beta2.tar.gz#md5=90f24559ab398ae24d4483161d1db363 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.4.0beta2
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.6.2.tar.gz#md5=5312521069b5ccace76bf3b71ed34125 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.6.2
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.5.0rc1.tar.gz#md5=2c5974daf789f069c012b5f33bd501ef (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.5.0rc1
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.3.0.tar.gz#md5=e0205562cd6c07d0ceab22f54ddc4112 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.3.0
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.2.2.tar.gz#md5=388f5a24fcb9ac43ee418fc38f2fe6a3 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.2.2
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.5.4p1.tar.gz#md5=b0a2038e02929dc73d9f14279e8065bd (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.5.4p1
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.4.2.tar.gz#md5=2bcf1bc2fd4ae77c87e528e9c886a1cc (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.4.2
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.4.0beta1.tar.gz#md5=26fd9922f522f6c441c80eaf923b70ff (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.4.0beta1
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.5.0.tar.gz#md5=df49f403b2db3c54aace64aebe26cf90 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.5.0
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.1.4.tar.gz#md5=d5263aca51ffd9396e5ba8b9def9cf04 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.1.4
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.5.0beta3.tar.gz#md5=4141012a9c71207b82dcabb7ea7a15cb (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.5.0beta3
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.1.6.tar.gz#md5=c3f8f2766e94f7c13100abedb7021d00 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.1.6
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.2.8.tar.gz#md5=fd9898c75d2773d075db89c6a99d31d6 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.2.8
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.7.0.tar.gz#md5=93808916c240ef4f27bf82fe7562e41a (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.7.0
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.7.5.tar.gz#md5=5bce21d5dcf055addf564442698e58e5 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.7.5
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.3.10.tar.gz#md5=1e91e7430b7ec64d5f5ff51e5a9ddf58 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.3.10
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.4.0beta5.tar.gz#md5=b00125102578a603497bfb0dcc72473c (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.4.0beta5
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.3.8.tar.gz#md5=6c1036020e0b6dad192c170aef891bb1 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.3.8
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.5.8.tar.gz#md5=11292211f2634151d240025d58791210 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.5.8
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.3.1.tar.gz#md5=cb5e17096ed50389687c62bad8c5a67a (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.3.1
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.5.5.tar.gz#md5=6a518d2c16caf10bdbce85ad06e08abb (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.5.5
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.3.3.tar.gz#md5=1336d87f659944f131f7f2c340e81e02 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.3.3
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.7.2.tar.gz#md5=b84a26ae2e5de6f518d7069b29bf8f72 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.7.2
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.3.5.tar.gz#md5=5d4a317c542247f82d1ed7e256976117 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.3.5
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.6.8.tar.gz#md5=c54db66a679ee5e71e35970363a3dea1 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.6.8
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.7.4.tar.gz#md5=731dbd55ec9011437a842d781417eae7 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.7.4
+    Skipping link http://pypi.python.org/packages/2.4/S/SQLAlchemy/SQLAlchemy-0.1.4-py2.4.egg#md5=b3565b23e7b016c94cd43b32d4c8ae09 (from http://pypi.python.org/simple/SQLAlchemy/); unknown archive format: .egg
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.3.9.tar.gz#md5=d624ef8c56f8224b79b3d0bb2b4a825c (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.3.9
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.4.8.tar.gz#md5=5f084c61fbea91eeb23f6e081b038002 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.4.8
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.6.0.tar.gz#md5=3f18ea1117c57d3991d4978123248109 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.6.0
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.7.3.tar.gz#md5=0280527f7a80775a770cb3e4bdadaf6f (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.7.3
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.6.1.tar.gz#md5=3a3278f88aba9d39c6b8ac86a85e1ed5 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.6.1
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.6beta1.tar.gz#md5=e8e172594d73eac912bd4e66dc88f809 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.6beta1
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.5.0beta2.tar.gz#md5=dbeb04b76a32ac841ce9c98e72cf24ad (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.5.0beta2
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.4.7p1.tar.gz#md5=5657ace9ed484429486b24e4b6e6f1ad (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.4.7p1
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.3.4.tar.gz#md5=38b258725d3c76c9d5aa36f471789064 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.3.4
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.4.5.tar.gz#md5=ebd41cfb27a8d8b4e2a18192b6afad95 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.4.5
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.4.0beta4.tar.gz#md5=97b00cfba5bcb7cc947320a66c2ce085 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.4.0beta4
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.5.1.tar.gz#md5=3374e8c7af39696eed26367631960d22 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.5.1
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.4.0.tar.gz#md5=c8476f6417a630f36d6046c1faf721e1 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.4.0
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.6.5.tar.gz#md5=a64f3d3115285d50ec52349e5e8e0214 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.6.5
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.4.2a.tar.gz#md5=f8c72b143a7a6864022aa9a4647207a8 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.4.2a
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.2.1.tar.gz#md5=2756451f806c33bb83f301b1df1199f4 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.2.1
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.1.3.tar.gz#md5=9d3f65309c03815209e73e6239e4cad1 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.1.3
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.4.7.tar.gz#md5=05ca8a49c3e34fa2ed4d679c640ec65d (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.4.7
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.5.3.tar.gz#md5=8a03ac93aa28a9f4ea5ecc0557e90954 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.5.3
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.4.3.tar.gz#md5=f0a1401ab11246d59a535206e5043c65 (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.4.3
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.2.5.tar.gz#md5=df50b57baa9b2bc964818b4fbc12f7be (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.2.5
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.4.2p3.tar.gz#md5=378e1da246aa05c3776e38d945f6580d (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.4.2p3
+    Found link http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.7.6.tar.gz#md5=6383cade61ecff1a236708fae066447a (from http://pypi.python.org/simple/SQLAlchemy/), version: 0.7.6
+    Skipping link http://www.sqlalchemy.org (from http://pypi.python.org/simple/SQLAlchemy/); not a file
+    Skipping link http://www.sqlalchemy.org/docs/ (from http://pypi.python.org/simple/SQLAlchemy/); not a file
+    Skipping link http://www.sqlalchemy.org/docs/intro.html#installation (from http://pypi.python.org/simple/SQLAlchemy/); unknown archive format: .html
+    Skipping link http://www.sqlalchemy.org/support.html (from http://pypi.python.org/simple/SQLAlchemy/); unknown archive format: .html
+    Skipping link http://www.opensource.org/licenses/mit-license.php (from http://pypi.python.org/simple/SQLAlchemy/); unknown archive format: .php
+    Found link http://svn.sqlalchemy.org/sqlalchemy/trunk#egg=SQLAlchemy-dev (from http://pypi.python.org/simple/SQLAlchemy/), version: dev
+  Analyzing links from page http://www.sqlalchemy.org
+    Skipping link http://www.sqlalchemy.org/favicon.ico (from http://www.sqlalchemy.org); unknown archive format: .ico
+    Skipping link http://www.sqlalchemy.org/css/site2.css (from http://www.sqlalchemy.org); unknown archive format: .css
+    Skipping link http://www.sqlalchemy.org/css/print.css (from http://www.sqlalchemy.org); unknown archive format: .css
+    Skipping link http://www.sqlalchemy.org/ (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.sqlalchemy.org/features.html (from http://www.sqlalchemy.org); unknown archive format: .html
+    Skipping link http://www.sqlalchemy.org/organizations.html (from http://www.sqlalchemy.org); unknown archive format: .html
+    Skipping link http://www.sqlalchemy.org/quotes.html (from http://www.sqlalchemy.org); unknown archive format: .html
+    Skipping link http://www.sqlalchemy.org/blog/ (from http://www.sqlalchemy.org); not a file
+    Skipping link http://docs.sqlalchemy.org (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.sqlalchemy.org/trac/ (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.sqlalchemy.org/trac/wiki/UsageRecipes (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.sqlalchemy.org/trac/wiki/FAQ (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.sqlalchemy.org/trac/roadmap (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.sqlalchemy.org/trac/query?status=assigned&status=new&status=reopened&group=milestone&max=150&col=id&col=summary&col=status&col=type&col=priority&col=milestone&col=component&order=priority (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.sqlalchemy.org/participate.html (from http://www.sqlalchemy.org); unknown archive format: .html
+    Skipping link http://www.sqlalchemy.org/develop.html (from http://www.sqlalchemy.org); unknown archive format: .html
+    Skipping link http://www.sqlalchemy.org/download.html (from http://www.sqlalchemy.org); unknown archive format: .html
+    Skipping link http://www.sqlalchemy.org/organizations.html#yelp (from http://www.sqlalchemy.org); unknown archive format: .html
+    Skipping link http://www.sqlalchemy.org/organizations.html#reddit (from http://www.sqlalchemy.org); unknown archive format: .html
+    Skipping link http://www.sqlalchemy.org/organizations.html#firefox (from http://www.sqlalchemy.org); unknown archive format: .html
+    Skipping link http://www.sqlalchemy.org/organizations.html#urbanairship (from http://www.sqlalchemy.org); unknown archive format: .html
+    Skipping link http://www.sqlalchemy.org/organizations.html#surveymonkey (from http://www.sqlalchemy.org); unknown archive format: .html
+    Skipping link http://www.sqlalchemy.org/organizations.html#openstack (from http://www.sqlalchemy.org); unknown archive format: .html
+    Skipping link http://www.sqlalchemy.org/organizations.html#lolapps (from http://www.sqlalchemy.org); unknown archive format: .html
+    Skipping link http://www.sqlalchemy.org/organizations.html#freshbooks (from http://www.sqlalchemy.org); unknown archive format: .html
+    Skipping link http://www.sqlalchemy.org/organizations.html#fedoraproject (from http://www.sqlalchemy.org); unknown archive format: .html
+    Skipping link http://www.sqlalchemy.org/docs/07/ (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.sqlalchemy.org/docs/06/ (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.sqlalchemy.org/blog/2012/03/14/sqlalchemy-0.7.6-released/ (from http://www.sqlalchemy.org); unknown archive format: .6-released
+    Skipping link http://www.sqlalchemy.org/changelog/CHANGES_0_7_6 (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.sqlalchemy.org/blog/2011/06/05/sqlalchemy-0.6.8-released/ (from http://www.sqlalchemy.org); unknown archive format: .8-released
+    Skipping link http://www.sqlalchemy.org/changelog/CHANGES_0_6_8 (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.sqlalchemy.org/blog/#sqlalchemy-0.7.6-released (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.sqlalchemy.org/blog/#sqlalchemy-0.7.5-released (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.sqlalchemy.org/blog/#sqlalchemy-0.7.4-released (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.sqlalchemy.org/blog/#alembic-0.1.0-relased (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.sqlalchemy.org/blog/#yelp-rolls-sqlalchemy-0.7.3-into-production (from http://www.sqlalchemy.org); not a file
+    Skipping link http://flattr.com/thing/523068/SQLAlchemy (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.oreilly.com/catalog/9780596516147/ (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.sqlalchemy.org/docs/orm/tutorial.html (from http://www.sqlalchemy.org); unknown archive format: .html
+    Skipping link http://www.sqlalchemy.org/trac/wiki/05Migration (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.sqlalchemy.org/trac/wiki/06Migration (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.sqlalchemy.org/trac/wiki/07Migration (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.python.org/ (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.blogofile.com (from http://www.sqlalchemy.org); not a file
+    Skipping link http://www.makotemplates.org (from http://www.sqlalchemy.org); not a file
+  Using version 0.7.6 (newest of versions: 0.7.6, 0.7.5, 0.7.4, 0.7.3, 0.7.2, 0.7.1, 0.7.0, 0.6.8, 0.6.7, 0.6.6, 0.6.5, 0.6.4, 0.6.3, 0.6.2, 0.6.1, 0.6.0, 0.6beta3, 0.6beta2, 0.6beta1, 0.5.8, 0.5.7, 0.5.6, 0.5.5, 0.5.4p2, 0.5.4p1, 0.5.4, 0.5.3, 0.5.2, 0.5.1, 0.5.0, 0.5.0rc4, 0.5.0rc3, 0.5.0rc2, 0.5.0rc1, 0.5.0beta3, 0.5.0beta2, 0.5.0beta1, 0.4.8, 0.4.7p1, 0.4.7, 0.4.6, 0.4.5, 0.4.4, 0.4.4, 0.4.3, 0.4.2p3, 0.4.2, 0.4.2b, 0.4.2a, 0.4.1, 0.4.0, 0.4.0beta6, 0.4.0beta5, 0.4.0beta4, 0.4.0beta3, 0.4.0beta2, 0.4.0beta1, 0.3.11, 0.3.10, 0.3.9, 0.3.8, 0.3.7, 0.3.6, 0.3.5, 0.3.4, 0.3.3, 0.3.2, 0.3.1, 0.3.0, 0.2.8, 0.2.7, 0.2.6, 0.2.5, 0.2.4, 0.2.3, 0.2.2, 0.2.1, 0.2.0, 0.1.7, 0.1.6, 0.1.5, 0.1.4, 0.1.3, 0.1.2, 0.1.1, 0.1.0, dev)
+  Downloading from URL http://pypi.python.org/packages/source/S/SQLAlchemy/SQLAlchemy-0.7.6.tar.gz#md5=6383cade61ecff1a236708fae066447a (from http://pypi.python.org/simple/SQLAlchemy/)
+  Running setup.py egg_info for package sqlalchemy
+    running egg_info
+    creating pip-egg-info\SQLAlchemy.egg-info
+    writing pip-egg-info\SQLAlchemy.egg-info\PKG-INFO
+    writing top-level names to pip-egg-info\SQLAlchemy.egg-info\top_level.txt
+    writing dependency_links to pip-egg-info\SQLAlchemy.egg-info\dependency_links.txt
+    writing manifest file 'pip-egg-info\SQLAlchemy.egg-info\SOURCES.txt'
+    reading manifest file 'pip-egg-info\SQLAlchemy.egg-info\SOURCES.txt'
+    reading manifest template 'MANIFEST.in'
+    warning: no files found matching '*.jpg' under directory 'doc'
+    warning: no files found matching 'Makefile' under directory 'doc'
+    no previously-included directories found matching 'doc\build\output'
+    writing manifest file 'pip-egg-info\SQLAlchemy.egg-info\SOURCES.txt'
+    warning: manifest_maker: standard file '-c' not found
+Installing collected packages: sqlalchemy
+  Running setup.py install for sqlalchemy
+    Running command C:\Python25-x64\python.exe -c "import setuptools;__file__='C:\\Users\\Mario\\Desktop\\winappdbg\\trunk\\build\\sqlalchemy\\setup.py';exec(compile(open(__file__).read().replace('\r\n', '\n'), __file__, 'exec'))" install --single-version-externally-managed --record c:\users\mario\appdata\local\temp\pip-9ormwr-record\install-record.txt
+    running install
+    running build
+    running build_py
+    creating build
+    creating build\lib.win32-2.5
+    creating build\lib.win32-2.5\sqlalchemy
+    copying lib\sqlalchemy\event.py -> build\lib.win32-2.5\sqlalchemy
+    copying lib\sqlalchemy\events.py -> build\lib.win32-2.5\sqlalchemy
+    copying lib\sqlalchemy\exc.py -> build\lib.win32-2.5\sqlalchemy
+    copying lib\sqlalchemy\interfaces.py -> build\lib.win32-2.5\sqlalchemy
+    copying lib\sqlalchemy\log.py -> build\lib.win32-2.5\sqlalchemy
+    copying lib\sqlalchemy\pool.py -> build\lib.win32-2.5\sqlalchemy
+    copying lib\sqlalchemy\processors.py -> build\lib.win32-2.5\sqlalchemy
+    copying lib\sqlalchemy\schema.py -> build\lib.win32-2.5\sqlalchemy
+    copying lib\sqlalchemy\types.py -> build\lib.win32-2.5\sqlalchemy
+    copying lib\sqlalchemy\__init__.py -> build\lib.win32-2.5\sqlalchemy
+    creating build\lib.win32-2.5\sqlalchemy\connectors
+    copying lib\sqlalchemy\connectors\mxodbc.py -> build\lib.win32-2.5\sqlalchemy\connectors
+    copying lib\sqlalchemy\connectors\mysqldb.py -> build\lib.win32-2.5\sqlalchemy\connectors
+    copying lib\sqlalchemy\connectors\pyodbc.py -> build\lib.win32-2.5\sqlalchemy\connectors
+    copying lib\sqlalchemy\connectors\zxJDBC.py -> build\lib.win32-2.5\sqlalchemy\connectors
+    copying lib\sqlalchemy\connectors\__init__.py -> build\lib.win32-2.5\sqlalchemy\connectors
+    creating build\lib.win32-2.5\sqlalchemy\databases
+    copying lib\sqlalchemy\databases\__init__.py -> build\lib.win32-2.5\sqlalchemy\databases
+    creating build\lib.win32-2.5\sqlalchemy\dialects
+    copying lib\sqlalchemy\dialects\postgres.py -> build\lib.win32-2.5\sqlalchemy\dialects
+    copying lib\sqlalchemy\dialects\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects
+    creating build\lib.win32-2.5\sqlalchemy\dialects\access
+    copying lib\sqlalchemy\dialects\access\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\access
+    copying lib\sqlalchemy\dialects\access\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\access
+    creating build\lib.win32-2.5\sqlalchemy\dialects\drizzle
+    copying lib\sqlalchemy\dialects\drizzle\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\drizzle
+    copying lib\sqlalchemy\dialects\drizzle\mysqldb.py -> build\lib.win32-2.5\sqlalchemy\dialects\drizzle
+    copying lib\sqlalchemy\dialects\drizzle\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\drizzle
+    creating build\lib.win32-2.5\sqlalchemy\dialects\firebird
+    copying lib\sqlalchemy\dialects\firebird\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\firebird
+    copying lib\sqlalchemy\dialects\firebird\kinterbasdb.py -> build\lib.win32-2.5\sqlalchemy\dialects\firebird
+    copying lib\sqlalchemy\dialects\firebird\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\firebird
+    creating build\lib.win32-2.5\sqlalchemy\dialects\informix
+    copying lib\sqlalchemy\dialects\informix\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\informix
+    copying lib\sqlalchemy\dialects\informix\informixdb.py -> build\lib.win32-2.5\sqlalchemy\dialects\informix
+    copying lib\sqlalchemy\dialects\informix\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\informix
+    creating build\lib.win32-2.5\sqlalchemy\dialects\maxdb
+    copying lib\sqlalchemy\dialects\maxdb\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\maxdb
+    copying lib\sqlalchemy\dialects\maxdb\sapdb.py -> build\lib.win32-2.5\sqlalchemy\dialects\maxdb
+    copying lib\sqlalchemy\dialects\maxdb\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\maxdb
+    creating build\lib.win32-2.5\sqlalchemy\dialects\mssql
+    copying lib\sqlalchemy\dialects\mssql\adodbapi.py -> build\lib.win32-2.5\sqlalchemy\dialects\mssql
+    copying lib\sqlalchemy\dialects\mssql\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\mssql
+    copying lib\sqlalchemy\dialects\mssql\information_schema.py -> build\lib.win32-2.5\sqlalchemy\dialects\mssql
+    copying lib\sqlalchemy\dialects\mssql\mxodbc.py -> build\lib.win32-2.5\sqlalchemy\dialects\mssql
+    copying lib\sqlalchemy\dialects\mssql\pymssql.py -> build\lib.win32-2.5\sqlalchemy\dialects\mssql
+    copying lib\sqlalchemy\dialects\mssql\pyodbc.py -> build\lib.win32-2.5\sqlalchemy\dialects\mssql
+    copying lib\sqlalchemy\dialects\mssql\zxjdbc.py -> build\lib.win32-2.5\sqlalchemy\dialects\mssql
+    copying lib\sqlalchemy\dialects\mssql\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\mssql
+    creating build\lib.win32-2.5\sqlalchemy\dialects\mysql
+    copying lib\sqlalchemy\dialects\mysql\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\mysql
+    copying lib\sqlalchemy\dialects\mysql\mysqlconnector.py -> build\lib.win32-2.5\sqlalchemy\dialects\mysql
+    copying lib\sqlalchemy\dialects\mysql\mysqldb.py -> build\lib.win32-2.5\sqlalchemy\dialects\mysql
+    copying lib\sqlalchemy\dialects\mysql\oursql.py -> build\lib.win32-2.5\sqlalchemy\dialects\mysql
+    copying lib\sqlalchemy\dialects\mysql\pymysql.py -> build\lib.win32-2.5\sqlalchemy\dialects\mysql
+    copying lib\sqlalchemy\dialects\mysql\pyodbc.py -> build\lib.win32-2.5\sqlalchemy\dialects\mysql
+    copying lib\sqlalchemy\dialects\mysql\zxjdbc.py -> build\lib.win32-2.5\sqlalchemy\dialects\mysql
+    copying lib\sqlalchemy\dialects\mysql\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\mysql
+    creating build\lib.win32-2.5\sqlalchemy\dialects\oracle
+    copying lib\sqlalchemy\dialects\oracle\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\oracle
+    copying lib\sqlalchemy\dialects\oracle\cx_oracle.py -> build\lib.win32-2.5\sqlalchemy\dialects\oracle
+    copying lib\sqlalchemy\dialects\oracle\zxjdbc.py -> build\lib.win32-2.5\sqlalchemy\dialects\oracle
+    copying lib\sqlalchemy\dialects\oracle\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\oracle
+    creating build\lib.win32-2.5\sqlalchemy\dialects\postgresql
+    copying lib\sqlalchemy\dialects\postgresql\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\postgresql
+    copying lib\sqlalchemy\dialects\postgresql\pg8000.py -> build\lib.win32-2.5\sqlalchemy\dialects\postgresql
+    copying lib\sqlalchemy\dialects\postgresql\psycopg2.py -> build\lib.win32-2.5\sqlalchemy\dialects\postgresql
+    copying lib\sqlalchemy\dialects\postgresql\pypostgresql.py -> build\lib.win32-2.5\sqlalchemy\dialects\postgresql
+    copying lib\sqlalchemy\dialects\postgresql\zxjdbc.py -> build\lib.win32-2.5\sqlalchemy\dialects\postgresql
+    copying lib\sqlalchemy\dialects\postgresql\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\postgresql
+    creating build\lib.win32-2.5\sqlalchemy\dialects\sqlite
+    copying lib\sqlalchemy\dialects\sqlite\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\sqlite
+    copying lib\sqlalchemy\dialects\sqlite\pysqlite.py -> build\lib.win32-2.5\sqlalchemy\dialects\sqlite
+    copying lib\sqlalchemy\dialects\sqlite\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\sqlite
+    creating build\lib.win32-2.5\sqlalchemy\dialects\sybase
+    copying lib\sqlalchemy\dialects\sybase\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\sybase
+    copying lib\sqlalchemy\dialects\sybase\mxodbc.py -> build\lib.win32-2.5\sqlalchemy\dialects\sybase
+    copying lib\sqlalchemy\dialects\sybase\pyodbc.py -> build\lib.win32-2.5\sqlalchemy\dialects\sybase
+    copying lib\sqlalchemy\dialects\sybase\pysybase.py -> build\lib.win32-2.5\sqlalchemy\dialects\sybase
+    copying lib\sqlalchemy\dialects\sybase\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\sybase
+    creating build\lib.win32-2.5\sqlalchemy\engine
+    copying lib\sqlalchemy\engine\base.py -> build\lib.win32-2.5\sqlalchemy\engine
+    copying lib\sqlalchemy\engine\ddl.py -> build\lib.win32-2.5\sqlalchemy\engine
+    copying lib\sqlalchemy\engine\default.py -> build\lib.win32-2.5\sqlalchemy\engine
+    copying lib\sqlalchemy\engine\reflection.py -> build\lib.win32-2.5\sqlalchemy\engine
+    copying lib\sqlalchemy\engine\strategies.py -> build\lib.win32-2.5\sqlalchemy\engine
+    copying lib\sqlalchemy\engine\threadlocal.py -> build\lib.win32-2.5\sqlalchemy\engine
+    copying lib\sqlalchemy\engine\url.py -> build\lib.win32-2.5\sqlalchemy\engine
+    copying lib\sqlalchemy\engine\__init__.py -> build\lib.win32-2.5\sqlalchemy\engine
+    creating build\lib.win32-2.5\sqlalchemy\ext
+    copying lib\sqlalchemy\ext\associationproxy.py -> build\lib.win32-2.5\sqlalchemy\ext
+    copying lib\sqlalchemy\ext\compiler.py -> build\lib.win32-2.5\sqlalchemy\ext
+    copying lib\sqlalchemy\ext\declarative.py -> build\lib.win32-2.5\sqlalchemy\ext
+    copying lib\sqlalchemy\ext\horizontal_shard.py -> build\lib.win32-2.5\sqlalchemy\ext
+    copying lib\sqlalchemy\ext\hybrid.py -> build\lib.win32-2.5\sqlalchemy\ext
+    copying lib\sqlalchemy\ext\mutable.py -> build\lib.win32-2.5\sqlalchemy\ext
+    copying lib\sqlalchemy\ext\orderinglist.py -> build\lib.win32-2.5\sqlalchemy\ext
+    copying lib\sqlalchemy\ext\serializer.py -> build\lib.win32-2.5\sqlalchemy\ext
+    copying lib\sqlalchemy\ext\sqlsoup.py -> build\lib.win32-2.5\sqlalchemy\ext
+    copying lib\sqlalchemy\ext\__init__.py -> build\lib.win32-2.5\sqlalchemy\ext
+    creating build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\attributes.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\collections.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\dependency.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\deprecated_interfaces.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\descriptor_props.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\dynamic.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\evaluator.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\events.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\exc.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\identity.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\instrumentation.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\interfaces.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\mapper.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\persistence.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\properties.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\query.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\scoping.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\session.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\shard.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\state.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\strategies.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\sync.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\unitofwork.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\util.py -> build\lib.win32-2.5\sqlalchemy\orm
+    copying lib\sqlalchemy\orm\__init__.py -> build\lib.win32-2.5\sqlalchemy\orm
+    creating build\lib.win32-2.5\sqlalchemy\sql
+    copying lib\sqlalchemy\sql\compiler.py -> build\lib.win32-2.5\sqlalchemy\sql
+    copying lib\sqlalchemy\sql\expression.py -> build\lib.win32-2.5\sqlalchemy\sql
+    copying lib\sqlalchemy\sql\functions.py -> build\lib.win32-2.5\sqlalchemy\sql
+    copying lib\sqlalchemy\sql\operators.py -> build\lib.win32-2.5\sqlalchemy\sql
+    copying lib\sqlalchemy\sql\util.py -> build\lib.win32-2.5\sqlalchemy\sql
+    copying lib\sqlalchemy\sql\visitors.py -> build\lib.win32-2.5\sqlalchemy\sql
+    copying lib\sqlalchemy\sql\__init__.py -> build\lib.win32-2.5\sqlalchemy\sql
+    creating build\lib.win32-2.5\sqlalchemy\util
+    copying lib\sqlalchemy\util\compat.py -> build\lib.win32-2.5\sqlalchemy\util
+    copying lib\sqlalchemy\util\deprecations.py -> build\lib.win32-2.5\sqlalchemy\util
+    copying lib\sqlalchemy\util\langhelpers.py -> build\lib.win32-2.5\sqlalchemy\util
+    copying lib\sqlalchemy\util\queue.py -> build\lib.win32-2.5\sqlalchemy\util
+    copying lib\sqlalchemy\util\topological.py -> build\lib.win32-2.5\sqlalchemy\util
+    copying lib\sqlalchemy\util\_collections.py -> build\lib.win32-2.5\sqlalchemy\util
+    copying lib\sqlalchemy\util\__init__.py -> build\lib.win32-2.5\sqlalchemy\util
+    running build_ext
+    building 'sqlalchemy.cprocessors' extension
+    Traceback (most recent call last):
+      File "<string>", line 1, in <module>
+      File "C:\Users\Mario\Desktop\winappdbg\trunk\build\sqlalchemy\setup.py", line 179, in <module>
+        run_setup(True)
+      File "C:\Users\Mario\Desktop\winappdbg\trunk\build\sqlalchemy\setup.py", line 147, in run_setup
+        **kwargs
+      File "C:\Python25-x64\lib\distutils\core.py", line 151, in setup
+        dist.run_commands()
+      File "C:\Python25-x64\lib\distutils\dist.py", line 974, in run_commands
+        self.run_command(cmd)
+      File "C:\Python25-x64\lib\distutils\dist.py", line 994, in run_command
+        cmd_obj.run()
+      File "c:\python25-x64\lib\site-packages\distribute-0.6.21-py2.5.egg\setuptools\command\install.py", line 53, in run
+        return _install.run(self)
+      File "C:\Python25-x64\lib\distutils\command\install.py", line 506, in run
+        self.run_command('build')
+      File "C:\Python25-x64\lib\distutils\cmd.py", line 333, in run_command
+        self.distribution.run_command(command)
+      File "C:\Python25-x64\lib\distutils\dist.py", line 994, in run_command
+        cmd_obj.run()
+      File "C:\Python25-x64\lib\distutils\command\build.py", line 112, in run
+        self.run_command(cmd_name)
+      File "C:\Python25-x64\lib\distutils\cmd.py", line 333, in run_command
+        self.distribution.run_command(command)
+      File "C:\Python25-x64\lib\distutils\dist.py", line 994, in run_command
+        cmd_obj.run()
+      File "C:\Users\Mario\Desktop\winappdbg\trunk\build\sqlalchemy\setup.py", line 64, in run
+        build_ext.run(self)
+      File "C:\Python25-x64\lib\distutils\command\build_ext.py", line 290, in run
+        self.build_extensions()
+      File "C:\Python25-x64\lib\distutils\command\build_ext.py", line 416, in build_extensions
+        self.build_extension(ext)
+      File "C:\Users\Mario\Desktop\winappdbg\trunk\build\sqlalchemy\setup.py", line 70, in build_extension
+        build_ext.build_extension(self, ext)
+      File "C:\Python25-x64\lib\distutils\command\build_ext.py", line 481, in build_extension
+        depends=ext.depends)
+      File "C:\Python25-x64\lib\distutils\msvccompiler.py", line 354, in compile
+        if not self.initialized: self.initialize()
+      File "C:\Python25-x64\lib\distutils\msvccompiler.py", line 264, in initialize
+        self.__paths = self.get_msvc_paths("path")
+      File "C:\Python25-x64\lib\distutils\msvccompiler.py", line 616, in get_msvc_paths
+        % (self.__root, self.__version))
+    AttributeError: MSVCCompiler instance has no attribute '_MSVCCompiler__root'
+    Complete output from command C:\Python25-x64\python.exe -c "import setuptools;__file__='C:\\Users\\Mario\\Desktop\\winappdbg\\trunk\\build\\sqlalchemy\\setup.py';exec(compile(open(__file__).read().replace('\r\n', '\n'), __file__, 'exec'))" install --single-version-externally-managed --record c:\users\mario\appdata\local\temp\pip-9ormwr-record\install-record.txt:
+    running install
+
+running build
+
+running build_py
+
+creating build
+
+creating build\lib.win32-2.5
+
+creating build\lib.win32-2.5\sqlalchemy
+
+copying lib\sqlalchemy\event.py -> build\lib.win32-2.5\sqlalchemy
+
+copying lib\sqlalchemy\events.py -> build\lib.win32-2.5\sqlalchemy
+
+copying lib\sqlalchemy\exc.py -> build\lib.win32-2.5\sqlalchemy
+
+copying lib\sqlalchemy\interfaces.py -> build\lib.win32-2.5\sqlalchemy
+
+copying lib\sqlalchemy\log.py -> build\lib.win32-2.5\sqlalchemy
+
+copying lib\sqlalchemy\pool.py -> build\lib.win32-2.5\sqlalchemy
+
+copying lib\sqlalchemy\processors.py -> build\lib.win32-2.5\sqlalchemy
+
+copying lib\sqlalchemy\schema.py -> build\lib.win32-2.5\sqlalchemy
+
+copying lib\sqlalchemy\types.py -> build\lib.win32-2.5\sqlalchemy
+
+copying lib\sqlalchemy\__init__.py -> build\lib.win32-2.5\sqlalchemy
+
+creating build\lib.win32-2.5\sqlalchemy\connectors
+
+copying lib\sqlalchemy\connectors\mxodbc.py -> build\lib.win32-2.5\sqlalchemy\connectors
+
+copying lib\sqlalchemy\connectors\mysqldb.py -> build\lib.win32-2.5\sqlalchemy\connectors
+
+copying lib\sqlalchemy\connectors\pyodbc.py -> build\lib.win32-2.5\sqlalchemy\connectors
+
+copying lib\sqlalchemy\connectors\zxJDBC.py -> build\lib.win32-2.5\sqlalchemy\connectors
+
+copying lib\sqlalchemy\connectors\__init__.py -> build\lib.win32-2.5\sqlalchemy\connectors
+
+creating build\lib.win32-2.5\sqlalchemy\databases
+
+copying lib\sqlalchemy\databases\__init__.py -> build\lib.win32-2.5\sqlalchemy\databases
+
+creating build\lib.win32-2.5\sqlalchemy\dialects
+
+copying lib\sqlalchemy\dialects\postgres.py -> build\lib.win32-2.5\sqlalchemy\dialects
+
+copying lib\sqlalchemy\dialects\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects
+
+creating build\lib.win32-2.5\sqlalchemy\dialects\access
+
+copying lib\sqlalchemy\dialects\access\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\access
+
+copying lib\sqlalchemy\dialects\access\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\access
+
+creating build\lib.win32-2.5\sqlalchemy\dialects\drizzle
+
+copying lib\sqlalchemy\dialects\drizzle\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\drizzle
+
+copying lib\sqlalchemy\dialects\drizzle\mysqldb.py -> build\lib.win32-2.5\sqlalchemy\dialects\drizzle
+
+copying lib\sqlalchemy\dialects\drizzle\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\drizzle
+
+creating build\lib.win32-2.5\sqlalchemy\dialects\firebird
+
+copying lib\sqlalchemy\dialects\firebird\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\firebird
+
+copying lib\sqlalchemy\dialects\firebird\kinterbasdb.py -> build\lib.win32-2.5\sqlalchemy\dialects\firebird
+
+copying lib\sqlalchemy\dialects\firebird\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\firebird
+
+creating build\lib.win32-2.5\sqlalchemy\dialects\informix
+
+copying lib\sqlalchemy\dialects\informix\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\informix
+
+copying lib\sqlalchemy\dialects\informix\informixdb.py -> build\lib.win32-2.5\sqlalchemy\dialects\informix
+
+copying lib\sqlalchemy\dialects\informix\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\informix
+
+creating build\lib.win32-2.5\sqlalchemy\dialects\maxdb
+
+copying lib\sqlalchemy\dialects\maxdb\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\maxdb
+
+copying lib\sqlalchemy\dialects\maxdb\sapdb.py -> build\lib.win32-2.5\sqlalchemy\dialects\maxdb
+
+copying lib\sqlalchemy\dialects\maxdb\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\maxdb
+
+creating build\lib.win32-2.5\sqlalchemy\dialects\mssql
+
+copying lib\sqlalchemy\dialects\mssql\adodbapi.py -> build\lib.win32-2.5\sqlalchemy\dialects\mssql
+
+copying lib\sqlalchemy\dialects\mssql\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\mssql
+
+copying lib\sqlalchemy\dialects\mssql\information_schema.py -> build\lib.win32-2.5\sqlalchemy\dialects\mssql
+
+copying lib\sqlalchemy\dialects\mssql\mxodbc.py -> build\lib.win32-2.5\sqlalchemy\dialects\mssql
+
+copying lib\sqlalchemy\dialects\mssql\pymssql.py -> build\lib.win32-2.5\sqlalchemy\dialects\mssql
+
+copying lib\sqlalchemy\dialects\mssql\pyodbc.py -> build\lib.win32-2.5\sqlalchemy\dialects\mssql
+
+copying lib\sqlalchemy\dialects\mssql\zxjdbc.py -> build\lib.win32-2.5\sqlalchemy\dialects\mssql
+
+copying lib\sqlalchemy\dialects\mssql\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\mssql
+
+creating build\lib.win32-2.5\sqlalchemy\dialects\mysql
+
+copying lib\sqlalchemy\dialects\mysql\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\mysql
+
+copying lib\sqlalchemy\dialects\mysql\mysqlconnector.py -> build\lib.win32-2.5\sqlalchemy\dialects\mysql
+
+copying lib\sqlalchemy\dialects\mysql\mysqldb.py -> build\lib.win32-2.5\sqlalchemy\dialects\mysql
+
+copying lib\sqlalchemy\dialects\mysql\oursql.py -> build\lib.win32-2.5\sqlalchemy\dialects\mysql
+
+copying lib\sqlalchemy\dialects\mysql\pymysql.py -> build\lib.win32-2.5\sqlalchemy\dialects\mysql
+
+copying lib\sqlalchemy\dialects\mysql\pyodbc.py -> build\lib.win32-2.5\sqlalchemy\dialects\mysql
+
+copying lib\sqlalchemy\dialects\mysql\zxjdbc.py -> build\lib.win32-2.5\sqlalchemy\dialects\mysql
+
+copying lib\sqlalchemy\dialects\mysql\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\mysql
+
+creating build\lib.win32-2.5\sqlalchemy\dialects\oracle
+
+copying lib\sqlalchemy\dialects\oracle\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\oracle
+
+copying lib\sqlalchemy\dialects\oracle\cx_oracle.py -> build\lib.win32-2.5\sqlalchemy\dialects\oracle
+
+copying lib\sqlalchemy\dialects\oracle\zxjdbc.py -> build\lib.win32-2.5\sqlalchemy\dialects\oracle
+
+copying lib\sqlalchemy\dialects\oracle\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\oracle
+
+creating build\lib.win32-2.5\sqlalchemy\dialects\postgresql
+
+copying lib\sqlalchemy\dialects\postgresql\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\postgresql
+
+copying lib\sqlalchemy\dialects\postgresql\pg8000.py -> build\lib.win32-2.5\sqlalchemy\dialects\postgresql
+
+copying lib\sqlalchemy\dialects\postgresql\psycopg2.py -> build\lib.win32-2.5\sqlalchemy\dialects\postgresql
+
+copying lib\sqlalchemy\dialects\postgresql\pypostgresql.py -> build\lib.win32-2.5\sqlalchemy\dialects\postgresql
+
+copying lib\sqlalchemy\dialects\postgresql\zxjdbc.py -> build\lib.win32-2.5\sqlalchemy\dialects\postgresql
+
+copying lib\sqlalchemy\dialects\postgresql\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\postgresql
+
+creating build\lib.win32-2.5\sqlalchemy\dialects\sqlite
+
+copying lib\sqlalchemy\dialects\sqlite\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\sqlite
+
+copying lib\sqlalchemy\dialects\sqlite\pysqlite.py -> build\lib.win32-2.5\sqlalchemy\dialects\sqlite
+
+copying lib\sqlalchemy\dialects\sqlite\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\sqlite
+
+creating build\lib.win32-2.5\sqlalchemy\dialects\sybase
+
+copying lib\sqlalchemy\dialects\sybase\base.py -> build\lib.win32-2.5\sqlalchemy\dialects\sybase
+
+copying lib\sqlalchemy\dialects\sybase\mxodbc.py -> build\lib.win32-2.5\sqlalchemy\dialects\sybase
+
+copying lib\sqlalchemy\dialects\sybase\pyodbc.py -> build\lib.win32-2.5\sqlalchemy\dialects\sybase
+
+copying lib\sqlalchemy\dialects\sybase\pysybase.py -> build\lib.win32-2.5\sqlalchemy\dialects\sybase
+
+copying lib\sqlalchemy\dialects\sybase\__init__.py -> build\lib.win32-2.5\sqlalchemy\dialects\sybase
+
+creating build\lib.win32-2.5\sqlalchemy\engine
+
+copying lib\sqlalchemy\engine\base.py -> build\lib.win32-2.5\sqlalchemy\engine
+
+copying lib\sqlalchemy\engine\ddl.py -> build\lib.win32-2.5\sqlalchemy\engine
+
+copying lib\sqlalchemy\engine\default.py -> build\lib.win32-2.5\sqlalchemy\engine
+
+copying lib\sqlalchemy\engine\reflection.py -> build\lib.win32-2.5\sqlalchemy\engine
+
+copying lib\sqlalchemy\engine\strategies.py -> build\lib.win32-2.5\sqlalchemy\engine
+
+copying lib\sqlalchemy\engine\threadlocal.py -> build\lib.win32-2.5\sqlalchemy\engine
+
+copying lib\sqlalchemy\engine\url.py -> build\lib.win32-2.5\sqlalchemy\engine
+
+copying lib\sqlalchemy\engine\__init__.py -> build\lib.win32-2.5\sqlalchemy\engine
+
+creating build\lib.win32-2.5\sqlalchemy\ext
+
+copying lib\sqlalchemy\ext\associationproxy.py -> build\lib.win32-2.5\sqlalchemy\ext
+
+copying lib\sqlalchemy\ext\compiler.py -> build\lib.win32-2.5\sqlalchemy\ext
+
+copying lib\sqlalchemy\ext\declarative.py -> build\lib.win32-2.5\sqlalchemy\ext
+
+copying lib\sqlalchemy\ext\horizontal_shard.py -> build\lib.win32-2.5\sqlalchemy\ext
+
+copying lib\sqlalchemy\ext\hybrid.py -> build\lib.win32-2.5\sqlalchemy\ext
+
+copying lib\sqlalchemy\ext\mutable.py -> build\lib.win32-2.5\sqlalchemy\ext
+
+copying lib\sqlalchemy\ext\orderinglist.py -> build\lib.win32-2.5\sqlalchemy\ext
+
+copying lib\sqlalchemy\ext\serializer.py -> build\lib.win32-2.5\sqlalchemy\ext
+
+copying lib\sqlalchemy\ext\sqlsoup.py -> build\lib.win32-2.5\sqlalchemy\ext
+
+copying lib\sqlalchemy\ext\__init__.py -> build\lib.win32-2.5\sqlalchemy\ext
+
+creating build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\attributes.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\collections.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\dependency.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\deprecated_interfaces.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\descriptor_props.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\dynamic.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\evaluator.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\events.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\exc.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\identity.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\instrumentation.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\interfaces.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\mapper.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\persistence.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\properties.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\query.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\scoping.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\session.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\shard.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\state.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\strategies.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\sync.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\unitofwork.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\util.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+copying lib\sqlalchemy\orm\__init__.py -> build\lib.win32-2.5\sqlalchemy\orm
+
+creating build\lib.win32-2.5\sqlalchemy\sql
+
+copying lib\sqlalchemy\sql\compiler.py -> build\lib.win32-2.5\sqlalchemy\sql
+
+copying lib\sqlalchemy\sql\expression.py -> build\lib.win32-2.5\sqlalchemy\sql
+
+copying lib\sqlalchemy\sql\functions.py -> build\lib.win32-2.5\sqlalchemy\sql
+
+copying lib\sqlalchemy\sql\operators.py -> build\lib.win32-2.5\sqlalchemy\sql
+
+copying lib\sqlalchemy\sql\util.py -> build\lib.win32-2.5\sqlalchemy\sql
+
+copying lib\sqlalchemy\sql\visitors.py -> build\lib.win32-2.5\sqlalchemy\sql
+
+copying lib\sqlalchemy\sql\__init__.py -> build\lib.win32-2.5\sqlalchemy\sql
+
+creating build\lib.win32-2.5\sqlalchemy\util
+
+copying lib\sqlalchemy\util\compat.py -> build\lib.win32-2.5\sqlalchemy\util
+
+copying lib\sqlalchemy\util\deprecations.py -> build\lib.win32-2.5\sqlalchemy\util
+
+copying lib\sqlalchemy\util\langhelpers.py -> build\lib.win32-2.5\sqlalchemy\util
+
+copying lib\sqlalchemy\util\queue.py -> build\lib.win32-2.5\sqlalchemy\util
+
+copying lib\sqlalchemy\util\topological.py -> build\lib.win32-2.5\sqlalchemy\util
+
+copying lib\sqlalchemy\util\_collections.py -> build\lib.win32-2.5\sqlalchemy\util
+
+copying lib\sqlalchemy\util\__init__.py -> build\lib.win32-2.5\sqlalchemy\util
+
+running build_ext
+
+building 'sqlalchemy.cprocessors' extension
+
+Traceback (most recent call last):
+
+  File "<string>", line 1, in <module>
+
+  File "C:\Users\Mario\Desktop\winappdbg\trunk\build\sqlalchemy\setup.py", line 179, in <module>
+
+    run_setup(True)
+
+  File "C:\Users\Mario\Desktop\winappdbg\trunk\build\sqlalchemy\setup.py", line 147, in run_setup
+
+    **kwargs
+
+  File "C:\Python25-x64\lib\distutils\core.py", line 151, in setup
+
+    dist.run_commands()
+
+  File "C:\Python25-x64\lib\distutils\dist.py", line 974, in run_commands
+
+    self.run_command(cmd)
+
+  File "C:\Python25-x64\lib\distutils\dist.py", line 994, in run_command
+
+    cmd_obj.run()
+
+  File "c:\python25-x64\lib\site-packages\distribute-0.6.21-py2.5.egg\setuptools\command\install.py", line 53, in run
+
+    return _install.run(self)
+
+  File "C:\Python25-x64\lib\distutils\command\install.py", line 506, in run
+
+    self.run_command('build')
+
+  File "C:\Python25-x64\lib\distutils\cmd.py", line 333, in run_command
+
+    self.distribution.run_command(command)
+
+  File "C:\Python25-x64\lib\distutils\dist.py", line 994, in run_command
+
+    cmd_obj.run()
+
+  File "C:\Python25-x64\lib\distutils\command\build.py", line 112, in run
+
+    self.run_command(cmd_name)
+
+  File "C:\Python25-x64\lib\distutils\cmd.py", line 333, in run_command
+
+    self.distribution.run_command(command)
+
+  File "C:\Python25-x64\lib\distutils\dist.py", line 994, in run_command
+
+    cmd_obj.run()
+
+  File "C:\Users\Mario\Desktop\winappdbg\trunk\build\sqlalchemy\setup.py", line 64, in run
+
+    build_ext.run(self)
+
+  File "C:\Python25-x64\lib\distutils\command\build_ext.py", line 290, in run
+
+    self.build_extensions()
+
+  File "C:\Python25-x64\lib\distutils\command\build_ext.py", line 416, in build_extensions
+
+    self.build_extension(ext)
+
+  File "C:\Users\Mario\Desktop\winappdbg\trunk\build\sqlalchemy\setup.py", line 70, in build_extension
+
+    build_ext.build_extension(self, ext)
+
+  File "C:\Python25-x64\lib\distutils\command\build_ext.py", line 481, in build_extension
+
+    depends=ext.depends)
+
+  File "C:\Python25-x64\lib\distutils\msvccompiler.py", line 354, in compile
+
+    if not self.initialized: self.initialize()
+
+  File "C:\Python25-x64\lib\distutils\msvccompiler.py", line 264, in initialize
+
+    self.__paths = self.get_msvc_paths("path")
+
+  File "C:\Python25-x64\lib\distutils\msvccompiler.py", line 616, in get_msvc_paths
+
+    % (self.__root, self.__version))
+
+AttributeError: MSVCCompiler instance has no attribute '_MSVCCompiler__root'
+
+----------------------------------------
+Command C:\Python25-x64\python.exe -c "import setuptools;__file__='C:\\Users\\Mario\\Desktop\\winappdbg\\trunk\\build\\sqlalchemy\\setup.py';exec(compile(open(__file__).read().replace('\r\n', '\n'), __file__, 'exec'))" install --single-version-externally-managed --record c:\users\mario\appdata\local\temp\pip-9ormwr-record\install-record.txt failed with error code 1
+Exception information:
+Traceback (most recent call last):
+  File "c:\python25-x64\lib\site-packages\pip-1.0.2-py2.5.egg\pip\basecommand.py", line 126, in main
+    self.run(options, args)
+  File "c:\python25-x64\lib\site-packages\pip-1.0.2-py2.5.egg\pip\commands\install.py", line 228, in run
+    requirement_set.install(install_options, global_options)
+  File "c:\python25-x64\lib\site-packages\pip-1.0.2-py2.5.egg\pip\req.py", line 1100, in install
+    requirement.install(install_options, global_options)
+  File "c:\python25-x64\lib\site-packages\pip-1.0.2-py2.5.egg\pip\req.py", line 572, in install
+    cwd=self.source_dir, filter_stdout=self._filter_install, show_stdout=False)
+  File "c:\python25-x64\lib\site-packages\pip-1.0.2-py2.5.egg\pip\__init__.py", line 255, in call_subprocess
+    % (command_desc, proc.returncode))
+InstallationError: Command C:\Python25-x64\python.exe -c "import setuptools;__file__='C:\\Users\\Mario\\Desktop\\winappdbg\\trunk\\build\\sqlalchemy\\setup.py';exec(compile(open(__file__).read().replace('\r\n', '\n'), __file__, 'exec'))" install --single-version-externally-managed --record c:\users\mario\appdata\local\temp\pip-9ormwr-record\install-record.txt failed with error code 1

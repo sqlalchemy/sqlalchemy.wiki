@@ -1,0 +1,400 @@
+diff -r a55d5f39f123 lib/sqlalchemy/orm/interfaces.py
+--- a/lib/sqlalchemy/orm/interfaces.py	Sat Nov 24 10:49:14 2012 -0500
++++ b/lib/sqlalchemy/orm/interfaces.py	Sat Nov 24 15:00:21 2012 -0500
+@@ -414,6 +414,7 @@
+ 
+     def _get_context_strategy(self, context, path):
+         # this is essentially performance inlining.
++
+         key = ('loaderstrategy', path.reduced_path + (self.key,))
+         cls = None
+         if key in context.attributes:
+@@ -528,10 +529,8 @@
+     def _find_entity_prop_comparator(self, query, token, mapper, raiseerr):
+         if orm_util._is_aliased_class(mapper):
+             searchfor = mapper
+-            isa = False
+         else:
+             searchfor = orm_util._class_to_mapper(mapper)
+-            isa = True
+         for ent in query._mapper_entities:
+             if ent.corresponds_to(searchfor):
+                 return ent
+@@ -649,6 +648,7 @@
+                     if not entity:
+                         return no_result
+                     path_element = entity.entity_zero
++#                    path_element = entity.mapper
+                     mapper = entity.mapper
+             else:
+                 raise sa_exc.ArgumentError(
+@@ -688,6 +688,7 @@
+             assert not tokens
+             return no_result
+ 
++        print "PATHS FOUND", paths
+         return paths
+ 
+ 
+diff -r a55d5f39f123 lib/sqlalchemy/orm/mapper.py
+--- a/lib/sqlalchemy/orm/mapper.py	Sat Nov 24 10:49:14 2012 -0500
++++ b/lib/sqlalchemy/orm/mapper.py	Sat Nov 24 15:00:21 2012 -0500
+@@ -1455,19 +1455,26 @@
+ 
+     @_memoized_configured_property
+     def _polymorphic_properties(self):
+-        return list(self._iterate_polymorphic_properties(
++        return list(self._iterate_pathed_polymorphic_properties(
++            self._with_polymorphic_mappers, pathed=False))
++
++    @_memoized_configured_property
++    def _sa_pathed_polymorphic_properties(self):
++        return list(self._iterate_pathed_polymorphic_properties(
+             self._with_polymorphic_mappers))
+ 
+-    def _iterate_polymorphic_properties(self, mappers=None):
++    def _iterate_pathed_polymorphic_properties(self, mappers=None, pathed=True):
+         """Return an iterator of MapperProperty objects which will render into
+         a SELECT."""
+-
+         if mappers is None:
+             mappers = self._with_polymorphic_mappers
+ 
+         if not mappers:
+             for c in self.iterate_properties:
+-                yield c
++                if pathed:
++                    yield self._sa_path_registry, c
++                else:
++                    yield c
+         else:
+             # in the polymorphic case, filter out discriminator columns
+             # from other mappers, as these are sometimes dependent on that
+@@ -1482,7 +1489,16 @@
+                         (self.polymorphic_on is None or
+                         c.columns[0] is not self.polymorphic_on):
+                         continue
+-                yield c
++                if pathed:
++                    yield c.parent._sa_path_registry, c
++                else:
++                    yield c
++
++    def _iterate_polymorphic_properties(self, mappers=None):
++        """Return an iterator of MapperProperty objects which will render into
++        a SELECT."""
++        return self._iterate_pathed_polymorphic_properties(mappers=mappers,
++                pathed=False)
+ 
+     @util.memoized_property
+     def attrs(self):
+diff -r a55d5f39f123 lib/sqlalchemy/orm/query.py
+--- a/lib/sqlalchemy/orm/query.py	Sat Nov 24 10:49:14 2012 -0500
++++ b/lib/sqlalchemy/orm/query.py	Sat Nov 24 15:00:21 2012 -0500
+@@ -2869,20 +2869,40 @@
+                                         )
+                                     )
+ 
+-        if self._with_polymorphic:
+-            poly_properties = self.mapper._iterate_polymorphic_properties(
++        if self.is_aliased_class:
++            poly_properties = self.entity_zero._sa_pathed_polymorphic_properties
++        elif self._with_polymorphic:
++            poly_properties = self.entity_zero._iterate_pathed_polymorphic_properties(
+                 self._with_polymorphic)
+         else:
+-            poly_properties = self.mapper._polymorphic_properties
+-
+-        for value in poly_properties:
++            poly_properties = self.entity_zero._sa_pathed_polymorphic_properties
++
++        #if self._with_polymorphic:
++        #    poly_properties = self.mapper._iterate_pathed_polymorphic_properties(
++        #                        self._with_polymorphic)
++        #else:
++        #    poly_properties = self.mapper._sa_pathed_polymorphic_properties
++            #poly_properties = self.entity_zero._sa_pathed_polymorphic_properties
++            #import pdb
++            #pdb.set_trace()
++
++
++#        import pdb
++#        pdb.set_trace()
++        for path, value in poly_properties:
+             if query._only_load_props and \
+                     value.key not in query._only_load_props:
+                 continue
++            if path is not self.path:
++                print path
++                print self.path
++#                import pdb
++#                pdb.set_trace()
+             value.setup(
+                 context,
+                 self,
+-                self.path,
++                path,
++                #self.path,
+                 adapter,
+                 only_load_props=query._only_load_props,
+                 column_collection=context.primary_columns
+diff -r a55d5f39f123 lib/sqlalchemy/orm/strategies.py
+--- a/lib/sqlalchemy/orm/strategies.py	Sat Nov 24 10:49:14 2012 -0500
++++ b/lib/sqlalchemy/orm/strategies.py	Sat Nov 24 15:00:21 2012 -0500
+@@ -870,6 +870,8 @@
+     def _setup_options(self, q, subq_path, orig_query, effective_entity):
+         # propagate loader options etc. to the new query.
+         # these will fire relative to subq_path.
++        #import pdb
++        #pdb.set_trace()
+         q = q._with_current_path(subq_path)
+         q = q._conditional_options(*orig_query._with_options)
+         if orig_query._populate_existing:
+diff -r a55d5f39f123 lib/sqlalchemy/orm/util.py
+--- a/lib/sqlalchemy/orm/util.py	Sat Nov 24 10:49:14 2012 -0500
++++ b/lib/sqlalchemy/orm/util.py	Sat Nov 24 15:00:21 2012 -0500
+@@ -381,6 +381,7 @@
+             reduced_key = entity.base_mapper
+         else:
+             self.is_aliased_class = True
++            reduced_key = entity._base_alias
+ 
+         self.path = parent.path + (entity,)
+         self.reduced_path = parent.reduced_path + (reduced_key,)
+@@ -443,7 +444,8 @@
+                             name=None,
+                             adapt_on_names=False,
+                             with_polymorphic_mappers=(),
+-                            with_polymorphic_discriminator=None):
++                            with_polymorphic_discriminator=None,
++                            base_alias=None):
+         mapper = _class_to_mapper(cls)
+         if alias is None:
+             alias = mapper._with_polymorphic_selectable.alias(name=name)
+@@ -452,9 +454,14 @@
+             mapper,
+             alias,
+             name,
+-            with_polymorphic_mappers,
++            with_polymorphic_mappers
++                if with_polymorphic_mappers
++                else mapper.with_polymorphic_mappers,
+             with_polymorphic_discriminator
++                if with_polymorphic_discriminator is not None
++                else mapper.polymorphic_on
+         )
++        self._base_alias = base_alias or self
+         self._setup(self._aliased_insp, adapt_on_names)
+ 
+     def _setup(self, aliased_insp, adapt_on_names):
+@@ -467,8 +474,9 @@
+                             equivalents=mapper._equivalent_columns,
+                             adapt_on_names=self.__adapt_on_names)
+         for poly in aliased_insp.with_polymorphic_mappers:
+-            setattr(self, poly.class_.__name__,
+-                    AliasedClass(poly.class_, alias))
++            if poly is not mapper:
++                setattr(self, poly.class_.__name__,
++                    AliasedClass(poly.class_, alias, base_alias=self))
+ 
+         # used to assign a name to the RowTuple object
+         # returned by Query.
+@@ -479,6 +487,22 @@
+     def _sa_path_registry(self):
+         return PathRegistry.per_mapper(self)
+ 
++    @property
++    def _sa_pathed_polymorphic_properties(self):
++        with_polymorphic_mappers = self._aliased_insp.with_polymorphic_mappers
++        base_mapper = self._aliased_insp.mapper
++        mapper_to_aliased = dict(
++            (
++                mapper,
++                getattr(self, mapper.class_.__name__)._sa_path_registry
++            ) for mapper in with_polymorphic_mappers if mapper is not
++                base_mapper
++        )
++        mapper_to_aliased[base_mapper] = self._sa_path_registry
++        for prop in self._aliased_insp.mapper._iterate_pathed_polymorphic_properties(
++                with_polymorphic_mappers, pathed=False):
++            yield mapper_to_aliased[prop.parent], prop
++
+     def __getstate__(self):
+         return {
+             'mapper': self._aliased_insp.mapper,
+diff -r a55d5f39f123 test/orm/inheritance/test_polymorphic_rel.py
+--- a/test/orm/inheritance/test_polymorphic_rel.py	Sat Nov 24 10:49:14 2012 -0500
++++ b/test/orm/inheritance/test_polymorphic_rel.py	Sat Nov 24 15:00:21 2012 -0500
+@@ -963,7 +963,7 @@
+                 .filter(palias.name.in_(['dilbert', 'wally'])).all(),
+             [e1, e2])
+ 
+-    def test_self_referential(self):
++    def test_self_referential_one(self):
+         sess = create_session()
+         palias = aliased(Person)
+         expected = [(m1, e1), (m1, e2), (m1, b1)]
+@@ -975,6 +975,11 @@
+                 .order_by(Person.person_id, palias.person_id).all(),
+             expected)
+ 
++    def test_self_referential_two(self):
++        sess = create_session()
++        palias = aliased(Person)
++        expected = [(m1, e1), (m1, e2), (m1, b1)]
++
+         eq_(sess.query(Person, palias)
+                 .filter(Person.company_id == palias.company_id)
+                 .filter(Person.name == 'dogbert')
+diff -r a55d5f39f123 test/orm/test_mapper.py
+--- a/test/orm/test_mapper.py	Sat Nov 24 10:49:14 2012 -0500
++++ b/test/orm/test_mapper.py	Sat Nov 24 15:00:21 2012 -0500
+@@ -3278,4 +3278,139 @@
+                   reserved: maps.c.state})
+ 
+ 
+-
++class PolymorphicPathAdaptionTest(fixtures.MappedTest):
++    """test the Mapper._adapt_path_element method, used in querying
++    to convert to various mapped/aliased()/with_polymorphic() scenarios
++    from direct mapper properties.
++
++
++    """
++
++    run_create_tables = False
++    run_inserts = None
++    run_deletes = None
++    run_setup_classes = 'once'
++    run_setup_mappers = 'once'
++
++    @classmethod
++    def define_tables(cls, metadata):
++        Table('people', metadata,
++           Column('person_id', Integer, primary_key=True),
++           Column('name', String(50)),
++           Column('type', String(30)))
++
++        Table('engineers', metadata,
++           Column('person_id', Integer, ForeignKey('people.person_id'),
++                            primary_key=True),
++           Column('primary_language', String(50)),
++          )
++
++        Table('managers', metadata,
++           Column('person_id', Integer, ForeignKey('people.person_id'),
++                            primary_key=True),
++           Column('status', String(30)),
++           )
++
++        Table('boss', metadata,
++            Column('boss_id', Integer, ForeignKey('managers.person_id'),
++                            primary_key=True),
++            Column('golf_swing', String(30)),
++            )
++
++    @classmethod
++    def setup_classes(cls):
++        people, boss, managers, engineers = (
++                                cls.tables.people,
++                                cls.tables.boss,
++                                cls.tables.managers,
++                                cls.tables.engineers)
++
++        class Person(cls.Comparable):
++            pass
++        class Engineer(Person):
++            pass
++        class Manager(Person):
++            pass
++        class Boss(Manager):
++            pass
++
++        mapper(Person, people,
++            polymorphic_on=people.c.type,
++            polymorphic_identity='person',
++        )
++        mapper(Engineer, engineers, inherits=Person,
++                polymorphic_identity='engineer')
++        mapper(Manager, managers,
++                    inherits=Person, polymorphic_identity='manager')
++        mapper(Boss, boss, inherits=Manager, polymorphic_identity='boss')
++
++    def test_mapper_local(self):
++        p_mapper = class_mapper(self.classes.Person)
++
++        eq_(
++            list(p_mapper._sa_pathed_polymorphic_properties),
++            [
++                (p_mapper._sa_path_registry, p_mapper.attrs.person_id),
++                (p_mapper._sa_path_registry, p_mapper.attrs.name),
++                (p_mapper._sa_path_registry, p_mapper.attrs.type)
++            ]
++        )
++
++    def test_mapper_w_poly(self):
++        p_mapper = class_mapper(self.classes.Person)
++        e_mapper = class_mapper(self.classes.Engineer)
++        m_mapper = class_mapper(self.classes.Manager)
++
++        eq_(
++            list(p_mapper._iterate_pathed_polymorphic_properties(
++                        [e_mapper, m_mapper]
++                    )
++            ),
++            [
++                (p_mapper._sa_path_registry, p_mapper.attrs.person_id),
++                (p_mapper._sa_path_registry, p_mapper.attrs.name),
++                (p_mapper._sa_path_registry, p_mapper.attrs.type),
++                (e_mapper._sa_path_registry, e_mapper.attrs.person_id),
++                (e_mapper._sa_path_registry, e_mapper.attrs.primary_language),
++                (m_mapper._sa_path_registry, m_mapper.attrs.person_id),
++                (m_mapper._sa_path_registry, m_mapper.attrs.status),
++            ]
++        )
++
++    def test_w_poly_aliased(self):
++        from sqlalchemy.orm import with_polymorphic
++
++        p_mapper = class_mapper(self.classes.Person)
++        e_mapper = class_mapper(self.classes.Engineer)
++        m_mapper = class_mapper(self.classes.Manager)
++
++        p_alias = with_polymorphic(self.classes.Person,
++                    [self.classes.Engineer, self.classes.Manager])
++
++        eq_(
++            list(p_alias._sa_pathed_polymorphic_properties),
++            [
++                (p_alias._sa_path_registry, p_mapper.attrs.person_id),
++                (p_alias._sa_path_registry, p_mapper.attrs.name),
++                (p_alias._sa_path_registry, p_mapper.attrs.type),
++                (p_alias.Engineer._sa_path_registry, e_mapper.attrs.person_id),
++                (p_alias.Engineer._sa_path_registry, e_mapper.attrs.primary_language),
++                (p_alias.Manager._sa_path_registry, m_mapper.attrs.person_id),
++                (p_alias.Manager._sa_path_registry, m_mapper.attrs.status),
++            ]
++        )
++
++    def test_aliased(self):
++        p_mapper = class_mapper(self.classes.Person)
++        p_alias = aliased(self.classes.Person)
++
++        eq_(
++            list(p_alias._sa_pathed_polymorphic_properties),
++            [
++                (p_alias._sa_path_registry, p_mapper.attrs.person_id),
++                (p_alias._sa_path_registry, p_mapper.attrs.name),
++                (p_alias._sa_path_registry, p_mapper.attrs.type)
++            ]
++        )
++
++
+diff -r a55d5f39f123 test/orm/test_query.py
+--- a/test/orm/test_query.py	Sat Nov 24 10:49:14 2012 -0500
++++ b/test/orm/test_query.py	Sat Nov 24 15:00:21 2012 -0500
+@@ -2865,3 +2865,4 @@
+         assert_raises_message(sa.exc.ArgumentError, message,
+                               create_session().query(column).options,
+                               joinedload(eager_option))
++

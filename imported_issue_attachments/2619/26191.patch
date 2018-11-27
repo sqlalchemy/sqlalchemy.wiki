@@ -1,0 +1,11 @@
+--- base.py	2012-12-10 03:49:28.778860200 +0400
++++ base.py	2012-12-10 03:49:41.447584800 +0400
+@@ -911,7 +911,7 @@
+         if schema is not None:
+             params['owner'] = schema
+             text += " AND owner = :owner "
+-        text += "ORDER BY column_id"
++        text += " ORDER BY column_id"
+         text = text % {'dblink': dblink, 'char_length_col': char_length_col}
+ 
+         c = connection.execute(sql.text(text), **params)

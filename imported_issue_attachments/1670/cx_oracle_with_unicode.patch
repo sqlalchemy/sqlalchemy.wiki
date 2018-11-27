@@ -1,0 +1,75 @@
+diff -r 89eb07dd26cb lib/sqlalchemy/dialects/oracle/base.py
+--- a/lib/sqlalchemy/dialects/oracle/base.py	Tue Feb 23 17:44:35 2010 +0000
++++ b/lib/sqlalchemy/dialects/oracle/base.py	Tue Feb 23 15:14:41 2010 -0500
+@@ -606,7 +606,7 @@
+             return name.encode(self.encoding)
+ 
+     def _get_default_schema_name(self, connection):
+-        return self.normalize_name(connection.execute('SELECT USER FROM DUAL').scalar())
++        return self.normalize_name(connection.execute(u'SELECT USER FROM DUAL').scalar())
+ 
+     def table_names(self, connection, schema):
+         # note that table_names() isnt loading DBLINKed or synonym'ed tables
+diff -r 89eb07dd26cb lib/sqlalchemy/dialects/oracle/cx_oracle.py
+--- a/lib/sqlalchemy/dialects/oracle/cx_oracle.py	Tue Feb 23 17:44:35 2010 +0000
++++ b/lib/sqlalchemy/dialects/oracle/cx_oracle.py	Tue Feb 23 15:14:41 2010 -0500
+@@ -35,6 +35,9 @@
+ * *threaded* - enable multithreaded access to cx_oracle connections.  Defaults
+   to ``True``.  Note that this is the opposite default of cx_oracle itself.
+ 
++* *with_unicode* - specify True if cx_Oracle has been compiled with environment
++                   variable WITH_UNICODE=1.  Defaults to ``False``.
++  
+ Unicode
+ -------
+ 
+@@ -303,11 +306,13 @@
+                 auto_convert_lobs=True, 
+                 threaded=True, 
+                 allow_twophase=True, 
++                with_unicode=False,
+                 arraysize=50, **kwargs):
+         OracleDialect.__init__(self, **kwargs)
+         self.threaded = threaded
+         self.arraysize = arraysize
+         self.allow_twophase = allow_twophase
++        self.supports_unicode_statements = self.supports_unicode_statements or with_unicode
+         self.supports_timestamp = self.dbapi is None or hasattr(self.dbapi, 'TIMESTAMP' )
+         self.auto_setinputsizes = auto_setinputsizes
+         self.auto_convert_lobs = auto_convert_lobs
+@@ -343,7 +348,7 @@
+     def create_connect_args(self, url):
+         dialect_opts = dict(url.query)
+         for opt in ('use_ansi', 'auto_setinputsizes', 'auto_convert_lobs',
+-                    'threaded', 'allow_twophase'):
++                    'threaded', 'allow_twophase', 'with_unicode'):
+             if opt in dialect_opts:
+                 util.coerce_kw_type(dialect_opts, opt, bool)
+                 setattr(self, opt, dialect_opts[opt])
+@@ -367,6 +372,9 @@
+             threaded=self.threaded,
+             twophase=self.allow_twophase,
+             )
++        if self.supports_unicode_statements:
++            opts['user'] = opts['user'].decode()
++            opts['password'] = opts['password'].decode()
+         if 'mode' in url.query:
+             opts['mode'] = url.query['mode']
+             if isinstance(opts['mode'], basestring):
+diff -r 89eb07dd26cb lib/sqlalchemy/engine/default.py
+--- a/lib/sqlalchemy/engine/default.py	Tue Feb 23 17:44:35 2010 +0000
++++ b/lib/sqlalchemy/engine/default.py	Tue Feb 23 15:14:41 2010 -0500
+@@ -130,8 +130,12 @@
+     
+     def _check_unicode_returns(self, connection):
+         cursor = connection.connection.cursor()
++        if self.supports_unicode_statements:
++            cast_to = unicode
++        else:
++            cast_to = str        
+         cursor.execute(
+-            str(
++            cast_to(
+                 expression.select( 
+                 [expression.cast(
+                     expression.literal_column("'test unicode returns'"),sqltypes.VARCHAR(60))

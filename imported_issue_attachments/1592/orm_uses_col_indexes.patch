@@ -1,0 +1,222 @@
+Index: engine/base.py
+===================================================================
+--- engine/base.py	(revision 6447)
++++ engine/base.py	(working copy)
+@@ -22,6 +22,7 @@
+ import inspect, StringIO, sys, operator
+ from sqlalchemy import exc, schema, util, types, log
+ from sqlalchemy.sql import expression
++from itertools import izip
+ 
+ class Dialect(object):
+     """Define the behavior of a specific database and DB-API combination.
+@@ -1485,24 +1486,22 @@
+     results that correspond to constructed SQL expressions).
+     """
+ 
+-    __slots__ = ['__parent', '__row', '__colfuncs']
++    __slots__ = ['_parent', '__row', '__colfuncs']
+ 
+     def __init__(self, parent, row):
+         """RowProxy objects are constructed by ResultProxy objects."""
+ 
+-        self.__parent = parent
++        self._parent = parent
+         self.__row = row
+         self.__colfuncs = parent._colfuncs
+-        if self.__parent._echo:
+-            self.__parent.context.engine.logger.debug("Row %r", row)
+         
+     def close(self):
+         """Close the parent ResultProxy."""
+ 
+-        self.__parent.close()
++        self._parent.close()
+ 
+     def __contains__(self, key):
+-        return self.__parent._has_key(self.__row, key)
++        return self._parent._has_key(self.__row, key)
+ 
+     def __len__(self):
+         return len(self.__row)
+@@ -1510,18 +1509,17 @@
+     def __getstate__(self):
+         return {
+             '__row':[self.__colfuncs[i][0](self.__row) for i in xrange(len(self.__row))],
+-            '__parent':PickledResultProxy(self.__parent)
++            '_parent':PickledResultProxy(self._parent)
+         }
+     
+     def __setstate__(self, d):
+         self.__row = d['__row']
+-        self.__parent = d['__parent']
+-        self.__colfuncs = self.__parent._colfuncs
++        self._parent = d['_parent']
++        self.__colfuncs = self._parent._colfuncs
+         
+     def __iter__(self):
+-        row = self.__row 
+-        for func in self.__parent._colfunc_list: 
+-            yield func(row)
++        for processor, value in izip(self._parent._colfunc_list, self.__row):
++            yield processor and processor(value) or value
+ 
+     __hash__ = None
+ 
+@@ -1537,14 +1535,15 @@
+     def has_key(self, key):
+         """Return True if this RowProxy contains the given key."""
+ 
+-        return self.__parent._has_key(self.__row, key)
++        return self._parent._has_key(self.__row, key)
+ 
+     def __getitem__(self, key):
+         # the fallback and slices are only useful for __getitem__ anyway 
+         try: 
+-            return self.__colfuncs[key][0](self.__row) 
++            func, index = self.__colfuncs[key]
++            return func and func(self.__row[index]) or self.__row[index]
+         except KeyError: 
+-            k = self.__parent._key_fallback(key)
++            k = self._parent._key_fallback(key)
+             if k is None:
+                 raise exc.NoSuchColumnError(
+                     "Could not locate column in row for column '%s'" % key)
+@@ -1554,7 +1553,7 @@
+                 return k[0](self.__row)
+         except TypeError: 
+             if isinstance(key, slice): 
+-                return tuple(func(self.__row) for func in self.__parent._colfunc_list[key]) 
++                return tuple(func(self.__row) for func in self._parent._colfunc_list[key]) 
+             else: 
+                 raise
+ 
+@@ -1573,10 +1572,10 @@
+     def keys(self):
+         """Return the list of keys as strings represented by this RowProxy."""
+ 
+-        return self.__parent.keys
++        return self._parent.keys
+ 
+     def iterkeys(self):
+-        return iter(self.__parent.keys)
++        return iter(self._parent.keys)
+ 
+     def values(self):
+         """Return the values represented by this RowProxy as a list."""
+@@ -1732,7 +1731,6 @@
+             self.close() # autoclose
+             
+         return self
+-    
+             
+     def _init_metadata(self):
+         self._metadata = metadata = self._cursor_description()
+@@ -1740,10 +1738,11 @@
+             return
+         
+         self._colfuncs = colfuncs = {}
++        self.colmapping = colmap = {}
++        self._colfunc_list = cflist = []
+         self.keys = []
+ 
+         typemap = self.dialect.dbapi_type_map
+-
+         for i, (colname, coltype) in enumerate(m[0:2] for m in metadata):
+ 
+             if self.dialect.description_encoding:
+@@ -1768,15 +1767,7 @@
+ 
+             processor = type_.dialect_impl(self.dialect).\
+                             result_processor(self.dialect)
+-            
+-            if processor:
+-                def make_colfunc(processor, index):
+-                    def getcol(row):
+-                        return processor(row[index])
+-                    return getcol
+-                rec = (make_colfunc(processor, i), i, "colfunc")
+-            else:
+-                rec = (operator.itemgetter(i), i, "itemgetter")
++            rec = processor, i
+ 
+             # indexes as keys
+             colfuncs[i] = rec
+@@ -1797,19 +1788,16 @@
+                 colname = self.dialect.normalize_name(colname)
+                 
+             self.keys.append(colname)
++            cflist.append(processor)
+             if obj:
+                 for o in obj:
+                     colfuncs[o] = rec
++                    colmap[o] = i
+ 
+         if self._echo:
+             self.context.engine.logger.debug(
+                 "Col %r", tuple(x[0] for x in metadata))
+ 
+-    @util.memoized_property
+-    def _colfunc_list(self):
+-        funcs = self._colfuncs
+-        return [funcs[i][0] for i in xrange(len(self._metadata))]
+-
+     def _key_fallback(self, key):
+         funcs = self._colfuncs
+ 
+Index: orm/mapper.py
+===================================================================
+--- orm/mapper.py	(revision 6447)
++++ orm/mapper.py	(working copy)
+@@ -17,7 +17,7 @@
+ import types
+ import weakref
+ import operator
+-from itertools import chain
++from itertools import chain, izip
+ deque = __import__('collections').deque
+ 
+ from sqlalchemy import sql, util, log, exc as sa_exc
+@@ -1597,6 +1597,12 @@
+ 
+             if not new_populators:
+                 new_populators[:], existing_populators[:] = self._populators(context, path, row, adapter)
++                # single-column populators
++                colmapping = row._parent.colmapping
++                new_populators.sort(key=lambda pop: colmapping[pop[1][1]])
++                # make populators a simple list of keys
++                simple_populators = [p[0] for p in new_populators]
++                new_populators[:] = simple_populators
+ 
+             if isnew:
+                 populators = new_populators
+@@ -1606,9 +1612,14 @@
+             if only_load_props:
+                 populators = [p for p in populators if p[0] in only_load_props]
+ 
+-            for key, populator in populators:
+-                populator(state, dict_, row, isnew=isnew, **flags)
++            # simple column populators
++            dict_.update(izip(populators, row))
+ 
++            # more complex ones
++#            for key, populator in populators:
++#                populator(state, dict_, row, isnew=isnew, **flags)
++
++
+         session_identity_map = context.session.identity_map
+ 
+         if not extension:
+Index: orm/strategies.py
+===================================================================
+--- orm/strategies.py	(revision 6447)
++++ orm/strategies.py	(working copy)
+@@ -124,7 +124,7 @@
+                                                       (self,
+                                                        mapperutil.state_attribute_str(state, key))
+                 )
+-            return (new_execute, None)
++            return ((key, col), None)
+         else:
+             def new_execute(state, dict_, row, isnew, **flags):
+                 if isnew:

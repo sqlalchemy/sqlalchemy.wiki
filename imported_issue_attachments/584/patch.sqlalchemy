@@ -1,0 +1,75 @@
+Index: lib/sqlalchemy/schema.py
+===================================================================
+--- lib/sqlalchemy/schema.py	(revision 2686)
++++ lib/sqlalchemy/schema.py	(working copy)
+@@ -812,13 +812,15 @@
+ class Sequence(DefaultGenerator):
+     """Represent a sequence, which applies to Oracle and Postgres databases."""
+ 
+-    def __init__(self, name, start = None, increment = None, optional=False, quote=False, **kwargs):
++    def __init__(self, name, start = None, increment = None, optional=False, quote=False, schema=None, **kwargs):
+         super(Sequence, self).__init__(**kwargs)
+         self.name = name
+         self.start = start
+         self.increment = increment
+         self.optional=optional
+         self.quote = quote
++        self.schema = schema
++        self.current = None
+         self._set_casing_strategy(name, kwargs)
+ 
+     def __repr__(self):
+Index: lib/sqlalchemy/databases/postgres.py
+===================================================================
+--- lib/sqlalchemy/databases/postgres.py	(revision 2686)
++++ lib/sqlalchemy/databases/postgres.py	(working copy)
+@@ -571,20 +571,24 @@
+             if isinstance(column.default, schema.PassiveDefault):
+                 return self.connection.execute_text("select %s" % column.default.arg).scalar()
+             elif (isinstance(column.type, sqltypes.Integer) and column.autoincrement) and (column.default is None or (isinstance(column.default, schema.Sequence) and column.default.optional)):
+-                sch = column.table.schema
+-                # TODO: this has to build into the Sequence object so we can get the quoting
+-                # logic from it
+-                if sch is not None:
+-                    exc = "select nextval('\"%s\".\"%s_%s_seq\"')" % (sch, column.table.name, column.name)
+-                else:
+-                    exc = "select nextval('\"%s_%s_seq\"')" % (column.table.name, column.name)
+-                return self.connection.execute_text(exc).scalar()
++#                sch = column.table.schema
++#                # TODO: this has to build into the Sequence object so we can get the quoting
++#                # logic from it
++#                if sch is not None:
++#                    exc = "select nextval('\"%s\".\"%s_%s_seq\"')" % (sch, column.table.name, column.name)
++#                else:
++#                    exc = "select nextval('\"%s_%s_seq\"')" % (column.table.name, column.name)
++#                return self.connection.execute_text(exc).scalar()
++                seq = schema.Sequence('%s_%s_seq' % (column.table.name, column.name), schema = column.table.schema)
++                return self.connection.execute("select nextval('%s')" % self.dialect.identifier_preparer.format_sequence(seq)).scalar()
+ 
+         return super(ansisql.ANSIDefaultRunner, self).get_column_default(column)
+ 
+     def visit_sequence(self, seq):
+         if not seq.optional:
+-            return self.connection.execute("select nextval('%s')" % self.dialect.identifier_preparer.format_sequence(seq)).scalar()
++            result = self.connection.execute("select nextval('%s')" % self.dialect.identifier_preparer.format_sequence(seq)).scalar()
++            seq.current = result
++            return result
+         else:
+             return None
+ 
+Index: lib/sqlalchemy/ansisql.py
+===================================================================
+--- lib/sqlalchemy/ansisql.py	(revision 2686)
++++ lib/sqlalchemy/ansisql.py	(working copy)
+@@ -1046,7 +1046,10 @@
+         return object.quote or self._requires_quotes(object.name, object.case_sensitive)
+ 
+     def format_sequence(self, sequence):
+-        return self.__generic_obj_format(sequence, sequence.name)
++        identifier = self.__generic_obj_format(sequence, sequence.name)
++        if sequence.schema:
++            return "%s.%s" % (sequence.schema, identifier)
++        return identifier
+ 
+     def format_label(self, label, name=None):
+         return self.__generic_obj_format(label, name or label.name)

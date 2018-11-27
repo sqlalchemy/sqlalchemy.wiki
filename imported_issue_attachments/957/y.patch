@@ -1,0 +1,19 @@
+diff -ur SQLAlchemy-0.4.2p3.orig/lib/sqlalchemy/orm/mapper.py SQLAlchemy-0.4.2p3/lib/sqlalchemy/orm/mapper.py
+--- SQLAlchemy-0.4.2p3.orig/lib/sqlalchemy/orm/mapper.py	2008-01-09 15:38:36.000000000 -0600
++++ SQLAlchemy-0.4.2p3/lib/sqlalchemy/orm/mapper.py	2008-01-29 10:03:43.000000000 -0600
+@@ -413,9 +413,12 @@
+         
+         for t in util.Set(self.tables + [self.mapped_table]):
+             self._all_tables.add(t)
+-            if t.primary_key and pk_cols.issuperset(t.primary_key):
+-                # ordering is important since it determines the ordering of mapper.primary_key (and therefore query.get())
+-                self._pks_by_table[t] = util.OrderedSet(t.primary_key).intersection(pk_cols)
++            if t.primary_key:
++                t_pk_s = util.OrderedSet(t.primary_key)
++                if pk_cols.issuperset(t_pk_s):
++                    # ordering is important since it determines the ordering of mapper.primary_key (and therefore query.get())
++                    self._pks_by_table[t] = t_pk_s.intersection(pk_cols)
++                del t_pk_s
+             self._cols_by_table[t] = util.OrderedSet(t.c).intersection(all_cols)
+             
+         if self.primary_key_argument:

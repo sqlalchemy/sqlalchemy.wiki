@@ -1,0 +1,130 @@
+==> /opt/tomcat/logs/catalina.out <==
+Jan 04, 2016 1:45:42 AM org.apache.catalina.startup.Catalina start
+INFO: Server startup in 5392 ms
+2016-01-04 01:45:51,795 INFO sqlalchemy.engine.base.Engine SELECT USER FROM DUAL
+2016-01-04 01:45:51,796 INFO sqlalchemy.engine.base.Engine ()
+2016-01-04 01:45:51,881 INFO sqlalchemy.engine.base.Engine SELECT CAST('test plain returns' AS VARCHAR(60 CHAR)) AS anon_1 FROM DUAL
+2016-01-04 01:45:51,884 INFO sqlalchemy.engine.base.Engine ()
+2016-01-04 01:45:51,891 INFO sqlalchemy.engine.base.Engine SELECT CAST('test unicode returns' AS NVARCHAR2(60)) AS anon_1 FROM DUAL
+2016-01-04 01:45:51,891 INFO sqlalchemy.engine.base.Engine ()
+2016-01-04 01:45:51,913 INFO sqlalchemy.engine.base.Engine SELECT table_name FROM all_tables WHERE table_name = ? AND owner = ?
+2016-01-04 01:45:51,914 INFO sqlalchemy.engine.base.Engine (u'user', u'DOJTEST')
+2016-01-04 01:45:52,003 INFO sqlalchemy.engine.base.Engine SELECT table_name FROM all_tables WHERE table_name = ? AND owner = ?
+2016-01-04 01:45:52,003 INFO sqlalchemy.engine.base.Engine (u'CATEGORY', u'DOJTEST')
+2016-01-04 01:45:52,016 INFO sqlalchemy.engine.base.Engine SELECT table_name FROM all_tables WHERE table_name = ? AND owner = ?
+2016-01-04 01:45:52,019 INFO sqlalchemy.engine.base.Engine (u'POST', u'DOJTEST')
+2016-01-04 01:45:52,032 INFO sqlalchemy.engine.base.Engine SELECT sequence_name FROM all_sequences WHERE sequence_name = ? AND sequence_owner = ?
+2016-01-04 01:45:52,032 INFO sqlalchemy.engine.base.Engine (u'POST_ID_SEQ', u'DOJTEST')
+2016-01-04 01:45:52,038 INFO sqlalchemy.engine.base.Engine DROP SEQUENCE post_id_seq
+2016-01-04 01:45:52,039 INFO sqlalchemy.engine.base.Engine ()
+2016-01-04 01:45:52,069 INFO sqlalchemy.engine.base.Engine COMMIT
+2016-01-04 01:45:52,073 INFO sqlalchemy.engine.base.Engine
+DROP TABLE post
+2016-01-04 01:45:52,075 INFO sqlalchemy.engine.base.Engine ()
+2016-01-04 01:45:52,512 INFO sqlalchemy.engine.base.Engine COMMIT
+2016-01-04 01:45:52,519 INFO sqlalchemy.engine.base.Engine SELECT sequence_name FROM all_sequences WHERE sequence_name = ? AND sequence_owner = ?
+2016-01-04 01:45:52,520 INFO sqlalchemy.engine.base.Engine (u'CATG_ID_SEQ', u'DOJTEST')
+2016-01-04 01:45:52,530 INFO sqlalchemy.engine.base.Engine DROP SEQUENCE catg_id_seq
+2016-01-04 01:45:52,532 INFO sqlalchemy.engine.base.Engine ()
+2016-01-04 01:45:52,559 INFO sqlalchemy.engine.base.Engine COMMIT
+2016-01-04 01:45:52,563 INFO sqlalchemy.engine.base.Engine
+DROP TABLE category
+2016-01-04 01:45:52,565 INFO sqlalchemy.engine.base.Engine ()
+2016-01-04 01:45:52,627 INFO sqlalchemy.engine.base.Engine COMMIT
+2016-01-04 01:45:52,632 INFO sqlalchemy.engine.base.Engine SELECT sequence_name FROM all_sequences WHERE sequence_name = ? AND sequence_owner = ?
+2016-01-04 01:45:52,634 INFO sqlalchemy.engine.base.Engine (u'USER_ID_SEQ', u'DOJTEST')
+2016-01-04 01:45:52,638 INFO sqlalchemy.engine.base.Engine DROP SEQUENCE user_id_seq
+2016-01-04 01:45:52,640 INFO sqlalchemy.engine.base.Engine ()
+2016-01-04 01:45:52,661 INFO sqlalchemy.engine.base.Engine COMMIT
+2016-01-04 01:45:52,664 INFO sqlalchemy.engine.base.Engine
+DROP TABLE "user"
+2016-01-04 01:45:52,664 INFO sqlalchemy.engine.base.Engine ()
+2016-01-04 01:45:52,786 INFO sqlalchemy.engine.base.Engine COMMIT
+2016-01-04 01:45:52,793 INFO sqlalchemy.engine.base.Engine SELECT table_name FROM all_tables WHERE table_name = ? AND owner = ?
+2016-01-04 01:45:52,795 INFO sqlalchemy.engine.base.Engine (u'user', u'DOJTEST')
+2016-01-04 01:45:52,802 INFO sqlalchemy.engine.base.Engine SELECT table_name FROM all_tables WHERE table_name = ? AND owner = ?
+2016-01-04 01:45:52,805 INFO sqlalchemy.engine.base.Engine (u'CATEGORY', u'DOJTEST')
+2016-01-04 01:45:52,812 INFO sqlalchemy.engine.base.Engine SELECT table_name FROM all_tables WHERE table_name = ? AND owner = ?
+2016-01-04 01:45:52,813 INFO sqlalchemy.engine.base.Engine (u'POST', u'DOJTEST')
+2016-01-04 01:45:52,822 INFO sqlalchemy.engine.base.Engine SELECT sequence_name FROM all_sequences WHERE sequence_name = ? AND sequence_owner = ?
+2016-01-04 01:45:52,822 INFO sqlalchemy.engine.base.Engine (u'USER_ID_SEQ', u'DOJTEST')
+2016-01-04 01:45:52,828 INFO sqlalchemy.engine.base.Engine CREATE SEQUENCE user_id_seq
+2016-01-04 01:45:52,829 INFO sqlalchemy.engine.base.Engine ()
+2016-01-04 01:45:52,852 INFO sqlalchemy.engine.base.Engine COMMIT
+2016-01-04 01:45:52,859 INFO sqlalchemy.engine.base.Engine
+CREATE TABLE "user" (
+	id INTEGER NOT NULL,
+	username VARCHAR2(80 CHAR),
+	email VARCHAR2(120 CHAR),
+	PRIMARY KEY (id),
+	UNIQUE (username),
+	UNIQUE (email)
+)
+
+
+2016-01-04 01:45:52,861 INFO sqlalchemy.engine.base.Engine ()
+2016-01-04 01:45:52,904 INFO sqlalchemy.engine.base.Engine COMMIT
+2016-01-04 01:45:52,910 INFO sqlalchemy.engine.base.Engine SELECT sequence_name FROM all_sequences WHERE sequence_name = ? AND sequence_owner = ?
+2016-01-04 01:45:52,911 INFO sqlalchemy.engine.base.Engine (u'CATG_ID_SEQ', u'DOJTEST')
+2016-01-04 01:45:52,915 INFO sqlalchemy.engine.base.Engine CREATE SEQUENCE catg_id_seq
+2016-01-04 01:45:52,917 INFO sqlalchemy.engine.base.Engine ()
+2016-01-04 01:45:52,937 INFO sqlalchemy.engine.base.Engine COMMIT
+2016-01-04 01:45:52,941 INFO sqlalchemy.engine.base.Engine
+CREATE TABLE category (
+	id INTEGER NOT NULL,
+	name VARCHAR2(50 CHAR),
+	PRIMARY KEY (id)
+)
+
+
+2016-01-04 01:45:52,943 INFO sqlalchemy.engine.base.Engine ()
+2016-01-04 01:45:52,979 INFO sqlalchemy.engine.base.Engine COMMIT
+2016-01-04 01:45:52,983 INFO sqlalchemy.engine.base.Engine SELECT sequence_name FROM all_sequences WHERE sequence_name = ? AND sequence_owner = ?
+2016-01-04 01:45:52,986 INFO sqlalchemy.engine.base.Engine (u'POST_ID_SEQ', u'DOJTEST')
+2016-01-04 01:45:52,990 INFO sqlalchemy.engine.base.Engine CREATE SEQUENCE post_id_seq
+2016-01-04 01:45:52,992 INFO sqlalchemy.engine.base.Engine ()
+2016-01-04 01:45:53,012 INFO sqlalchemy.engine.base.Engine COMMIT
+2016-01-04 01:45:53,020 INFO sqlalchemy.engine.base.Engine
+CREATE TABLE post (
+	id INTEGER NOT NULL,
+	title VARCHAR2(80 CHAR),
+	body CLOB,
+	pub_date DATE,
+	category_id INTEGER,
+	PRIMARY KEY (id),
+	FOREIGN KEY(category_id) REFERENCES category (id)
+)
+
+
+2016-01-04 01:45:53,023 INFO sqlalchemy.engine.base.Engine ()
+2016-01-04 01:45:53,086 INFO sqlalchemy.engine.base.Engine COMMIT
+2016-01-04 01:45:53,190 INFO sqlalchemy.engine.base.Engine BEGIN (implicit)
+2016-01-04 01:45:53,203 INFO sqlalchemy.engine.base.Engine INSERT INTO "user" (id, username, email) VALUES (user_id_seq.nextval, ?, ?) RETURNING "user".id INTO ?
+2016-01-04 01:45:53,204 INFO sqlalchemy.engine.base.Engine ('admin', 'admin@example.com', <sqlalchemy.dialects.oracle.zxjdbc.ReturningParam object at 0x41 type=2>)
+2016-01-04 01:45:53,259 INFO sqlalchemy.engine.base.Engine INSERT INTO "user" (id, username, email) VALUES (user_id_seq.nextval, ?, ?) RETURNING "user".id INTO ?
+2016-01-04 01:45:53,260 INFO sqlalchemy.engine.base.Engine ('guest', 'guest@example.com', <sqlalchemy.dialects.oracle.zxjdbc.ReturningParam object at 0x41 type=2>)
+2016-01-04 01:45:53,270 INFO sqlalchemy.engine.base.Engine COMMIT
+2016-01-04 01:45:53,292 INFO sqlalchemy.engine.base.Engine BEGIN (implicit)
+2016-01-04 01:45:53,299 INFO sqlalchemy.engine.base.Engine INSERT INTO category (id, name) VALUES (catg_id_seq.nextval, ?) RETURNING category.id INTO ?
+2016-01-04 01:45:53,301 INFO sqlalchemy.engine.base.Engine ('Python', <sqlalchemy.dialects.oracle.zxjdbc.ReturningParam object at 0x44 type=2>)
+2016-01-04 01:45:53,335 INFO sqlalchemy.engine.base.Engine INSERT INTO post (id, title, body, pub_date, category_id) VALUES (post_id_seq.nextval, ?, ?, ?, ?) RETURNING post.id INTO ?
+2016-01-04 01:45:53,335 INFO sqlalchemy.engine.base.Engine ('Hello Python!', 'Python is pretty cool', datetime.datetime(2016, 1, 4, 9, 45, 53, 282000), 1, <sqlalchemy.dialects.oracle.zxjdbc.ReturningParam object at 0x45 type=2>)
+2016-01-04 01:45:53,348 INFO sqlalchemy.engine.base.Engine COMMIT
+2016-01-04 01:45:53,375 INFO sqlalchemy.engine.base.Engine BEGIN (implicit)
+2016-01-04 01:45:53,384 INFO sqlalchemy.engine.base.Engine SELECT "user".id AS user_id, "user".username AS user_username, "user".email AS user_email
+FROM "user"
+WHERE ("user".email LIKE '%%' || ?)
+2016-01-04 01:45:53,385 INFO sqlalchemy.engine.base.Engine ('@example.com',)
+[<User u'admin'>, <User u'guest'>]
+2016-01-04 01:45:53,401 INFO sqlalchemy.engine.base.Engine INSERT INTO "user" (id, username, email) VALUES (user_id_seq.nextval, ?, ?) RETURNING "user".id INTO ?
+2016-01-04 01:45:53,403 INFO sqlalchemy.engine.base.Engine ('me', 'me@example.com', <sqlalchemy.dialects.oracle.zxjdbc.ReturningParam object at 0x41 type=2>)
+2016-01-04 01:45:53,407 INFO sqlalchemy.engine.base.Engine COMMIT
+2016-01-04 01:45:53,434 INFO sqlalchemy.engine.base.Engine BEGIN (implicit)
+2016-01-04 01:45:53,437 INFO sqlalchemy.engine.base.Engine SELECT "user".id AS user_id, "user".username AS user_username, "user".email AS user_email
+FROM "user"
+WHERE "user".id = ?
+2016-01-04 01:45:53,438 INFO sqlalchemy.engine.base.Engine (3,)
+3
+2016-01-04 01:45:53,450 INFO sqlalchemy.engine.base.Engine DELETE FROM "user" WHERE "user".id = ?
+2016-01-04 01:45:53,450 INFO sqlalchemy.engine.base.Engine (3,)
+2016-01-04 01:45:53,456 INFO sqlalchemy.engine.base.Engine COMMIT

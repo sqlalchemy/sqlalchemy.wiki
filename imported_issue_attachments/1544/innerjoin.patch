@@ -1,0 +1,150 @@
+Index: lib/sqlalchemy/orm/identity.py
+===================================================================
+--- lib/sqlalchemy/orm/identity.py	(revision 6395)
++++ lib/sqlalchemy/orm/identity.py	(working copy)
+@@ -6,7 +6,7 @@
+ 
+ import weakref
+ 
+-from sqlalchemy import util as base_util
++from sqlalchemy import util
+ from sqlalchemy.orm import attributes
+ 
+ 
+Index: lib/sqlalchemy/orm/properties.py
+===================================================================
+--- lib/sqlalchemy/orm/properties.py	(revision 6397)
++++ lib/sqlalchemy/orm/properties.py	(working copy)
+@@ -360,7 +360,7 @@
+         passive_updates=True, remote_side=None,
+         enable_typechecks=True, join_depth=None,
+         comparator_factory=None,
+-        single_parent=False,
++        single_parent=False, innerjoin=False,
+         strategy_class=None, _local_remote_pairs=None, query_class=None):
+ 
+         self.uselist = uselist
+@@ -380,6 +380,7 @@
+         self.remote_side = remote_side
+         self.enable_typechecks = enable_typechecks
+         self.query_class = query_class
++        self.innerjoin = innerjoin
+ 
+         self.join_depth = join_depth
+         self.local_remote_pairs = _local_remote_pairs
+Index: lib/sqlalchemy/orm/__init__.py
+===================================================================
+--- lib/sqlalchemy/orm/__init__.py	(revision 6395)
++++ lib/sqlalchemy/orm/__init__.py	(working copy)
+@@ -276,6 +276,16 @@
+       ForeignKey's are present in the join condition, or to override
+       the table-defined foreign keys.
+ 
++    :param innerjoin=False:
++      when ``True``, eager loads will use an inner join to join
++      against related tables instead of an outer join.  The purpose
++      of this option is strictly one of performance, as inner joins
++      generally perform better than outer joins.  This flag can
++      be set to ``True`` when the relation references an object
++      via many-to-one using local foreign keys that are not nullable,
++      or when the reference is one-to-one or a collection that is 
++      guaranteed to have one or at least one entry.
++      
+     :param join_depth:
+       when non-``None``, an integer value indicating how many levels
+       deep eagerload joins should be constructed on a self-referring
+@@ -868,18 +878,23 @@
+     """
+     return ExtensionOption(ext)
+ 
+-@sa_util.accepts_a_list_as_starargs(list_deprecation='pending')
+-def eagerload(*keys):
++def eagerload(*keys, **kw):
+     """Return a ``MapperOption`` that will convert the property of the given
+     name into an eager load.
+ 
+     Used with ``query.options()``.
+ 
+     """
+-    return strategies.EagerLazyOption(keys, lazy=False)
++    innerjoin = kw.pop('innerjoin', None)
++    if innerjoin is not None:
++        return (
++            strategies.EagerLazyOption(keys, lazy=False), 
++            strategies.EagerJoinOption(keys, innerjoin)
++        )
++    else:
++        return strategies.EagerLazyOption(keys, lazy=False)
+ 
+-@sa_util.accepts_a_list_as_starargs(list_deprecation='pending')
+-def eagerload_all(*keys):
++def eagerload_all(*keys, **kw):
+     """Return a ``MapperOption`` that will convert all properties along the
+     given dot-separated path into an eager load.
+ 
+@@ -893,9 +908,15 @@
+     Used with ``query.options()``.
+ 
+     """
+-    return strategies.EagerLazyOption(keys, lazy=False, chained=True)
++    innerjoin = kw.pop('innerjoin', None)
++    if innerjoin is not None:
++        return (
++            strategies.EagerLazyOption(keys, lazy=False, chained=True), 
++            strategies.EagerJoinOption(keys, innerjoin, chained=True)
++        )
++    else:
++        return strategies.EagerLazyOption(keys, lazy=False, chained=True)
+ 
+-@sa_util.accepts_a_list_as_starargs(list_deprecation='pending')
+ def lazyload(*keys):
+     """Return a ``MapperOption`` that will convert the property of the given
+     name into a lazy load.
+Index: lib/sqlalchemy/orm/strategies.py
+===================================================================
+--- lib/sqlalchemy/orm/strategies.py	(revision 6395)
++++ lib/sqlalchemy/orm/strategies.py	(working copy)
+@@ -717,9 +717,18 @@
+                 join_to_left = True
+         else:
+             onclause = self.parent_property
+-            
+-        context.eager_joins[entity_key] = eagerjoin = mapperutil.outerjoin(towrap, clauses.aliased_class, onclause, join_to_left=join_to_left)
+         
++        
++        innerjoin = context.attributes.get(("eager_join_type", path), self.parent_property.innerjoin)
++        
++        context.eager_joins[entity_key] = eagerjoin = mapperutil.join(
++                                                        towrap, 
++                                                        clauses.aliased_class, 
++                                                        onclause, 
++                                                        join_to_left=join_to_left, 
++                                                        isouter=not innerjoin
++                                                    )
++        
+         # send a hint to the Query as to where it may "splice" this join
+         eagerjoin.stop_on = entity.selectable
+         
+@@ -836,6 +845,22 @@
+         elif self.lazy is None:
+             return NoLoader
+ 
++class EagerJoinOption(PropertyOption):
++    
++    def __init__(self, key, innerjoin, chained=False):
++        super(EagerJoinOption, self).__init__(key)
++        self.innerjoin = innerjoin
++
++    def is_chained(self):
++        return self.chained
++
++    def process_query_property(self, query, paths, mappers):
++        if self.is_chained():
++            for path in paths:
++                query._attributes[("eager_join_type", path)] = self.innerjoin
++        else:
++            query._attributes[("eager_join_type", paths[-1])] = self.innerjoin
++        
+ class LoadEagerFromAliasOption(PropertyOption):
+     
+     def __init__(self, key, alias=None):

@@ -1,0 +1,14 @@
+Index: lib/sqlalchemy/ext/sqlsoup.py
+===================================================================
+--- lib/sqlalchemy/ext/sqlsoup.py	(revision 5190)
++++ lib/sqlalchemy/ext/sqlsoup.py	(working copy)
+@@ -445,6 +445,9 @@
+     selectable = expression._selectable(selectable)
+     mapname = 'Mapped' + _selectable_name(selectable)
+     if isinstance(selectable, Table):
++        if isinstance(mapname, unicode):
++            engine_encoding = selectable.metadata.bind.dialect.encoding
++            mapname = mapname.encode(engine_encoding)
+         klass = TableClassType(mapname, (object,), {})
+     else:
+         klass = SelectableClassType(mapname, (object,), {})

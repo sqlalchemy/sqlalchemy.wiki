@@ -1,0 +1,127 @@
+diff -r 458173ca3de9 lib/sqlalchemy/sql/compiler.py
+--- a/lib/sqlalchemy/sql/compiler.py	Wed Feb 29 19:18:11 2012 -0500
++++ b/lib/sqlalchemy/sql/compiler.py	Thu Mar 01 15:38:59 2012 -0500
+@@ -252,6 +252,10 @@
+         # column targeting
+         self.result_map = {}
+ 
++        # collect CTEs to tack on top of a SELECT
++        self.ctes = util.OrderedDict()
++        self.ctes_recursive = False
++
+         # true if the paramstyle is positional
+         self.positional = dialect.positional
+         if self.positional:
+@@ -749,6 +753,45 @@
+         else:
+             return self.bindtemplate % {'name':name}
+ 
++    def visit_cte(self, cte, asfrom=False, ashint=False, 
++                                fromhints=None, **kwargs):
++        if isinstance(cte.name, sql._truncated_label):
++            cte_name = self._truncated_identifier("alias", cte.name)
++        else:
++            cte_name = cte.name
++        if cte.cte_alias:
++            if isinstance(cte.cte_alias, sql._truncated_label):
++                cte_alias = self._truncated_identifier("alias", cte.cte_alias)
++            else:
++                cte_alias = cte.cte_alias
++        if not cte.cte_alias and cte not in self.ctes:
++            if cte.recursive:
++                self.ctes_recursive = True
++            text = self.preparer.format_alias(cte, cte_name)
++            if cte.recursive:
++                if isinstance(cte.original, sql.Select):
++                    col_source = cte.original
++                elif isinstance(cte.original, sql.CompoundSelect):
++                    col_source = cte.original.selects[0]
++                else:
++                    assert False
++                recur_cols = [c.key for c in util.unique_list(col_source.inner_columns)
++                                if c is not None]
++
++                text += "(%s)" % (", ".join(recur_cols))
++            text += " AS (\n" + \
++                        cte.original._compiler_dispatch(
++                                self, asfrom=True, **kwargs
++                            ) + "\n)"
++            self.ctes[cte] = text
++        if asfrom:
++            if cte.cte_alias:
++                text = self.preparer.format_alias(cte, cte_alias)
++                text += " AS " + cte_name
++            else:
++                return self.preparer.format_alias(cte, cte_name)
++            return text
++
+     def visit_alias(self, alias, asfrom=False, ashint=False, 
+                                 fromhints=None, **kwargs):
+         if asfrom or ashint:
+@@ -909,6 +952,17 @@
+         if select.for_update:
+             text += self.for_update_clause(select)
+ 
++        if self.ctes and \
++            compound_index==1 and not entry:
++            cte_text = "WITH "
++            if self.ctes_recursive:
++                cte_text += "RECURSIVE "
++            cte_text += ", \n".join(
++                [txt for txt in self.ctes.values()]
++            )
++            cte_text += "\n"
++            text = cte_text + text
++
+         self.stack.pop(-1)
+ 
+         if asfrom and parens:
+diff -r 458173ca3de9 lib/sqlalchemy/sql/expression.py
+--- a/lib/sqlalchemy/sql/expression.py	Wed Feb 29 19:18:11 2012 -0500
++++ b/lib/sqlalchemy/sql/expression.py	Thu Mar 01 15:38:59 2012 -0500
+@@ -3719,6 +3719,35 @@
+     def bind(self):
+         return self.element.bind
+ 
++class CTE(Alias):
++    __visit_name__ = 'cte'
++    def __init__(self, selectable, name=None, recursive=False, cte_alias=False):
++        self.recursive = recursive
++        self.cte_alias = cte_alias
++        super(CTE, self).__init__(selectable, name=name)
++
++    def alias(self, name=None):
++        return CTE(
++            self.original,
++            name=name,
++            recursive=self.recursive,
++            cte_alias = self.name
++        )
++
++    def union(self, other):
++        return CTE(
++            self.original.union(other),
++            name=self.name,
++            recursive=self.recursive
++        )
++
++    def union_all(self, other):
++        return CTE(
++            self.original.union_all(other),
++            name=self.name,
++            recursive=self.recursive
++        )
++
+ 
+ class _Grouping(ColumnElement):
+     """Represent a grouping within a column expression"""
+@@ -4289,6 +4318,9 @@
+         """
+         return self.as_scalar().label(name)
+ 
++    def cte(self, name=None, recursive=False):
++        return CTE(self, name=name, recursive=recursive)
++
+     @_generative
+     @util.deprecated('0.6',
+                      message=":func:`.autocommit` is deprecated. Use "

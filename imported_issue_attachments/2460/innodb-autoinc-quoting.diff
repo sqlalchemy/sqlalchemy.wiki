@@ -1,0 +1,54 @@
+# HG changeset patch
+# User Jeff Dairiki <dairiki@dairiki.org>
+# Date 1333774539 25200
+# Node ID 8bdd1a8d9618ceaaa3d9d281da75fa5af2bbfe25
+# Parent  a98001d03a2ffe80d44f99ce0daf9ec4796ee67e
+Fix innodb autoinc constraint (double)quoting
+
+diff -r a98001d03a2f -r 8bdd1a8d9618 lib/sqlalchemy/dialects/mysql/base.py
+--- a/lib/sqlalchemy/dialects/mysql/base.py	Thu Apr 05 14:31:28 2012 -0400
++++ b/lib/sqlalchemy/dialects/mysql/base.py	Fri Apr 06 21:55:39 2012 -0700
+@@ -1395,7 +1395,7 @@
+                 auto_inc_column is not list(table.primary_key)[0]:
+             if constraint_string:
+                 constraint_string += ", \n\t"
+-            constraint_string += "KEY `idx_autoinc_%s`(`%s`)" % (auto_inc_column.name, \
++            constraint_string += "KEY `idx_autoinc_%s`(%s)" % (auto_inc_column.name, \
+                             self.preparer.format_column(auto_inc_column))
+ 
+         return constraint_string
+diff -r a98001d03a2f -r 8bdd1a8d9618 test/dialect/test_mysql.py
+--- a/test/dialect/test_mysql.py	Thu Apr 05 14:31:28 2012 -0400
++++ b/test/dialect/test_mysql.py	Fri Apr 06 21:55:39 2012 -0700
+@@ -1411,7 +1411,7 @@
+                             'CREATE TABLE sometable (assigned_id '
+                             'INTEGER NOT NULL, id INTEGER NOT NULL '
+                             'AUTO_INCREMENT, PRIMARY KEY (assigned_id, '
+-                            'id), KEY `idx_autoinc_id`(`id`))ENGINE=Inn'
++                            'id), KEY `idx_autoinc_id`(id))ENGINE=Inn'
+                             'oDB')
+ 
+         t1 = Table('sometable', MetaData(), Column('assigned_id',
+@@ -1424,6 +1424,22 @@
+                             'INTEGER NOT NULL, PRIMARY KEY '
+                             '(assigned_id, id))ENGINE=InnoDB')
+ 
++    def test_innodb_autoincrement_reserved_word_column_name(self):
++        t1 = Table(
++            'sometable', MetaData(),
++            Column('id', Integer(), primary_key=True, autoincrement=False),
++            Column('order', Integer(), primary_key=True, autoincrement=True),
++            mysql_engine='InnoDB')
++        self.assert_compile(
++            schema.CreateTable(t1),
++            'CREATE TABLE sometable ('
++            'id INTEGER NOT NULL, '
++            '`order` INTEGER NOT NULL AUTO_INCREMENT, '
++            'PRIMARY KEY (id, `order`), '
++            'KEY `idx_autoinc_order`(`order`)'
++            ')ENGINE=InnoDB')
++
++
+ class SQLModeDetectionTest(fixtures.TestBase):
+     __only_on__ = 'mysql'
+ 

@@ -1,0 +1,28 @@
+===================================================================
+--- test/orm/query.py	(revision 4856)
++++ test/orm/query.py	(working copy)
+@@ -169,6 +169,11 @@
+         assert u.addresses[0].email_address == 'jack@bean.com'
+         assert u.orders[1].items[2].description == 'item 5'
+ 
++    def test_query_str(self):
++        s = create_session()
++        q = s.query(User).filter(User.id==1)
++        assert str(q).replace('\n','') == 'SELECT users.id, users.name FROM users WHERE users.id = ?'
++
+ class InvalidGenerationsTest(QueryTest):
+     def test_no_limit_offset(self):
+         s = create_session()
+Index: lib/sqlalchemy/orm/query.py
+===================================================================
+--- lib/sqlalchemy/orm/query.py	(revision 4856)
++++ lib/sqlalchemy/orm/query.py	(working copy)
+@@ -1445,7 +1445,7 @@
+         self.logger.debug(msg)
+ 
+     def __str__(self):
+-        return str(self.compile())
++        return str(self.statement)
+ 
+ 
+ class _QueryEntity(object):

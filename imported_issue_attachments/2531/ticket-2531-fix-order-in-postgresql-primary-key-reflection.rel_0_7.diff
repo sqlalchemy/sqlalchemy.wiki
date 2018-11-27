@@ -1,0 +1,51 @@
+diff -r 73b9d2cfde34 lib/sqlalchemy/dialects/postgresql/base.py
+--- a/lib/sqlalchemy/dialects/postgresql/base.py	Sun Aug 12 21:07:24 2012 -0400
++++ b/lib/sqlalchemy/dialects/postgresql/base.py	Wed Aug 15 10:12:55 2012 +0000
+@@ -1453,16 +1453,14 @@
+ 
+         PK_SQL = """
+             SELECT a.attname
+-                FROM
+-                    pg_class t
+-                    join pg_index ix on t.oid = ix.indrelid
+-                    join pg_attribute a
+-                        on t.oid=a.attrelid and a.attnum=ANY(ix.indkey)
+-          WHERE
+-              t.oid = :table_oid and
+-              ix.indisprimary = 't'
+-          ORDER BY
+-            a.attnum
++            FROM pg_attribute a JOIN (
++                SELECT unnest(ix.indkey) attnum,
++                       generate_subscripts(ix.indkey, 1) ord
++                FROM pg_index ix
++                WHERE ix.indrelid = :table_oid AND ix.indisprimary
++                ) k ON a.attnum=k.attnum
++            WHERE a.attrelid = :table_oid
++            ORDER BY k.ord
+         """
+         t = sql.text(PK_SQL, typemap={'attname':sqltypes.Unicode})
+         c = connection.execute(t, table_oid=table_oid)
+diff -r 73b9d2cfde34 test/dialect/test_postgresql.py
+--- a/test/dialect/test_postgresql.py	Sun Aug 12 21:07:24 2012 -0400
++++ b/test/dialect/test_postgresql.py	Wed Aug 15 10:12:55 2012 +0000
+@@ -1322,6 +1322,19 @@
+     __only_on__ = 'postgresql'
+ 
+     @testing.provide_metadata
++    def test_reflected_primary_key_order(self):
++        meta1 = self.metadata
++        subject = Table('subject', meta1,
++                        Column('p1', Integer, primary_key=True),
++                        Column('p2', Integer, primary_key=True),
++                        PrimaryKeyConstraint('p2', 'p1')
++                        )
++        meta1.create_all()
++        meta2 = MetaData(testing.db)
++        subject = Table('subject', meta2, autoload=True)
++        eq_(subject.primary_key.columns.keys(), [u'p2', u'p1'])
++
++    @testing.provide_metadata
+     def test_pg_weirdchar_reflection(self):
+         meta1 = self.metadata
+         subject = Table('subject', meta1, Column('id$', Integer,

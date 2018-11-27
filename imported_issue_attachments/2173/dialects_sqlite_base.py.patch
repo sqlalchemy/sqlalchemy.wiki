@@ -1,0 +1,16 @@
+diff -r bc992d31dc10 lib/sqlalchemy/dialects/sqlite/base.py
+--- a/lib/sqlalchemy/dialects/sqlite/base.py	Fri May 20 18:09:29 2011 -0400
++++ b/lib/sqlalchemy/dialects/sqlite/base.py	Sun May 22 18:38:49 2011 +0200
+@@ -505,7 +505,11 @@
+     def get_isolation_level(self, connection):
+         cursor = connection.cursor()
+         cursor.execute('PRAGMA read_uncommitted')
+-        value = cursor.fetchone()[0]
++        res = cursor.fetchone()
++        if res:
++            value = res[0]
++        else: # pre-SQLite 3.3.0
++            value = 0
+         cursor.close()
+         if value == 0:
+             return "SERIALIZABLE"

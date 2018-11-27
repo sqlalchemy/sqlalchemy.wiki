@@ -1,0 +1,104 @@
+2006-11-14 12:46:40,447 INFO sqlalchemy.engine.base.Engine.0x..f4 drop table tether_egg
+2006-11-14 12:46:40,447 INFO sqlalchemy.engine.base.Engine.0x..f4 None
+2006-11-14 12:46:40,597 INFO sqlalchemy.engine.base.Engine.0x..f4 COMMIT
+2006-11-14 12:46:40,598 INFO sqlalchemy.engine.base.Engine.0x..f4 drop table tether_spam
+2006-11-14 12:46:40,599 INFO sqlalchemy.engine.base.Engine.0x..f4 None
+2006-11-14 12:46:40,716 INFO sqlalchemy.engine.base.Engine.0x..f4 COMMIT
+2006-11-14 12:46:40,717 INFO sqlalchemy.engine.base.Engine.0x..f4 create table tether_spam (id int primary key, name varchar(10))
+
+2006-11-14 12:46:40,717 INFO sqlalchemy.engine.base.Engine.0x..f4 None
+2006-11-14 12:46:41,071 INFO sqlalchemy.engine.base.Engine.0x..f4 COMMIT
+2006-11-14 12:46:41,072 INFO sqlalchemy.engine.base.Engine.0x..f4 create table tether_egg (id int primary key, version int, spam_id int references tether_spam(id), name varchar(10))
+
+2006-11-14 12:46:41,072 INFO sqlalchemy.engine.base.Engine.0x..f4 None
+2006-11-14 12:46:41,401 INFO sqlalchemy.engine.base.Engine.0x..f4 COMMIT
+2006-11-14 12:46:41,402 INFO sqlalchemy.engine.base.Engine.0x..f4 insert into tether_spam values(1, 'a')
+2006-11-14 12:46:41,402 INFO sqlalchemy.engine.base.Engine.0x..f4 None
+2006-11-14 12:46:41,407 INFO sqlalchemy.engine.base.Engine.0x..f4 COMMIT
+2006-11-14 12:46:41,418 INFO sqlalchemy.engine.base.Engine.0x..f4 insert into tether_spam values(2, 'b')
+2006-11-14 12:46:41,418 INFO sqlalchemy.engine.base.Engine.0x..f4 None
+2006-11-14 12:46:41,421 INFO sqlalchemy.engine.base.Engine.0x..f4 COMMIT
+2006-11-14 12:46:41,436 INFO sqlalchemy.engine.base.Engine.0x..f4 insert into tether_spam values(3, 'e')
+2006-11-14 12:46:41,436 INFO sqlalchemy.engine.base.Engine.0x..f4 None
+2006-11-14 12:46:41,439 INFO sqlalchemy.engine.base.Engine.0x..f4 COMMIT
+2006-11-14 12:46:41,448 INFO sqlalchemy.engine.base.Engine.0x..f4 insert into tether_egg values(1, 1, 1, 'c')
+2006-11-14 12:46:41,448 INFO sqlalchemy.engine.base.Engine.0x..f4 None
+2006-11-14 12:46:41,452 INFO sqlalchemy.engine.base.Engine.0x..f4 COMMIT
+2006-11-14 12:46:41,460 INFO sqlalchemy.engine.base.Engine.0x..f4 insert into tether_egg values(2, 2, 1, 'c')
+2006-11-14 12:46:41,460 INFO sqlalchemy.engine.base.Engine.0x..f4 None
+2006-11-14 12:46:41,463 INFO sqlalchemy.engine.base.Engine.0x..f4 COMMIT
+2006-11-14 12:46:41,472 INFO sqlalchemy.engine.base.Engine.0x..f4 insert into tether_egg values(3, 1, 2, 'd')
+2006-11-14 12:46:41,472 INFO sqlalchemy.engine.base.Engine.0x..f4 None
+2006-11-14 12:46:41,475 INFO sqlalchemy.engine.base.Engine.0x..f4 COMMIT
+2006-11-14 12:46:41,484 INFO sqlalchemy.engine.base.Engine.0x..f4 insert into tether_egg values(4, 2, 2, 'd')
+2006-11-14 12:46:41,484 INFO sqlalchemy.engine.base.Engine.0x..f4 None
+2006-11-14 12:46:41,486 INFO sqlalchemy.engine.base.Engine.0x..f4 COMMIT
+2006-11-14 12:46:41,496 INFO sqlalchemy.engine.base.Engine.0x..f4 select distinct OWNER from ALL_TAB_COLUMNS where TABLE_NAME = :table_name
+2006-11-14 12:46:41,496 INFO sqlalchemy.engine.base.Engine.0x..f4 {'table_name': 'TETHER_EGG'}
+2006-11-14 12:46:41,506 INFO sqlalchemy.engine.base.Engine.0x..f4 select COLUMN_NAME, DATA_TYPE, DATA_LENGTH, DATA_PRECISION, DATA_SCALE, NULLABLE, DATA_DEFAULT from ALL_TAB_COLUMNS where TABLE_NAME = :table_name and OWNER = :owner
+2006-11-14 12:46:41,506 INFO sqlalchemy.engine.base.Engine.0x..f4 {'owner': 'GLAST_ISOC', 'table_name': 'TETHER_EGG'}
+2006-11-14 12:46:41,512 INFO sqlalchemy.engine.base.Engine.0x..f4 SELECT
+  ac.constraint_name,
+  ac.constraint_type,
+  LOWER(loc.column_name) AS local_column,
+  LOWER(rem.table_name) AS remote_table,
+  LOWER(rem.column_name) AS remote_column
+FROM all_constraints ac,
+  all_cons_columns loc,
+  all_cons_columns rem
+WHERE ac.table_name = :table_name
+AND ac.constraint_type IN ('R','P')
+AND ac.owner = :owner
+AND ac.owner = loc.owner
+AND ac.constraint_name = loc.constraint_name
+AND ac.r_owner = rem.owner(+)
+AND ac.r_constraint_name = rem.constraint_name(+)
+-- order multiple primary keys correctly
+ORDER BY ac.constraint_name, loc.position, rem.position
+2006-11-14 12:46:41,512 INFO sqlalchemy.engine.base.Engine.0x..f4 {'owner': 'GLAST_ISOC', 'table_name': 'TETHER_EGG'}
+2006-11-14 12:46:41,600 INFO sqlalchemy.engine.base.Engine.0x..f4 select distinct OWNER from ALL_TAB_COLUMNS where TABLE_NAME = :table_name
+2006-11-14 12:46:41,600 INFO sqlalchemy.engine.base.Engine.0x..f4 {'table_name': 'TETHER_SPAM'}
+2006-11-14 12:46:41,608 INFO sqlalchemy.engine.base.Engine.0x..f4 select COLUMN_NAME, DATA_TYPE, DATA_LENGTH, DATA_PRECISION, DATA_SCALE, NULLABLE, DATA_DEFAULT from ALL_TAB_COLUMNS where TABLE_NAME = :table_name and OWNER = :owner
+2006-11-14 12:46:41,608 INFO sqlalchemy.engine.base.Engine.0x..f4 {'owner': 'GLAST_ISOC', 'table_name': 'TETHER_SPAM'}
+2006-11-14 12:46:41,613 INFO sqlalchemy.engine.base.Engine.0x..f4 SELECT
+  ac.constraint_name,
+  ac.constraint_type,
+  LOWER(loc.column_name) AS local_column,
+  LOWER(rem.table_name) AS remote_table,
+  LOWER(rem.column_name) AS remote_column
+FROM all_constraints ac,
+  all_cons_columns loc,
+  all_cons_columns rem
+WHERE ac.table_name = :table_name
+AND ac.constraint_type IN ('R','P')
+AND ac.owner = :owner
+AND ac.owner = loc.owner
+AND ac.constraint_name = loc.constraint_name
+AND ac.r_owner = rem.owner(+)
+AND ac.r_constraint_name = rem.constraint_name(+)
+-- order multiple primary keys correctly
+ORDER BY ac.constraint_name, loc.position, rem.position
+2006-11-14 12:46:41,613 INFO sqlalchemy.engine.base.Engine.0x..f4 {'owner': 'GLAST_ISOC', 'table_name': 'TETHER_SPAM'}
+2006-11-14 12:46:41,684 INFO sqlalchemy.engine.base.Engine.0x..f4 SELECT tether_egg_74ee.spam_id AS tether_egg_74ee_spam_id, tether_egg_74ee.version AS tether_egg_74ee_version, tether_egg_74ee.id AS tether_egg_74ee_id, tether_egg_74ee.name AS tether_egg_74ee_name, tether_spam.id AS tether_spam_id, tether_spam.name AS tether_spam_name 
+FROM tether_spam LEFT OUTER JOIN tether_egg tether_egg_74ee ON tether_spam.id = tether_egg_74ee.spam_id ORDER BY tether_spam.rowid, tether_egg_74ee.rowid
+2006-11-14 12:46:41,685 INFO sqlalchemy.engine.base.Engine.0x..f4 {}
+Unconstrained select()
+Spam a
+    Egg c version 1
+    Egg c version 2
+Spam b
+    Egg d version 1
+    Egg d version 2
+Spam e
+2006-11-14 12:46:41,710 INFO sqlalchemy.engine.base.Engine.0x..f4 SELECT tether_egg_74ee.spam_id AS tether_egg_74ee_spam_id, tether_egg_74ee.version AS tether_egg_74ee_version, tether_egg_74ee.id AS tether_egg_74ee_id, tether_egg_74ee.name AS tether_egg_74ee_name, tether_spam.id AS tether_spam_id, tether_spam.name AS tether_spam_name 
+FROM tether_egg, tether_spam LEFT OUTER JOIN tether_egg tether_egg_74ee ON tether_spam.id = tether_egg_74ee.spam_id 
+WHERE tether_egg.version = :tether_egg_version AND tether_spam.id = tether_egg.spam_id ORDER BY tether_spam.rowid, tether_egg_74ee.rowid
+2006-11-14 12:46:41,710 INFO sqlalchemy.engine.base.Engine.0x..f4 {'tether_egg_version': 2}
+
+select_by(version = 2)
+Spam a
+    Egg c version 1
+    Egg c version 2
+Spam b
+    Egg d version 1
+    Egg d version 2

@@ -1,0 +1,16 @@
+Index: lib/sqlalchemy/orm/unitofwork.py
+===================================================================
+--- lib/sqlalchemy/orm/unitofwork.py	(revision 1711)
++++ lib/sqlalchemy/orm/unitofwork.py	(working copy)
+@@ -102,7 +102,10 @@
+ 
+     def refresh(self, sess, obj):
+         self._validate_obj(obj)
+-        sess.query(obj.__class__)._get(obj._instance_key, reload=True)
++        if sess.query(obj.__class__)._get(obj._instance_key, reload=True) is None:
++            raise InvalidRequestError('Could not refresh %s object from '\
++                                      'database: %s' % (obj.__class__.__name__,
++                                                        repr(obj)))
+ 
+     def expire(self, sess, obj):
+         self._validate_obj(obj)

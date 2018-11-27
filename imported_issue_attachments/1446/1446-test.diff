@@ -1,0 +1,94 @@
+Index: test/ext/test_associationproxy.py
+===================================================================
+--- test/ext/test_associationproxy.py	(revision 6165)
++++ test/ext/test_associationproxy.py	(working copy)
+@@ -1,5 +1,8 @@
+-from sqlalchemy.test.testing import eq_, assert_raises, assert_raises_message
++from sqlalchemy.test.testing import eq_, assert_raises
++import copy
+ import gc
++import pickle
++
+ from sqlalchemy import *
+ from sqlalchemy.orm import *
+ from sqlalchemy.orm.collections import collection
+@@ -15,12 +18,15 @@
+     def remove(self, obj):
+         del self[obj.foo]
+ 
++
+ class SetCollection(set):
+     pass
+ 
++
+ class ListCollection(list):
+     pass
+ 
++
+ class ObjectCollection(object):
+     def __init__(self):
+         self.values = list()
+@@ -33,6 +39,17 @@
+     def __iter__(self):
+         return iter(self.values)
+ 
++
++class Parent(object):
++    kids = association_proxy('children', 'name')
++    def __init__(self, name):
++        self.name = name
++
++class Child(object):
++    def __init__(self, name):
++        self.name = name
++
++
+ class _CollectionOperations(TestBase):
+     def setup(self):
+         collection_class = self.collection_class
+@@ -837,15 +854,6 @@
+         metadata.create_all()
+         parents.insert().execute(name='p1')
+ 
+-        class Parent(object):
+-            kids = association_proxy('children', 'name')
+-            def __init__(self, name):
+-                self.name = name
+-
+-        class Child(object):
+-            def __init__(self, name):
+-                self.name = name
+-
+         mapper(Parent, parents, properties=dict(children=relation(Child)))
+         mapper(Child, children)
+ 
+@@ -854,6 +862,7 @@
+ 
+     def teardown(self):
+         self.metadata.drop_all()
++        clear_mappers()
+ 
+     def test_weak_identity_map(self):
+         session = create_session(weak_identity_map=True)
+@@ -873,7 +882,6 @@
+         assert set(p.kids) == set(['c1', 'c2']), p.kids
+ 
+     def test_copy(self):
+-        import copy
+         p = self.Parent('p1')
+         p.kids.extend(['c1', 'c2'])
+         p_copy = copy.copy(p)
+@@ -882,4 +890,13 @@
+ 
+         assert set(p_copy.kids) == set(['c1', 'c2']), p.kids
+ 
++    def test_pickle(self):
++        p = self.Parent('p1')
++        p.kids.extend(['c1', 'c2'])
+ 
++        r1 = pickle.loads(pickle.dumps(p))
++        assert r1.kids == ['c1', 'c2']
++
++        r2 = pickle.loads(pickle.dumps(p.kids))
++        assert r2 == ['c1', 'c2']
++

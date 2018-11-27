@@ -1,0 +1,79 @@
+[2006-09-09 07:35:53,405] [engine]: SELECT columns_69ab.table_schema, columns_69ab.table_name, columns_69ab.column_name, columns_69ab.is_nullable, columns_69ab.data_type, columns_69ab.ordinal_position, columns_69ab.character_maximum_length, columns_69ab.numeric_precision, columns_69ab.numeric_scale, columns_69ab.column_default 
+FROM information_schema.columns AS columns_69ab 
+WHERE columns_69ab.table_name = ? AND columns_69ab.table_schema = ? ORDER BY columns_69ab.ordinal_position
+[2006-09-09 07:35:53,405] [engine]: ['Customers', 'dbo']
+[2006-09-09 07:35:53,467] [engine]: sp_columns Customers
+[2006-09-09 07:35:53,467] [engine]: None
+[2006-09-09 07:35:53,733] [engine]: SELECT table_constrain_2cb9.constraint_type AS table_constraints_constr_710d, C.table_schema AS C_table_schema, C.table_name AS C_table_name, C.column_name AS C_column_name, R.table_schema AS R_table_schema, R.table_name AS R_table_name, R.column_name AS R_column_name 
+FROM information_schema.table_constraints AS table_constrain_2cb9 JOIN information_schema.referential_constraints AS referential_con_846e ON referential_con_846e.constraint_name = table_constrain_2cb9.constraint_name JOIN information_schema.constraint_column_usage AS C ON C.constraint_name = referential_con_846e.constraint_name JOIN information_schema.constraint_column_usage AS R ON R.constraint_name = referential_con_846e.unique_constraint_name 
+WHERE referential_con_846e.constraint_schema = ? AND C.table_name = ?
+[2006-09-09 07:35:53,733] [engine]: ['dbo', 'Customers']
+[2006-09-09 07:35:54,483] [engine]: ROLLBACK
+Traceback (most recent call last):
+  File "D:\Projects\CB\(misc)\Scripts\CbAlchemy\AutoloadAdo.py", line 8, in ?
+    cust_table = Table('Customers', metadata, autoload=True)
+  File "d:\misc\sqlalchemy\lib\sqlalchemy\schema.py", line 138, in __call__
+    metadata.engine.reflecttable(table)
+  File "d:\misc\sqlalchemy\lib\sqlalchemy\engine\base.py", line 491, in reflecttable
+    self.dialect.reflecttable(conn, table)
+  File "d:\misc\sqlalchemy\lib\sqlalchemy\databases\mssql.py", line 457, in reflecttable
+    c = connection.execute(s)
+  File "d:\misc\sqlalchemy\lib\sqlalchemy\engine\base.py", line 246, in execute
+    return Connection.executors[type(object).__mro__[-2]](self, object, *multiparams, **params)
+  File "d:\misc\sqlalchemy\lib\sqlalchemy\engine\base.py", line 270, in execute_clauseelement
+    return self.execute_compiled(elem.compile(engine=self.__engine, parameters=param), *multiparams, **params)
+  File "d:\misc\sqlalchemy\lib\sqlalchemy\engine\base.py", line 286, in execute_compiled
+    proxy(str(compiled), parameters)
+  File "d:\misc\sqlalchemy\lib\sqlalchemy\engine\base.py", line 282, in proxy
+    self._execute_raw(statement, parameters, cursor=cursor, context=context)
+  File "d:\misc\sqlalchemy\lib\sqlalchemy\engine\base.py", line 321, in _execute_raw
+    self._execute(cursor, statement, parameters, context=context)
+  File "d:\misc\sqlalchemy\lib\sqlalchemy\engine\base.py", line 340, in _execute
+    raise exceptions.SQLError(statement, parameters, e)
+sqlalchemy.exceptions.SQLError: (DatabaseError) 
+-----------
+Strategy 1: Traceback:Traceback (most recent call last):
+   File "C:\Python24\lib\site-packages\adodbapi\adodbapi.py", line 540, in executeHelper
+    adoRetVal=self.cmd.Execute()
+   File "C:\Python24\lib\site-packages\win32com\gen_py\EF53050B-882E-4776-B643-EDA472E8E3F2x0x2x7\_Command.py", line 43, in Execute
+    , Parameters, Options)
+   File "C:\Python24\Lib\site-packages\win32com\client\__init__.py", line 446, in _ApplyTypes_
+    return self._get_good_object_(
+ com_error: (-2147352567, 'Exception occurred.', (0, 'Microsoft OLE DB Provider for SQL Server', 'Cannot create new connection because in manual or distributed transaction mode.', None, 0, -2147467259), None)
+
+
+-----------
+Strategy 2: Traceback:Traceback (most recent call last):
+   File "C:\Python24\lib\site-packages\adodbapi\adodbapi.py", line 540, in executeHelper
+    adoRetVal=self.cmd.Execute()
+   File "C:\Python24\lib\site-packages\win32com\gen_py\EF53050B-882E-4776-B643-EDA472E8E3F2x0x2x7\_Command.py", line 43, in Execute
+    , Parameters, Options)
+   File "C:\Python24\Lib\site-packages\win32com\client\__init__.py", line 446, in _ApplyTypes_
+    return self._get_good_object_(
+ com_error: (-2147352567, 'Exception occurred.', (0, 'Microsoft OLE DB Provider for SQL Server', 'Cannot create new connection because in manual or distributed transaction mode.', None, 0, -2147467259), None)
+
+
+-----------
+Strategy 3: Traceback:Traceback (most recent call last):
+   File "C:\Python24\lib\site-packages\adodbapi\adodbapi.py", line 540, in executeHelper
+    adoRetVal=self.cmd.Execute()
+   File "C:\Python24\lib\site-packages\win32com\gen_py\EF53050B-882E-4776-B643-EDA472E8E3F2x0x2x7\_Command.py", line 43, in Execute
+    , Parameters, Options)
+   File "C:\Python24\Lib\site-packages\win32com\client\__init__.py", line 446, in _ApplyTypes_
+    return self._get_good_object_(
+ com_error: (-2147352567, 'Exception occurred.', (0, 'Microsoft OLE DB Provider for SQL Server', 'Cannot create new connection because in manual or distributed transaction mode.', None, 0, -2147467259), None)
+
+
+-----------
+Strategy 4: Traceback:Traceback (most recent call last):
+   File "C:\Python24\lib\site-packages\adodbapi\adodbapi.py", line 540, in executeHelper
+    adoRetVal=self.cmd.Execute()
+   File "C:\Python24\lib\site-packages\win32com\gen_py\EF53050B-882E-4776-B643-EDA472E8E3F2x0x2x7\_Command.py", line 43, in Execute
+    , Parameters, Options)
+   File "C:\Python24\Lib\site-packages\win32com\client\__init__.py", line 446, in _ApplyTypes_
+    return self._get_good_object_(
+ com_error: (-2147352567, 'Exception occurred.', (0, 'Microsoft OLE DB Provider for SQL Server', 'Cannot create new connection because in manual or distributed transaction mode.', None, 0, -2147467259), None)
+
+--- ADODBAPI on command:SELECT table_constrain_2cb9.constraint_type AS table_constraints_constr_710d, C.table_schema AS C_table_schema, C.table_name AS C_table_name, C.column_name AS C_column_name, R.table_schema AS R_table_schema, R.table_name AS R_table_name, R.column_name AS R_column_name 
+FROM information_schema.table_constraints AS table_constrain_2cb9 JOIN information_schema.referential_constraints AS referential_con_846e ON referential_con_846e.constraint_name = table_constrain_2cb9.constraint_name JOIN information_schema.constraint_column_usage AS C ON C.constraint_name = referential_con_846e.constraint_name JOIN information_schema.constraint_column_usage AS R ON R.constraint_name = referential_con_846e.unique_constraint_name 
+WHERE referential_con_846e.constraint_schema = ? AND C.table_name = ? with parameters: ['dbo', 'Customers'] 'SELECT table_constrain_2cb9.constraint_type AS table_constraints_constr_710d, C.table_schema AS C_table_schema, C.table_name AS C_table_name, C.column_name AS C_column_name, R.table_schema AS R_table_schema, R.table_name AS R_table_name, R.column_name AS R_column_name \nFROM information_schema.table_constraints AS table_constrain_2cb9 JOIN information_schema.referential_constraints AS referential_con_846e ON referential_con_846e.constraint_name = table_constrain_2cb9.constraint_name JOIN information_schema.constraint_column_usage AS C ON C.constraint_name = referential_con_846e.constraint_name JOIN information_schema.constraint_column_usage AS R ON R.constraint_name = referential_con_846e.unique_constraint_name \nWHERE referential_con_846e.constraint_schema = ? AND C.table_name = ?' ['dbo', 'Customers']

@@ -1,0 +1,110 @@
+diff -r 7202d4f774f4 -r 39e7316eeffb doc/build/content/plugins.txt
+--- a/doc/build/content/plugins.txt	Mon Nov 17 02:02:42 2008 +0000
++++ b/doc/build/content/plugins.txt	Sun Nov 16 22:21:06 2008 -0500
+@@ -317,8 +317,82 @@
+ - Multiple proxies for the same relation are fine.
+ - Proxies are lazy, and won't trigger a load of the backing relation until they are accessed.
+ - The relation is inspected to determine the type of the related objects.
++
++[Comment: Elaborate on this. What relation are we talking about, and
++what types? What is the point of determining the types? I guess in
++this case there are three objects and two relations as described in
++Mike's comment below, namely A->B->C]
++
+ - To construct new instances, the type is called with the value being assigned, or key and value for dicts.
++
++[Comment: Don't understand what this means. Are the instances referred
++to instances of the association object B as above? What is the type in
++question? Does ``dicts'' mean that the associationproxy corresponds to
++a dict? Hmm, I suppose this corresponds to the collection being used.]
++
+ - A ``creator`` function can be used to create instances instead.
++
++[Comment: Do you mean instances of B (the associationproxy?
++Suggestion: elaborate on the purpose of the creator function, per
++Michael Bayer's message in thread ``creator function in
++association_proxy'', dated Wed, 12 Nov 2008. I think this is helpful
++to understand what is going on, at least.]
++
++******************************************************************
++begin comment by Michael Bayer
++******************************************************************
++
++The association proxy manages an association relation across three
++objects, such as:
++
++A->B->C
++
++when you say something along the lines of:
++
++A.someelement = C
++
++the "B" is created implicitly by the association proxy.  The creator
++function is used to customize the process of creating the B instance.
++
++*******************************************************************
++end comment by Michael Bayer.
++*******************************************************************
++
++[Comment: I've also looked at the comments in associationproxy.py (see
++below). These are unclear too. When you say ``For list and set
++collections, the target class constructor will be called with the
++'value' for the new instance'', what does that mean? Do you mean you
++are assuming the association object constructor only takes one value?
++
++No doubt I'm being dense, but greater explicitness would be helpful.]
++
++****************************************************************************
++begin extract from associationproxy.py
++****************************************************************************
++   creator (optional)
++      When new items are added to this proxied collection, new instances of
++      the class collected by the target collection will be created.  For list
++      and set collections, the target class constructor will be called with
++      the 'value' for the new instance.  For dict types, two arguments are
++      passed: key and value.
++
++      If you want to construct instances differently, supply a 'creator'
++      function that takes arguments as above and returns instances.
++
++      For scalar relations, creator() will be called if the target is None.
++      If the target is present, set operations are proxied to setattr() on the
++      associated object.
++
++      If you have an associated object with multiple attributes, you may set
++      up multiple association proxies mapping to different attributes.  See
++      the unit tests for examples, and for examples of how creator() functions
++      can be used to construct the scalar relation on-demand in this
++      situation.
++
++    Passes along any other arguments to AssociationProxy
++*****************************************************************************
++end extract from associationproxy.py.
++*****************************************************************************
+ 
+ Above, the ``Keyword.__init__`` takes a single argument ``keyword``, which maps conveniently to the value being set through the proxy.  A ``creator`` function could have been used instead if more flexibility was required.
+ 
+@@ -390,6 +464,11 @@
+     # It's much easier to go through the association proxy!
+     for kw in (Keyword('its_big'), Keyword('its_heavy'), Keyword('its_wood')):
+         user.keywords.append(kw)
++
++[Comment: It would be helpful to remark that the UserKeyword
++association objects are implicitly being created here, as per Mike's
++comment, and in particular this is where the creator function
++_create_uk_by_keyword is being used, using the arguments kw.]
+ 
+     print user.keywords
+     # [Keyword('new_from_blammo'), Keyword('its_big'), Keyword('its_heavy'), Keyword('its_wood')]
+@@ -473,6 +552,11 @@
+     for stock in (Stock('JEK'), Stock('STPZ')):
+         broker.holdings[stock] = 123
+ 
++[Comment: Similarly, it would be helpful to remark that the Holding
++association objects are implicitly being created here too, and in
++particular this is where the creator function _create_holding is being
++used, using the arguments 'stock' and '123'.]
++
+     for stock, shares in broker.holdings.items():
+         print stock, shares
+ 

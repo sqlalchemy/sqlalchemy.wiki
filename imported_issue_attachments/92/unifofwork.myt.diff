@@ -1,0 +1,13 @@
+Index: unitofwork.myt
+===================================================================
+--- unitofwork.myt	(revision 1082)
++++ unitofwork.myt	(working copy)
+@@ -109,7 +109,7 @@
+     </&>
+     </&>
+     <&|doclib.myt:item, name="identity", description="The Identity Map" &>
+-    <p>All object instances which are saved to the database, or loaded from the database, are given an identity by the mapper/objectstore.  This identity is available via the _identity_key property attached to each object instance, and is a tuple consisting of the table's class, the SQLAlchemy-specific "hash key" of the table its persisted to, and an additional tuple of primary key values, in the order that they appear within the table definition:</p>
++    <p>All object instances which are saved to the database, or loaded from the database, are given an identity by the mapper/objectstore.  This identity is available via the _instance_key property attached to each object instance, and is a tuple consisting of the table's class, the SQLAlchemy-specific "hash key" of the table its persisted to, and an additional tuple of primary key values, in the order that they appear within the table definition:</p>
+     <&|formatting.myt:code&>
+         >>> obj._instance_key 
+         (<class 'test.tables.User'>, "Table('users',SQLiteSQLEngine(([':memory:'], {})),schema=None)", (7,))

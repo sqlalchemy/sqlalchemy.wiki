@@ -1,0 +1,110 @@
+diff --git a/lib/sqlalchemy/sql/elements.py b/lib/sqlalchemy/sql/elements.py
+index 6cbf583..1e1d467 100644
+--- a/lib/sqlalchemy/sql/elements.py
++++ b/lib/sqlalchemy/sql/elements.py
+@@ -1544,10 +1544,10 @@ class Null(ColumnElement):
+         return type_api.NULLTYPE
+ 
+     @classmethod
+-    def _singleton(cls):
++    def _instance(cls):
+         """Return a constant :class:`.Null` construct."""
+ 
+-        return NULL
++        return Null()
+ 
+     def compare(self, other):
+         return isinstance(other, Null)
+@@ -1568,11 +1568,11 @@ class False_(ColumnElement):
+         return type_api.BOOLEANTYPE
+ 
+     def _negate(self):
+-        return TRUE
++        return True_()
+ 
+     @classmethod
+-    def _singleton(cls):
+-        """Return a constant :class:`.False_` construct.
++    def _instance(cls):
++        """Return a :class:`.False_` construct.
+ 
+         E.g.::
+ 
+@@ -1606,7 +1606,7 @@ class False_(ColumnElement):
+ 
+         """
+ 
+-        return FALSE
++        return False_()
+ 
+     def compare(self, other):
+         return isinstance(other, False_)
+@@ -1627,17 +1627,17 @@ class True_(ColumnElement):
+         return type_api.BOOLEANTYPE
+ 
+     def _negate(self):
+-        return FALSE
++        return False_()
+ 
+     @classmethod
+     def _ifnone(cls, other):
+         if other is None:
+-            return cls._singleton()
++            return cls._instance()
+         else:
+             return other
+ 
+     @classmethod
+-    def _singleton(cls):
++    def _instance(cls):
+         """Return a constant :class:`.True_` construct.
+ 
+         E.g.::
+@@ -1672,15 +1672,11 @@ class True_(ColumnElement):
+ 
+         """
+ 
+-        return TRUE
++        return True_()
+ 
+     def compare(self, other):
+         return isinstance(other, True_)
+ 
+-NULL = Null()
+-FALSE = False_()
+-TRUE = True_()
+-
+ 
+ class ClauseList(ClauseElement):
+     """Describe a list of clauses, separated by an operator.
+diff --git a/lib/sqlalchemy/sql/expression.py b/lib/sqlalchemy/sql/expression.py
+index fd57f9b..80a25e6 100644
+--- a/lib/sqlalchemy/sql/expression.py
++++ b/lib/sqlalchemy/sql/expression.py
+@@ -89,9 +89,9 @@ asc = public_factory(UnaryExpression._create_asc, ".expression.asc")
+ desc = public_factory(UnaryExpression._create_desc, ".expression.desc")
+ distinct = public_factory(
+     UnaryExpression._create_distinct, ".expression.distinct")
+-true = public_factory(True_._singleton, ".expression.true")
+-false = public_factory(False_._singleton, ".expression.false")
+-null = public_factory(Null._singleton, ".expression.null")
++true = public_factory(True_._instance, ".expression.true")
++false = public_factory(False_._instance, ".expression.false")
++null = public_factory(Null._instance, ".expression.null")
+ join = public_factory(Join._create_join, ".expression.join")
+ outerjoin = public_factory(Join._create_outerjoin, ".expression.outerjoin")
+ insert = public_factory(Insert, ".expression.insert")
+diff --git a/lib/sqlalchemy/sql/selectable.py b/lib/sqlalchemy/sql/selectable.py
+index 4808a39..33d243c 100644
+--- a/lib/sqlalchemy/sql/selectable.py
++++ b/lib/sqlalchemy/sql/selectable.py
+@@ -15,8 +15,7 @@ from .elements import ClauseElement, TextClause, ClauseList, \
+ from .elements import _clone, \
+     _literal_as_text, _interpret_as_column_or_from, _expand_cloned,\
+     _select_iterables, _anonymous_label, _clause_element_as_expr,\
+-    _cloned_intersection, _cloned_difference, True_, _only_column_elements,\
+-    TRUE
++    _cloned_intersection, _cloned_difference, True_, _only_column_elements
+ from .base import Immutable, Executable, _generative, \
+     ColumnCollection, ColumnSet, _from_objects, Generative
+ from . import type_api

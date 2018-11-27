@@ -1,0 +1,163 @@
+diff -r 572d4ebbca4b lib/sqlalchemy/orm/attributes.py
+--- a/lib/sqlalchemy/orm/attributes.py	Sun Apr 29 18:53:29 2012 -0400
++++ b/lib/sqlalchemy/orm/attributes.py	Mon Apr 30 11:36:13 2012 -0400
+@@ -542,6 +542,7 @@
+     accepts_scalar_loader = True
+     uses_objects = False
+     supports_population = True
++    collection = False
+ 
+     def delete(self, state, dict_):
+ 
+@@ -603,6 +604,7 @@
+     accepts_scalar_loader = False
+     uses_objects = True
+     supports_population = True
++    collection = False
+ 
+     def delete(self, state, dict_):
+         old = self.get(state, dict_)
+@@ -713,6 +715,7 @@
+     accepts_scalar_loader = False
+     uses_objects = True
+     supports_population = True
++    collection = True
+ 
+     def __init__(self, class_, key, callable_, dispatch,
+                     typecallable=None, trackparent=False, extension=None,
+@@ -901,6 +904,10 @@
+         collections.bulk_replace(new_values, old_collection, new_collection)
+         old_collection.unlink(old)
+ 
++    def _invalidate_collection(self, collection):
++        adapter = getattr(collection, '_sa_adapter')
++        adapter.invalidated = True
++
+     def set_committed_value(self, state, dict_, value):
+         """Set an attribute value on the given instance and 'commit' it."""
+ 
+diff -r 572d4ebbca4b lib/sqlalchemy/orm/collections.py
+--- a/lib/sqlalchemy/orm/collections.py	Sun Apr 29 18:53:29 2012 -0400
++++ b/lib/sqlalchemy/orm/collections.py	Mon Apr 30 11:36:13 2012 -0400
+@@ -577,12 +577,17 @@
+     of custom methods, such as to unwrap Zope security proxies.
+ 
+     """
++    invalidated = False
++
+     def __init__(self, attr, owner_state, data):
+         self._key = attr.key
+         self._data = weakref.ref(data)
+         self.owner_state = owner_state
+         self.link_to_self(data)
+ 
++    def _warn_invalidated(self):
++        util.warn("This collection has been invalidated.")
++
+     @property
+     def data(self):
+         "The entity collection being adapted."
+@@ -708,6 +713,8 @@
+ 
+         """
+         if initiator is not False and item is not None:
++            if self.invalidated:
++                self._warn_invalidated()
+             return self.attr.fire_append_event(
+                                     self.owner_state, 
+                                     self.owner_state.dict, 
+@@ -724,6 +731,8 @@
+ 
+         """
+         if initiator is not False and item is not None:
++            if self.invalidated:
++                self._warn_invalidated()
+             self.attr.fire_remove_event(
+                                     self.owner_state, 
+                                     self.owner_state.dict, 
+@@ -736,6 +745,8 @@
+         fire_remove_event().
+ 
+         """
++        if self.invalidated:
++            self._warn_invalidated()
+         self.attr.fire_pre_remove_event(
+                                     self.owner_state, 
+                                     self.owner_state.dict, 
+diff -r 572d4ebbca4b lib/sqlalchemy/orm/descriptor_props.py
+--- a/lib/sqlalchemy/orm/descriptor_props.py	Sun Apr 29 18:53:29 2012 -0400
++++ b/lib/sqlalchemy/orm/descriptor_props.py	Mon Apr 30 11:36:13 2012 -0400
+@@ -30,6 +30,7 @@
+         class _ProxyImpl(object):
+             accepts_scalar_loader = False
+             expire_missing = True
++            collection = False
+ 
+             def __init__(self, key):
+                 self.key = key
+diff -r 572d4ebbca4b lib/sqlalchemy/orm/dynamic.py
+--- a/lib/sqlalchemy/orm/dynamic.py	Sun Apr 29 18:53:29 2012 -0400
++++ b/lib/sqlalchemy/orm/dynamic.py	Mon Apr 30 11:36:13 2012 -0400
+@@ -41,6 +41,7 @@
+     uses_objects = True
+     accepts_scalar_loader = False
+     supports_population = False
++    collection = False
+ 
+     def __init__(self, class_, key, typecallable,
+                      dispatch,
+diff -r 572d4ebbca4b lib/sqlalchemy/orm/state.py
+--- a/lib/sqlalchemy/orm/state.py	Sun Apr 29 18:53:29 2012 -0400
++++ b/lib/sqlalchemy/orm/state.py	Mon Apr 30 11:36:13 2012 -0400
+@@ -239,12 +239,16 @@
+         """Remove the given attribute and any 
+            callables associated with it."""
+ 
+-        dict_.pop(key, None)
++        old = dict_.pop(key, None)
++        if old is not None and self.manager[key].impl.collection:
++            self.manager[key].impl._invalidate_collection(old)
+         self.callables.pop(key, None)
+ 
+     def expire_attribute_pre_commit(self, dict_, key):
+         """a fast expire that can be called by column loaders during a load.
+-
++        
++        Should only be called for scalar attributes.
++        
+         The additional bookkeeping is finished up in commit_all().
+ 
+         This method is actually called a lot with joined-table
+@@ -258,7 +262,9 @@
+         """Remove the given attribute and set the given callable
+            as a loader."""
+ 
+-        dict_.pop(key, None)
++        old = dict_.pop(key, None)
++        if old is not None and self.manager[key].impl.collection:
++            self.manager[key].impl._invalidate_collection(old)
+         self.callables[key] = callable_
+ 
+     def expire(self, dict_, modified_set):
+@@ -282,7 +288,9 @@
+             if impl.accepts_scalar_loader and \
+                 (impl.expire_missing or key in dict_):
+                 self.callables[key] = self
+-            dict_.pop(key, None)
++            old = dict_.pop(key, None)
++            if impl.collection and old is not None:
++                impl._invalidate_collection(old)
+ 
+         self.manager.dispatch.expire(self, None)
+ 
+@@ -293,7 +301,9 @@
+             impl = self.manager[key].impl
+             if impl.accepts_scalar_loader:
+                 self.callables[key] = self
+-            dict_.pop(key, None)
++            old = dict_.pop(key, None)
++            if impl.collection and old is not None:
++                impl._invalidate_collection(old)
+ 
+             self.committed_state.pop(key, None)
+             if pending:

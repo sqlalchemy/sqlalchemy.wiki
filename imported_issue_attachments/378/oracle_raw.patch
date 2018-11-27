@@ -1,0 +1,22 @@
+--- lib\sqlalchemy\databases\oracle.py.bak	Sun Nov 12 23:45:32 2006
++++ lib\sqlalchemy\databases\oracle.py	Tue Nov 21 11:11:50 2006
+@@ -51,6 +51,9 @@
+ class OracleString(sqltypes.String):
+     def get_col_spec(self):
+         return "VARCHAR(%(length)s)" % {'length' : self.length}
++class OracleRaw(sqltypes.Binary):
++    def get_col_spec(self):
++        return "RAW(%(length)s)" % {'length' : self.length}
+ class OracleChar(sqltypes.CHAR):
+     def get_col_spec(self):
+         return "CHAR(%(length)s)" % {'length' : self.length}
+@@ -97,7 +100,8 @@
+     'NUMBER' : OracleNumeric,
+     'BLOB' : OracleBinary,
+     'CLOB' : OracleText,
+-    'TIMESTAMP' : OracleTimestamp
++    'TIMESTAMP' : OracleTimestamp,
++    'RAW' : OracleRaw,
+ }
+ 
+ constraintSQL = """SELECT

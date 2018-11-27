@@ -1,0 +1,102 @@
+diff -r 580ea6c2fbdd lib/sqlalchemy/inspection.py
+--- a/lib/sqlalchemy/inspection.py	Thu Jul 05 10:19:59 2012 -0400
++++ b/lib/sqlalchemy/inspection.py	Sun Jul 08 15:44:23 2012 -0400
+@@ -16,7 +16,7 @@
+ of argument.
+ """
+
+-from . import util
++from . import util, exc
+ _registrars = util.defaultdict(list)
+
+ def inspect(subject):
+diff -r 580ea6c2fbdd lib/sqlalchemy/orm/util.py
+--- a/lib/sqlalchemy/orm/util.py	Thu Jul 05 10:19:59 2012 -0400
++++ b/lib/sqlalchemy/orm/util.py	Sun Jul 08 15:44:23 2012 -0400
+@@ -990,6 +990,16 @@
+         return manager and _INSTRUMENTOR in manager.info
+     return False
+
++def _from_for_entity(element):
++    ext_entity_info = _extended_entity_info(element, compile=False)
++    selectable = ext_entity_info.selectable
++    if selectable is not element:
++        return selectable
++    else:
++        return None
++expression._from_tests.append(_from_for_entity)
++
++
+ def _mapper_or_none(cls):
+     """Return the :class:`.Mapper` for the given class or None if the
+     class is not mapped."""
+diff -r 580ea6c2fbdd lib/sqlalchemy/sql/expression.py
+--- a/lib/sqlalchemy/sql/expression.py	Thu Jul 05 10:19:59 2012 -0400
++++ b/lib/sqlalchemy/sql/expression.py	Sun Jul 08 15:44:23 2012 -0400
+@@ -1400,6 +1400,27 @@
+         element = element.__clause_element__()
+     return element.key
+
++# a hook to define additional tests for
++# a "from clause", i.e. from the ORM.
++_from_tests = []
++def _interpret_as_from(element):
++    if isinstance(element, Visitable):
++        return element
++    elif hasattr(element, '__clause_element__'):
++        return element.__clause_element__()
++    elif isinstance(element, basestring):
++        return _TextClause(unicode(element))
++    elif isinstance(element, (util.NoneType, bool)):
++        return _const_expr(element)
++    else:
++        for test_ in _from_tests:
++            r = test_(element)
++            if r is not None:
++                return r
++        raise exc.ArgumentError(
++            "FROM-object expected."
++        )
++
+ def _literal_as_text(element):
+     if isinstance(element, Visitable):
+         return element
+@@ -3530,7 +3551,8 @@
+
+         """
+         e = self._clone()
+-        e.element = self.element.select_from(clause).self_group()
++        e.element = self.element.select_from(
++                            _interpret_as_from(clause)).self_group()
+         return e
+
+     def where(self, clause):
+@@ -5200,7 +5222,7 @@
+             select([func.count('*')]).select_from(table1)
+
+         """
+-        self.append_from(fromclause)
++        self.append_from(_interpret_as_from(fromclause))
+
+     @_generative
+     def correlate(self, *fromclauses):
+@@ -5223,7 +5245,8 @@
+         if fromclauses and fromclauses[0] is None:
+             self._correlate = ()
+         else:
+-            self._correlate = set(self._correlate).union(fromclauses)
++            self._correlate = set(self._correlate).union(
++                    _interpret_as_from(c) for c in fromclauses)
+
+     @_generative
+     def correlate_except(self, *fromclauses):
+@@ -5231,7 +5254,8 @@
+         if fromclauses and fromclauses[0] is None:
+             self._correlate_except = ()
+         else:
+-            self._correlate_except = set(self._correlate_except).union(fromclauses)
++            self._correlate_except = set(self._correlate_except).union(
++                  _interpret_as_from(c) for c in fromclauses)
+
+     def append_correlation(self, fromclause):
+         """append the given correlation expression to this select()

@@ -1,0 +1,46 @@
+diff -r 43c6205c9ca0 lib/sqlalchemy/sql/compiler.py
+--- a/lib/sqlalchemy/sql/compiler.py	Tue Feb 21 10:49:38 2012 -0500
++++ b/lib/sqlalchemy/sql/compiler.py	Tue Feb 21 10:51:15 2012 -0500
+@@ -1305,7 +1305,7 @@
+                 sql._column_as_key(k) for k in stmt.parameters
+             )
+             if check:
+-                util.warn(
++                raise exc.CompileError(
+                     "Unconsumed column names: %s" % 
+                     (", ".join(check))
+                 )
+diff -r 43c6205c9ca0 test/sql/test_compiler.py
+--- a/test/sql/test_compiler.py	Tue Feb 21 10:49:38 2012 -0500
++++ b/test/sql/test_compiler.py	Tue Feb 21 10:51:15 2012 -0500
+@@ -2859,18 +2859,18 @@
+         t = table("t", column("x"), column("y"))
+         t2 = table("t2", column("q"), column("z"))
+         assert_raises_message(
+-            exc.SAWarning,
++            exc.CompileError,
+             "Unconsumed column names: z",
+             t.insert().values(x=5, z=5).compile,
+         )
+         assert_raises_message(
+-            exc.SAWarning,
++            exc.CompileError,
+             "Unconsumed column names: z",
+             t.update().values(x=5, z=5).compile,
+         )
+ 
+         assert_raises_message(
+-            exc.SAWarning,
++            exc.CompileError,
+             "Unconsumed column names: j",
+             t.update().values(x=5, j=7).values({t2.c.z:5}).
+                 where(t.c.x==t2.c.q).compile,
+@@ -2892,7 +2892,7 @@
+         )
+ 
+         assert_raises_message(
+-            exc.SAWarning,
++            exc.CompileError,
+             "Unconsumed column names: j",
+             t.update().values(x=5, j=7).compile,
+             column_keys=['j']

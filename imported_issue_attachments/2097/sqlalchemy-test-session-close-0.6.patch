@@ -1,0 +1,30 @@
+diff -r 3ca48c4d2413 test/orm/test_session.py
+--- a/test/orm/test_session.py	Wed Mar 16 12:47:42 2011 -0400
++++ b/test/orm/test_session.py	Wed Mar 16 20:51:11 2011 +0000
+@@ -33,7 +33,7 @@
+         c.execute("select * from users")
+ 
+     @testing.resolve_artifact_names
+-    def test_close(self):
++    def test_no_close_borrowed_connection_on_close(self):
+         """close() doesn't close a connection the session didn't open"""
+         c = testing.db.connect()
+         c.execute("select * from users")
+@@ -47,6 +47,17 @@
+         c.execute("select * from users")
+ 
+     @testing.resolve_artifact_names
++    def test_close_own_connection_on_close(self):
++        """close() does close a connection the session did open"""
++        from sqlalchemy.pool import AssertionPool
++        engine = engines.testing_engine(config.db_url, options={'poolclass':AssertionPool})
++        sess = sessionmaker(bind=engine)()
++        sess.execute("select 1")
++        sess.close()
++        sess = sessionmaker(bind=engine)()
++        sess.execute("select 1")
++
++    @testing.resolve_artifact_names
+     def test_no_close_transaction_on_flulsh(self):
+         c = testing.db.connect()
+         try:
