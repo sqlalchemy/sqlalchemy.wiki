@@ -1,0 +1,21 @@
+--- sqlsoup.py.old	2010-11-17 22:41:14.212129086 +0000
++++ sqlsoup.py	2010-11-18 01:50:13.443881826 +0000
+@@ -540,7 +540,8 @@
+         j = join(*args, **kwargs)
+         return self.map(j)
+ 
+-    def entity(self, attr, schema=None):
++    def entity(self, attr, schema=None, base=None):
++        if base and attr in self._cache: del self._cache[attr]
+         try:
+             t = self._cache[attr]
+         except KeyError, ke:
+@@ -548,7 +549,7 @@
+             if not table.primary_key.columns:
+                 raise PKNotFoundError('table %r does not have a primary key defined [columns: %s]' % (attr, ','.join(table.c.keys())))
+             if table.columns:
+-                t = _class_for_table(self.session, self.engine, table, self.base)
++                t = _class_for_table(self.session, self.engine, table, base or self.base)
+             else:
+                 t = None
+             self._cache[attr] = t
