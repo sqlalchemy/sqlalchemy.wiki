@@ -1,0 +1,18 @@
+diff -r 0d6ec4f8bd6f lib/sqlalchemy/types.py
+--- a/lib/sqlalchemy/types.py	Fri Apr 27 15:21:02 2012 -0700
++++ b/lib/sqlalchemy/types.py	Sat Apr 28 14:49:36 2012 +0600
+@@ -14,10 +14,10 @@
+ __all__ = [ 'TypeEngine', 'TypeDecorator', 'AbstractType', 'UserDefinedType',
+             'INT', 'CHAR', 'VARCHAR', 'NCHAR', 'NVARCHAR','TEXT', 'Text',
+             'FLOAT', 'NUMERIC', 'REAL', 'DECIMAL', 'TIMESTAMP', 'DATETIME', 
+-            'CLOB', 'BLOB', 'BOOLEAN', 'SMALLINT', 'INTEGER', 'DATE', 'TIME',
+-            'String', 'Integer', 'SmallInteger', 'BigInteger', 'Numeric',
+-            'Float', 'DateTime', 'Date', 'Time', 'LargeBinary', 'Binary',
+-            'Boolean', 'Unicode', 'Concatenable',
++            'CLOB', 'BLOB', 'BINARY', 'VARBINARY', 'BOOLEAN', 'SMALLINT',
++            'INTEGER', 'DATE', 'TIME', 'String', 'Integer', 'SmallInteger',
++            'BigInteger', 'Numeric', 'Float', 'DateTime', 'Date', 'Time',
++            'LargeBinary', 'Binary', 'Boolean', 'Unicode', 'Concatenable',
+             'UnicodeText','PickleType', 'Interval', 'Enum' ]
+ 
+ import inspect
