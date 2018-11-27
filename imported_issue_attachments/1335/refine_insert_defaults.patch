@@ -1,0 +1,118 @@
+Index: test/engine/execute.py
+===================================================================
+--- test/engine/execute.py	(revision 5837)
++++ test/engine/execute.py	(working copy)
+@@ -124,8 +124,8 @@
+ 
+             m.create_all()
+             try:
+-                t1.insert().execute(c1=5, c2='some data')
+-                t1.insert().execute(c1=6)
++                t1.insert(inline=True).execute(c1=5, c2='some data')
++                t1.insert(inline=True).execute(c1=6)
+                 assert engine.execute("select * from t1").fetchall() == [(5, 'some data'), (6, 'foo')]
+             finally:
+                 m.drop_all()
+Index: lib/sqlalchemy/sql/compiler.py
+===================================================================
+--- lib/sqlalchemy/sql/compiler.py	(revision 5837)
++++ lib/sqlalchemy/sql/compiler.py	(working copy)
+@@ -688,47 +688,53 @@
+                     self.postfetch.append(c)
+                     value = self.process(value.self_group())
+                 values.append((c, value))
+-            elif isinstance(c, schema.Column):
++            else:
+                 if self.isinsert:
+-                    if (c.primary_key and self.dialect.preexecute_pk_sequences and not self.inline):
+-                        if (((isinstance(c.default, schema.Sequence) and
+-                              not c.default.optional) or
+-                             not self.dialect.supports_pk_autoincrement) or
+-                            (c.default is not None and
+-                             not isinstance(c.default, schema.Sequence))):
++                    if c.default is not None:
++                        
++                        if isinstance(c.default, schema.Sequence):
++                            if self.dialect.preexecute_pk_sequences and \
++                                (not c.default.optional or not self.dialect.supports_pk_autoincrement) and \
++                                c.primary_key and not self.inline:
++
++                                values.append((c, create_bind_param(c, None)))
++                                self.prefetch.append(c)
++                            else:
++                                proc = self.process(c.default)
++                                if proc is not None:
++                                    values.append((c, proc))
++                                    if not c.primary_key:
++                                        self.postfetch.append(c)
++                                        
++                        elif (c.primary_key and not self.inline) or not isinstance(c.default.arg, sql.ClauseElement):
+                             values.append((c, create_bind_param(c, None)))
+                             self.prefetch.append(c)
+-                    elif isinstance(c.default, schema.ColumnDefault):
+-                        if isinstance(c.default.arg, sql.ClauseElement):
++                        else:
+                             values.append((c, self.process(c.default.arg.self_group())))
+-                            if not c.primary_key:
+-                                # dont add primary key column to postfetch
+-                                self.postfetch.append(c)
+-                        else:
+-                            values.append((c, create_bind_param(c, None)))
+-                            self.prefetch.append(c)
+-                    elif c.server_default is not None:
+-                        if not c.primary_key:
+                             self.postfetch.append(c)
+-                    elif isinstance(c.default, schema.Sequence):
+-                        proc = self.process(c.default)
+-                        if proc is not None:
+-                            values.append((c, proc))
+-                            if not c.primary_key:
++
++                    elif c.server_default is not None and not c.primary_key:
++                        self.postfetch.append(c)
++                        
++                    elif c.primary_key and self.dialect.preexecute_pk_sequences:
++                        values.append((c, create_bind_param(c, None)))
++                        self.prefetch.append(c)
++                        
++                        
++                elif self.isupdate:
++                    if c.onupdate is not None:
++                        if isinstance(c.onupdate, schema.ColumnDefault):
++                            if isinstance(c.onupdate.arg, sql.ClauseElement):
++                                values.append((c, self.process(c.onupdate.arg.self_group())))
+                                 self.postfetch.append(c)
+-                elif self.isupdate:
+-                    if isinstance(c.onupdate, schema.ColumnDefault):
+-                        if isinstance(c.onupdate.arg, sql.ClauseElement):
+-                            values.append((c, self.process(c.onupdate.arg.self_group())))
++                            else:
++                                values.append((c, create_bind_param(c, None)))
++                                self.prefetch.append(c)
++                        # deprecated? or remove?
++                        elif isinstance(c.onupdate, schema.FetchedValue):
+                             self.postfetch.append(c)
+-                        else:
+-                            values.append((c, create_bind_param(c, None)))
+-                            self.prefetch.append(c)
+                     elif c.server_onupdate is not None:
+                         self.postfetch.append(c)
+-                    # deprecated? or remove?
+-                    elif isinstance(c.onupdate, schema.FetchedValue):
+-                        self.postfetch.append(c)
+         return values
+ 
+     def visit_delete(self, delete_stmt):
+Index: lib/sqlalchemy/sql/expression.py
+===================================================================
+--- lib/sqlalchemy/sql/expression.py	(revision 5837)
++++ lib/sqlalchemy/sql/expression.py	(working copy)
+@@ -2792,6 +2792,8 @@
+     """
+     __visit_name__ = 'column'
+ 
++    default = server_default = onupdate = server_onupdate = None
++    
+     def __init__(self, text, selectable=None, type_=None, is_literal=False):
+         self.key = self.name = text
+         self.table = selectable
