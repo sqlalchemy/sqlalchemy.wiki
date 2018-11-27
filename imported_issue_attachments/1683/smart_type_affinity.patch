@@ -1,0 +1,119 @@
+Index: test/sql/test_types.py
+===================================================================
+--- test/sql/test_types.py	(revision 6745)
++++ test/sql/test_types.py	(working copy)
+@@ -614,7 +614,19 @@
+ 
+         assert distinct(test_table.c.data).type == test_table.c.data.type
+         assert test_table.c.data.distinct().type == test_table.c.data.type
+-
++    
++    def test_resultant_types(self):
++        from sqlalchemy.sql import column
++        
++        a, b, c, d, e = column("foo", Integer),\
++                            column("bar", String),\
++                            column("bat", DateTime()),\
++                            column("hoho", Numeric),\
++                            column("fab", Interval)
++                            
++        assert isinstance((c - c).type, Interval)
++        
++        
+ class DateTest(TestBase, AssertsExecutionResults):
+     @classmethod
+     def setup_class(cls):
+Index: lib/sqlalchemy/types.py
+===================================================================
+--- lib/sqlalchemy/types.py	(revision 6745)
++++ lib/sqlalchemy/types.py	(working copy)
+@@ -1454,3 +1454,41 @@
+     NoneType: NullType
+ }
+ 
++from sqlalchemy.sql import operators
++
++_date_affinities = {
++    operators.add:{
++        (Date, Integer):Date,
++        (Date, Interval):DateTime,
++        (Date, Time):DateTime,
++        (Interval, Interval):Interval,
++        (DateTime, Interval):DateTime,
++        (Interval, Time):Time,
++    },
++    operators.sub:{
++        (Date, Integer):Date,
++        (Date, Interval):DateTime,
++        (Time, Time):Interval,
++        (Time, Interval):Time,
++        (DateTime, Interval):DateTime,
++        (Interval, Interval):Interval,
++        (DateTime, DateTime):Interval,
++    },
++    operators.mul:{
++        (Integer, Interval):Interval,
++        (Interval, Numeric):Interval,
++    },
++    operators.div: {
++        (Interval, Numeric):Interval
++    }
++}
++
++_d = util.frozendict()
++def resultant_type(left, right, operator):
++    affinity = _date_affinities.get(operator, _d)
++    k = (type(left), type(right))
++    if k in affinity:
++        return to_instance(affinity[k])
++    else:
++        return left
++    
+Index: lib/sqlalchemy/sql/expression.py
+===================================================================
+--- lib/sqlalchemy/sql/expression.py	(revision 6745)
++++ lib/sqlalchemy/sql/expression.py	(working copy)
+@@ -1453,19 +1453,21 @@
+             obj = self._check_literal(obj)
+ 
+         if reverse:
+-            return _BinaryExpression(obj, self, op, type_=sqltypes.Boolean, negate=negate, modifiers=kwargs)
++            return _BinaryExpression(obj, self, op, type_=sqltypes.Boolean, 
++                                        negate=negate, modifiers=kwargs)
+         else:
+-            return _BinaryExpression(self, obj, op, type_=sqltypes.Boolean, negate=negate, modifiers=kwargs)
++            return _BinaryExpression(self, obj, op, type_=sqltypes.Boolean, 
++                                        negate=negate, modifiers=kwargs)
+ 
+     def __operate(self, op, obj, reverse=False):
+         obj = self._check_literal(obj)
+-
++        
+         type_ = self._compare_type(obj)
+ 
+         if reverse:
+-            return _BinaryExpression(obj, self, type_.adapt_operator(op), type_=type_)
++            return _BinaryExpression(obj, self, type_.adapt_operator(op))
+         else:
+-            return _BinaryExpression(self, obj, type_.adapt_operator(op), type_=type_)
++            return _BinaryExpression(self, obj, type_.adapt_operator(op))
+ 
+     # a mapping of operators with the method they use, along with their negated
+     # operator for comparison operators
+@@ -2641,8 +2643,15 @@
+     def __init__(self, left, right, operator, type_=None, negate=None, modifiers=None):
+         self.left = _literal_as_text(left).self_group(against=operator)
+         self.right = _literal_as_text(right).self_group(against=operator)
++        
++        if type_ is None:
++            lefttype = getattr(self.left, 'type', sqltypes.NULLTYPE)
++            righttype = getattr(self.right, 'type', sqltypes.NULLTYPE)
++            self.type = sqltypes.resultant_type(lefttype, righttype, operator)
++        else:
++            self.type = sqltypes.to_instance(type_)
++            
+         self.operator = operator
+-        self.type = sqltypes.to_instance(type_)
+         self.negate = negate
+         if modifiers is None:
+             self.modifiers = {}
