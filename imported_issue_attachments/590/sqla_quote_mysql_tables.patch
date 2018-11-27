@@ -1,0 +1,14 @@
+Index: lib/sqlalchemy/databases/mysql.py
+===================================================================
+--- lib/sqlalchemy/databases/mysql.py	(revision 2699)
++++ lib/sqlalchemy/databases/mysql.py	(working copy)
+@@ -1247,5 +1247,9 @@
+     def _fold_identifier_case(self, value):
+         #TODO: determine MySQL's case folding rules
+         return value
++    
++    def format_table(self,table_name):
++        # Quote table names
++        return "`%s`" % table_name
+ 
+ dialect = MySQLDialect
