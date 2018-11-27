@@ -1,0 +1,734 @@
+testcircular (base.dependency.DependencySortTest) ... ok
+testcircular2 (base.dependency.DependencySortTest) ... ok
+testcircular3 (base.dependency.DependencySortTest) ... ok
+testsort (base.dependency.DependencySortTest) ... ok
+testsort2 (base.dependency.DependencySortTest) ... ok
+testsort3 (base.dependency.DependencySortTest) ... ok
+testsort4 (base.dependency.DependencySortTest) ... ok
+testsort5 (base.dependency.DependencySortTest) ... ok
+testbadargs (engine.parseconnect.CreateEngineTest) ... ok
+testconnectquery (engine.parseconnect.CreateEngineTest) ... ok
+testcustom (engine.parseconnect.CreateEngineTest) ... ok
+testkwargs (engine.parseconnect.CreateEngineTest) ... ok
+testpoolargs (engine.parseconnect.CreateEngineTest) ... ok
+testrecycle (engine.parseconnect.CreateEngineTest) ... ok
+testrfc1738 (engine.parseconnect.ParseConnectTest) ... ok
+test_invalidate (engine.pool.PoolTest) ... ok
+test_mixed_close (engine.pool.PoolTest) ... ok
+test_reconnect (engine.pool.PoolTest) ... ok
+test_recycle (engine.pool.PoolTest) ... FAIL
+test_timeout (engine.pool.PoolTest) ... ok
+test_trick_the_counter (engine.pool.PoolTest) ... ok
+testbadargs (engine.pool.PoolTest) ... ok
+testmanager (engine.pool.PoolTest) ... ok
+testnonthreadlocalmanager (engine.pool.PoolTest) ... ok
+testqueuepool_close (engine.pool.PoolTest) ... ok
+testqueuepool_del (engine.pool.PoolTest) ... ok
+testthreadlocal_close (engine.pool.PoolTest) ... ok
+testthreadlocal_del (engine.pool.PoolTest) ... ok
+testrollback_deadlock (engine.transaction.AutoRollbackTest) ... ok
+testcommit (engine.transaction.TLTransactionTest) ... ok
+testcommit_off_conn (engine.transaction.TLTransactionTest) ... ok
+testcommits (engine.transaction.TLTransactionTest) ... ok
+testconnections (engine.transaction.TLTransactionTest) ... ok
+testmixednesting (engine.transaction.TLTransactionTest) ... ok
+testmoremixednesting (engine.transaction.TLTransactionTest) ... ok
+testmorerollback_off_conn (engine.transaction.TLTransactionTest) ... ok
+testnesting (engine.transaction.TLTransactionTest) ... ok
+testrollback (engine.transaction.TLTransactionTest) ... ok
+testrollback_off_conn (engine.transaction.TLTransactionTest) ... ok
+testsessionnesting (engine.transaction.TLTransactionTest) ... ok
+testcommits (engine.transaction.TransactionTest) ... ok
+testnestedrollback (engine.transaction.TransactionTest) ... ok
+testnesting (engine.transaction.TransactionTest) ... ok
+testraise (engine.transaction.TransactionTest) ... ok
+testrollback (engine.transaction.TransactionTest) ... ok
+test_createdrop (engine.reflection.CreateDropTest) ... ok
+test_sorter (engine.reflection.CreateDropTest) ... ok
+test_goofy_sqlite (engine.reflection.ReflectionTest) ... ok
+test_nonexistent (engine.reflection.ReflectionTest) ... ok
+testbasic (engine.reflection.ReflectionTest) ... ok
+testcheckfirst (engine.reflection.ReflectionTest) ... ok
+testcompositefk (engine.reflection.ReflectionTest) ... ok
+testmultipk (engine.reflection.ReflectionTest) ... ok
+testmysqltypes (engine.reflection.ReflectionTest) ... ok
+testoverride (engine.reflection.ReflectionTest) ... ok
+testoverridecolumns (engine.reflection.ReflectionTest) ... ok
+testoverridecolumns2 (engine.reflection.ReflectionTest) ... ok
+testpgdates (engine.reflection.ReflectionTest) ... ok
+testredundantsequence (engine.reflection.ReflectionTest) ... ok
+testtoengine (engine.reflection.ReflectionTest) ... ok
+testiteration (engine.reflection.SchemaTest) ... ok
+test_join (engine.proxy_engine.ConstructTest) ... ok
+test_engine_connect (engine.proxy_engine.ProxyEngineTest1) ... ok
+test_table_singleton_a (engine.proxy_engine.ProxyEngineTest2) ... ok
+test_table_singleton_b (engine.proxy_engine.ProxyEngineTest2) ... ok
+test_multi_thread (engine.proxy_engine.ThreadProxyTest) ... ok
+testadapt (sql.testtypes.AdaptTest) ... ok
+testdecorator (sql.testtypes.AdaptTest) ... ok
+testdialecttypedecorators (sql.testtypes.AdaptTest) ... ok
+testbinary (sql.testtypes.BinaryTest) ... ok
+testbasic (sql.testtypes.BooleanTest) ... ok
+testcolumns (sql.testtypes.ColumnsTest) ... ok
+testdate (sql.testtypes.DateTest) ... ok
+testtextdate (sql.testtypes.DateTest) ... ok
+testprocessing (sql.testtypes.OverrideTest) ... ok
+testnotz (sql.testtypes.TimezoneTest) ... ok
+testtz (sql.testtypes.TimezoneTest) ... ok
+testbasic (sql.testtypes.UnicodeTest) ... ok
+testengineparam (sql.testtypes.UnicodeTest) ... ok
+test_check_constraint (sql.constraints.ConstraintTest) ... ok
+test_constraint (sql.constraints.ConstraintTest) ... ok
+test_index_create (sql.constraints.ConstraintTest) ... ok
+test_index_create_camelcase (sql.constraints.ConstraintTest) ... ok
+test_index_create_inline (sql.constraints.ConstraintTest) ... ok
+test_unique_constraint (sql.constraints.ConstraintTest) ... ok
+testcorrelatedupdate (sql.select.CRUDTest) ... ok
+testdelete (sql.select.CRUDTest) ... ok
+testinsert (sql.select.CRUDTest) ... ok
+testinsertexpression (sql.select.CRUDTest) ... ok
+testupdate (sql.select.CRUDTest) ... ok
+testupdateexpression (sql.select.CRUDTest) ... ok
+testalias (sql.select.SchemaTest) ... ok
+testinsert (sql.select.SchemaTest) ... ok
+testselect (sql.select.SchemaTest) ... ok
+testupdate (sql.select.SchemaTest) ... ok
+testalias (sql.select.SelectTest) ... ok
+testand (sql.select.SelectTest) ... ok
+testbindparam (sql.select.SelectTest) ... ok
+testcalculatedcolumns (sql.select.SelectTest) ... ok
+testcast (sql.select.SelectTest) ... ok
+testcolumnsubquery (sql.select.SelectTest) ... ok
+testdatebetween (sql.select.SelectTest) ... ok
+testdontovercorrelate (sql.select.SelectTest) ... ok
+testextract (sql.select.SelectTest) ... ok
+testforupdate (sql.select.SelectTest) ... ok
+testfunction (sql.select.SelectTest) ... ok
+testgroupby (sql.select.SelectTest) ... ok
+testgroupby_and_orderby (sql.select.SelectTest) ... ok
+testin (sql.select.SelectTest) ... ok
+testjoin (sql.select.SelectTest) ... ok
+testlateargs (sql.select.SelectTest) ... ok
+testliteral (sql.select.SelectTest) ... ok
+testmultijoin (sql.select.SelectTest) ... ok
+testmultiparam (sql.select.SelectTest) ... ok
+testoperators (sql.select.SelectTest) ... ok
+testor (sql.select.SelectTest) ... ok
+testoraclelimit (sql.select.SelectTest) ... ok
+testorderby (sql.select.SelectTest) ... ok
+testouterjoin (sql.select.SelectTest) ... ok
+testselectselect (sql.select.SelectTest) ... ok
+testtableselect (sql.select.SelectTest) ... ok
+testtext (sql.select.SelectTest) ... ok
+testtextbinds (sql.select.SelectTest) ... ok
+testtextcolumns (sql.select.SelectTest) ... ok
+testtextmix (sql.select.SelectTest) ... ok
+testtextualsubquery (sql.select.SelectTest) ... ok
+testunicodestartswith (sql.select.SelectTest) ... ok
+testunion (sql.select.SelectTest) ... ok
+testwheresubquery (sql.select.SelectTest) ... ok
+testaliasunion (sql.selectable.SelectableTest) ... ok
+testcolumnlabels (sql.selectable.SelectableTest) ... ok
+testjoin (sql.selectable.SelectableTest) ... ok
+testselectalias (sql.selectable.SelectableTest) ... ok
+testselectaliaslabels (sql.selectable.SelectableTest) ... ok
+testselectlabels (sql.selectable.SelectableTest) ... ok
+testselectunion (sql.selectable.SelectableTest) ... ok
+testtablealias (sql.selectable.SelectableTest) ... ok
+testunion (sql.selectable.SelectableTest) ... ok
+testunionagainstjoin (sql.selectable.SelectableTest) ... ok
+testcase (sql.case_statement.CaseTest) ... ok
+test_composite (sql.query.CompoundTest) ... ok
+test_except_style1 (sql.query.CompoundTest) ... ok
+test_except_style2 (sql.query.CompoundTest) ... ok
+test_intersect (sql.query.CompoundTest) ... ok
+test_union (sql.query.CompoundTest) ... ok
+test_bindparam_shortname (sql.query.QueryTest) ... ok
+test_column_accessor (sql.query.QueryTest) ... ok
+test_column_accessor_shadow (sql.query.QueryTest) ... ok
+test_column_order_with_simple_query (sql.query.QueryTest) ... ok
+test_column_order_with_text_query (sql.query.QueryTest) ... ok
+test_compiled_execute (sql.query.QueryTest) ... ok
+test_functions (sql.query.QueryTest) ... ok
+test_functions_with_cols (sql.query.QueryTest) ... ok
+test_global_metadata (sql.query.QueryTest) ... ok
+test_items (sql.query.QueryTest) ... ok
+test_keys (sql.query.QueryTest) ... ok
+test_len (sql.query.QueryTest) ... ok
+test_repeated_bindparams (sql.query.QueryTest) ... ok
+test_scalar_select (sql.query.QueryTest) ... ok
+test_update_functions (sql.query.QueryTest) ... ok
+testdelete (sql.query.QueryTest) ... ok
+testinsert (sql.query.QueryTest) ... ok
+testpassiveoverride (sql.query.QueryTest) ... ok
+testrowiteration (sql.query.QueryTest) ... ok
+testschema (sql.query.QueryTest) ... ok
+testselectlimit (sql.query.QueryTest) ... ok
+testupdate (sql.query.QueryTest) ... ok
+testbasic (sql.quote.QuoteTest) ... ok
+testcascade (sql.quote.QuoteTest) ... ok
+testlabels (sql.quote.QuoteTest) ... ok
+testlabels2 (sql.quote.QuoteTest) ... FAIL
+testlabelsnocase (sql.quote.QuoteTest) ... ok
+testreflect (sql.quote.QuoteTest) ... ok
+test_delete_rowcount (sql.rowcount.FoundRowsTest) ... ok
+test_update_rowcount1 (sql.rowcount.FoundRowsTest) ... ok
+test_update_rowcount2 (sql.rowcount.FoundRowsTest) ... ok
+testbasic (sql.rowcount.FoundRowsTest) ... ok
+testnonautoincrement (sql.defaults.AutoIncrementTest) ... ok
+testwithautoincrement (sql.defaults.AutoIncrementTest) ... ok
+testinsert (sql.defaults.DefaultTest) ... ok
+testinsertvalues (sql.defaults.DefaultTest) ... ok
+teststandalone (sql.defaults.DefaultTest) ... ok
+testupdate (sql.defaults.DefaultTest) ... ok
+testupdatevalues (sql.defaults.DefaultTest) ... ok
+testsequence (sql.defaults.SequenceTest) ... ok
+teststandalone (sql.defaults.SequenceTest) ... ok
+teststandalone2 (sql.defaults.SequenceTest) ... ok
+testbackref (orm.attributes.AttributesTest) ... ok
+testbasic (orm.attributes.AttributesTest) ... ok
+testdescriptorattributes (orm.attributes.AttributesTest) ... ok
+testinheritance (orm.attributes.AttributesTest) ... ok
+testinheritance2 (orm.attributes.AttributesTest) ... ok
+testlazyhistory (orm.attributes.AttributesTest) ... ok
+testlazytrackparent (orm.attributes.AttributesTest) ... ok
+testlist (orm.attributes.AttributesTest) ... ok
+testmutablescalars (orm.attributes.AttributesTest) ... ok
+testparenttrack (orm.attributes.AttributesTest) ... ok
+testpickleness (orm.attributes.AttributesTest) ... ok
+testbasic (orm.mapper.DeferredTest) ... ok
+testdeepoptions (orm.mapper.DeferredTest) ... ok
+testgroup (orm.mapper.DeferredTest) ... ok
+testoptions (orm.mapper.DeferredTest) ... ok
+testsave (orm.mapper.DeferredTest) ... ok
+testbackwardsonetoone (orm.mapper.EagerTest) ... ok
+testbasic (orm.mapper.EagerTest) ... ok
+testcircular (orm.mapper.EagerTest) ... ok
+testcompile (orm.mapper.EagerTest) ... ok
+testcustomeagerquery (orm.mapper.EagerTest) ... ok
+testcustomeagerwithdecorator (orm.mapper.EagerTest) ... ok
+testdouble (orm.mapper.EagerTest) ... ok
+testdoublewithscalar (orm.mapper.EagerTest) ... ok
+testlimit (orm.mapper.EagerTest) ... ok
+testmanytomany (orm.mapper.EagerTest) ... ok
+testmanytomanyoptions (orm.mapper.EagerTest) ... ok
+testmorelimit (orm.mapper.EagerTest) ... ok
+testmulti (orm.mapper.EagerTest) ... ok
+testnested (orm.mapper.EagerTest) ... ok
+testoneandmany (orm.mapper.EagerTest) ... ok
+testonetoone (orm.mapper.EagerTest) ... ok
+testorderby (orm.mapper.EagerTest) ... ok
+testorderby_desc (orm.mapper.EagerTest) ... ok
+testorphanstate (orm.mapper.EagerTest) ... ok
+testwithrepeat (orm.mapper.EagerTest) ... ok
+testinherits (orm.mapper.InheritanceTest) ... ok
+testinherits2 (orm.mapper.InheritanceTest) ... ok
+testlazyoption (orm.mapper.InheritanceTest) ... ok
+testbackwardsonetoone (orm.mapper.LazyTest) ... ok
+testbasic (orm.mapper.LazyTest) ... ok
+testbindstosession (orm.mapper.LazyTest) ... ok
+testcreateinstance (orm.mapper.LazyTest) ... ok
+testdouble (orm.mapper.LazyTest) ... ok
+testlimit (orm.mapper.LazyTest) ... ok
+testmanytomany (orm.mapper.LazyTest) ... ok
+testonetoone (orm.mapper.LazyTest) ... ok
+testorderby (orm.mapper.LazyTest) ... ok
+testorderby_desc (orm.mapper.LazyTest) ... ok
+testorderby_select (orm.mapper.LazyTest) ... ok
+testorphanstate (orm.mapper.LazyTest) ... ok
+testbadcascade (orm.mapper.MapperTest) ... ok
+testbadconstructor (orm.mapper.MapperTest) ... ok
+testcolumnprefix (orm.mapper.MapperTest) ... ok
+testcount (orm.mapper.MapperTest) ... ok
+testcustomjoin (orm.mapper.MapperTest) ... ok
+testdeepoptions (orm.mapper.MapperTest) ... ok
+testeagerdegrade (orm.mapper.MapperTest) ... ok
+testeageroptions (orm.mapper.MapperTest) ... ok
+testeageroptionswithlimit (orm.mapper.MapperTest) ... ok
+testexpire (orm.mapper.MapperTest) ... ok
+testextensionoptions (orm.mapper.MapperTest) ... ok
+testfunction (orm.mapper.MapperTest) ... ok
+testget (orm.mapper.MapperTest) ... ok
+testjoinvia (orm.mapper.MapperTest) ... ok
+testlatecompile (orm.mapper.MapperTest) ... ok
+testlazyoptions (orm.mapper.MapperTest) ... ok
+testlazyoptionswithlimit (orm.mapper.MapperTest) ... ok
+testload (orm.mapper.MapperTest) ... ok
+testmagic (orm.mapper.MapperTest) ... ok
+testmappingtojoin (orm.mapper.MapperTest) ... ok
+testmappingtoouterjoin (orm.mapper.MapperTest) ... ok
+testorderby (orm.mapper.MapperTest) ... ok
+testoverride (orm.mapper.MapperTest) ... ok
+testpropconflict (orm.mapper.MapperTest) ... ok
+testprops (orm.mapper.MapperTest) ... ok
+testrecursiveselectby (orm.mapper.MapperTest) ... ok
+testrefresh (orm.mapper.MapperTest) ... ok
+testrefresh2 (orm.mapper.MapperTest) ... ok
+testrefresh_lazy (orm.mapper.MapperTest) ... ok
+testrefreshwitheager (orm.mapper.MapperTest) ... ok
+testsynonym (orm.mapper.MapperTest) ... ok
+testunicodeget (orm.mapper.MapperTest) ... ok
+testbasic (orm.mapper.NoLoadTest) ... ok
+testoptions (orm.mapper.NoLoadTest) ... ok
+testone (orm.lazytest1.LazyTest) ... ok
+testone (orm.eagertest1.EagerTest) ... ok
+testone (orm.eagertest2.EagerTest) ... ok
+testtwo (orm.eagertest2.EagerTest) ... ok
+test_dslish (orm.eagertest3.EagerTest) ... ok
+test_noorm (orm.eagertest3.EagerTest) ... ok
+test_witheagerload (orm.eagertest3.EagerTest) ... ok
+test_withouteagerload (orm.eagertest3.EagerTest) ... ok
+test_withoutouterjoin (orm.eagertest3.EagerTest) ... ok
+test_withoutouterjoin_literal (orm.eagertest3.EagerTest) ... ok
+testeagerterminate (orm.eagertest3.EagerTest2) ... ok
+test_mapper_extension (orm.sessioncontext.SessionContextTest) ... ok
+testbasic (orm.unitofwork.CustomAttrTest) ... ok
+testinsert (orm.unitofwork.DefaultTest) ... ok
+testinsertnopostfetch (orm.unitofwork.DefaultTest) ... ok
+testupdate (orm.unitofwork.DefaultTest) ... ok
+testbasic (orm.unitofwork.ForeignPKTest) ... ok
+testbackref (orm.unitofwork.HistoryTest) ... ok
+testbasic (orm.unitofwork.MutableTypesTest) ... ok
+testmutablechanges (orm.unitofwork.MutableTypesTest) ... ok
+testnocomparison (orm.unitofwork.MutableTypesTest) ... ok
+testunicode (orm.unitofwork.MutableTypesTest) ... ok
+testkeypks (orm.unitofwork.PKTest) ... ok
+testmanualpk (orm.unitofwork.PKTest) ... ok
+testpksimmutable (orm.unitofwork.PKTest) ... ok
+testprimarykey (orm.unitofwork.PKTest) ... ok
+testbasic (orm.unitofwork.PassiveDeletesTest) ... ok
+testsinglecommit (orm.unitofwork.PrivateAttrTest) ... ok
+testswitchparent (orm.unitofwork.PrivateAttrTest) ... ok
+test_dont_update_blanks (orm.unitofwork.SaveTest) ... ok
+testassociation (orm.unitofwork.SaveTest) ... ok
+testbackwardsmanipulations (orm.unitofwork.SaveTest) ... ok
+testbackwardsonetoone (orm.unitofwork.SaveTest) ... ok
+testbasic (orm.unitofwork.SaveTest) ... ok
+testbatchmode (orm.unitofwork.SaveTest) ... ok
+testbidirectional (orm.unitofwork.SaveTest) ... ok
+testchildmanipulations (orm.unitofwork.SaveTest) ... ok
+testchildmove (orm.unitofwork.SaveTest) ... ok
+testdeferred (orm.unitofwork.SaveTest) ... ok
+testdelete (orm.unitofwork.SaveTest) ... ok
+testdoublerelation (orm.unitofwork.SaveTest) ... ok
+testhistoryget (orm.unitofwork.SaveTest) ... ok
+testinherits (orm.unitofwork.SaveTest) ... ok
+testlazyattrcommit (orm.unitofwork.SaveTest) ... ok
+testm2mmultitable (orm.unitofwork.SaveTest) ... ok
+testmanytomany (orm.unitofwork.SaveTest) ... ok
+testmanytomanyremove (orm.unitofwork.SaveTest) ... ok
+testmanytomanyupdate (orm.unitofwork.SaveTest) ... ok
+testmapperswitch (orm.unitofwork.SaveTest) ... ok
+testmultitable (orm.unitofwork.SaveTest) ... ok
+testonetomany (orm.unitofwork.SaveTest) ... ok
+testonetoone (orm.unitofwork.SaveTest) ... ok
+testbackwardsnonmatch (orm.unitofwork.SaveTest2) ... ok
+testmanytomanyxtracolremove (orm.unitofwork.SaveTest3) ... ok
+testbasic (orm.unitofwork.UnicodeTest) ... ok
+testrelation (orm.unitofwork.UnicodeTest) ... ok
+testbasic (orm.unitofwork.VersioningTest) ... ok
+testnoversioncheck (orm.unitofwork.VersioningTest) ... ok
+testversioncheck (orm.unitofwork.VersioningTest) ... ok
+testdeletechildwithchild (orm.session.CascadingOrphanDeletionTest) ... ok
+test_non_orphan (orm.session.DoubleOrphanTest) ... ok
+test_orphan (orm.session.DoubleOrphanTest) ... ok
+test_delete_new_object (orm.session.OrphanDeletionTest) ... ok
+test_orphan (orm.session.OrphanDeletionTest) ... ok
+test_close (orm.session.SessionTest) ... ok
+test_close_two (orm.session.SessionTest) ... ok
+test_fetchid (orm.session.SessionTest) ... ok
+test_no_save_cascade (orm.session.SessionTest) ... ok
+test_strong_ref (orm.session.SessionTest) ... ok
+test_transaction (orm.session.SessionTest) ... ok
+test_update (orm.session.SessionTest) ... ok
+testcascadedelete (orm.cascade.M2MCascadeTest) ... ok
+testdeleteorphan (orm.cascade.M2MCascadeTest) ... ok
+testorphan (orm.cascade.M2OCascadeTest) ... ok
+testdelete (orm.cascade.O2MCascadeTest) ... ok
+testorphan (orm.cascade.O2MCascadeTest) ... ok
+testDeleteMiddleTable (orm.relationships.RelationTest) ... ok
+testDeleteRootTable (orm.relationships.RelationTest) ... ok
+testexplicit (orm.relationships.RelationTest2) ... ok
+testimplicit (orm.relationships.RelationTest2) ... ok
+testbasic (orm.relationships.RelationTest3) ... ok
+testdelete (orm.association.AssociationTest) ... ok
+testinsert (orm.association.AssociationTest) ... ok
+testmodify (orm.association.AssociationTest) ... ok
+testreplace (orm.association.AssociationTest) ... ok
+testinsert (orm.association.AssociationTest2) ... ok
+test_saved_cascade (orm.merge.MergeTest) ... ok
+test_saved_cascade_2 (orm.merge.MergeTest) ... ok
+test_saved_cascade_3 (orm.merge.MergeTest) ... ok
+test_unsaved (orm.merge.MergeTest) ... ok
+test_unsaved_cascade (orm.merge.MergeTest) ... ok
+testcycle (orm.cycles.BiDirectionalOneToManyTest) ... ok
+testcycle (orm.cycles.BiDirectionalOneToManyTest2) ... ok
+testmanytooneonly (orm.cycles.InheritTestOne) ... ok
+testcycle (orm.cycles.OneToManyManyToOneTest) ... ok
+testpostupdate_m2o (orm.cycles.OneToManyManyToOneTest) ... ok
+testpostupdate_o2m (orm.cycles.OneToManyManyToOneTest) ... ok
+testbasic (orm.cycles.SelfReferentialNoPKTest) ... ok
+testlazyclause (orm.cycles.SelfReferentialNoPKTest) ... ok
+testbasic (orm.cycles.SelfReferentialPostUpdateTest) ... ok
+testbasic (orm.cycles.SelfReferentialPostUpdateTest2) ... ok
+testcycle (orm.cycles.SelfReferentialTest) ... ok
+testeagerassertion (orm.cycles.SelfReferentialTest) ... ok
+testmanytooneonly (orm.cycles.SelfReferentialTest) ... ok
+testsingle (orm.cycles.SelfReferentialTest) ... ok
+testfour (orm.poly_linked_list.PolymorphicCircularTest) ... ok
+testone (orm.poly_linked_list.PolymorphicCircularTest) ... ok
+testthree (orm.poly_linked_list.PolymorphicCircularTest) ... ok
+testtwo (orm.poly_linked_list.PolymorphicCircularTest) ... ok
+testbasic (orm.entity.EntityTest) ... ok
+testcascade (orm.entity.EntityTest) ... ok
+testpolymorphic (orm.entity.EntityTest) ... ok
+testpolymorphic_deferred (orm.entity.EntityTest) ... ok
+testone (orm.compile.CompileTest) ... ok
+testthree (orm.compile.CompileTest) ... ok
+testtwo (orm.compile.CompileTest) ... ok
+testbidirectional (orm.manytomany.M2MTest) ... ok
+testcircular (orm.manytomany.M2MTest) ... ok
+testdouble (orm.manytomany.M2MTest) ... ok
+testcircular (orm.manytomany.M2MTest2) ... ok
+testbasic (orm.manytomany.M2MTest3) ... ok
+test1 (orm.onetoone.O2OTest) ... ok
+testbasic (orm.inheritance.InheritTest) ... ok
+testbasic (orm.inheritance.InheritTest2) ... ok
+testadvanced (orm.inheritance.InheritTest3) ... ok
+testbasic (orm.inheritance.InheritTest3) ... ok
+testbasic (orm.inheritance.InheritTest4) ... ok
+testbackref (orm.inheritance.InheritTest5) ... ok
+testbasic (orm.inheritance.InheritTest5) ... ok
+testbasic (orm.inheritance.InheritTest6) ... ok
+testone (orm.inheritance.InheritTest7) ... ok
+testtwo (orm.inheritance.InheritTest7) ... ok
+testfive (orm.inheritance2.InheritTest) ... ok
+testfour (orm.inheritance2.InheritTest) ... ok
+testone (orm.inheritance2.InheritTest) ... ok
+testthree (orm.inheritance2.InheritTest) ... ok
+testtwo (orm.inheritance2.InheritTest) ... ok
+testone (orm.inheritance3.InheritTest) ... ok
+testbasic (orm.inheritance4.ConcreteTest1) ... ok
+testwithrelation (orm.inheritance4.ConcreteTest1) ... ok
+test_threelevels (orm.inheritance5.MultiLevelTest) ... ERROR
+testdescendantrefsparent (orm.inheritance5.RelationTest1) ... ok
+testparentrefsdescendant (orm.inheritance5.RelationTest1) ... ok
+testrelationonsubclass_j1_data (orm.inheritance5.RelationTest2) ... ok
+testrelationonsubclass_j1_nodata (orm.inheritance5.RelationTest2) ... ok
+testrelationonsubclass_j2_data (orm.inheritance5.RelationTest2) ... ok
+testrelationonsubclass_j2_nodata (orm.inheritance5.RelationTest2) ... ok
+testrelationonbaseclass_j1_data (orm.inheritance5.RelationTest3) ... ok
+testrelationonbaseclass_j1_nodata (orm.inheritance5.RelationTest3) ... ok
+testrelationonbaseclass_j2_data (orm.inheritance5.RelationTest3) ... ok
+testrelationonbaseclass_j2_nodata (orm.inheritance5.RelationTest3) ... ok
+testmanytoonepolymorphic (orm.inheritance5.RelationTest4) ... FAIL
+testeagerempty (orm.inheritance5.RelationTest5) ... ERROR
+testjointo (orm.inheritance5.SelectResultsTest) ... ERROR
+testbasic (orm.single.SingleInheritanceTest) ... ok
+test_f_f_f (orm.polymorph.MultipleTableTest) ... FAIL
+test_f_f_f_t (orm.polymorph.MultipleTableTest) ... FAIL
+test_f_f_t (orm.polymorph.MultipleTableTest) ... FAIL
+test_f_f_t_t (orm.polymorph.MultipleTableTest) ... FAIL
+test_f_t_f (orm.polymorph.MultipleTableTest) ... FAIL
+test_f_t_f_t (orm.polymorph.MultipleTableTest) ... FAIL
+test_f_t_t (orm.polymorph.MultipleTableTest) ... FAIL
+test_f_t_t_t (orm.polymorph.MultipleTableTest) ... FAIL
+test_insert_order (orm.polymorph.MultipleTableTest) ... ok
+test_t_f_f (orm.polymorph.MultipleTableTest) ... FAIL
+test_t_f_f_t (orm.polymorph.MultipleTableTest) ... FAIL
+test_t_f_t (orm.polymorph.MultipleTableTest) ... FAIL
+test_t_f_t_t (orm.polymorph.MultipleTableTest) ... FAIL
+test_t_t_f (orm.polymorph.MultipleTableTest) ... FAIL
+test_t_t_f_t (orm.polymorph.MultipleTableTest) ... FAIL
+test_t_t_t (orm.polymorph.MultipleTableTest) ... FAIL
+test_t_t_t_t (orm.polymorph.MultipleTableTest) ... FAIL
+testcompile (orm.polymorph.MultipleTableTest) ... ok
+testcompile2 (orm.polymorph.MultipleTableTest) ... ok
+testcompile3 (orm.polymorph.MultipleTableTest) ... ok
+test_create (ext.activemapper.testcase) ... ok
+test_delete (ext.activemapper.testcase) ... ok
+test_multiple (ext.activemapper.testcase) ... ok
+test_oneway_backref (ext.activemapper.testcase) ... ok
+test_select_by (ext.activemapper.testcase) ... ok
+test_update (ext.activemapper.testcase) ... ok
+testbasic (ext.activemapper.testmanytomany) ... ok
+testbasic (ext.activemapper.testselfreferential) ... ok
+test_distinctcount (ext.selectresults.CaseSensitiveTest) ... ok
+test_from (ext.selectresults.RelationsTest) ... ok
+test_jointo (ext.selectresults.RelationsTest) ... ok
+test_outerjointo (ext.selectresults.RelationsTest) ... ok
+test_outerjointo_count (ext.selectresults.RelationsTest) ... ok
+test_aggregate (ext.selectresults.SelectResultsTest) ... ok
+test_aggregate_1 (ext.selectresults.SelectResultsTest) ... ok
+test_aggregate_2 (ext.selectresults.SelectResultsTest) ... ok
+test_filter (ext.selectresults.SelectResultsTest) ... ok
+test_offset (ext.selectresults.SelectResultsTest) ... ok
+test_order_by (ext.selectresults.SelectResultsTest) ... ok
+test_selectby (ext.selectresults.SelectResultsTest) ... ok
+test_slice (ext.selectresults.SelectResultsTest) ... ok
+test_distinctcount (ext.selectresults.SelectResultsTest2) ... ok
+test_override_attributes (ext.assignmapper.OverrideAttributesTest) ... ok
+Doctest: sqlalchemy.ext.sqlsoup ... ok
+testattach (zblog.tests.SavePostTest) ... ok
+testoptimisticorphans (zblog.tests.SavePostTest) ... ok
+
+======================================================================
+ERROR: test_threelevels (orm.inheritance5.MultiLevelTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/inheritance5.py", line 630, in test_threelevels
+    assert set(session.query(Employee).select()) == set([a,b,c])
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/orm/query.py", line 247, in select
+    return self.select_whereclause(whereclause=arg, **kwargs)
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/orm/query.py", line 252, in select_whereclause
+    return self._select_statement(statement, params=params)
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/orm/query.py", line 378, in _select_statement
+    return self.execute(statement, params=params, **kwargs)
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/orm/query.py", line 310, in execute
+    return self.instances(result, **kwargs)
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/orm/query.py", line 329, in instances
+    self.mapper._instance(context, row, result)
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/orm/mapper.py", line 1163, in _instance
+    return mapper._instance(context, row, result=result)
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/orm/mapper.py", line 1159, in _instance
+    discriminator = row[self.polymorphic_on]
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/util.py", line 206, in __getitem__
+    return self.decorate[key]
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/engine/base.py", line 753, in __getitem__
+    return self.__parent._get_col(self.__row, key)
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/engine/base.py", line 646, in _get_col
+    rec = self._convert_key(key)
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/engine/base.py", line 618, in _convert_key
+    raise exceptions.NoSuchColumnError("Could not locate column in row for column '%s'" % str(key))
+NoSuchColumnError: "Could not locate column in row for column 'pu_engineer.atype'"
+
+======================================================================
+ERROR: testeagerempty (orm.inheritance5.RelationTest5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/inheritance5.py", line 434, in testeagerempty
+    carlist = sess.query(Car).select()
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/orm/query.py", line 247, in select
+    return self.select_whereclause(whereclause=arg, **kwargs)
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/orm/query.py", line 252, in select_whereclause
+    return self._select_statement(statement, params=params)
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/orm/query.py", line 378, in _select_statement
+    return self.execute(statement, params=params, **kwargs)
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/orm/query.py", line 310, in execute
+    return self.instances(result, **kwargs)
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/orm/query.py", line 329, in instances
+    self.mapper._instance(context, row, result)
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/orm/mapper.py", line 1227, in _instance
+    self.populate_instance(context, instance, row, identitykey, isnew)
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/orm/mapper.py", line 1262, in populate_instance
+    prop.execute(selectcontext, instance, row, identitykey, isnew)
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/orm/interfaces.py", line 87, in execute
+    self._get_context_strategy(selectcontext).process_row(selectcontext, instance, row, identitykey, isnew)
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/orm/strategies.py", line 551, in process_row
+    instance.__dict__[self.key] = self.mapper._instance(selectcontext, decorated_row, None)
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/orm/mapper.py", line 1160, in _instance
+    mapper = self.polymorphic_map[discriminator]
+KeyError
+
+======================================================================
+ERROR: testjointo (orm.inheritance5.SelectResultsTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/inheritance5.py", line 551, in testjointo
+    for activePerson in  SelectResults(session.query(Person)).join_to('status').select(status.c.name=="active"):
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/ext/selectresults.py", line 110, in join_to
+    (clause, mapper) = self._join_to(prop, outerjoin=False)
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/ext/selectresults.py", line 128, in _join_to
+    [keys,p] = self._query._locate_prop(prop, start=self._joinpoint[1])
+  File "/usr/lib64/python2.5/site-packages/sqlalchemy/orm/query.py", line 163, in _locate_prop
+    raise exceptions.InvalidRequestError("Cant locate property named '%s'" % key)
+InvalidRequestError: Cant locate property named 'status'
+
+======================================================================
+FAIL: test_recycle (engine.pool.PoolTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/engine/pool.py", line 167, in test_recycle
+    assert id(c3.connection) != c_id
+AssertionError
+
+======================================================================
+FAIL: testlabels2 (sql.quote.QuoteTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/sql/quote.py", line 98, in testlabels2
+    assert str(select([x.c.ImATable_col1])) == '''SELECT "SomeAlias"."ImATable_col1" \nFROM (SELECT "ImATable".col1 AS "ImATable_col1" \nFROM "ImATable") AS "SomeAlias"'''
+AssertionError
+
+======================================================================
+FAIL: testmanytoonepolymorphic (orm.inheritance5.RelationTest4)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/inheritance5.py", line 365, in testmanytoonepolymorphic
+    assert str(usingProperty) == "Engineer E4, status X"
+AssertionError
+
+======================================================================
+FAIL: test_f_f_f (orm.polymorph.MultipleTableTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 72, in test_f_f_f
+    self.do_test(False, False, False)
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 241, in do_test
+    assert dilbert is dilbert2
+AssertionError
+
+======================================================================
+FAIL: test_f_f_f_t (orm.polymorph.MultipleTableTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 88, in test_f_f_f_t
+    self.do_test(False, False, False, True)
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 241, in do_test
+    assert dilbert is dilbert2
+AssertionError
+
+======================================================================
+FAIL: test_f_f_t (orm.polymorph.MultipleTableTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 74, in test_f_f_t
+    self.do_test(False, False, True)
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 241, in do_test
+    assert dilbert is dilbert2
+AssertionError
+
+======================================================================
+FAIL: test_f_f_t_t (orm.polymorph.MultipleTableTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 90, in test_f_f_t_t
+    self.do_test(False, False, True, True)
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 241, in do_test
+    assert dilbert is dilbert2
+AssertionError
+
+======================================================================
+FAIL: test_f_t_f (orm.polymorph.MultipleTableTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 76, in test_f_t_f
+    self.do_test(False, True, False)
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 241, in do_test
+    assert dilbert is dilbert2
+AssertionError
+
+======================================================================
+FAIL: test_f_t_f_t (orm.polymorph.MultipleTableTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 92, in test_f_t_f_t
+    self.do_test(False, True, False, True)
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 241, in do_test
+    assert dilbert is dilbert2
+AssertionError
+
+======================================================================
+FAIL: test_f_t_t (orm.polymorph.MultipleTableTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 78, in test_f_t_t
+    self.do_test(False, True, True)
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 241, in do_test
+    assert dilbert is dilbert2
+AssertionError
+
+======================================================================
+FAIL: test_f_t_t_t (orm.polymorph.MultipleTableTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 94, in test_f_t_t_t
+    self.do_test(False, True, True, True)
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 241, in do_test
+    assert dilbert is dilbert2
+AssertionError
+
+======================================================================
+FAIL: test_t_f_f (orm.polymorph.MultipleTableTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 80, in test_t_f_f
+    self.do_test(True, False, False)
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 241, in do_test
+    assert dilbert is dilbert2
+AssertionError
+
+======================================================================
+FAIL: test_t_f_f_t (orm.polymorph.MultipleTableTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 96, in test_t_f_f_t
+    self.do_test(True, False, False, True)
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 241, in do_test
+    assert dilbert is dilbert2
+AssertionError
+
+======================================================================
+FAIL: test_t_f_t (orm.polymorph.MultipleTableTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 82, in test_t_f_t
+    self.do_test(True, False, True)
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 241, in do_test
+    assert dilbert is dilbert2
+AssertionError
+
+======================================================================
+FAIL: test_t_f_t_t (orm.polymorph.MultipleTableTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 98, in test_t_f_t_t
+    self.do_test(True, False, True, True)
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 241, in do_test
+    assert dilbert is dilbert2
+AssertionError
+
+======================================================================
+FAIL: test_t_t_f (orm.polymorph.MultipleTableTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 84, in test_t_t_f
+    self.do_test(True, True, False)
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 241, in do_test
+    assert dilbert is dilbert2
+AssertionError
+
+======================================================================
+FAIL: test_t_t_f_t (orm.polymorph.MultipleTableTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 100, in test_t_t_f_t
+    self.do_test(True, True, False, True)
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 241, in do_test
+    assert dilbert is dilbert2
+AssertionError
+
+======================================================================
+FAIL: test_t_t_t (orm.polymorph.MultipleTableTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 86, in test_t_t_t
+    self.do_test(True, True, True)
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 241, in do_test
+    assert dilbert is dilbert2
+AssertionError
+
+======================================================================
+FAIL: test_t_t_t_t (orm.polymorph.MultipleTableTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 102, in test_t_t_t_t
+    self.do_test(True, True, True, True)
+  File "/home/ants/work/sqlalchemy/trunk/test/orm/polymorph.py", line 241, in do_test
+    assert dilbert is dilbert2
+AssertionError
+
+----------------------------------------------------------------------
+Ran 473 tests in 31.810s
+
+FAILED (failures=19, errors=3)

@@ -1,0 +1,86 @@
+Index: lib/sqlalchemy/topological.py
+===================================================================
+--- lib/sqlalchemy/topological.py	(revision 2280)
++++ lib/sqlalchemy/topological.py	(working copy)
+@@ -53,6 +53,12 @@
+             string.join([n.safestr(indent + 1) for n in self.children], '')
+     def __repr__(self):
+         return "%s" % (str(self.item))
++    def all_deps(self):
++        deps = util.Set(self.dependencies)
++        if self.cycles is not None:
++            for c in self.cycles:
++                deps.update(c.dependencies)
++        return deps
+     def is_dependent(self, child):
+         if self.cycles is not None:
+             for c in self.cycles:
+@@ -165,7 +171,6 @@
+                 # edges remain but no edgeless nodes to remove; this indicates
+                 # a cycle
+                 if allow_all_cycles:
+-                    x = self._find_cycles(edges)
+                     for cycle in self._find_cycles(edges):
+                         lead = cycle[0][0]
+                         lead.cycles = util.Set()
+@@ -197,38 +202,29 @@
+     def _create_batched_tree(self, nodes):
+         """given a list of nodes from a topological sort, organizes the nodes into a tree structure,
+         with as many non-dependent nodes set as silbings to each other as possible."""
+-        def sort(index=None, l=None):
+-            if index is None:
+-                index = 0
+-            
+-            if index >= len(nodes):
+-                return None
+-            
+-            node = nodes[index]
+-            l2 = []
+-            sort(index + 1, l2)
+-            for n in l2:
+-                if l is None or search_dep(node, n):
+-                    node.children.append(n)
+-                else:
+-                    l.append(n)
+-            if l is not None:
+-                l.append(node)
+-            return node
+-            
+-        def search_dep(parent, child):
+-            if child is None:
+-                return False
+-            elif parent.is_dependent(child):
+-                return True
++        if not len(nodes):
++            return None
++        independents = []
++        for node in reversed(nodes):
++            subtree = util.Set([node])
++            if node.cycles is not None:
++                cycles = util.Set(node.cycles)
+             else:
+-                for c in child.children:
+-                    x = search_dep(parent, c)
+-                    if x is True:
+-                        return True
+-                else:
+-                    return False
+-        return sort()
++                cycles = util.Set()
++            nodealldeps = node.all_deps()
++            if nodealldeps:
++                for index in xrange(len(independents)-1,-1,-1):
++                    child, childsubtree, childcycles = independents[index] 
++                    if (childsubtree.intersection(nodealldeps) or childcycles.intersection(node.dependencies)):
++                        node.children[0:0] = (child,)
++                        subtree.update(childsubtree)
++                        cycles.update(childcycles)
++                        independents[index:index+1] = []
++            independents.append((node,subtree,cycles))
++        head = independents.pop()[0]
++        # used [0:0] instead of extend to maintain exact behaviour of previous implementation
++        head.children[0:0] = [i[0] for i in independents]
++        return head
+         
+     def _find_cycles(self, edges):
+         involved_in_cycles = util.Set()
