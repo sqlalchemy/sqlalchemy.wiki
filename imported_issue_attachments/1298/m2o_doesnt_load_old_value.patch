@@ -1,0 +1,188 @@
+Index: test/orm/assorted_eager.py
+===================================================================
+--- test/orm/assorted_eager.py	(revision 5727)
++++ test/orm/assorted_eager.py	(working copy)
+@@ -8,7 +8,7 @@
+ 
+ from testlib import sa, testing
+ from testlib.sa import Table, Column, Integer, String, ForeignKey
+-from testlib.sa.orm import mapper, relation, backref, create_session
++from testlib.sa.orm import mapper, relation, backref, create_session, compile_mappers
+ from testlib.testing import eq_
+ from orm import _base
+ 
+@@ -86,7 +86,7 @@
+                                     tests.c.owner_id == options.c.owner_id),
+                 foreign_keys=[options.c.test_id, options.c.owner_id],
+                 uselist=False)))
+-
++        
+     @testing.resolve_artifact_names
+     def insert_data(self):
+         session = create_session()
+Index: test/orm/dynamic.py
+===================================================================
+--- test/orm/dynamic.py	(revision 5727)
++++ test/orm/dynamic.py	(working copy)
+@@ -74,11 +74,11 @@
+         ad = sess.query(Address).get(1)
+         def go():
+             ad.user = None
+-        self.assert_sql_count(testing.db, go, 1)
++        self.assert_sql_count(testing.db, go, 0)
+         sess.flush()
+         u = sess.query(User).get(7)
+         assert ad not in u.addresses
+-
++        
+     @testing.resolve_artifact_names
+     def test_no_count(self):
+         mapper(User, users, properties={
+Index: lib/sqlalchemy/orm/strategies.py
+===================================================================
+--- lib/sqlalchemy/orm/strategies.py	(revision 5727)
++++ lib/sqlalchemy/orm/strategies.py	(working copy)
+@@ -13,7 +13,7 @@
+ from sqlalchemy.orm import mapper, attributes, interfaces
+ from sqlalchemy.orm.interfaces import (
+     LoaderStrategy, StrategizedOption, MapperOption, PropertyOption,
+-    serialize_path, deserialize_path, StrategizedProperty
++    serialize_path, deserialize_path, StrategizedProperty, MANYTOONE
+     )
+ from sqlalchemy.orm import session as sessionlib
+ from sqlalchemy.orm import util as mapperutil
+@@ -28,14 +28,19 @@
+         proxy_property=None, 
+         active_history=False,
+         impl_class=None, 
++        simple_many_to_one=False,
+         **kw        
+ ):
+ 
+     prop = strategy.parent_property
+     attribute_ext = util.to_list(prop.extension) or []
+ 
++    if hasattr(prop, 'cascade') and prop.cascade.delete_orphan:
++        simple_many_to_one = False
++        
+     if useobject and prop.single_parent:
+         attribute_ext.append(_SingleParentValidator(prop))
++        simple_many_to_one = False
+ 
+     if getattr(prop, 'backref', None):
+         attribute_ext.append(prop.backref.extension)
+@@ -63,6 +68,7 @@
+                 callable_=callable_, 
+                 active_history=active_history,
+                 impl_class=impl_class,
++                load_old_object=not simple_many_to_one,
+                 **kw
+                 )
+ 
+@@ -383,6 +389,7 @@
+                 callable_=self.class_level_loader,
+                 uselist = self.parent_property.uselist,
+                 typecallable = self.parent_property.collection_class,
++                simple_many_to_one = self.use_get and self.parent_property.direction is MANYTOONE,
+                 )
+ 
+     def lazy_clause(self, state, reverse_direction=False, alias_secondary=False, adapt_source=None):
+Index: lib/sqlalchemy/orm/sync.py
+===================================================================
+--- lib/sqlalchemy/orm/sync.py	(revision 5727)
++++ lib/sqlalchemy/orm/sync.py	(working copy)
+@@ -24,7 +24,7 @@
+ 
+ def clear(dest, dest_mapper, synchronize_pairs):
+     for l, r in synchronize_pairs:
+-        if r.primary_key:
++        if r.primary_key and not r.nullable:
+             raise AssertionError("Dependency rule tried to blank-out primary key column '%s' on instance '%s'" % (r, mapperutil.state_str(dest)))
+         try:
+             dest_mapper._set_state_attr_by_column(dest, r, None)
+Index: lib/sqlalchemy/orm/attributes.py
+===================================================================
+--- lib/sqlalchemy/orm/attributes.py	(revision 5727)
++++ lib/sqlalchemy/orm/attributes.py	(working copy)
+@@ -523,15 +523,16 @@
+ 
+     def __init__(self, class_, key, callable_, 
+                     trackparent=False, extension=None, copy_function=None,
+-                    compare_function=None, **kwargs):
++                    compare_function=None, load_old_object=True, **kwargs):
+         super(ScalarObjectAttributeImpl, self).__init__(class_, key,
+           callable_, trackparent=trackparent, extension=extension,
+           compare_function=compare_function, **kwargs)
+         if compare_function is None:
+             self.is_equal = identity_equal
+-
++        self.load_old_object = load_old_object
++        
+     def delete(self, state):
+-        old = self.get(state)
++        old = self.get(state, passive=not self.load_old_object)
+         self.fire_remove_event(state, old, self)
+         del state.dict[self.key]
+ 
+@@ -556,15 +557,14 @@
+         if initiator is self:
+             return
+ 
+-        # may want to add options to allow the get() here to be passive
+-        old = self.get(state)
++        old = self.get(state, passive=not self.load_old_object)
+         value = self.fire_replace_event(state, value, old, initiator)
+         state.dict[self.key] = value
+ 
+     def fire_remove_event(self, state, value, initiator):
+         state.modified_event(self, False, value)
+ 
+-        if self.trackparent and value is not None:
++        if self.trackparent and value is not None and value is not PASSIVE_NORESULT:
+             self.sethasparent(instance_state(value), False)
+ 
+         for ext in self.extensions:
+@@ -574,7 +574,7 @@
+         state.modified_event(self, False, previous)
+ 
+         if self.trackparent:
+-            if previous is not value and previous is not None:
++            if previous is not value and previous is not None and previous is not PASSIVE_NORESULT:
+                 self.sethasparent(instance_state(previous), False)
+ 
+         for ext in self.extensions:
+@@ -799,7 +799,7 @@
+     def set(self, state, child, oldchild, initiator):
+         if oldchild is child:
+             return child
+-        if oldchild is not None:
++        if oldchild is not None and oldchild is not PASSIVE_NORESULT:
+             # With lazy=None, there's no guarantee that the full collection is
+             # present when updating via a backref.
+             old_state = instance_state(oldchild)
+@@ -1462,7 +1462,7 @@
+         return History(
+             [c is not None and instance_state(c) or None for c in self.added],
+             [c is not None and instance_state(c) or None for c in self.unchanged],
+-            [c is not None and instance_state(c) or None for c in self.deleted],
++            [c is not None and c is not PASSIVE_NORESULT and instance_state(c) or None for c in self.deleted],
+         )
+     
+     @classmethod
+@@ -1764,6 +1764,7 @@
+ def _create_prop(class_, key, class_manager, 
+                     uselist=False, callable_=None, typecallable=None, 
+                     useobject=False, mutable_scalars=False, 
++                    load_old_object=True,
+                     impl_class=None, **kwargs):
+     if impl_class:
+         return impl_class(class_, key, typecallable, **kwargs)
+@@ -1772,7 +1773,7 @@
+                                        typecallable=typecallable,
+                                        **kwargs)
+     elif useobject:
+-        return ScalarObjectAttributeImpl(class_, key, callable_,
++        return ScalarObjectAttributeImpl(class_, key, callable_, load_old_object=load_old_object,
+                                          **kwargs)
+     elif mutable_scalars:
+         return MutableScalarAttributeImpl(class_, key, callable_,
