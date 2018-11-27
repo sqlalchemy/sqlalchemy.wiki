@@ -1,0 +1,230 @@
+diff -r 9e08b329da31 doc/build/core/engines.rst
+--- a/doc/build/core/engines.rst	Mon Dec 27 14:34:22 2010 -0500
++++ b/doc/build/core/engines.rst	Mon Dec 27 16:53:49 2010 -0500
+@@ -80,6 +80,7 @@
+ `MySQL Connector/Python`_  ``mysql+mysqlconnector``     yes          yes           no           yes                yes
+ mysql-python_              ``mysql+mysqldb``\*          yes          development   no           yes                yes
+ OurSQL_                    ``mysql+oursql``             yes          yes           no           yes                yes
++PyMySQL_                   ``mysql+pymysql``            yes          development   no           yes                yes
+ **Oracle**
+ cx_oracle_                 ``oracle+cx_oracle``\*       yes          development   no           yes                yes
+ `Oracle JDBC Driver`_      ``oracle+zxjdbc``            no           no            yes          yes                yes
+@@ -104,6 +105,7 @@
+ .. _mysql-python: http://sourceforge.net/projects/mysql-python
+ .. _MySQL Connector/Python: https://launchpad.net/myconnpy
+ .. _OurSQL: http://packages.python.org/oursql/
++.. _PyMySQL: http://code.google.com/p/pymysql/
+ .. _PostgreSQL JDBC Driver: http://jdbc.postgresql.org/
+ .. _sqlite3: http://docs.python.org/library/sqlite3.html
+ .. _pysqlite: http://pypi.python.org/pypi/pysqlite/
+diff -r 9e08b329da31 doc/build/dialects/mysql.rst
+--- a/doc/build/dialects/mysql.rst	Mon Dec 27 14:34:22 2010 -0500
++++ b/doc/build/dialects/mysql.rst	Mon Dec 27 16:53:49 2010 -0500
+@@ -162,6 +162,11 @@
+ 
+ .. automodule:: sqlalchemy.dialects.mysql.oursql
+ 
++PyMySQL Notes
++-------------
++
++.. automodule:: sqlalchemy.dialects.mysql.pymysql
++
+ MySQL-Connector Notes
+ ----------------------
+ 
+diff -r 9e08b329da31 lib/sqlalchemy/dialects/mysql/__init__.py
+--- a/lib/sqlalchemy/dialects/mysql/__init__.py	Mon Dec 27 14:34:22 2010 -0500
++++ b/lib/sqlalchemy/dialects/mysql/__init__.py	Mon Dec 27 16:53:49 2010 -0500
+@@ -1,5 +1,5 @@
+ from sqlalchemy.dialects.mysql import base, mysqldb, oursql, \
+-                                pyodbc, zxjdbc, mysqlconnector
++                                pyodbc, zxjdbc, mysqlconnector, pymysql
+ 
+ # default dialect
+ base.dialect = mysqldb.dialect
+diff -r 9e08b329da31 lib/sqlalchemy/dialects/mysql/mysqldb.py
+--- a/lib/sqlalchemy/dialects/mysql/mysqldb.py	Mon Dec 27 14:34:22 2010 -0500
++++ b/lib/sqlalchemy/dialects/mysql/mysqldb.py	Mon Dec 27 16:53:49 2010 -0500
+@@ -35,12 +35,13 @@
+ Known Issues
+ -------------
+ 
+-MySQL-python at least as of version 1.2.2 has a serious memory leak related
++MySQL-python version 1.2.2 has a serious memory leak related
+ to unicode conversion, a feature which is disabled via ``use_unicode=0``.   
+ The recommended connection form with SQLAlchemy is::
+ 
+     engine = create_engine('mysql://scott:tiger@localhost/test?charset=utf8&use_unicode=0', pool_recycle=3600)
+-
++    
++It is possible that this issue has been fixed as of subsequent MySQL-python versions.
+ 
+ """
+ 
+@@ -137,7 +138,9 @@
+         client_flag = opts.get('client_flag', 0)
+         if self.dbapi is not None:
+             try:
+-                from MySQLdb.constants import CLIENT as CLIENT_FLAGS
++                CLIENT_FLAGS = __import__(self.dbapi.__package__+'.constants',
++                                          globals(), locals(),
++                                          ['CLIENT'], 0).CLIENT
+                 client_flag |= CLIENT_FLAGS.FOUND_ROWS
+             except:
+                 pass
+diff -r 9e08b329da31 test/bootstrap/config.py
+--- a/test/bootstrap/config.py	Mon Dec 27 14:34:22 2010 -0500
++++ b/test/bootstrap/config.py	Mon Dec 27 16:53:49 2010 -0500
+@@ -23,6 +23,7 @@
+ postgresql_jython=postgresql+zxjdbc://scott:tiger@127.0.0.1:5432/test
+ mysql_jython=mysql+zxjdbc://scott:tiger@127.0.0.1:5432/test
+ mysql=mysql://scott:tiger@127.0.0.1:3306/test
++pymysql=mysql+pymysql://scott:tiger@127.0.0.1:3306/test?use_unicode=0&charset=utf8
+ oracle=oracle://scott:tiger@127.0.0.1:1521
+ oracle8=oracle://scott:tiger@127.0.0.1:1521/?use_ansi=0
+ mssql=mssql://scott:tiger@SQUAWK\\SQLEXPRESS/test
+diff -r 9e08b329da31 test/dialect/test_mysql.py
+--- a/test/dialect/test_mysql.py	Mon Dec 27 14:34:22 2010 -0500
++++ b/test/dialect/test_mysql.py	Mon Dec 27 16:53:49 2010 -0500
+@@ -1404,6 +1404,7 @@
+             "MATCH (matchtable.title) AGAINST (%s IN BOOLEAN MODE)" % format)
+     
+     @testing.fails_on('mysql+mysqldb', 'uses format')
++    @testing.fails_on('mysql+pymysql', 'uses format')
+     @testing.fails_on('mysql+oursql', 'uses format')
+     @testing.fails_on('mysql+pyodbc', 'uses format')
+     @testing.fails_on('mysql+zxjdbc', 'uses format')
+diff -r 9e08b329da31 test/engine/test_execute.py
+--- a/test/engine/test_execute.py	Mon Dec 27 14:34:22 2010 -0500
++++ b/test/engine/test_execute.py	Mon Dec 27 16:53:49 2010 -0500
+@@ -63,7 +63,7 @@
+             conn.execute('delete from users')
+ 
+     # some psycopg2 versions bomb this.
+-    @testing.fails_on_everything_except('mysql+mysqldb',
++    @testing.fails_on_everything_except('mysql+mysqldb', 'mysql+pymysql',
+             'mysql+mysqlconnector', 'postgresql')
+     @testing.fails_on('postgresql+zxjdbc', 'sprintf not supported')
+     def test_raw_sprintf(self):
+diff -r 9e08b329da31 test/engine/test_reconnect.py
+--- a/test/engine/test_reconnect.py	Mon Dec 27 14:34:22 2010 -0500
++++ b/test/engine/test_reconnect.py	Mon Dec 27 16:53:49 2010 -0500
+@@ -403,6 +403,9 @@
+         meta.drop_all()
+         engine.dispose()
+ 
++    @testing.fails_on('+pymysql',
++                      "Buffers the result set and doesn't check for "
++                      "connection close")
+     @testing.fails_on('+mysqldb',
+                       "Buffers the result set and doesn't check for "
+                       "connection close")
+diff -r 9e08b329da31 test/lib/engines.py
+--- a/test/lib/engines.py	Mon Dec 27 14:34:22 2010 -0500
++++ b/test/lib/engines.py	Mon Dec 27 16:53:49 2010 -0500
+@@ -147,19 +147,14 @@
+ 
+     from sqlalchemy.engine import url as engine_url
+ 
+-    if config.db.driver == 'mysqldb':
+-        dbapi_ver = config.db.dialect.dbapi.version_info
+-        if (dbapi_ver < (1, 2, 1) or
+-            dbapi_ver in ((1, 2, 1, 'gamma', 1), (1, 2, 1, 'gamma', 2),
+-                          (1, 2, 1, 'gamma', 3), (1, 2, 1, 'gamma', 5))):
+-            raise RuntimeError('Character set support unavailable with this '
+-                               'driver version: %s' % repr(dbapi_ver))
+-        else:
+-            url = url or config.db_url
+-            url = engine_url.make_url(url)
+-            url.query['charset'] = 'utf8'
+-            url.query['use_unicode'] = '0'
+-            url = str(url)
++    if config.db.driver in ['mysqldb', 'pymysql']:
++        # note 1.2.1.gamma.6 or greater of MySQLdb 
++        # needed here
++        url = url or config.db_url
++        url = engine_url.make_url(url)
++        url.query['charset'] = 'utf8'
++        url.query['use_unicode'] = '0'
++        url = str(url)
+ 
+     return testing_engine(url, options)
+ 
+diff -r 9e08b329da31 test/lib/requires.py
+--- a/test/lib/requires.py	Mon Dec 27 14:34:22 2010 -0500
++++ b/test/lib/requires.py	Mon Dec 27 16:53:49 2010 -0500
+@@ -261,7 +261,8 @@
+ def dbapi_lastrowid(fn):
+     return _chain_decorators_on(
+         fn,
+-        fails_on_everything_except('mysql+mysqldb', 'mysql+oursql', 'sqlite+pysqlite')
++        fails_on_everything_except('mysql+mysqldb', 'mysql+oursql',
++                                   'sqlite+pysqlite', 'mysql+pymysql')
+     )
+     
+ def sane_multi_rowcount(fn):
+diff -r 9e08b329da31 test/sql/test_types.py
+--- a/test/sql/test_types.py	Mon Dec 27 14:34:22 2010 -0500
++++ b/test/sql/test_types.py	Mon Dec 27 16:53:49 2010 -0500
+@@ -474,7 +474,7 @@
+         
+     def test_round_trip(self):
+         unicodedata = u"Alors vous imaginez ma surprise, au lever du jour, "\
+-                    u"quand une drôle de petit voix m’a réveillé. Elle "\
++                    u"quand une drôle de petite voix m’a réveillé. Elle "\
+                     u"disait: « S’il vous plaît… dessine-moi un mouton! »"
+         
+         unicode_table.insert().execute(unicode_varchar=unicodedata,unicode_text=unicodedata)
+@@ -490,7 +490,7 @@
+         # vs. cursor.execute()
+         
+         unicodedata = u"Alors vous imaginez ma surprise, au lever du jour, quand "\
+-                        u"une drôle de petit voix m’a réveillé. "\
++                        u"une drôle de petite voix m’a réveillé. "\
+                         u"Elle disait: « S’il vous plaît… dessine-moi un mouton! »"
+ 
+         unicode_table.insert().execute(
+@@ -508,7 +508,7 @@
+         """ensure compiler processing works for UNIONs"""
+ 
+         unicodedata = u"Alors vous imaginez ma surprise, au lever du jour, quand "\
+-                        u"une drôle de petit voix m’a réveillé. "\
++                        u"une drôle de petite voix m’a réveillé. "\
+                         u"Elle disait: « S’il vous plaît… dessine-moi un mouton! »"
+ 
+         unicode_table.insert().execute(unicode_varchar=unicodedata,unicode_text=unicodedata)
+@@ -533,7 +533,7 @@
+         """
+ 
+         unicodedata = u"Alors vous imaginez ma surprise, au lever du jour, quand "\
+-                        u"une drôle de petit voix m’a réveillé. "\
++                        u"une drôle de petite voix m’a réveillé. "\
+                         u"Elle disait: « S’il vous plaît… dessine-moi un mouton! »"
+         
+         # using Unicode explicly - warning should be emitted
+@@ -586,7 +586,7 @@
+         """checks String(unicode_error='ignore') is passed to underlying codec."""
+         
+         unicodedata = u"Alors vous imaginez ma surprise, au lever du jour, quand "\
+-                        u"une drôle de petit voix m’a réveillé. "\
++                        u"une drôle de petite voix m’a réveillé. "\
+                         u"Elle disait: « S’il vous plaît… dessine-moi un mouton! »"
+         
+         asciidata = unicodedata.encode('ascii', 'ignore')
+@@ -663,7 +663,7 @@
+                 eq_(
+                       x,
+                       u'Alors vous imaginez ma surprise, au lever du jour, quand une '
+-                      u'drle de petit voix ma rveill. Elle disait:  Sil vous plat '
++                      u'drle de petite voix ma rveill. Elle disait:  Sil vous plat '
+                       u'dessine-moi un mouton! '
+                 )
+             elif engine.dialect.returns_unicode_strings:
+@@ -751,6 +751,7 @@
+         eq_(e1.adapt(ENUM).schema, 'bar')
+         
+     @testing.fails_on('mysql+mysqldb', "MySQL seems to issue a 'data truncated' warning.")
++    @testing.fails_on('mysql+pymysql', "MySQL seems to issue a 'data truncated' warning.")
+     def test_constraint(self):
+         assert_raises(exc.DBAPIError, 
+             enum_table.insert().execute,
