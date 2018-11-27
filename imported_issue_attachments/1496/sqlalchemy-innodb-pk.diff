@@ -1,0 +1,81 @@
+diff -r f3cf0d197d0f lib/sqlalchemy/dialects/mysql/base.py
+--- a/lib/sqlalchemy/dialects/mysql/base.py	Sun Feb 21 21:26:11 2010 +0000
++++ b/lib/sqlalchemy/dialects/mysql/base.py	Mon Feb 22 12:19:28 2010 -0500
+@@ -1269,6 +1269,18 @@
+ #       creation of foreign key constraints fails."
+ 
+ class MySQLDDLCompiler(compiler.DDLCompiler):
++    def create_table_constraints(self, table):
++        """Get table constraints."""
++        is_innodb = table.kwargs.has_key('mysql_engine') and \
++                    table.kwargs['mysql_engine'].lower() == 'innodb'
++
++        auto_inc_column = table._autoincrement_column
++
++        if is_innodb and auto_inc_column is not None:
++            return "KEY `idx_autoinc_%s`(`%s`)" % (auto_inc_column.name, \
++                            self.preparer.format_column(auto_inc_column))
++
++
+     def get_column_specification(self, column, **kw):
+         """Builds column DDL."""
+ 
+diff -r f3cf0d197d0f lib/sqlalchemy/sql/compiler.py
+--- a/lib/sqlalchemy/sql/compiler.py	Sun Feb 21 21:26:11 2010 +0000
++++ b/lib/sqlalchemy/sql/compiler.py	Mon Feb 22 12:19:28 2010 -0500
+@@ -1011,7 +1011,15 @@
+             if pk:
+                 text += ", \n\t" + pk
+         
+-        const = ", \n\t".join(p for p in 
++        const = self.create_table_constraints(table)
++        if const:
++            text += ", \n\t" + const
++
++        text += "\n)%s\n\n" % self.post_create_table(table)
++        return text
++
++    def create_table_constraints(self, table):
++        return ", \n\t".join(p for p in
+                         (self.process(constraint) for constraint in table.constraints 
+                         if constraint is not table.primary_key
+                         and (
+@@ -1022,11 +1030,6 @@
+                             not getattr(constraint, 'use_alter', False)
+                         )) if p is not None
+                 )
+-        if const:
+-            text += ", \n\t" + const
+-        
+-        text += "\n)%s\n\n" % self.post_create_table(table)
+-        return text
+         
+     def visit_drop_table(self, drop):
+         ret = "\nDROP TABLE " + self.preparer.format_table(drop.element)
+diff -r f3cf0d197d0f test/dialect/test_mysql.py
+--- a/test/dialect/test_mysql.py	Sun Feb 21 21:26:11 2010 +0000
++++ b/test/dialect/test_mysql.py	Mon Feb 22 12:19:28 2010 -0500
+@@ -1123,6 +1123,23 @@
+             select([extract('milliseconds', t.c.col1)]),
+             "SELECT EXTRACT(millisecond FROM t.col1) AS anon_1 FROM t")
+ 
++    def test_innodb_autoincrement(self):
++        t1 = Table('sometable', MetaData(),
++                Column('assigned_id', Integer(), primary_key=True, autoincrement=False),
++                Column('id', Integer(), primary_key=True, autoincrement=True),
++                mysql_engine='InnoDB'
++        )
++
++        self.assert_compile(
++            schema.CreateTable(t1),
++            "CREATE TABLE sometable ("
++            "assigned_id INTEGER NOT NULL, "
++            "id INTEGER NOT NULL AUTO_INCREMENT, "
++            "PRIMARY KEY (assigned_id, id), "
++            "KEY `idx_autoinc_id`(`id`)"
++            ")ENGINE=InnoDB"
++        )
++
+ 
+ class RawReflectionTest(TestBase):
+     def setup(self):

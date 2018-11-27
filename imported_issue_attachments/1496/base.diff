@@ -1,0 +1,65 @@
+diff -r f3cf0d197d0f lib/sqlalchemy/dialects/mysql/base.py
+--- a/lib/sqlalchemy/dialects/mysql/base.py	Sun Feb 21 21:26:11 2010 +0000
++++ b/lib/sqlalchemy/dialects/mysql/base.py	Sun Feb 21 18:45:00 2010 -0500
+@@ -1300,6 +1300,61 @@
+ 
+         return ' '.join(colspec)
+ 
++    def visit_create_table(self, create):
++        table = create.element
++        preparer = self.dialect.identifier_preparer
++
++        text = "\n" + " ".join(['CREATE'] + \
++                                    table._prefixes + \
++                                    ['TABLE',
++                                     preparer.format_table(table),
++                                     "("])
++        separator = "\n"
++
++        # if only one primary key, specify it along with the column
++        first_pk = False
++
++        is_innodb = table.kwargs.has_key('mysql_engine') and \
++                    table.kwargs['mysql_engine'].lower() == 'innodb'
++        auto_inc_column = None
++
++        for column in table.columns:
++            text += separator
++            separator = ", \n"
++            text += "\t" + self.get_column_specification(column, first_pk=column.primary_key \
++                                            and not first_pk)
++
++            if is_innodb and column.primary_key and column.autoincrement and first_pk:
++                auto_inc_column = column
++            if column.primary_key:
++                first_pk = True
++            const = " ".join(self.process(constraint) for constraint in column.constraints)
++            if const:
++                text += " " + const
++
++        # On some DB order is significant: visit PK first, then the
++        # other constraints (engine.ReflectionTest.testbasic failed on FB2)
++        if table.primary_key:
++            text += ", \n\t" + self.process(table.primary_key)
++
++        const = ", \n\t".join(
++                        self.process(constraint) for constraint in table.constraints
++                        if constraint is not table.primary_key
++                        and constraint.inline_ddl
++                        and (not self.dialect.supports_alter or\
++                                not getattr(constraint, 'use_alter', False))
++                )
++        if const:
++            text += ", \n\t" + const
++
++        if auto_inc_column is not None:
++            # TODO: Make this name configurable
++            text += ", \n\t" + "KEY `idx_autoinc_%s`(`%s`)" % (auto_inc_column.name, \
++                            self.preparer.format_column(auto_inc_column))
++
++        text += "\n)%s\n\n" % self.post_create_table(table)
++        return text
++
+     def post_create_table(self, table):
+         """Build table-level CREATE options like ENGINE and COLLATE."""
+ 
