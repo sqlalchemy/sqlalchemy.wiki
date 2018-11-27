@@ -1,0 +1,48 @@
+Index: lib/sqlalchemy/databases/firebird.py
+===================================================================
+--- lib/sqlalchemy/databases/firebird.py	(revision 1799)
++++ lib/sqlalchemy/databases/firebird.py	(working copy)
+@@ -164,7 +164,7 @@
+              FROM RDB$RELATION_FIELDS R 
+         WHERE R.RDB$RELATION_NAME=?;"""
+     
+-        c = connection.execute(tblqry, [table_name.upper()])
++        c = connection.execute(tblqry, [table_name])
+         row = c.fetchone()
+         if row[0] > 0:
+             return True
+@@ -225,7 +225,7 @@
+         ORDER BY SE.RDB$INDEX_NAME, SE.RDB$FIELD_POSITION"""
+ 
+         # get primary key fields
+-        c = connection.execute(keyqry, ["PRIMARY KEY", table.name.upper()])
++        c = connection.execute(keyqry, ["PRIMARY KEY", table.name])
+         pkfields =[r['SENAME'] for r in c.fetchall()]
+ 
+         # get all of the fields for this table
+@@ -242,14 +242,14 @@
+                 return lname
+             return name
+ 
+-        c = connection.execute(tblqry, [table.name.upper()])
++        c = connection.execute(tblqry, [table.name])
+         while True:
+             row = c.fetchone()
+             if not row: break
+             name = row['FNAME']
+             args = [lower_if_possible(name)]
+             
+-            kw = {}
++            kw = {'quote': not name.isupper() or ' ' in name}
+             # get the data types and lengths
+             args.append(column_func[row['FTYPE']](row))
+ 
+@@ -259,7 +259,7 @@
+             table.append_item(schema.Column(*args, **kw))
+ 
+         # get the foreign keys
+-        c = connection.execute(fkqry, ["FOREIGN KEY", table.name.upper()])
++        c = connection.execute(fkqry, ["FOREIGN KEY", table.name])
+         fks = {}
+         while True:
+             row = c.fetchone()
