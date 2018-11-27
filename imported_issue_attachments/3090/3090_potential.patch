@@ -1,0 +1,35 @@
+diff --git a/lib/sqlalchemy/sql/compiler.py b/lib/sqlalchemy/sql/compiler.py
+index 11608ef..7141556 100644
+--- a/lib/sqlalchemy/sql/compiler.py
++++ b/lib/sqlalchemy/sql/compiler.py
+@@ -404,7 +404,7 @@ class SQLCompiler(Compiled):
+         self.ctes_by_name = {}
+         self.ctes_recursive = False
+         if self.positional:
+-            self.cte_positional = []
++            self.cte_positional = {}
+ 
+     def _apply_numbered_params(self):
+         poscount = itertools.count(1)
+@@ -1087,7 +1087,8 @@ class SQLCompiler(Compiled):
+                                 **kwargs):
+         self._init_cte_state()
+         if self.positional:
+-            kwargs['positional_names'] = self.cte_positional
++            kwargs['positional_names'] = \
++                    self.cte_positional.setdefault(cte, [])
+ 
+         if isinstance(cte.name, elements._truncated_label):
+             cte_name = self._truncated_identifier("alias", cte.name)
+@@ -1587,7 +1588,10 @@ class SQLCompiler(Compiled):
+ 
+     def _render_cte_clause(self):
+         if self.positional:
+-            self.positiontup = self.cte_positional + self.positiontup
++            self.positiontup = sum([
++                                    self.cte_positional[cte]
++                                    for cte in self.ctes], []) + \
++                                    self.positiontup
+         cte_text = self.get_cte_preamble(self.ctes_recursive) + " "
+         cte_text += ", \n".join(
+             [txt for txt in self.ctes.values()]
