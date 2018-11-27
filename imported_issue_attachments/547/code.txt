@@ -1,0 +1,48 @@
+class XFBase(object):
+
+    @classmethod
+    def _find_class_descriptor(class_, name):
+        """Searches base classes for a descriptor by the specified name.
+        Returns it if found, returns None otherwise.
+        """
+        # Search ourselves first
+        if name in class_.__dict__:
+            class_property = class_.__dict__[name]
+            if hasattr(class_property, '__set__'):
+                return class_property
+        # Search base classes recursively. Note we don't follow the same order
+        # as new-style classes. This will probably be okay.
+        for base in class_.__bases__:
+            if hasattr(base, '_find_class_descriptor'):
+                parent_result = base._find_class_descriptor(name)
+                if parent_result != None:
+                    return parent_result
+            
+        return None
+
+    if turbogears.config.get('server.environment') == 'development':
+        def __setattr__(self, name, value):
+            """Only allows setting an attribute if it's already there or if it's one
+            of the special SQLAlchemy attributes. This helps catch errors such
+            as missing relations or backrefs.
+            """
+            #class_name = self.__class__.__name__
+            #if class_name == 'EventDocument' or class_name == 'Attachment':
+            #    print '%s: %s' % (self.__class__.__name__, name)
+            
+            # This handles the case of properties defined using Python's built-in
+            # "property" feature, where setting the attribute goes through a
+            # function. We handle properties defined on our class or any of
+            # our parents.
+            class_property = self._find_class_descriptor(name)
+            if class_property:
+                class_property.__set__(self, value)
+                return
+            # Allow setting pre-existing attributes, the special SQLAlchemy
+            # properties.
+            exists = hasattr(self, name)
+            if exists or name.find('_sa_') != -1 or name.startswith('_AssociationProxy_') \
+               or name in ('_entity_name', '_instance_key'):
+                self.__dict__[name] = value
+            else:
+                raise AttributeError, 'Invalid attribute reference on %s: %s' % (self.__class__.__name__, name)
