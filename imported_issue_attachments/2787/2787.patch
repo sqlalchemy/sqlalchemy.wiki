@@ -1,0 +1,41 @@
+diff --git a/lib/sqlalchemy/orm/attributes.py b/lib/sqlalchemy/orm/attributes.py
+index 13c2cf2..c79e438 100644
+--- a/lib/sqlalchemy/orm/attributes.py
++++ b/lib/sqlalchemy/orm/attributes.py
+@@ -588,7 +588,6 @@ class AttributeImpl(object):
+ 
+     def get(self, state, dict_, passive=PASSIVE_OFF):
+         """Retrieve a value from the given object.
+-
+         If a callable is assembled on this object's attribute, and
+         passive is False, the callable will be executed and the
+         resulting value will be set as the new value for this attribute.
+@@ -688,8 +687,9 @@ class ScalarAttributeImpl(AttributeImpl):
+         del dict_[self.key]
+ 
+     def get_history(self, state, dict_, passive=PASSIVE_OFF):
++        value = self.get(state, dict_, passive ^ INIT_OK)
+         return History.from_scalar_attribute(
+-            self, state, dict_.get(self.key, NO_VALUE))
++            self, state, value)
+ 
+     def set(self, state, dict_, value, initiator,
+                 passive=PASSIVE_OFF, check_old=None, pop=False):
+@@ -1268,7 +1268,7 @@ class History(History):
+         original = state.committed_state.get(attribute.key, _NO_HISTORY)
+ 
+         if original is _NO_HISTORY:
+-            if current is NO_VALUE:
++            if current is NEVER_SET:
+                 return cls((), (), ())
+             else:
+                 return cls((), [current], ())
+@@ -1285,7 +1285,7 @@ class History(History):
+                 deleted = ()
+             else:
+                 deleted = [original]
+-            if current is NO_VALUE:
++            if current is NEVER_SET:
+                 return cls((), (), deleted)
+             else:
+                 return cls([current], (), deleted)
