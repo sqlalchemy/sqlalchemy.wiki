@@ -1,0 +1,102 @@
+comparing with http://hg.sqlalchemy.org/sqlalchemy
+searching for changes
+changeset:   6572:51f14a16e0b9
+user:        Jason Baker <amnorvend@gmail.com>
+date:        Tue Apr 27 10:45:40 2010 -0500
+summary:     Adding an optional base class for sql soup's entity method
+
+diff -r 4b7f807908ba -r 51f14a16e0b9 lib/sqlalchemy/ext/sqlsoup.py
+--- a/lib/sqlalchemy/ext/sqlsoup.py	Mon Apr 26 00:14:21 2010 -0400
++++ b/lib/sqlalchemy/ext/sqlsoup.py	Tue Apr 27 10:45:40 2010 -0500
+@@ -395,7 +395,7 @@
+             x = x[1:]
+         return x
+ 
+-def _class_for_table(session, engine, selectable, **mapper_kwargs):
++def _class_for_table(session, engine, selectable, base_cls, **mapper_kwargs):
+     selectable = expression._clause_element_as_expr(selectable)
+     mapname = 'Mapped' + _selectable_name(selectable)
+     # Py2K
+@@ -405,9 +405,9 @@
+     # end Py2K
+     
+     if isinstance(selectable, Table):
+-        klass = TableClassType(mapname, (object,), {})
++        klass = TableClassType(mapname, (base_cls,), {})
+     else:
+-        klass = SelectableClassType(mapname, (object,), {})
++        klass = SelectableClassType(mapname, (base_cls,), {})
+ 
+     def _compare(self, o):
+         L = list(self.__class__.c.keys())
+@@ -451,14 +451,17 @@
+     return klass
+ 
+ class SqlSoup(object):
+-    def __init__(self, engine_or_metadata, **kw):
++    def __init__(self, engine_or_metadata, base=object, **kw):
+         """Initialize a new ``SqlSoup``.
+ 
++        `base` is the class that all created entity classes should subclass.
++
+         `args` may either be an ``SQLEngine`` or a set of arguments
+         suitable for passing to ``create_engine``.
+         """
+         
+         self.session = kw.pop('session', Session)
++        self.base=base
+         
+         if isinstance(engine_or_metadata, MetaData):
+             self._metadata = engine_or_metadata
+@@ -537,7 +540,7 @@
+             if not table.primary_key.columns:
+                 raise PKNotFoundError('table %r does not have a primary key defined [columns: %s]' % (attr, ','.join(table.c.keys())))
+             if table.columns:
+-                t = _class_for_table(self.session, self.engine, table)
++                t = _class_for_table(self.session, self.engine, table, self.base)
+             else:
+                 t = None
+             self._cache[attr] = t
+
+changeset:   6573:8e86fa446b2f
+tag:         tip
+user:        Jason Baker <amnorvend@gmail.com>
+date:        Tue Apr 27 11:02:53 2010 -0500
+summary:     Added unit test for different sqlsoup subclass
+
+diff -r 51f14a16e0b9 -r 8e86fa446b2f lib/sqlalchemy/ext/sqlsoup.py
+--- a/lib/sqlalchemy/ext/sqlsoup.py	Tue Apr 27 10:45:40 2010 -0500
++++ b/lib/sqlalchemy/ext/sqlsoup.py	Tue Apr 27 11:02:53 2010 -0500
+@@ -395,7 +395,7 @@
+             x = x[1:]
+         return x
+ 
+-def _class_for_table(session, engine, selectable, base_cls, **mapper_kwargs):
++def _class_for_table(session, engine, selectable, base_cls=object, **mapper_kwargs):
+     selectable = expression._clause_element_as_expr(selectable)
+     mapname = 'Mapped' + _selectable_name(selectable)
+     # Py2K
+diff -r 51f14a16e0b9 -r 8e86fa446b2f test/ext/test_sqlsoup.py
+--- a/test/ext/test_sqlsoup.py	Tue Apr 27 10:45:40 2010 -0500
++++ b/test/ext/test_sqlsoup.py	Tue Apr 27 11:02:53 2010 -0500
+@@ -283,6 +283,12 @@
+         db = sqlsoup.SqlSoup(engine)
+         tablename = 'loans'
+         eq_(db.entity(tablename), db.loans)
++
++    def test_entity_with_different_base(self):
++        class subclass(object):
++            pass
++        db = sqlsoup.SqlSoup(engine, base=subclass)
++        assert issubclass(db.entity('loans'), subclass)
+         
+     def test_filter_by_order_by(self):
+         db = sqlsoup.SqlSoup(engine)
+@@ -381,4 +387,4 @@
+ delete from books;
+ delete from users;
+ delete from nopk;
+-""".split(";")
+\ No newline at end of file
++""".split(";")
+
