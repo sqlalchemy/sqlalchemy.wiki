@@ -1,0 +1,13 @@
+Index: mssql.py
+===================================================================
+--- mssql.py	(revision 5488)
++++ mssql.py	(working copy)
+@@ -798,7 +798,7 @@
+     ischema_names = MSSQLDialect.ischema_names.copy()
+     if supports_unicode:
+         ischema_names['nvarchar'] = AdoMSNVarchar
+-    ischema_names['smalldatetime'] = MSDate_pyodbc
++    ischema_names['smalldatetime'] = MSDateTime_pyodbc
+     ischema_names['datetime'] = MSDateTime_pyodbc
+ 
+     def make_connect_string(self, keys):
