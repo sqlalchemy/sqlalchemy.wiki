@@ -1,0 +1,10 @@
+--- a/dialects/mssql/base.py
++++ b/dialects/mssql/base.py
+@@ -844,6 +844,7 @@
+     'smallmoney': SMALLMONEY,
+     'uniqueidentifier': UNIQUEIDENTIFIER,
+     'sql_variant': SQL_VARIANT,
++    'xml': TEXT,
+ }
+ 
+ 
