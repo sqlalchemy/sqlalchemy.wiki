@@ -1,0 +1,15 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(révision 3035)
++++ lib/sqlalchemy/databases/mssql.py	(copie de travail)
+@@ -891,7 +891,9 @@
+ 
+ class MSSQLSchemaDropper(ansisql.ANSISchemaDropper):
+     def visit_index(self, index):
+-        self.append("\nDROP INDEX " + index.table.name + "." + index.name)
++        self.append("\nDROP INDEX %s.%s" % (
++                    self.preparer.quote_identifier(index.table.name),
++                    self.preparer.quote_identifier(index.name)))
+         self.execute()
+ 
+ class MSSQLDefaultRunner(ansisql.ANSIDefaultRunner):
