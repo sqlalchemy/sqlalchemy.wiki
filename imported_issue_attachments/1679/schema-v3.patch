@@ -1,0 +1,184 @@
+diff --git a/lib/sqlalchemy/__init__.py b/lib/sqlalchemy/__init__.py
+--- a/lib/sqlalchemy/__init__.py
++++ b/lib/sqlalchemy/__init__.py
+@@ -104,6 +104,7 @@
+     PrimaryKeyConstraint,
+     Sequence,
+     Table,
++    Schema,
+     ThreadLocalMetaData,
+     UniqueConstraint,
+     )
+diff --git a/lib/sqlalchemy/dialects/postgresql/base.py b/lib/sqlalchemy/dialects/postgresql/base.py
+--- a/lib/sqlalchemy/dialects/postgresql/base.py
++++ b/lib/sqlalchemy/dialects/postgresql/base.py
+@@ -650,6 +650,19 @@
+     def _get_default_schema_name(self, connection):
+         return connection.scalar("select current_schema()")
+ 
++    def has_schema(self, connection, schema):
++        cursor = connection.execute(
++            sql.text(
++                "select nspname from pg_namespace where lower(nspname)=:schema",
++                bindparams=[
++                    sql.bindparam(
++                        'schema', unicode(schema.lower()),
++                        type_=sqltypes.Unicode)]
++            )
++        )
++
++        return bool(cursor.first())
++
+     def has_table(self, connection, table_name, schema=None):
+         # seems like case gets folded in pg_class...
+         if schema is None:
+diff --git a/lib/sqlalchemy/schema.py b/lib/sqlalchemy/schema.py
+--- a/lib/sqlalchemy/schema.py
++++ b/lib/sqlalchemy/schema.py
+@@ -80,6 +80,45 @@
+     else:
+         return schema + "." + name
+ 
++class Schema(SchemaItem):
++    """Represent a schema in a database.
++    
++    e.g.::
++    
++        myschema = Schema("myschema")
++
++    Constructor arguments are as follows:
++    
++    :param name: The name of this schema as represented in the database. 
++
++        Names which contain no upper case characters
++        will be treated as case insensitive names, and will not be quoted
++        unless they are a reserved word.  Names with any number of upper
++        case characters will be quoted and sent exactly.  Note that this
++        behavior applies even for databases which standardize upper 
++        case names as case insensitive such as Oracle.
++
++    :param info: A dictionary which defaults to ``{}``.  A space to store application 
++        specific data. This must be a dictionary.
++
++    :param quote: Force quoting of this schema's name on or off, corresponding
++        to ``True`` or ``False``.  When left at its default of ``None``,
++        the schema identifier will be quoted according to whether the name is
++        case sensitive (identifiers with at least one upper case character are 
++        treated as case sensitive), or if it's a reserved word.  This flag 
++        is only needed to force quoting of a reserved word which is not known
++        by the SQLAlchemy dialect.
++
++    """
++    
++    __visit_name__ = 'schema'
++
++    def __init__(self, name, **kwargs):
++        self.name = name
++        self.quote = kwargs.pop('quote', None)
++        self.info = kwargs.pop('info', {})
++
++
+ class Table(SchemaItem, expression.TableClause):
+     """Represent a table in a database.
+     
+@@ -2309,6 +2348,20 @@
+         """
+         return False
+ 
++class CreateSchema(_CreateDropBase):
++    """Represent a CREATE SCHEMA statement."""
++    
++    __visit_name__ = "create_schema"
++    
++class DropSchema(_CreateDropBase):
++    """Represent a DROP SCHEMA statement."""
++
++    __visit_name__ = "drop_schema"
++
++    def __init__(self, element, cascade=False, **kw):
++        self.cascade = cascade
++        super(DropSchema, self).__init__(element, **kw)
++
+ class CreateTable(_CreateDropBase):
+     """Represent a CREATE TABLE statement."""
+     
+diff --git a/lib/sqlalchemy/sql/compiler.py b/lib/sqlalchemy/sql/compiler.py
+--- a/lib/sqlalchemy/sql/compiler.py
++++ b/lib/sqlalchemy/sql/compiler.py
+@@ -680,6 +680,9 @@
+             text += " OFFSET " + str(select._offset)
+         return text
+ 
++    def visit_schema(self, schema):
++        return None
++
+     def visit_table(self, table, asfrom=False, **kwargs):
+         if asfrom:
+             if getattr(table, "schema", None):
+@@ -978,6 +981,15 @@
+         
+         return ddl.statement % context
+ 
++    def visit_create_schema(self, create):
++        return "CREATE SCHEMA " + self.preparer.format_schema(create.element)
++        
++    def visit_drop_schema(self, drop):
++        text = "DROP SCHEMA " + self.preparer.format_schema(drop.element)
++        if drop.cascade:
++            text += " CASCADE"
++        return text
++
+     def visit_create_table(self, create):
+         table = create.element
+         preparer = self.dialect.identifier_preparer
+@@ -1421,6 +1433,13 @@
+     def format_constraint(self, constraint):
+         return self.quote(constraint.name, constraint.quote)
+     
++    def format_schema(self, schema, name=None):
++        """Prepare a quoted schema name."""
++
++        if name is None:
++            name = schema.name
++        return self.quote(name, schema.quote)
++
+     def format_table(self, table, use_schema=True, name=None):
+         """Prepare a quoted table and schema name."""
+ 
+diff --git a/test/engine/test_reflection.py b/test/engine/test_reflection.py
+--- a/test/engine/test_reflection.py
++++ b/test/engine/test_reflection.py
+@@ -833,6 +833,16 @@
+ 
+ class SchemaTest(TestBase):
+ 
++    def test_schema(self):
++        s = schema.Schema('sa_schema')
++        t1 = str(schema.CreateSchema(s).compile(bind=testing.db))
++        t2 = str(schema.DropSchema(s).compile(bind=testing.db))
++        t3 = str(schema.DropSchema(s, cascade=True).compile(bind=testing.db))
++
++        assert t1 == "CREATE SCHEMA sa_schema"
++        assert t2 == "DROP SCHEMA sa_schema"
++        assert t3 == "DROP SCHEMA sa_schema CASCADE"
++
+     def test_iteration(self):
+         metadata = MetaData()
+         table1 = Table('table1', metadata,
+@@ -926,7 +936,15 @@
+         testing.db.execute(schema.DropSequence(s2))
+         eq_(testing.db.dialect.has_sequence(testing.db, 'user_id_seq', schema=test_schema), False)
+         eq_(testing.db.dialect.has_sequence(testing.db, 'user_id_seq'), False)
+-        
++
++
++class HasSchemaTest(TestBase):
++
++    @testing.requires.schemas
++    def test_has_schema(self):
++        eq_(testing.db.dialect.has_schema(testing.db, 'test_schema'), True)
++        eq_(testing.db.dialect.has_schema(testing.db, 'sa_fake_schema_123'), False)
++
+ # Tests related to engine.reflection
+ 
+ 
