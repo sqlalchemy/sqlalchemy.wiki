@@ -1,0 +1,185 @@
+diff --git a/lib/sqlalchemy/orm/descriptor_props.py b/lib/sqlalchemy/orm/descriptor_props.py
+index 9ecc9bb..a6aff80 100644
+--- a/lib/sqlalchemy/orm/descriptor_props.py
++++ b/lib/sqlalchemy/orm/descriptor_props.py
+@@ -573,6 +573,7 @@ class SynonymProperty(DescriptorProperty):
+         return comp
+ 
+     def set_parent(self, parent, init):
++
+         if self.map_column:
+             # implement the 'map_column' option.
+             if self.key not in parent.mapped_table.c:
+@@ -598,6 +599,10 @@ class SynonymProperty(DescriptorProperty):
+                                     setparent=True)
+             p._mapped_by_synonym = self.key
+ 
++        if self.key in parent.validators:
++            raise sa_exc.InvalidRequestError(
++                            "Synonyms don't support being established "
++                            "within @validates decorators.")
+         self.parent = parent
+ 
+ 
+diff --git a/lib/sqlalchemy/orm/events.py b/lib/sqlalchemy/orm/events.py
+index 996e04e..9ecf04f 100644
+--- a/lib/sqlalchemy/orm/events.py
++++ b/lib/sqlalchemy/orm/events.py
+@@ -15,7 +15,7 @@ from . import interfaces
+ from . import mapperlib, instrumentation
+ from .session import Session, sessionmaker
+ from .scoping import scoped_session
+-from .attributes import QueryableAttribute
++from .attributes import QueryableAttribute, InstrumentedAttribute
+ 
+ class InstrumentationEvents(event.Events):
+     """Events related to class instrumentation events.
+@@ -1614,6 +1614,10 @@ class AttributeEvents(event.Events):
+         target, identifier, fn = \
+             event_key.dispatch_target, event_key.identifier, event_key.fn
+ 
++        if not isinstance(target, InstrumentedAttribute):
++            raise exc.InvalidRequestError(
++                        "Attribute %s does not support event "
++                        "listeners." % target)
+         if active_history:
+             target.dispatch._active_history = True
+ 
+diff --git a/lib/sqlalchemy/orm/mapper.py b/lib/sqlalchemy/orm/mapper.py
+index 3e93840..3248dea 100644
+--- a/lib/sqlalchemy/orm/mapper.py
++++ b/lib/sqlalchemy/orm/mapper.py
+@@ -2178,10 +2178,16 @@ class Mapper(_InspectionAttr):
+         return bool(m)
+ 
+     def iterate_to_root(self):
++        return iter(self._parents)
++
++    @_memoized_configured_property
++    def _parents(self):
++        parents = []
+         m = self
+         while m:
+-            yield m
++            parents.append(m)
+             m = m.inherits
++        return parents
+ 
+     @_memoized_configured_property
+     def self_and_descendants(self):
+@@ -2626,6 +2632,18 @@ def validates(*names, **kw):
+ 
+      .. versionadded:: 0.9.0
+ 
++    :param override: Determines the behavior to apply to a validation
++      decorator that supersedes that of an inherited superclass.
++      If left at the default of ``None``, an error is raised at configuration
++      time; previously, an inheriting validator would have no effect so
++      this setting is now ambiguous.  If set to ``'replace'``,
++      the validation function here
++      will replace calling of that of a superclass.  if set to ``'add'``,
++      the validation function here will be called in addition to that
++      of a superclass.
++
++     .. versionadded:: 0.9.5
++
+     .. seealso::
+ 
+       :ref:`simple_validators` - usage examples for :func:`.validates`
+@@ -2633,12 +2651,19 @@ def validates(*names, **kw):
+     """
+     include_removes = kw.pop('include_removes', False)
+     include_backrefs = kw.pop('include_backrefs', True)
++    override = kw.pop('override', None)
++
++    if override not in (None, "replace", "add"):
++        raise sa_exc.ArgumentError(
++                    "'override' argument accepts None, "
++                    "'replace', or 'add'.")
+ 
+     def wrap(fn):
+         fn.__sa_validators__ = names
+         fn.__sa_validation_opts__ = {
+-                  "include_removes": include_removes,
+-                  "include_backrefs": include_backrefs
++                    "include_removes": include_removes,
++                    "include_backrefs": include_backrefs,
++                    "override": override
+                 }
+         return fn
+     return wrap
+diff --git a/lib/sqlalchemy/orm/strategies.py b/lib/sqlalchemy/orm/strategies.py
+index 3ebadd6..febb356 100644
+--- a/lib/sqlalchemy/orm/strategies.py
++++ b/lib/sqlalchemy/orm/strategies.py
+@@ -39,26 +39,21 @@ def _register_attribute(strategy, mapper, useobject,
+ 
+     attribute_ext = list(util.to_list(prop.extension, default=[]))
+ 
+-    listen_hooks = []
++    pre_validate_hooks = []
++    post_validate_hooks = []
+ 
+     if useobject and prop.single_parent:
+-        listen_hooks.append(single_parent_validator)
++        pre_validate_hooks.append(single_parent_validator)
+ 
+-    if prop.key in prop.parent.validators:
+-        fn, opts = prop.parent.validators[prop.key]
+-        listen_hooks.append(
+-            lambda desc, prop: orm_util._validator_events(desc,
+-                                prop.key, fn, **opts)
+-            )
+ 
+     if useobject:
+-        listen_hooks.append(unitofwork.track_cascade_events)
++        post_validate_hooks.append(unitofwork.track_cascade_events)
+ 
+     # need to assemble backref listeners
+     # after the singleparentvalidator, mapper validator
+     backref = kw.pop('backref', None)
+     if backref:
+-        listen_hooks.append(
++        post_validate_hooks.append(
+             lambda desc, prop: attributes.backref_listeners(desc,
+                                 backref,
+                                 uselist)
+@@ -86,7 +81,23 @@ def _register_attribute(strategy, mapper, useobject,
+                 **kw
+                 )
+ 
+-            for hook in listen_hooks:
++            for hook in pre_validate_hooks:
++                hook(desc, prop)
++
++            for super_m in m.iterate_to_root():
++                if prop.key in super_m.validators:
++                    fn, opts = super_m.validators[prop.key]
++                    if opts["override"] is None and super_m is not mapper:
++                        raise sa_exc.InvalidRequestError(
++                            "Validator on inherited attribute %s.%s won't "
++                            "run by default; please specify override='add' "
++                            "or override='replace'." %
++                            (super_m.class_.__name__, prop.key))
++                    orm_util._validator_events(desc, prop.key, fn, **opts)
++                    if opts["override"] == "replace":
++                        break
++
++            for hook in post_validate_hooks:
+                 hook(desc, prop)
+ 
+ @properties.ColumnProperty.strategy_for(instrument=False, deferred=False)
+diff --git a/lib/sqlalchemy/orm/util.py b/lib/sqlalchemy/orm/util.py
+index 8694705..6dd9ad4 100644
+--- a/lib/sqlalchemy/orm/util.py
++++ b/lib/sqlalchemy/orm/util.py
+@@ -70,7 +70,8 @@ class CascadeOptions(frozenset):
+         )
+ 
+ 
+-def _validator_events(desc, key, validator, include_removes, include_backrefs):
++def _validator_events(desc, key, validator, include_removes,
++                                            include_backrefs, override):
+     """Runs a validation method on an attribute value to be set or appended."""
+ 
+     if not include_backrefs:
