@@ -1,0 +1,13 @@
+Index: sqlalchemy/orm/attributes.py
+===================================================================
+--- sqlalchemy/orm/attributes.py	(revision 3832)
++++ sqlalchemy/orm/attributes.py	(working copy)
+@@ -961,7 +961,7 @@
+     # (like associationproxy) become aware of themselves at the 
+     # class level
+     for key in dir(class_):
+-        getattr(class_, key)
++        getattr(class_, key, None)
+     
+     oldinit = None
+     doinit = False
