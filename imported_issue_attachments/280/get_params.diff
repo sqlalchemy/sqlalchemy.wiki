@@ -1,0 +1,11 @@
+===================================================================
+--- lib/sqlalchemy/ansisql.py   (revision 1806)
++++ lib/sqlalchemy/ansisql.py   (working copy)
+@@ -133,6 +133,7 @@
+             for k in self.positiontup:
+                 b = self.binds[k]
+                 d.set_parameter(k, b.value, b)
++            d._list = self.positiontup[:]
+         else:
+             for b in self.binds.values():
+                 d.set_parameter(b.key, b.value, b)
