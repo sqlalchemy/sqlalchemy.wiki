@@ -1,0 +1,12 @@
+diff -r e9cc1f91213c lib/sqlalchemy/orm/events.py
+--- a/lib/sqlalchemy/orm/events.py	Fri Jan 07 20:50:46 2011 -0500
++++ b/lib/sqlalchemy/orm/events.py	Sat Jan 08 16:46:43 2011 +0000
+@@ -773,7 +773,7 @@
+         from sqlalchemy import event
+         from sqlalchemy.orm import sessionmaker
+ 
+-        class my_before_commit(session):
++        def my_before_commit(session):
+             print "before commit!"
+ 
+         Session = sessionmaker()
