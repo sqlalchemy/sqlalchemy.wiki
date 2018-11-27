@@ -1,0 +1,17 @@
+--- e:\Downloads\Temp\ansisql.py	Thu Jul 20 09:46:17 2006
++++ ansisql.py	Mon Aug  7 09:43:36 2006
+@@ -658,9 +658,11 @@ class ANSISchemaGenerator(engine.SchemaI
+     def visit_primary_key_constraint(self, constraint):
+         if len(constraint) == 0:
+             return
+-        self.append(", \n")
+-        self.append("\tPRIMARY KEY (%s)" % string.join([c.name for c in constraint],', '))
+-            
++        self.append(", \n\tPRIMARY KEY ")
++        if constraint.name is not None:
++            self.append("%s " % constraint.name)
++        self.append("(%s)" % (string.join([c.name for c in constraint],', ')))
++
+     def visit_foreign_key_constraint(self, constraint):
+         self.append(", \n\t ")
+         if constraint.name is not None:
