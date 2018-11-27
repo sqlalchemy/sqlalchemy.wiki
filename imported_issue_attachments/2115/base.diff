@@ -1,0 +1,13 @@
+*** sqlalchemy/dialects/sqlite/base.py	2011-03-30 11:39:50.996880282 -0400
+--- sqlalchemy/dialects/sqlite/base.py	2011-03-30 11:40:25.676255369 -0400
+***************
+*** 554,559 ****
+--- 554,561 ----
+              if row is None:
+                  break
+              (constraint_name, rtbl, lcol, rcol) = (row[0], row[2], row[3], row[4])
++             if rcol is None:
++                 rcol = lcol
+              rtbl = re.sub(r'^\"|\"$', '', rtbl)
+              lcol = re.sub(r'^\"|\"$', '', lcol)
+              rcol = re.sub(r'^\"|\"$', '', rcol)
