@@ -1,0 +1,45 @@
+diff -ur SQLAlchemy-0.7.2.orig/lib/sqlalchemy/dialects/mysql/base.py SQLAlchemy-0.7.2/lib/sqlalchemy/dialects/mysql/base.py
+--- SQLAlchemy-0.7.2.orig/lib/sqlalchemy/dialects/mysql/base.py	2011-07-31 16:12:51.000000000 -0700
++++ SQLAlchemy-0.7.2/lib/sqlalchemy/dialects/mysql/base.py	2012-02-02 18:04:10.000000000 -0800
+@@ -1679,8 +1679,40 @@
+     _backslash_escapes = True
+     _server_ansiquotes = False
+ 
+-    def __init__(self, use_ansiquotes=None, **kwargs):
++    def __init__(self, use_ansiquotes=None, isolation_level=None, **kwargs):
+         default.DefaultDialect.__init__(self, **kwargs)
++        self.isolation_level = isolation_level
++
++    def on_connect(self):
++        if self.isolation_level is not None:
++            def connect(conn):
++                self.set_isolation_level(conn, self.isolation_level)
++            return connect
++        else:
++            return None
++
++    _isolation_lookup = set(['SERIALIZABLE', 
++                'READ UNCOMMITTED', 'READ COMMITTED', 'REPEATABLE READ'])
++
++    def set_isolation_level(self, connection, level):
++        level = level.replace('_', ' ')
++        if level not in self._isolation_lookup:
++            raise exc.ArgumentError(
++                "Invalid value '%s' for isolation_level. "
++                "Valid isolation levels for %s are %s" % 
++                (level, self.name, ", ".join(self._isolation_lookup))
++                )
++        cursor = connection.cursor()
++        cursor.execute("SET SESSION TRANSACTION ISOLATION LEVEL %s" % level)
++        cursor.execute("COMMIT")
++        cursor.close()
++
++    def get_isolation_level(self, connection):
++        cursor = connection.cursor()
++        cursor.execute('SELECT @@tx_isolation')
++        val = cursor.fetchone()[0]
++        cursor.close()
++        return val.upper()
+ 
+     def do_commit(self, connection):
+         """Execute a COMMIT."""
