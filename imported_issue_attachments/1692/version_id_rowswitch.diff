@@ -1,0 +1,31 @@
+Index: lib/sqlalchemy/orm/mapper.py
+===================================================================
+--- lib/sqlalchemy/orm/mapper.py	(revision 6781)
++++ lib/sqlalchemy/orm/mapper.py	(working copy)
+@@ -1300,7 +1300,7 @@
+                     if 'before_update' in mapper.extension:
+                         mapper.extension.before_update(mapper, connection, state.obj())
+ 
+-        row_switches = set()
++        row_switches = {}
+         if not postupdate:
+             for state, mapper, connection, has_identity, instance_key in tups:
+                 # detect if we have a "pending" instance (i.e. has no instance_key attached to it),
+@@ -1321,7 +1321,7 @@
+                             
+                     # remove the "delete" flag from the existing element
+                     uowtransaction.set_row_switch(existing)
+-                    row_switches.add(state)
++                    row_switches[state] = existing
+         
+         table_to_mapper = self._sorted_tables
+ 
+@@ -1373,7 +1373,7 @@
+                 else:
+                     for col in mapper._cols_by_table[table]:
+                         if col is mapper.version_id_col:
+-                            params[col._label] = mapper._get_state_attr_by_column(state, col)
++                            params[col._label] = mapper._get_state_attr_by_column(row_switches.get(state, state), col)
+                             params[col.key] = params[col._label] + 1
+                             for prop in mapper._columntoproperty.itervalues():
+                                 history = attributes.get_state_history(state, prop.key, passive=True)
