@@ -1,0 +1,19 @@
+# HG changeset patch
+# User Iain Nicol <iain@thenicols.net>
+# Date 1323960434 0
+# Node ID 3ebbfa75c75ab585e40090abd4d2d759972950c2
+# Parent  d0e82196ab16e9dea9451d317d940ab57e479a7a
+Fix misdiagnosed Python version when running Py2k with Py3k warnings
+
+diff -r d0e82196ab16 -r 3ebbfa75c75a lib/sqlalchemy/util/compat.py
+--- a/lib/sqlalchemy/util/compat.py	Sun Dec 11 18:13:35 2011 -0500
++++ b/lib/sqlalchemy/util/compat.py	Thu Dec 15 14:47:14 2011 +0000
+@@ -18,7 +18,7 @@
+     import dummy_threading as threading
+ 
+ py32 = sys.version_info >= (3, 2)
+-py3k = getattr(sys, 'py3kwarning', False) or sys.version_info >= (3, 0)
++py3k = sys.version_info >= (3, 0)
+ jython = sys.platform.startswith('java')
+ pypy = hasattr(sys, 'pypy_version_info')
+ win32 = sys.platform.startswith('win')
