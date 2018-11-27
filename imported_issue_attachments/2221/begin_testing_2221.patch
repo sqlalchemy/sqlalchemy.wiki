@@ -1,0 +1,74 @@
+diff -r ff6c45b45e60 test/orm/test_merge.py
+--- a/test/orm/test_merge.py	Wed Nov 02 12:34:55 2011 -0400
++++ b/test/orm/test_merge.py	Sun Nov 06 09:56:44 2011 -0800
+@@ -1,11 +1,12 @@
+ from test.lib.testing import assert_raises, assert_raises_message
+ import sqlalchemy as sa
+-from sqlalchemy import Integer, PickleType, String
++from sqlalchemy import Integer, PickleType, String, ForeignKey
+ import operator
+ from test.lib import testing
+ from sqlalchemy.util import OrderedSet
+ from sqlalchemy.orm import mapper, relationship, create_session, PropComparator, \
+-                            synonym, comparable_property, sessionmaker, attributes
++                            synonym, comparable_property, sessionmaker, attributes,\
++                            Session
+ from sqlalchemy.orm.collections import attribute_mapped_collection
+ from sqlalchemy.orm.interfaces import MapperOption
+ from test.lib.testing import eq_, ne_
+@@ -1097,6 +1098,55 @@
+             eq_(ustate.load_options, set([opt2]))
+ 
+ 
++class BiDirectionalLoadingTest(fixtures.MappedTest):
++    @classmethod
++    def define_tables(cls, metadata):
++        Table('user', metadata,
++            Column('id', Integer, primary_key=True, test_needs_autoincrement=True),
++            Column('name', String(50)),
++        )
++        Table('address', metadata,
++            Column('id', Integer, primary_key=True, test_needs_autoincrement=True),
++            Column('user_id', Integer, ForeignKey('user.id')),
++            Column('email', String(50)),
++        )
++
++    @classmethod
++    def setup_classes(cls):
++        class User(cls.Comparable):
++            pass
++        class Address(cls.Comparable):
++            pass
++
++    @classmethod
++    def setup_mappers(cls):
++        User, Address = cls.classes.User, cls.classes.Address
++        user, address = cls.tables.user, cls.tables.address
++        mapper(User, user, properties={
++            'addresses':relationship(Address, backref='user')
++        })
++        mapper(Address, address)
++
++    @classmethod
++    def insert_data(cls):
++        User, Address = cls.classes.User, cls.classes.Address
++        s = Session()
++        s.add_all([
++            User(id=1, name='u1', addresses=[Address(id=1, email='a1'), Address(id=2, email='a2')])
++        ])
++
++    def test_A(self):
++        User, Address = self.classes.User, self.classes.Address
++        s = Session()
++        def go():
++            u1 = User(id=1, 
++                addresses =[Address(id=1), Address(id=2)]
++            )
++            u2 = s.merge(u1)
++            a1 = u2.addresses[0]
++            assert a1.user is u2
++        self.assert_sql_count(testing.db, go, 3)
++
+ class MutableMergeTest(fixtures.MappedTest):
+     @classmethod
+     def define_tables(cls, metadata):
