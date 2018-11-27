@@ -1,0 +1,88 @@
+Index: sqlalchemy/types.py
+===================================================================
+--- sqlalchemy/types.py	(revision 2718)
++++ sqlalchemy/types.py	(working copy)
+@@ -8,11 +8,12 @@
+             'INT', 'CHAR', 'VARCHAR', 'NCHAR', 'TEXT', 'FLOAT', 'DECIMAL',
+             'TIMESTAMP', 'DATETIME', 'CLOB', 'BLOB', 'BOOLEAN', 'String', 'Integer', 'SmallInteger','Smallinteger',
+             'Numeric', 'Float', 'DateTime', 'Date', 'Time', 'Binary', 'Boolean', 'Unicode', 'PickleType', 'NULLTYPE',
+-        'SMALLINT', 'DATE', 'TIME'
++        'SMALLINT', 'DATE', 'TIME','Interval'
+             ]
+ 
+ from sqlalchemy import util, exceptions
+ import inspect, weakref
++import datetime as dt
+ try:
+     import cPickle as pickle
+ except:
+@@ -334,7 +335,69 @@
+ 
+ class Boolean(TypeEngine):
+     pass
++    
++class Interval(TypeDecorator):
++    """Type do be used in Columnt statements to store python timedeltas
++        
++        If it's posible it uses native engine features to store timedeltas
++        (now it's only PostgreSQL Interval type), if there is no such it
++        fallbacks to DateTime storage with converting from/to timedelta on the fly
++        
++        Converting is very simple - just use epoch(zero timestamp, 01.01.1970) as
++        base, so if we need to store timedelta = 1 day (24 hours) in database it
++        will be stored as DateTime = '2nd Jan 1970 00:00', see convert_bind_param
++        and convert_result_value to actual conversion code
++        """
++    impl = None
++    def __init__(self,*args,**kwargs):
++        pass
++        
++    def __hasNativeImpl(self,dialect):
++        """Checks if engine has native implementationn of timedelta python type,
++        if so it returns right class to handle it, if there is no native support, 
++        it fallback to engine's DateTime implementation class
++        """
++        import sqlalchemy.databases.postgres as pg
+ 
++        if dialect.__class__ == pg.PGDialect:
++            #For now, only PostgreSQL has native timedelta types support
++            return True,pg.PGInterval
++        else:
++            #All others should fallback to DateTime
++            return False,dialect.type_descriptor(DateTime)
++            
++    def dialect_impl(self, dialect):
++        try:
++            return self.impl_dict[dialect]
++        except:
++            hasNativeImpl,typedesc = self.__hasNativeImpl(dialect)
++            #below stuff is copied from TypeDecorator
++            tt = self.copy()
++            if not isinstance(tt, self.__class__):
++                raise exceptions.AssertionError("Type object %s does not properly implement the copy() method, it must return an object of type %s" % (self, self.__class__))
++            #if it was returned from dialect.type_descriptor then it's a object, if not - it's a class. we need object.
++            if isinstance(typedesc, type):
++                typedesc = typedesc()
++            tt.impl = typedesc
++            self.impl_dict[dialect] = tt
++            return tt
++    
++    def convert_bind_param(self, value, engine):
++        hasNativeImpl,typedesc = self.__hasNativeImpl(engine)
++        if not hasNativeImpl:
++            tmpval = dt.datetime.utcfromtimestamp(0)+value
++            return self.impl.convert_bind_param(tmpval,engine)
++        else:
++            return self.impl.convert_bind_param(value,engine)
++
++    def convert_result_value(self, value, engine):
++        hasNativeImpl,typedesc = self.__hasNativeImpl(engine)
++        retval = self.impl.convert_result_value(value,engine)
++        if not hasNativeImpl:
++            return retval-dt.datetime.utcfromtimestamp(0)
++        else:
++            return retval
++
+ class FLOAT(Float):pass
+ class TEXT(String):pass
+ class DECIMAL(Numeric):pass
