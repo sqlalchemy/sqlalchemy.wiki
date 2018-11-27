@@ -1,0 +1,231 @@
+Index: test/ext/test_associationproxy.py
+===================================================================
+--- test/ext/test_associationproxy.py	(revision 6511)
++++ test/ext/test_associationproxy.py	(working copy)
+@@ -8,6 +8,7 @@
+ from sqlalchemy.ext.associationproxy import *
+ from sqlalchemy.test import *
+ from sqlalchemy.test.util import gc_collect
++from sqlalchemy.sql import not_
+ 
+ 
+ class DictCollection(dict):
+@@ -46,6 +47,7 @@
+         self.name = name
+ 
+ class Child(object):
++    parent_name = association_proxy('parent', 'name')
+     def __init__(self, name):
+         self.name = name
+ 
+@@ -946,4 +948,169 @@
+         self.name = name
+     
+     def __call__(self, obj):
+-        return getattr(obj, self.name)
+\ No newline at end of file
++        return getattr(obj, self.name)
++
++
++class User(object):
++    def __init__(self, name):
++        self.name = name
++    keywords = association_proxy('user_keywords', 'keyword',
++                                 creator=lambda k: UserKeyword(keyword=k))
++
++class Keyword(object):
++    def __init__(self, keyword):
++        self.keyword = keyword
++    user = association_proxy('user_keyword', 'user')
++
++class UserKeyword(object):
++    def __init__(self, user=None, keyword=None):
++        self.user = user
++        self.keyword = keyword
++
++
++class FilterProxyTest(TestBase):
++    def setUp(self):
++        metadata = MetaData(testing.db)
++
++        userkeywords_table = Table(
++            'userkeywords', metadata,
++            Column('keyword_id', Integer, ForeignKey('keywords.id'),
++                   primary_key=True),
++            Column('user_id', Integer, ForeignKey('users.id')))
++
++        users_table = Table(
++            'users', metadata,
++            Column('id', Integer, primary_key=True),
++            Column('name', String(64)))
++
++        keywords_table = Table(
++            'keywords', metadata,
++            Column('id', Integer, primary_key=True),
++            Column('keyword', String(64)))
++
++        mapper(User, users_table)
++        mapper(Keyword, keywords_table, properties={
++            'user_keyword': relation(UserKeyword, uselist=False)
++        })
++        mapper(UserKeyword, userkeywords_table, properties={
++            'user': relation(User, backref='user_keywords'),
++            'keyword': relation(Keyword),
++        })
++
++        metadata.create_all()
++
++        self.session = create_session()
++        words = ('quick', 'brown', 'fox', 'jumped', 'over', 'the', 'lazy')
++        for ii in range(4):
++            user = User('user%d' % ii)
++            self.session.add(user)
++            for jj in words[ii:ii+3]:
++                user.keywords.append(Keyword(jj))
++
++        orphan = Keyword('orphan')
++        orphan.user_keyword = UserKeyword(keyword=orphan, user=None)
++        self.session.add(orphan)
++
++        self.u = user
++        self.kw = user.keywords[0]
++
++        self.session.flush()
++        self.metadata = metadata
++
++    def tearDown(self):
++        self.metadata.drop_all()
++        clear_mappers()
++
++    def _equivalent(self, q_proxy, q_direct):
++        assert str(q_proxy) == str(q_direct)
++        r_proxy, r_direct = q_proxy.all(), q_direct.all()
++        assert len(r_proxy) > 0
++        assert set(r_proxy) == set(r_direct)
++
++    def test_filter_any_kwarg(self):
++        self._equivalent(
++            self.session.query(User).\
++                filter(User.keywords.any(keyword='jumped')),
++            self.session.query(User).\
++                filter(User.user_keywords.any(
++                    UserKeyword.keyword.has(keyword='jumped'))))
++
++    def test_filter_has_kwarg(self):
++        self._equivalent(
++            self.session.query(Keyword).\
++                filter(Keyword.user.has(name='user2')),
++            self.session.query(Keyword).\
++                filter(Keyword.user_keyword.has(
++                    UserKeyword.user.has(name='user2'))))
++
++    def test_filter_any_criterion(self):
++        self._equivalent(
++            self.session.query(User).\
++                filter(User.keywords.any(Keyword.keyword == 'jumped')),
++            self.session.query(User).\
++                filter(User.user_keywords.any(
++                    UserKeyword.keyword.has(Keyword.keyword == 'jumped'))))
++
++    def test_filter_has_criterion(self):
++        self._equivalent(
++            self.session.query(Keyword).\
++                filter(Keyword.user.has(User.name == 'user2')),
++            self.session.query(Keyword).\
++                filter(Keyword.user_keyword.has(
++                    UserKeyword.user.has(User.name == 'user2'))))
++
++    def test_filter_contains(self):
++        self._equivalent(
++            self.session.query(User).\
++                filter(User.keywords.contains(self.kw)),
++            self.session.query(User).\
++                filter(User.user_keywords.any(keyword=self.kw)))
++    
++    def test_filter_eq(self):
++        self._equivalent(
++            self.session.query(Keyword).\
++                filter(Keyword.user == self.u),
++            self.session.query(Keyword).\
++                filter(Keyword.user_keyword.has(user=self.u)))
++
++    def test_filter_ne(self):
++        self._equivalent(
++            self.session.query(Keyword).\
++                filter(Keyword.user != self.u),
++            self.session.query(Keyword).\
++                filter(not_(Keyword.user_keyword.has(user=self.u))))
++
++    def test_filter_eq_null(self):
++        self._equivalent(
++            self.session.query(Keyword).\
++                filter(Keyword.user == None),
++            self.session.query(Keyword).\
++                filter(Keyword.user_keyword.has(UserKeyword.user == None)))
++
++    def _fails(self, func, msg):
++        try:
++            func()
++        except exceptions.InvalidRequestError:
++            pass
++        else:
++            raise AssertionError(msg)
++
++    def test_filter_scalar_contains_fails(self):
++        self._fails(lambda: Keyword.user.contains(self.u),
++                    ".contains() on a scalar proxy should fail")
++
++    def test_filter_scalar_any_fails(self):
++        self._fails(lambda: Keyword.user.any(name='user2'),
++                    "any() on a scalar proxy should fail")
++
++    def test_filter_collection_has_fails(self):
++        self._fails(lambda: User.keywords.has(keyword='quick'),
++                    ".has() on a collection proxy should fail")
++
++    def test_filter_collection_eq_fails(self):
++        self._fails(lambda: User.keywords == self.kw,
++                    "== on a collection proxy should fail")
++
++    def test_filter_collection_ne_fails(self):
++        self._fails(lambda: User.keywords != self.kw,
++                    "!= on a collection proxy should fail")
+Index: lib/sqlalchemy/ext/associationproxy.py
+===================================================================
+--- lib/sqlalchemy/ext/associationproxy.py	(revision 6511)
++++ lib/sqlalchemy/ext/associationproxy.py	(working copy)
+@@ -13,6 +13,7 @@
+ from sqlalchemy import orm
+ from sqlalchemy import util
+ from sqlalchemy.orm import collections
++from sqlalchemy.sql import not_
+ 
+ 
+ def association_proxy(target_collection, attr, **kw):
+@@ -266,6 +267,26 @@
+                'no proxy_bulk_set supplied for custom '
+                'collection_class implementation')
+ 
++    @property
++    def _comparator(self):
++        return self._get_property().comparator
++
++    def any(self, criterion=None, **kwargs):
++        return self._comparator.any(getattr(self.target_class, self.value_attr).has(criterion, **kwargs))
++    
++    def has(self, criterion=None, **kwargs):
++        return self._comparator.has(getattr(self.target_class, self.value_attr).has(criterion, **kwargs))
++
++    def contains(self, obj):
++        return self._comparator.any(**{self.value_attr: obj})
++
++    def __eq__(self, obj):
++        return self._comparator.has(**{self.value_attr: obj})
++
++    def __ne__(self, obj):
++        return not_(self.__eq__(obj))
++
++
+ class _lazy_collection(object):
+     def __init__(self, obj, target):
+         self.ref = weakref.ref(obj)
