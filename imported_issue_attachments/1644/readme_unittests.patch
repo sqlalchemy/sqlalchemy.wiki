@@ -1,0 +1,9 @@
+208a209,214
+> You will need to manually create the 'test_schema' and 'test_schema2'
+> schemas in your database with the following commands:
+> 
+>     CREATE SCHEMA test_schema;
+>     CREATE SCHEMA test_schema2;
+> 
+211a218
+> 
