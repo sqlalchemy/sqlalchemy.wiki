@@ -1,0 +1,69 @@
+Index: lib/sqlalchemy/ansisql.py
+===================================================================
+--- lib/sqlalchemy/ansisql.py	(revision 1765)
++++ lib/sqlalchemy/ansisql.py	(working copy)
+@@ -170,7 +170,7 @@
+             # for this column which is used to translate result set values
+             self.typemap.setdefault(column.name.lower(), column.type)
+         if column.table is None or not column.table.named_with_column():
+-            self.strings[column] = column.name
++            self.strings[column] = self._quote_string(column.name)
+         else:
+             if column.table.oid_column is column:
+                 n = self.dialect.oid_column_name()
+@@ -181,9 +181,8 @@
+                 else:
+                     self.strings[column] = None
+             else:
+-                self.strings[column] = "%s.%s" % (column.table.name, column.name)
++                self.strings[column] = "%s.%s" % (self._quote_string(column.table.name), self._quote_string(column.name))
+ 
+-
+     def visit_fromclause(self, fromclause):
+         self.froms[fromclause] = fromclause.from_name
+ 
+@@ -293,7 +292,7 @@
+         return self.bindtemplate % name
+         
+     def visit_alias(self, alias):
+-        self.froms[alias] = self.get_from_text(alias.original) + " AS " + alias.name
++        self.froms[alias] = self.get_from_text(alias.original) + " AS " + self._quote_string(alias.name)
+         self.strings[alias] = self.get_str(alias.original)
+ 
+     def visit_select(self, select):
+@@ -424,7 +423,7 @@
+             return " OFFSET " + str(select.offset)
+ 
+     def visit_table(self, table):
+-        self.froms[table] = table.fullname
++        self.froms[table] = self._quote_string(table.fullname)
+         self.strings[table] = ""
+ 
+     def visit_join(self, join):
+@@ -600,6 +599,9 @@
+          
+         self.strings[delete_stmt] = text
+         
++    def _quote_string(self, value):
++        return value
++        
+     def __str__(self):
+         return self.get_str(self.statement)
+ 
+Index: lib/sqlalchemy/databases/postgres.py
+===================================================================
+--- lib/sqlalchemy/databases/postgres.py	(revision 1765)
++++ lib/sqlalchemy/databases/postgres.py	(working copy)
+@@ -328,6 +328,12 @@
+         else:
+             return ansisql.ANSICompiler.binary_operator_string(self, binary)        
+         
++    def _quote_string(self, value):
++       if value.islower():
++           return value
++       else:
++           return '"' + value + '"'
++        
+ class PGSchemaGenerator(ansisql.ANSISchemaGenerator):
+         
+     def get_column_specification(self, column, **kwargs):

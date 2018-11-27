@@ -1,0 +1,444 @@
+Index: lib/sqlalchemy/ansisql.py
+===================================================================
+--- lib/sqlalchemy/ansisql.py	(revision 1819)
++++ lib/sqlalchemy/ansisql.py	(working copy)
+@@ -611,7 +611,7 @@
+         # the single whitespace before the "(" is significant
+         # as its MySQL's method of indicating a table name and not a reserved word.
+         # feel free to localize this logic to the mysql module
+-        if self.checkfirst and self.engine.dialect.has_table(self.connection, table.name):
++        if self.checkfirst and self.engine.dialect.has_table(self.connection, table.name, schema=table.schema):
+             return
+             
+         self.append("\nCREATE TABLE " + self.preparer.format_table(table) + " (")
+@@ -699,7 +699,7 @@
+     def visit_table(self, table):
+         # NOTE: indexes on the table will be automatically dropped, so
+         # no need to drop them individually
+-        if self.checkfirst and not self.engine.dialect.has_table(self.connection, table.name):
++        if self.checkfirst and not self.engine.dialect.has_table(self.connection, table.name, schema=table.schema):
+             return
+         self.append("\nDROP TABLE " + self.preparer.format_table(table))
+         self.execute()
+@@ -740,9 +740,6 @@
+         
+         subclassses should override this to provide database-dependent case folding behavior."""
+         return value
+-        # ANSI SQL calls for the case of all unquoted identifiers to be folded to UPPER.
+-        # some tests would need to be rewritten if this is done.
+-        #return value.upper()
+     
+     def _requires_quotes(self, value, natural_case):
+         """return true if the given identifier requires quoting."""
+@@ -753,13 +750,19 @@
+             return
+         
+         if table.quote or self._requires_quotes(table.name, table.natural_case):
+-            tablestring = self._quote_identifier(table.name)
++            name = table.name
++            if table.natural_case:
++                name = self._fold_identifier_case(name)
++            tablestring = self._quote_identifier(name)
+         else:
+             tablestring = table.name
+ 
+         if table.schema:
+             if table.quote_schema or self._requires_quotes(table.schema, table.natural_case_schema):
+-                schemastring = self._quote_identifier(table.schema)
++                name = table.schema
++                if table.natural_case_schema:
++                    name = self._fold_identifier_case(name)
++                schemastring = self._quote_identifier(name)
+             else: 
+                 schemastring = table.schema
+         else:
+@@ -771,7 +774,10 @@
+         if column in self.__visited:
+             return
+         if column.quote or self._requires_quotes(column.name, column.natural_case):
+-            self.__strings[column] = self._quote_identifier(column.name)
++            name = column.name
++            if column.natural_case:
++                name = self._fold_identifier_case(name)
++            self.__strings[column] = self._quote_identifier(name)
+         else:
+             self.__strings[column] = column.name
+     
+@@ -779,7 +785,10 @@
+         if sequence in self.__visited:
+             return
+         if sequence.quote or self._requires_quotes(sequence.name, sequence.natural_case):
+-            self.__strings[sequence] = self._quote_identifier(sequence.name)
++            name = sequence.name
++            if sequence.natural_case:
++                name = self._fold_identifier_case(name)
++            self.__strings[sequence] = self._quote_identifier(name)
+         else:
+             self.__strings[sequence] = sequence.name
+                 
+Index: lib/sqlalchemy/databases/firebird.py
+===================================================================
+--- lib/sqlalchemy/databases/firebird.py	(revision 1819)
++++ lib/sqlalchemy/databases/firebird.py	(working copy)
+@@ -6,7 +6,8 @@
+ 
+ 
+ import sys, StringIO, string, types
+-
++
++import sqlalchemy.util as util
+ import sqlalchemy.engine.default as default
+ import sqlalchemy.sql as sql
+ import sqlalchemy.schema as schema
+@@ -69,6 +70,11 @@
+     sqltypes.CHAR: FBChar,
+ }
+ 
++reserved_words = util.Set(['ACTION', 'ACTIVE', 'ADD', 'ADMIN', 'AFTER', 'ALL', 'ALTER', 'AND', 'ANY', 'ARE', 'AS', 'ASC', 'ASCENDING', 'AT', 'AUTO', 'AUTODDL', 'AVG', 'BASED', 'BASENAME', 'BASE_NAME', 'BEFORE', 'BEGIN', 'BETWEEN', 'BLOB', 'BLOBEDIT', 'BUFFER', 'BY', 'CACHE', 'CASCADE', 'CAST', 'CHAR', 'CHARACTER', 'CHARACTER_LENGTH', 'CHAR_LENGTH', 'CHECK', 'CHECK_POINT_LEN', 'CHECK_POINT_LENGTH', 'CLOSE', 'COLLATE', 'COLLATION', 'COLUMN', 'COMMIT', 'COMMITTED', 'COMPILETIME', 'COMPUTED', 'CONDITIONAL', 'CONNECT', 'CONSTRAINT', 'CONTAINING', 'CONTINUE', 'COUNT', 'CREATE', 'CSTRING', 'CURRENT', 'CURRENT_DATE', 'CURRENT_TIME', 'CURRENT_TIMESTAMP', 'DATABASE', 'DATE', 'DAY', 'DB_KEY', 'DEBUG', 'DEC', 'DECIMAL', 'DECLARE', 'DEFAULT', 'DELETE', 'DESC', 'DESCENDING', 'DESCRIBE', 'DESCRIPTOR', 'DISCONNECT', 'DISPLAY', 'DISTINCT', 'DO', 'DOMAIN', 'DOUBLE', 'DROP', 'ECHO', 'EDIT', 'ELSE', 'END', 'ENTRY_POINT', 'ESCAPE', 'EVENT', 'EXCEPTION', 'EXECUTE', 'EXISTS', 'EXIT', 'EXTERN', 'EXTERNAL', 'EXTRACT', 'FETCH', 'FILE', 'FILTER', 'FLOAT', 'FOR', 'FOREIGN', 'FOUND', 'FREE_IT', 'FROM', 'FULL', 'FUNCTION', 'GDSCODE', 'GENERATOR', 'GEN_ID', 'GLOBAL', 'GOTO', 'GRANT', 'GROUP', 'GROUP_COMMIT_WAIT', 'GROUP_COMMIT_WAIT_TIME', 'HAVING', 'HELP', 'HOUR', 'IF', 'IMMEDIATE', 'IN', 'INACTIVE', 'INDEX', 'INDICATOR', 'INIT', 'INNER', 'INPUT', 'INPUT_TYPE', 'INSERT', 'INT', 'INTEGER', 'INTO', 'IS', 'ISOLATION', 'ISQL', 'JOIN', 'KEY', 'LC_MESSAGES', 'LC_TYPE', 'LEFT', 'LENGTH', 'LEV', 'LEVEL', 'LIKE', 'LOGFILE', 'LOG_BUFFER_SIZE', 'LOG_BUF_SIZE', 'LONG', 'MANUAL', 'MAX', 'MAXIMUM', 'MAXIMUM_SEGMENT', 'MAX_SEGMENT', 'MERGE', 'MESSAGE', 'MIN', 'MINIMUM', 'MINUTE', 'MODULE_NAME', 'MONTH', 'NAMES', 'NATIONAL', 'NATURAL', 'NCHAR', 'NO', 'NOAUTO', 'NOT', 'NULL', 'NUMERIC', 'NUM_LOG_BUFFERS', 'NUM_LOG_BUFS', 'OCTET_LENGTH', 'OF', 'ON', 'ONLY', 'OPEN', 'OPTION', 'OR', 'ORDER', 'OUTER', 'OUTPUT', 'OUTPUT_TYPE', 'OVERFLOW', 'PAGE', 'PAGELENGTH', 'PAGES', 'PAGE_SIZE', 'PARAMETER', 'PASSWORD', 'PLAN', 'POSITION', 'POST_EVENT', 'PRECISION', 'PREPARE', 'PRIMARY', 'PRIVILEGES', 'PROCEDURE', 'PUBLIC', 'QUIT', 'RAW_PARTITIONS', 'RDB$DB_KEY', 'READ', 'REAL', 'RECORD_VERSION', 'REFERENCES', 'RELEASE', 'RESERV', 'RESERVING', 'RESTRICT', 'RETAIN', 'RETURN', 'RETURNING_VALUES', 'RETURNS', 'REVOKE', 'RIGHT', 'ROLE', 'ROLLBACK', 'RUNTIME', 'SCHEMA', 'SECOND', 'SELECT', 'SET', 'SHADOW', 'SHARED', 'SHELL', 'SHOW', 'SINGULAR', 'SIZE', 'SMALLINT', 'SNAPSHOT', 'SOME', 'SORT', 'SQL', 'SQLCODE', 'SQLERROR', 'SQLWARNING', 'STABILITY', 'STARTING', 'STARTS', 'STATEMENT', 'STATIC', 'STATISTICS', 'SUB_TYPE', 'SUM', 'SUSPEND', 'TABLE', 'TERMINATOR', 'THEN', 'TIME', 'TIMESTAMP', 'TO', 'TRANSACTION', 'TRANSLATE', 'TRANSLATION', 'TRIGGER', 'TRIM', 'TYPE', 'UNCOMMITTED', 'UNION', 'UNIQUE', 'UPDATE', 'UPPER', 'USER', 'USING', 'VALUE', 'VALUES', 'VARCHAR', 'VARIABLE', 'VARYING', 'VERSION', 'VIEW', 'WAIT', 'WEEKDAY', 'WHEN', 'WHENEVER', 'WHERE', 'WHILE', 'WITH', 'WORK', 'WRITE', 'YEAR', 'YEARDAY'])
++
++legal_characters = util.Set(string.ascii_uppercase + string.digits + '_$')
++illegal_initial_characters = util.Set(string.digits + '$')
++
+ def engine(*args, **params):
+     return FBSQLEngine(*args, **params)
+ 
+@@ -103,7 +109,8 @@
+ 
+ class FireBirdDialect(ansisql.ANSIDialect):
+     def __init__(self, module = None, **params):
+-        global _initialized_kb
++        global _initialized_kb
++        self.identifier_preparer = self.preparer()
+         self.module = module or dbmodule
+         self.opts = {}
+         
+@@ -156,15 +163,18 @@
+         return FBSchemaDropper(*args, **kwargs)
+ 
+     def defaultrunner(self, engine, proxy):
+-        return FBDefaultRunner(engine, proxy)
++        return FBDefaultRunner(engine, proxy)
++    
++    def preparer(self):
++        return FBIdentifierPreparer(self)
+ 
+-    def has_table(self, connection, table_name):
++    def has_table(self, connection, table_name, schema=None):
+         tblqry = """\
+         SELECT count(*)
+              FROM RDB$RELATION_FIELDS R 
+         WHERE R.RDB$RELATION_NAME=?;"""
+     
+-        c = connection.execute(tblqry, [table_name.upper()])
++        c = connection.execute(tblqry, [self.identifier_preparer.from_python(table_name)])
+         row = c.fetchone()
+         if row[0] > 0:
+             return True
+@@ -172,6 +182,7 @@
+             return False
+ 
+     def reflecttable(self, connection, table):
++        preparer = self.identifier_preparer
+         #TODO: map these better
+         column_func = {
+             14 : lambda r: sqltypes.String(r['FLEN']), # TEXT
+@@ -223,33 +234,23 @@
+                ON SE.RDB$INDEX_NAME=IX2.RDB$INDEX_NAME
+         WHERE RC.RDB$CONSTRAINT_TYPE=? AND RC.RDB$RELATION_NAME=?
+         ORDER BY SE.RDB$INDEX_NAME, SE.RDB$FIELD_POSITION"""
++
++        table_name = preparer.from_python(table.name,table.natural_case)
+ 
+         # get primary key fields
+-        c = connection.execute(keyqry, ["PRIMARY KEY", table.name.upper()])
++        c = connection.execute(keyqry, ["PRIMARY KEY", table_name])
+         pkfields =[r['SENAME'] for r in c.fetchall()]
+ 
+         # get all of the fields for this table
+-
+-        def lower_if_possible(name):
+-            # Remove trailing spaces: FB uses a CHAR() type,
+-            # that is padded with spaces
+-            name = name.rstrip()
+-            # If its composed only by upper case chars, use
+-            # the lowered version, otherwise keep the original
+-            # (even if stripped...)
+-            lname = name.lower()
+-            if lname.upper() == name and not ' ' in name:
+-                return lname
+-            return name
+-
+-        c = connection.execute(tblqry, [table.name.upper()])
++        c = connection.execute(tblqry, [table_name])
+         while True:
+             row = c.fetchone()
+             if not row: break
+-            name = row['FNAME']
+-            args = [lower_if_possible(name)]
++            name = row['FNAME']
++            natural_case = preparer._is_natural_case(name)
++            args = [preparer.to_python(name)]
+             
+-            kw = {}
++            kw = {'natural_case' : natural_case}
+             # get the data types and lengths
+             args.append(column_func[row['FTYPE']](row))
+ 
+@@ -259,21 +260,22 @@
+             table.append_item(schema.Column(*args, **kw))
+ 
+         # get the foreign keys
+-        c = connection.execute(fkqry, ["FOREIGN KEY", table.name.upper()])
++        c = connection.execute(fkqry, ["FOREIGN KEY", table_name])
+         fks = {}
+         while True:
+             row = c.fetchone()
+             if not row: break
+ 
+-            cname = lower_if_possible(row['CNAME'])
++            cname = preparer.to_python(row['CNAME'])
+             try:
+                 fk = fks[cname]
+             except KeyError:
+-                fks[cname] = fk = ([], [])
+-            rname = lower_if_possible(row['RNAME'])
+-            schema.Table(rname, table.metadata, autoload=True, autoload_with=connection)
+-            fname = lower_if_possible(row['FNAME'])
+-            refspec = rname + '.' + lower_if_possible(row['SENAME'])
++                fks[cname] = fk = ([], [])
++            natural_case = preparer._is_natural_case(row['RNAME'])
++            rname = preparer.to_python(row['RNAME'])
++            schema.Table(rname, table.metadata, autoload=True, autoload_with=connection, natural_case=natural_case)
++            fname = preparer.to_python(row['FNAME'])
++            refspec = rname + '.' + preparer.to_python(row['SENAME'])
+             fk[0].append(fname)
+             fk[1].append(refspec)
+ 
+@@ -383,5 +385,34 @@
+ class FBIdentifierPreparer(ansisql.ANSIIdentifierPreparer):
+     def __init__(self, dialect):
+         super(FBIdentifierPreparer,self).__init__(dialect, omit_schema=True)
++    def _fold_identifier_case(self, value):
++        return value.upper()
++    def _requires_quotes(self, value, natural_case):
++        if natural_case:
++            value = self._fold_identifier_case(str(value))
++        retval = bool(len([x for x in str(value) if x not in legal_characters]))
++        if not retval and (value[0] in illegal_initial_characters or value in reserved_words):
++            retval = True
++        return retval
++    def _unquote_identifier(self, value):
++        if value[0] == self.initial_quote:
++            value = value[1:-1].replace('""','"')
++        return value
++    def _is_natural_case(self, value):
++        return self._fold_identifier_case(value) == value
++    def to_python(self,value):
++        # Remove trailing spaces: FB uses a CHAR() type,
++        # that is padded with spaces
++        value = value.rstrip()
++        if self._is_natural_case(value):
++            value = value.lower()
++        return value
++    def from_python(self, value, natural_case):
++        if natural_case:
++            value = self._fold_identifier_case(value)
++        return value
++        
++        
++        
+ 
+ dialect = FireBirdDialect
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 1819)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -353,10 +353,12 @@
+     def dbapi(self):
+         return self.module
+ 
+-    def has_table(self, connection, tablename):
++    def has_table(self, connection, tablename, schema=None):
+         import sqlalchemy.databases.information_schema as ischema
+-
+-        current_schema = self.get_default_schema_name()
++
++        current_schema = schema
++        if not current_schema:
++            current_schema = self.get_default_schema_name()
+         columns = ischema.columns
+         s = sql.select([columns],
+                    current_schema and sql.and_(columns.c.table_name==tablename, columns.c.table_schema==current_schema) or columns.c.table_name==tablename,
+Index: lib/sqlalchemy/databases/mysql.py
+===================================================================
+--- lib/sqlalchemy/databases/mysql.py	(revision 1819)
++++ lib/sqlalchemy/databases/mysql.py	(working copy)
+@@ -5,7 +5,8 @@
+ # the MIT License: http://www.opensource.org/licenses/mit-license.php
+ 
+ import sys, StringIO, string, types, re, datetime
+-
++
++import sqlalchemy.util as util
+ from sqlalchemy import sql,engine,schema,ansisql
+ from sqlalchemy.engine import default
+ import sqlalchemy.types as sqltypes
+@@ -232,6 +233,11 @@
+     'blob' : MSBinary,
+     'enum': MSEnum,
+ }
++
++reserved_words = util.Set(['ACCESSIBLE', 'ADD', 'ALL', 'ALTER', 'ANALYZE', 'AND', 'AS', 'ASC', 'ASENSITIVE', 'BEFORE', 'BETWEEN', 'BIGINT', 'BINARY', 'BLOB', 'BOTH', 'BY', 'CALL', 'CASCADE', 'CASE', 'CHANGE', 'CHAR', 'CHARACTER', 'CHECK', 'COLLATE', 'COLUMN', 'CONDITION', 'CONNECTION', 'CONSTRAINT', 'CONTINUE', 'CONVERT', 'CREATE', 'CROSS', 'CURRENT_DATE', 'CURRENT_TIME', 'CURRENT_TIMESTAMP', 'CURRENT_USER', 'CURSOR', 'DATABASE', 'DATABASES', 'DAY_HOUR', 'DAY_MICROSECOND', 'DAY_MINUTE', 'DAY_SECOND', 'DEC', 'DECIMAL', 'DECLARE', 'DEFAULT', 'DELAYED', 'DELETE', 'DESC', 'DESCRIBE', 'DETERMINISTIC', 'DISTINCT', 'DISTINCTROW', 'DIV', 'DOUBLE', 'DROP', 'DUAL', 'EACH', 'ELSE', 'ELSEIF', 'ENCLOSED', 'ESCAPED', 'EXISTS', 'EXIT', 'EXPLAIN', 'FALSE', 'FETCH', 'FLOAT', 'FLOAT4', 'FLOAT8', 'FOR', 'FORCE', 'FOREIGN', 'FROM', 'FULLTEXT', 'GRANT', 'GROUP', 'HAVING', 'HIGH_PRIORITY', 'HOUR_MICROSECOND', 'HOUR_MINUTE', 'HOUR_SECOND', 'IF', 'IGNORE', 'IN', 'INDEX', 'INFILE', 'INNER', 'INOUT', 'INSENSITIVE', 'INSERT', 'INT', 'INT1', 'INT2', 'INT3', 'INT4', 'INT8', 'INTEGER', 'INTERVAL', 'INTO', 'IS', 'ITERATE', 'JOIN', 'KEY', 'KEYS', 'KILL', 'LEADING', 'LEAVE', 'LEFT', 'LIKE', 'LIMIT', 'LINEAR', 'LINES', 'LOAD', 'LOCALTIME', 'LOCALTIMESTAMP', 'LOCK', 'LONG', 'LONGBLOB', 'LONGTEXT', 'LOOP', 'LOW_PRIORITY', 'MATCH', 'MEDIUMBLOB', 'MEDIUMINT', 'MEDIUMTEXT', 'MIDDLEINT', 'MINUTE_MICROSECOND', 'MINUTE_SECOND', 'MOD', 'MODIFIES', 'NATURAL', 'NOT', 'NO_WRITE_TO_BINLOG', 'NULL', 'NUMERIC', 'ON', 'OPTIMIZE', 'OPTION', 'OPTIONALLY', 'OR', 'ORDER', 'OUT', 'OUTER', 'OUTFILE', 'PRECISION', 'PRIMARY', 'PROCEDURE', 'PURGE', 'RANGE', 'READ', 'READS', 'READ_ONLY', 'READ_WRITE', 'REAL', 'REFERENCES', 'REGEXP', 'RELEASE', 'RENAME', 'REPEAT', 'REPLACE', 'REQUIRE', 'RESTRICT', 'RETURN', 'REVOKE', 'RIGHT', 'RLIKE', 'SCHEMA', 'SCHEMAS', 'SECOND_MICROSECOND', 'SELECT', 'SENSITIVE', 'SEPARATOR', 'SET', 'SHOW', 'SMALLINT', 'SPATIAL', 'SPECIFIC', 'SQL', 'SQLEXCEPTION', 'SQLSTATE', 'SQLWARNING', 'SQL_BIG_RESULT', 'SQL_CALC_FOUND_ROWS', 'SQL_SMALL_RESULT', 'SSL', 'STARTING', 'STRAIGHT_JOIN', 'TABLE', 'TERMINATED', 'THEN', 'TINYBLOB', 'TINYINT', 'TINYTEXT', 'TO', 'TRAILING', 'TRIGGER', 'TRUE', 'UNDO', 'UNION', 'UNIQUE', 'UNLOCK', 'UNSIGNED', 'UPDATE', 'UPGRADE', 'USAGE', 'USE', 'USING', 'UTC_DATE', 'UTC_TIME', 'UTC_TIMESTAMP', 'VALUES', 'VARBINARY', 'VARCHAR', 'VARCHARACTER', 'VARYING', 'WHEN', 'WHERE', 'WHILE', 'WITH', 'WRITE', 'X509', 'XOR', 'YEAR_MONTH', 'ZEROFILL'])
++
++legal_characters = util.Set(string.ascii_letters + string.digits + '_$')
++illegal_initial_characters = util.Set(string.digits + '$')
+ 
+ def engine(opts, **params):
+     return MySQLEngine(opts, **params)
+@@ -257,7 +263,8 @@
+         if module is None:
+             self.module = mysql
+         else:
+-            self.module = module
++            self.module = module
++        self.identifier_preparer = self.preparer()
+         ansisql.ANSIDialect.__init__(self, **kwargs)
+ 
+     def create_connect_args(self, url):
+@@ -312,7 +319,7 @@
+     def dbapi(self):
+         return self.module
+ 
+-    def has_table(self, connection, table_name):
++    def has_table(self, connection, table_name, schema=None):
+         cursor = connection.execute("show table status like '" + table_name + "'")
+         return bool( not not cursor.rowcount )
+ 
+@@ -456,10 +463,13 @@
+     def __init__(self, dialect):
+         super(MySQLIdentifierPreparer, self).__init__(dialect, initial_quote='`')
+     def _escape_identifier(self, value):
+-        #TODO: determin MySQL's escaping rules
+-        return value
++        return str(value).replace(self.initial_quote, self.initial_quote * 2)
+     def _fold_identifier_case(self, value):
+-        #TODO: determin MySQL's case folding rules
+-        return value
++        return value
++    def _requires_quotes(self, value, natural_case=False):
++        retval = bool(len([x for x in str(value) if x not in legal_characters]))
++        if not retval and (value[0] in illegal_initial_characters or str(value).upper() in reserved_words):
++            retval = True
++        return retval
+ 
+ dialect = MySQLDialect
+Index: lib/sqlalchemy/databases/oracle.py
+===================================================================
+--- lib/sqlalchemy/databases/oracle.py	(revision 1819)
++++ lib/sqlalchemy/databases/oracle.py	(working copy)
+@@ -177,7 +177,7 @@
+         return OracleDefaultRunner(engine, proxy)
+ 
+ 
+-    def has_table(self, connection, table_name):
++    def has_table(self, connection, table_name, schema=None):
+         cursor = connection.execute("""select table_name from all_tables where table_name=:name""", {'name':table_name.upper()})
+         return bool( cursor.fetchone() is not None )
+ 
+Index: lib/sqlalchemy/databases/postgres.py
+===================================================================
+--- lib/sqlalchemy/databases/postgres.py	(revision 1819)
++++ lib/sqlalchemy/databases/postgres.py	(working copy)
+@@ -209,6 +209,7 @@
+ class PGDialect(ansisql.ANSIDialect):
+     def __init__(self, module=None, use_oids=False, use_information_schema=False, **params):
+         self.use_oids = use_oids
++        self.identifier_preparer = self.preparer()
+         if module is None:
+             #if psycopg is None:
+             #    raise exceptions.ArgumentError("Couldnt locate psycopg1 or psycopg2: specify postgres module argument")
+@@ -289,9 +290,14 @@
+     def dbapi(self):
+         return self.module
+ 
+-    def has_table(self, connection, table_name):
++    def has_table(self, connection, table_name, schema=None):
+         # TODO: why are we case folding here ?
+-        cursor = connection.execute("""select relname from pg_class where lower(relname) = %(name)s""", {'name':table_name.lower()})
++        if schema:
++            cursor = connection.execute("""SELECT relname FROM pg_catalog.pg_class c
++                         LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace 
++                         WHERE c.relname = %(name)s AND n.nspname = %(schema)s""", {'name':table_name, 'schema':schema})
++        else:
++            cursor = connection.execute("""SELECT relname FROM pg_class WHERE relname = %(name)s""", {'name':table_name})
+         return bool( not not cursor.rowcount )
+ 
+     def has_sequence(self, connection, sequence_name):
+Index: lib/sqlalchemy/databases/sqlite.py
+===================================================================
+--- lib/sqlalchemy/databases/sqlite.py	(revision 1819)
++++ lib/sqlalchemy/databases/sqlite.py	(working copy)
+@@ -162,7 +162,7 @@
+     def dbapi(self):
+         return sqlite
+         
+-    def has_table(self, connection, table_name):
++    def has_table(self, connection, table_name, schema=None):
+         cursor = connection.execute("PRAGMA table_info(" + table_name + ")", {})
+         row = cursor.fetchone()
+         
+Index: lib/sqlalchemy/engine/base.py
+===================================================================
+--- lib/sqlalchemy/engine/base.py	(revision 1819)
++++ lib/sqlalchemy/engine/base.py	(working copy)
+@@ -83,7 +83,7 @@
+     def reflecttable(self, connection, table):
+         """given an Connection and a Table object, reflects its columns and properties from the database."""
+         raise NotImplementedError()
+-    def has_table(self, connection, table_name):
++    def has_table(self, connection, table_name, schema=None):
+         raise NotImplementedError()
+     def has_sequence(self, connection, sequence_name):
+         raise NotImplementedError()
+@@ -491,8 +491,8 @@
+         finally:
+             if connection is None:
+                 conn.close()
+-    def has_table(self, table_name):
+-        return self.run_callable(lambda c: self.dialect.has_table(c, table_name))
++    def has_table(self, table_name, schema=None):
++        return self.run_callable(lambda c: self.dialect.has_table(c, table_name, schema=schema))
+         
+     def raw_connection(self):
+         """returns a DBAPI connection."""
+Index: lib/sqlalchemy/schema.py
+===================================================================
+--- lib/sqlalchemy/schema.py	(revision 1819)
++++ lib/sqlalchemy/schema.py	(working copy)
+@@ -265,7 +265,7 @@
+ 
+         def do(conn):
+             e = conn.engine
+-            return e.dialect.has_table(conn, self.name)
++            return e.dialect.has_table(conn, self.name, schema=self.schema)
+         return engine.run_callable(do)
+ 
+     def create(self, connectable=None, checkfirst=False):
+@@ -809,7 +809,7 @@
+             e = conn.engine
+             ts = self._sort_tables( tables )
+             for table in ts:
+-                if e.dialect.has_table(conn, table.name):
++                if e.dialect.has_table(conn, table.name, schema=table.schema):
+                     continue
+                 conn.create(table)
+         connectable.run_callable(do)
+@@ -839,7 +839,7 @@
+             e = conn.engine
+             ts = self._sort_tables( tables, reverse=True )
+             for table in ts:
+-                if e.dialect.has_table(conn, table.name):
++                if e.dialect.has_table(conn, table.name, schema=table.schema):
+                     conn.drop(table)
+         connectable.run_callable(do)
+                 

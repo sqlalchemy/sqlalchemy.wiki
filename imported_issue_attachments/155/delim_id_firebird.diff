@@ -1,0 +1,80 @@
+Index: lib/sqlalchemy/databases/firebird.py
+===================================================================
+--- lib/sqlalchemy/databases/firebird.py	(revision 1767)
++++ lib/sqlalchemy/databases/firebird.py	(working copy)
+@@ -161,7 +161,7 @@
+              FROM RDB$RELATION_FIELDS R 
+         WHERE R.RDB$RELATION_NAME=?;"""
+     
+-        c = connection.execute(tblqry, [table_name.upper()])
++        c = connection.execute(tblqry, [table_name])
+         row = c.fetchone()
+         if row[0] > 0:
+             return True
+@@ -211,12 +211,12 @@
+     
+         #import pdb;pdb.set_trace()
+         # get all of the fields for this table
+-        c = connection.execute(tblqry, [table.name.upper()])
++        c = connection.execute(tblqry, [self._prepare_meta_identifier(table)])
+         while True:
+             row = c.fetchone()
+             if not row: break
+-            args = [row['FNAME']]
+-            kw = {}
++            args = [row['FNAME'].strip()]
++            kw = {'quote': not args[0].isupper()}
+             # get the data types and lengths
+             args.append(column_func[row['FTYPE']](row))
+ 
+@@ -245,11 +245,17 @@
+         c.supportsTransactions = 0
+         return c
+ 
+-          
+     def dbapi(self):
+         return self.module
+ 
++    def _prepare_meta_identifier(self, obj):
++        if 'quote' in dir(obj) and obj.quote:
++            name = obj.name
++        else:
++            name = obj.name.upper()
++        return name
+ 
++
+ class FBCompiler(ansisql.ANSICompiler):
+     """firebird compiler modifies the lexical structure of Select statements to work under 
+     non-ANSI configured Firebird databases, if the use_ansi flag is False."""
+@@ -296,9 +302,16 @@
+         """Already taken care of in the visit_select_precolumns method."""
+         return ""
+ 
++    def _prepare_identifier(self, obj):
++        #firebird doesn't support schemas
++        name = obj.name
++        if 'quote' in dir(obj) and obj.quote:
++            name = self._quote_identifier(name)
++        return name
++
+ class FBSchemaGenerator(ansisql.ANSISchemaGenerator):
+     def get_column_specification(self, column, **kwargs):
+-        colspec = column.name 
++        colspec = self._prepare_identifier(column)
+         colspec += " " + column.type.engine_impl(self.engine).get_col_spec()
+         default = self.get_column_default_string(column)
+         if default is not None:
+@@ -312,6 +325,13 @@
+         self.append("CREATE GENERATOR %s" % sequence.name)
+         self.execute()
+ 
++    def _prepare_identifier(self, obj):
++        #firebird doesn't support schemas
++        name = obj.name
++        if 'quote' in dir(obj) and obj.quote:
++            name = self._quote_identifier(name)
++        return name
++
+ class FBSchemaDropper(ansisql.ANSISchemaDropper):
+     def visit_sequence(self, sequence):
+         self.append("DROP GENERATOR %s" % sequence.name)

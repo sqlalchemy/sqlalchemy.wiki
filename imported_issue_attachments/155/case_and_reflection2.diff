@@ -1,0 +1,316 @@
+Index: lib/sqlalchemy/ansisql.py
+===================================================================
+--- lib/sqlalchemy/ansisql.py	(revision 1809)
++++ lib/sqlalchemy/ansisql.py	(working copy)
+@@ -735,35 +735,32 @@
+         """fold the case of an identifier.
+         
+         subclassses should override this to provide database-dependent case folding behavior."""
+-        return value
+-        # ANSI SQL calls for the case of all unquoted identifiers to be folded to UPPER.
+-        # some tests would need to be rewritten if this is done.
+-        #return value.upper()
++        return value.upper()
+     
+-    def _requires_quotes(self, value):
++    def _requires_quotes(self, value, natural_case):
+         """return true if the given identifier requires quoting."""
+         return False
+         
+     def visit_table(self, table):
+         if table in self.__visited:
+             return
+-        if table.quote or self._requires_quotes(table.name):
++        if table.quote or self._requires_quotes(table.name, table.natural_case):
+             self.strings[table] = self._quote_identifier(table.name)
+         else:
+-            self.strings[table] = table.name # TODO: case folding ?
++            self.strings[table] = table.name
+         if table.schema:
+-            if table.quote_schema or self._requires_quotes(table.quote_schema):
++            if table.quote_schema or self._requires_quotes(table.quote_schema, table.natural_case_schema):
+                 self.strings[(table, 'schema')] = self._quote_identifier(table.schema)
+             else: 
+-                self.strings[(table, 'schema')] = table.schema # TODO: case folding ?
++                self.strings[(table, 'schema')] = table.schema
+             
+     def visit_column(self, column):
+         if column in self.__visited:
+             return
+-        if column.quote or self._requires_quotes(column.name):
++        if column.quote or self._requires_quotes(column.name, column.natural_case):
+             self.strings[column] = self._quote_identifier(column.name)
+         else:
+-            self.strings[column] = column.name # TODO: case folding ?
++            self.strings[column] = column.name
+     
+     def __start_visit(self, obj):
+         if obj in self.__visited:
+Index: lib/sqlalchemy/databases/postgres.py
+===================================================================
+--- lib/sqlalchemy/databases/postgres.py	(revision 1809)
++++ lib/sqlalchemy/databases/postgres.py	(working copy)
+@@ -15,6 +15,8 @@
+ import sqlalchemy.types as sqltypes
+ import sqlalchemy.exceptions as exceptions
+ import information_schema as ischema
++from sqlalchemy import * 
++import re
+ 
+ try:
+     import mx.DateTime.DateTime as mxDateTime
+@@ -151,8 +153,11 @@
+     'float' : PGFloat,
+     'real' : PGFloat,
+     'double precision' : PGFloat,
++    'timestamp' : PG2DateTime,
+     'timestamp with time zone' : PG2DateTime,
+     'timestamp without time zone' : PG2DateTime,
++    'time with time zone' : PG2Time,
++    'time without time zone' : PG2Time,
+     'date' : PG2Date,
+     'time': PG2Time,
+     'bytea' : PGBinary,
+@@ -214,6 +219,7 @@
+         except:
+             self.version = 1
+         ansisql.ANSIDialect.__init__(self, **params)
++        self.use_information_schema = params.pop('use_information_schema', False)
+         # produce consistent paramstyle even if psycopg2 module not present
+         if self.module is None:
+             self.paramstyle = 'pyformat'
+@@ -293,8 +299,156 @@
+         else:
+             ischema_names = pg1_ischema_names
+ 
+-        ischema.reflecttable(connection, table, ischema_names)
++        if self.use_information_schema:
++            ischema.reflecttable(connection, table, ischema_names)
++        else:
++            preparer = self.preparer()
++            if table.schema is not None:
++                current_schema = table.schema
++            else:
++                current_schema = connection.default_schema_name()
++    
++            ## information schema in pg suffers from too many permissions' restrictions
++            ## let us find out at the pg way what is needed...
++    
++            SQL_COLS = """
++                SELECT a.attname,
++                  pg_catalog.format_type(a.atttypid, a.atttypmod),
++                  (SELECT substring(d.adsrc for 128) FROM pg_catalog.pg_attrdef d
++                   WHERE d.adrelid = a.attrelid AND d.adnum = a.attnum AND a.atthasdef)
++                  AS DEFAULT,
++                  a.attnotnull, a.attnum
++                FROM pg_catalog.pg_attribute a
++                WHERE a.attrelid = (
++                    SELECT c.oid
++                    FROM pg_catalog.pg_class c
++                         LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
++                    WHERE (n.nspname = :schema OR pg_catalog.pg_table_is_visible(c.oid))
++                          AND c.relname = :table_name AND (c.relkind = 'r' OR c.relkind = 'v')
++                ) AND a.attnum > 0 AND NOT a.attisdropped
++                ORDER BY a.attnum
++            """
++    
++            s = text(SQL_COLS )
++            c = connection.execute(s, table_name=table.name, schema=current_schema)
++            found_table = False
++            while True:
++                row = c.fetchone()
++                if row is None:
++                    break
++                found_table = True
++                name = row['attname']
++                natural_case = preparer._is_natural_case(name)
++                ## strip (30) from character varying(30)
++                attype = re.search('([^\(]+)', row['format_type']).group(1)
++    
++                nullable = row['attnotnull'] == False
++                try:
++                    charlen = re.search('\(([\d,]+)\)',row['format_type']).group(1)
++                except:
++                    charlen = None
++    
++                numericprec = None
++                numericscale = None
++                default = row['default']
++                if attype == 'numeric':
++                    numericprec, numericscale = charlen.split(',')
++                    charlen = None
++                if attype == 'double precision':
++                    numericprec, numericscale = (53, None)
++                    charlen = None
++                if attype == 'integer':
++                    numericprec, numericscale = (32, 0)
++                    charlen = None
++    
++                args = []
++                for a in (charlen, numericprec, numericscale):
++                    if a is not None:
++                        args.append(int(a))
++    
++                coltype = ischema_names[attype]
++                coltype = coltype(*args)
++                colargs= []
++                if default is not None:
++                    colargs.append(PassiveDefault(sql.text(default)))
++                table.append_item(schema.Column(name, coltype, nullable=nullable, natural_case=natural_case, *colargs))
++    
++    
++            if not found_table:
++                raise exceptions.NoSuchTableError(table.name)
++    
++            # Primary keys
++            PK_SQL = """
++              SELECT attname FROM pg_attribute 
++              WHERE attrelid = (
++                 SELECT indexrelid FROM  pg_index i, pg_class c, pg_namespace n
++                 WHERE n.nspname = :schema AND c.relname = :table_name 
++                 AND c.oid = i.indrelid AND n.oid = c.relnamespace
++                 AND i.indisprimary = 't' ) ;
++            """ 
++            t = text(PK_SQL)
++            c = connection.execute(t, table_name=table.name, schema=current_schema)
++            while True:
++                row = c.fetchone()
++                if row is None:
++                    break
++                pk = row[0]
++                table.c[pk]._set_primary_key()
++    
++            # Foreign keys
++            FK_SQL = """
++              SELECT conname, pg_catalog.pg_get_constraintdef(oid, true) as condef 
++              FROM  pg_catalog.pg_constraint r 
++              WHERE r.conrelid = (
++                  SELECT c.oid FROM pg_catalog.pg_class c 
++                               LEFT JOIN pg_catalog.pg_namespace n
++                               ON n.oid = c.relnamespace 
++                  WHERE c.relname = :table_name 
++                    AND pg_catalog.pg_table_is_visible(c.oid)) 
++                    AND r.contype = 'f' ORDER BY 1
++    
++            """
++            
++            t = text(FK_SQL)
++            c = connection.execute(t, table_name=table.name)
++            while True:
++                row = c.fetchone()
++                if row is None:
++                    break
+ 
++                identifier = '(?:[a-z_][a-z0-9_$]+|"(?:[^"]|"")+")'
++                identifier_group = '%s(?:, %s)*' % (identifier, identifier)
++                identifiers = '(%s)(?:, (%s))*' % (identifier, identifier)
++                f = re.compile(identifiers)
++                # FOREIGN KEY (mail_user_id,"Mail_User_ID2") REFERENCES "mYschema".euro_user(user_id,"User_ID2")
++                foreign_key_pattern = 'FOREIGN KEY \((%s)\) REFERENCES (?:(%s)\.)?(%s)\((%s)\)' % (identifier_group, identifier, identifier, identifier_group)
++                p = re.compile(foreign_key_pattern)
++                
++                m = p.search(row['condef'])
++                (constrained_columns, referred_schema, referred_table, referred_columns) = m.groups() 
++                
++                constrained_columns = [preparer._unquote_identifier(x) for x in f.search(constrained_columns).groups() if x]
++                if referred_schema:
++                    referred_schema = preparer._unquote_identifier(referred_schema)
++                referred_table = preparer._unquote_identifier(referred_table)
++                referred_columns = [preparer._unquote_identifier(x) for x in f.search(referred_columns).groups() if x]
++                
++                natural_case = preparer._is_natural_case(referred_table)
++                
++                refspec = []
++                if referred_schema is not None:
++                    natural_case_schema = preparer._is_natural_case(referred_schema)
++                    schema.Table(referred_table, table.metadata, autoload=True, schema=referred_schema, 
++                                autoload_with=connection, natural_case=natural_case, natural_case_schema = natural_case_schema)
++                    for column in referred_columns:
++                        refspec.append(".".join([referred_schema, referred_table, column]))
++                else:
++                    schema.Table(referred_table, table.metadata, autoload=True, autoload_with=connection, natural_case=natural_case)
++                    for column in referred_columns:
++                        refspec.append(".".join([referred_table, column]))
++                
++                table.append_item(ForeignKeyConstraint(constrained_columns, refspec, row['conname']))
++
+ class PGCompiler(ansisql.ANSICompiler):
+         
+     def visit_insert_column(self, column, parameters):
+@@ -390,7 +544,25 @@
+             return None
+ 
+ class PGIdentifierPreparer(ansisql.ANSIIdentifierPreparer):
++    def __init__(self):
++        super(PGIdentifierPreparer, self).__init__()
++        self.reserved_words = ['all', 'analyse', 'analyze', 'and', 'any', 'array', 'as', 'asc', 'asymmetric', 'authorization', 'between', 'binary', 'both', 'case', 'cast', 'check', 'collate', 'column', 'constraint', 'create', 'cross', 'current_date', 'current_role', 'current_time', 'current_timestamp', 'current_user', 'default', 'deferrable', 'desc', 'distinct', 'do', 'else', 'end', 'except', 'false', 'for', 'foreign', 'freeze', 'from', 'full', 'grant', 'group', 'having', 'ilike', 'in', 'initially', 'inner', 'intersect', 'into', 'is', 'isnull', 'join', 'leading', 'left', 'like', 'limit', 'localtime', 'localtimestamp', 'natural', 'new', 'not', 'notnull', 'null', 'off', 'offset', 'old', 'on', 'only', 'or', 'order', 'outer', 'overlaps', 'placing', 'primary', 'references', 'right', 'select', 'session_user', 'similar', 'some', 'symmetric', 'table', 'then', 'to', 'trailing', 'true', 'union', 'unique', 'user', 'using', 'verbose', 'when', 'where']
++        self.legal_characters = string.ascii_lowercase + string.digits + '_$'
++        self.illegal_initial_characters = string.digits + '$'
+     def _fold_identifier_case(self, value):
+         return value.lower()
+-
++    def _requires_quotes(self, value, natural_case):
++        if natural_case:
++            value = self._fold_identifier_case(str(value))
++        retval = bool(len([x for x in str(value) if x not in self.legal_characters]))
++        if not retval and (value[0] in self.illegal_initial_characters or value in self.reserved_words):
++            retval = True
++        return retval
++    def _unquote_identifier(self, value):
++        if value[0] == self.initial_quote:
++            value = value[1:-1].replace('""','"')
++        return value
++    def _is_natural_case(self, value):
++        return self._fold_identifier_case(value) == value
++    
+ dialect = PGDialect
+Index: lib/sqlalchemy/schema.py
+===================================================================
+--- lib/sqlalchemy/schema.py	(revision 1809)
++++ lib/sqlalchemy/schema.py	(working copy)
+@@ -144,10 +144,16 @@
+         reflection.
+         
+         quote=False : indicates that the Table identifier must be properly escaped and quoted before being sent 
+-        to the database.
++        to the database. This flag overrides all other quoting behavior.
+         
+         quote_schema=False : indicates that the Namespace identifier must be properly escaped and quoted before being sent 
+-        to the database.
++        to the database. This flag overrides all other quoting behavior.
++        
++        natural_case=True : indicates that the identifier should be interpreted by the database in the natural case for identifiers.
++        Mixed case is not sufficient to cause this identifier to be quoted; it must contain an illegal character.
++        
++        natural_case_schema=True : indicates that the identifier should be interpreted by the database in the natural case for identifiers.
++        Mixed case is not sufficient to cause this identifier to be quoted; it must contain an illegal character.
+         """
+         super(Table, self).__init__(name)
+         self._metadata = metadata
+@@ -163,6 +169,8 @@
+         self.owner = kwargs.pop('owner', None)
+         self.quote = kwargs.pop('quote', False)
+         self.quote_schema = kwargs.pop('quote_schema', False)
++        self.natural_case = kwargs.pop('natural_case', True)
++        self.natural_case_schema = kwargs.pop('natural_case_schema', True)
+         self.kwargs = kwargs
+ 
+     def _set_primary_key(self, pk):
+@@ -332,6 +340,9 @@
+ 
+         quote=False : indicates that the Column identifier must be properly escaped and quoted before being sent 
+         to the database.
++
++        natural_case=True : indicates that the identifier should be interpreted by the database in the natural case for identifiers.
++        Mixed case is not sufficient to cause this identifier to be quoted; it must contain an illegal character.
+         """
+         name = str(name) # in case of incoming unicode
+         super(Column, self).__init__(name, None, type)
+@@ -344,6 +355,7 @@
+         self.index = kwargs.pop('index', None)
+         self.unique = kwargs.pop('unique', None)
+         self.quote = kwargs.pop('quote', False)
++        self.natural_case = kwargs.pop('natural_case', True)
+         self.onupdate = kwargs.pop('onupdate', None)
+         if self.index is not None and self.unique is not None:
+             raise exceptions.ArgumentError("Column may not define both index and unique")
