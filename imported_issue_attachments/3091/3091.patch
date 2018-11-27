@@ -1,0 +1,124 @@
+diff --git a/lib/sqlalchemy/connectors/pyodbc.py b/lib/sqlalchemy/connectors/pyodbc.py
+index 284de28..3ee787f 100644
+--- a/lib/sqlalchemy/connectors/pyodbc.py
++++ b/lib/sqlalchemy/connectors/pyodbc.py
+@@ -141,6 +141,7 @@ class PyODBCConnector(Connector):
+         # run other initialization which asks for user name, etc.
+         super(PyODBCConnector, self).initialize(connection)
+ 
++
+     def _dbapi_version(self):
+         if not self.dbapi:
+             return ()
+diff --git a/lib/sqlalchemy/dialects/mssql/base.py b/lib/sqlalchemy/dialects/mssql/base.py
+index 59cbb80..0cf6963 100644
+--- a/lib/sqlalchemy/dialects/mssql/base.py
++++ b/lib/sqlalchemy/dialects/mssql/base.py
+@@ -623,6 +623,12 @@ class MSExecutionContext(default.DefaultExecutionContext):
+     _result_proxy = None
+     _lastrowid = None
+ 
++    def _opt_encode(self, statement):
++        if not self.dialect.supports_unicode_statements:
++            return self.dialect._encoder(statement)[0]
++        else:
++            return statement
++
+     def pre_exec(self):
+         """Activate IDENTITY_INSERT if needed."""
+ 
+@@ -644,8 +650,8 @@ class MSExecutionContext(default.DefaultExecutionContext):
+ 
+             if self._enable_identity_insert:
+                 self.root_connection._cursor_execute(self.cursor,
+-                    "SET IDENTITY_INSERT %s ON" %
+-                    self.dialect.identifier_preparer.format_table(tbl),
++                    self._opt_encode("SET IDENTITY_INSERT %s ON" %
++                    self.dialect.identifier_preparer.format_table(tbl)),
+                     (), self)
+ 
+     def post_exec(self):
+@@ -669,9 +675,9 @@ class MSExecutionContext(default.DefaultExecutionContext):
+ 
+         if self._enable_identity_insert:
+             conn._cursor_execute(self.cursor,
+-                        "SET IDENTITY_INSERT %s OFF" %
++                        self._opt_encode("SET IDENTITY_INSERT %s OFF" %
+                             self.dialect.identifier_preparer.
+-                                format_table(self.compiled.statement.table),
++                                format_table(self.compiled.statement.table)),
+                         (), self)
+ 
+     def get_lastrowid(self):
+@@ -681,9 +687,9 @@ class MSExecutionContext(default.DefaultExecutionContext):
+         if self._enable_identity_insert:
+             try:
+                 self.cursor.execute(
+-                        "SET IDENTITY_INSERT %s OFF" %
++                        self._opt_encode("SET IDENTITY_INSERT %s OFF" %
+                             self.dialect.identifier_preparer.\
+-                            format_table(self.compiled.statement.table)
++                            format_table(self.compiled.statement.table))
+                         )
+             except:
+                 pass
+diff --git a/lib/sqlalchemy/dialects/mssql/pyodbc.py b/lib/sqlalchemy/dialects/mssql/pyodbc.py
+index 8c43eb8..737d0a5 100644
+--- a/lib/sqlalchemy/dialects/mssql/pyodbc.py
++++ b/lib/sqlalchemy/dialects/mssql/pyodbc.py
+@@ -249,8 +249,9 @@ class MSDialect_pyodbc(PyODBCConnector, MSDialect):
+     )
+ 
+     def __init__(self, description_encoding=None, **params):
++        if 'description_encoding' in params:
++            self.description_encoding = params.pop('description_encoding')
+         super(MSDialect_pyodbc, self).__init__(**params)
+-        self.description_encoding = description_encoding
+         self.use_scope_identity = self.use_scope_identity and \
+                         self.dbapi and \
+                         hasattr(self.dbapi.Cursor, 'nextset')
+diff --git a/lib/sqlalchemy/engine/default.py b/lib/sqlalchemy/engine/default.py
+index 0fd4110..170f99c 100644
+--- a/lib/sqlalchemy/engine/default.py
++++ b/lib/sqlalchemy/engine/default.py
+@@ -213,7 +213,6 @@ class DefaultDialect(interfaces.Dialect):
+         self._decoder = processors.to_unicode_processor_factory(self.encoding)
+ 
+ 
+-
+     @util.memoized_property
+     def _type_memos(self):
+         return weakref.WeakKeyDictionary()
+diff --git a/test/sql/test_unicode.py b/test/sql/test_unicode.py
+index 99de16f..fc5205a 100644
+--- a/test/sql/test_unicode.py
++++ b/test/sql/test_unicode.py
+@@ -79,6 +79,28 @@ class UnicodeSchemaTest(fixtures.TestBase):
+         assert t2.select().execute().fetchall() == [(1, 1)]
+         assert t3.select().execute().fetchall() == [(1, 5, 1, 1)]
+ 
++    def test_col_targeting(self):
++        t1.insert().execute({u('méil'): 1, ue('\u6e2c\u8a66'): 5})
++        t2.insert().execute({u('a'): 1, u('b'): 1})
++        t3.insert().execute({ue('\u6e2c\u8a66_id'): 1,
++                             ue('unitable1_\u6e2c\u8a66'): 5,
++                             u('Unitéble2_b'): 1,
++                             ue('\u6e2c\u8a66_self'): 1})
++
++        row = t1.select().execute().first()
++        eq_(row[t1.c[u('méil')]], 1)
++        eq_(row[t1.c[ue('\u6e2c\u8a66')]], 5)
++
++        row = t2.select().execute().first()
++        eq_(row[t2.c[u('a')]], 1)
++        eq_(row[t2.c[u('b')]], 1)
++
++        row = t3.select().execute().first()
++        eq_(row[t3.c[ue('\u6e2c\u8a66_id')]], 1)
++        eq_(row[t3.c[ue('unitable1_\u6e2c\u8a66')]], 5)
++        eq_(row[t3.c[u('Unitéble2_b')]], 1)
++        eq_(row[t3.c[ue('\u6e2c\u8a66_self')]], 1)
++
+     def test_reflect(self):
+         t1.insert().execute({u('méil'): 2, ue('\u6e2c\u8a66'): 7})
+         t2.insert().execute({u('a'): 2, u('b'): 2})
