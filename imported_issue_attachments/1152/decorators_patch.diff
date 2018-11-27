@@ -1,0 +1,870 @@
+Index: test/orm/mapper.py
+===================================================================
+--- test/orm/mapper.py	(revision 5050)
++++ test/orm/mapper.py	(working copy)
+@@ -101,7 +101,7 @@
+     def test_bad_constructor(self):
+         """If the construction of a mapped class fails, the instance does not get placed in the session"""
+         class Foo(object):
+-            def __init__(self, one, two, _sa_session=None):
++            def __init__(self, one, two, **kwargs):
+                 pass
+ 
+         mapper(Foo, users, extension=sa.orm.scoped_session(
+@@ -156,18 +156,9 @@
+ 
+         mapper(Foo, users)
+         mapper(Bar, addresses)
+-        try:
+-            Foo(x=5)
+-            assert False
+-        except TypeError:
+-            assert True
++        self.assertRaises(TypeError, Foo, x=5)
++        self.assertRaises(TypeError, Bar, x=5)
+ 
+-        try:
+-            Bar(x=5)
+-            assert False
+-        except TypeError:
+-            assert True
+-
+     @testing.resolve_artifact_names
+     def test_props(self):
+         m = mapper(User, users, properties = {
+Index: test/base/utils.py
+===================================================================
+--- test/base/utils.py	(revision 5050)
++++ test/base/utils.py	(working copy)
+@@ -649,146 +649,6 @@
+         eq_(wim.by_id, {})
+         eq_(wim._weakrefs, {})
+ 
+-
+-class TestFormatArgspec(TestBase):
+-    def test_specs(self):
+-        def test(fn, wanted, grouped=None):
+-            if grouped is None:
+-                parsed = util.format_argspec_plus(fn)
+-            else:
+-                parsed = util.format_argspec_plus(fn, grouped=grouped)
+-            eq_(parsed, wanted)
+-
+-        test(lambda: None,
+-           {'args': '()', 'self_arg': None,
+-            'apply_kw': '()', 'apply_pos': '()' })
+-
+-        test(lambda: None,
+-           {'args': '', 'self_arg': None,
+-            'apply_kw': '', 'apply_pos': '' },
+-           grouped=False)
+-
+-        test(lambda self: None,
+-           {'args': '(self)', 'self_arg': 'self',
+-            'apply_kw': '(self)', 'apply_pos': '(self)' })
+-
+-        test(lambda self: None,
+-           {'args': 'self', 'self_arg': 'self',
+-            'apply_kw': 'self', 'apply_pos': 'self' },
+-           grouped=False)
+-
+-        test(lambda *a: None,
+-           {'args': '(*a)', 'self_arg': 'a[0]',
+-            'apply_kw': '(*a)', 'apply_pos': '(*a)' })
+-
+-        test(lambda **kw: None,
+-           {'args': '(**kw)', 'self_arg': None,
+-            'apply_kw': '(**kw)', 'apply_pos': '(**kw)' })
+-
+-        test(lambda *a, **kw: None,
+-           {'args': '(*a, **kw)', 'self_arg': 'a[0]',
+-            'apply_kw': '(*a, **kw)', 'apply_pos': '(*a, **kw)' })
+-
+-        test(lambda a, *b: None,
+-           {'args': '(a, *b)', 'self_arg': 'a',
+-            'apply_kw': '(a, *b)', 'apply_pos': '(a, *b)' })
+-
+-        test(lambda a, **b: None,
+-           {'args': '(a, **b)', 'self_arg': 'a',
+-            'apply_kw': '(a, **b)', 'apply_pos': '(a, **b)' })
+-
+-        test(lambda a, *b, **c: None,
+-           {'args': '(a, *b, **c)', 'self_arg': 'a',
+-            'apply_kw': '(a, *b, **c)', 'apply_pos': '(a, *b, **c)' })
+-
+-        test(lambda a, b=1, **c: None,
+-           {'args': '(a, b=1, **c)', 'self_arg': 'a',
+-            'apply_kw': '(a, b=b, **c)', 'apply_pos': '(a, b, **c)' })
+-
+-        test(lambda a=1, b=2: None,
+-           {'args': '(a=1, b=2)', 'self_arg': 'a',
+-            'apply_kw': '(a=a, b=b)', 'apply_pos': '(a, b)' })
+-
+-        test(lambda a=1, b=2: None,
+-           {'args': 'a=1, b=2', 'self_arg': 'a',
+-            'apply_kw': 'a=a, b=b', 'apply_pos': 'a, b' },
+-           grouped=False)
+-
+-    def test_init_grouped(self):
+-        object_spec = {
+-            'args': '(self)', 'self_arg': 'self',
+-            'apply_pos': '(self)', 'apply_kw': '(self)'}
+-        wrapper_spec = {
+-            'args': '(self, *args, **kwargs)', 'self_arg': 'self',
+-            'apply_pos': '(self, *args, **kwargs)',
+-            'apply_kw': '(self, *args, **kwargs)'}
+-        custom_spec = {
+-            'args': '(slef, a=123)', 'self_arg': 'slef', # yes, slef
+-            'apply_pos': '(slef, a)', 'apply_kw': '(slef, a=a)'}
+-
+-        self._test_init(None, object_spec, wrapper_spec, custom_spec)
+-        self._test_init(True, object_spec, wrapper_spec, custom_spec)
+-
+-    def test_init_bare(self):
+-        object_spec = {
+-            'args': 'self', 'self_arg': 'self',
+-            'apply_pos': 'self', 'apply_kw': 'self'}
+-        wrapper_spec = {
+-            'args': 'self, *args, **kwargs', 'self_arg': 'self',
+-            'apply_pos': 'self, *args, **kwargs',
+-            'apply_kw': 'self, *args, **kwargs'}
+-        custom_spec = {
+-            'args': 'slef, a=123', 'self_arg': 'slef', # yes, slef
+-            'apply_pos': 'slef, a', 'apply_kw': 'slef, a=a'}
+-
+-        self._test_init(False, object_spec, wrapper_spec, custom_spec)
+-
+-    def _test_init(self, grouped, object_spec, wrapper_spec, custom_spec):
+-        def test(fn, wanted):
+-            if grouped is None:
+-                parsed = util.format_argspec_init(fn)
+-            else:
+-                parsed = util.format_argspec_init(fn, grouped=grouped)
+-            eq_(parsed, wanted)
+-
+-        class O(object): pass
+-
+-        test(O.__init__, object_spec)
+-
+-        class O(object):
+-            def __init__(self):
+-                pass
+-
+-        test(O.__init__, object_spec)
+-
+-        class O(object):
+-            def __init__(slef, a=123):
+-                pass
+-
+-        test(O.__init__, custom_spec)
+-
+-        class O(list): pass
+-
+-        test(O.__init__, wrapper_spec)
+-
+-        class O(list):
+-            def __init__(self, *args, **kwargs):
+-                pass
+-
+-        test(O.__init__, wrapper_spec)
+-
+-        class O(list):
+-            def __init__(self):
+-                pass
+-
+-        test(O.__init__, object_spec)
+-
+-        class O(list):
+-            def __init__(slef, a=123):
+-                pass
+-
+-        test(O.__init__, custom_spec)
+-
+ class AsInterfaceTest(TestBase):
+ 
+     class Something(object):
+Index: lib/sqlalchemy/orm/properties.py
+===================================================================
+--- lib/sqlalchemy/orm/properties.py	(revision 5051)
++++ lib/sqlalchemy/orm/properties.py	(working copy)
+@@ -82,9 +82,9 @@
+         return value
+ 
+     class ColumnComparator(PropComparator):
++        @util.memoize
+         def __clause_element__(self):
+             return self.prop.columns[0]._annotate({"parententity": self.mapper})
+-        __clause_element__ = util.cache_decorator(__clause_element__)
+ 
+         def operate(self, op, *other, **kwargs):
+             return op(self.__clause_element__(), *other, **kwargs)
+Index: lib/sqlalchemy/orm/query.py
+===================================================================
+--- lib/sqlalchemy/orm/query.py	(revision 5050)
++++ lib/sqlalchemy/orm/query.py	(working copy)
+@@ -20,7 +20,7 @@
+ 
+ from itertools import chain
+ from operator import itemgetter
+-
++from decorator import decorator
+ from sqlalchemy import sql, util, log, schema
+ from sqlalchemy import exc as sa_exc
+ from sqlalchemy.orm import exc as orm_exc
+@@ -43,6 +43,8 @@
+ 
+ def _generative(*assertions):
+     """Mark a method as generative."""
++    
++    @decorator
+     def generate(fn, *args, **kw):
+         self = args[0]._clone()
+         fn_name = fn.func_name
+@@ -50,7 +52,7 @@
+             assertion(self, fn_name)
+         fn(self, *args[1:], **kw)
+         return self
+-    return util.decorator(generate)
++    return generate
+ 
+ class Query(object):
+     """Encapsulates the object-fetching operations provided by Mappers."""
+Index: lib/sqlalchemy/orm/dependency.py
+===================================================================
+--- lib/sqlalchemy/orm/dependency.py	(revision 5050)
++++ lib/sqlalchemy/orm/dependency.py	(working copy)
+@@ -488,14 +488,14 @@
+         return sync.source_changes(uowcommit, state, self.parent, self.prop.synchronize_pairs)
+ 
+ class MapperStub(object):
+-    """Pose as a Mapper representing the association table in a
+-    many-to-many join, when performing a ``flush()``.
++    """Represent a many-to-many dependency within a flush
++    context.
++    
++    The UOWTransaction corresponds dependencies to mappers.  
++    MapperStub takes the place of the "association table"
++    so that a depedendency can be corresponded to it.
+ 
+-    The ``Task`` objects in the objectstore module treat it just like
+-    any other ``Mapper``, but in fact it only serves as a dependency
+-    placeholder for the many-to-many update task.
+     """
+-
+     __metaclass__ = util.ArgSingleton
+ 
+     def __init__(self, parent, mapper, key):
+Index: lib/sqlalchemy/orm/mapper.py
+===================================================================
+--- lib/sqlalchemy/orm/mapper.py	(revision 5051)
++++ lib/sqlalchemy/orm/mapper.py	(working copy)
+@@ -283,14 +283,14 @@
+         return from_obj
+ 
+     @property
+-    @util.cache_decorator
++    @util.memoize
+     def _with_polymorphic_mappers(self):
+         if not self.with_polymorphic:
+             return [self]
+         return self.__mappers_from_spec(*self.with_polymorphic)
+ 
+     @property
+-    @util.cache_decorator
++    @util.memoize
+     def _with_polymorphic_selectable(self):
+         if not self.with_polymorphic:
+             return self.mapped_table
+@@ -466,7 +466,7 @@
+                 self.version_id_col = self.inherits.version_id_col
+ 
+             for mapper in self.iterate_to_root():
+-                util.reset_cached(mapper, '_equivalent_columns')
++                util.reset_memoized(mapper, '_equivalent_columns')
+ 
+             if self.order_by is False and not self.concrete and self.inherits.order_by is not False:
+                 self.order_by = self.inherits.order_by
+@@ -560,7 +560,7 @@
+             self.__log("Identified primary key columns: " + str(primary_key))
+ 
+     @property
+-    @util.cache_decorator
++    @util.memoize
+     def _get_clause(self):
+         """create a "get clause" based on the primary key.  this is used
+         by query.get() and many-to-one lazyloads to load this item
+@@ -571,7 +571,7 @@
+         return sql.and_(*[k==v for (k, v) in params]), dict(params)
+ 
+     @property
+-    @util.cache_decorator
++    @util.memoize
+     def _equivalent_columns(self):
+         """Create a map of all *equivalent* columns, based on
+         the determination of column pairs that are equated to
+Index: lib/sqlalchemy/orm/attributes.py
+===================================================================
+--- lib/sqlalchemy/orm/attributes.py	(revision 5052)
++++ lib/sqlalchemy/orm/attributes.py	(working copy)
+@@ -23,6 +23,7 @@
+ from sqlalchemy.util import EMPTY_SET
+ from sqlalchemy.orm import interfaces, collections, exc
+ import sqlalchemy.exceptions as sa_exc
++from decorator import decorator
+ 
+ # lazy imports
+ _entity_info = None
+@@ -197,7 +198,9 @@
+ class AttributeImpl(object):
+     """internal implementation for instrumented attributes."""
+ 
+-    def __init__(self, class_, key, callable_, class_manager, trackparent=False, extension=None, compare_function=None, active_history=False, **kwargs):
++    def __init__(self, class_, key, callable_, 
++            class_manager, trackparent=False, extension=None, 
++            compare_function=None, active_history=False, **kwargs):
+         """Construct an AttributeImpl.
+ 
+         \class_
+@@ -462,7 +465,9 @@
+     accepts_scalar_loader = False
+     uses_objects = True
+ 
+-    def __init__(self, class_, key, callable_, class_manager, trackparent=False, extension=None, copy_function=None, compare_function=None, **kwargs):
++    def __init__(self, class_, key, callable_, class_manager, 
++                    trackparent=False, extension=None, copy_function=None, 
++                    compare_function=None, **kwargs):
+         super(ScalarObjectAttributeImpl, self).__init__(class_, key,
+           callable_, class_manager, trackparent=trackparent, extension=extension,
+           compare_function=compare_function, **kwargs)
+@@ -537,7 +542,9 @@
+     accepts_scalar_loader = False
+     uses_objects = True
+ 
+-    def __init__(self, class_, key, callable_, class_manager, typecallable=None, trackparent=False, extension=None, copy_function=None, compare_function=None, **kwargs):
++    def __init__(self, class_, key, callable_, 
++            class_manager, typecallable=None, trackparent=False, 
++            extension=None, copy_function=None, compare_function=None, **kwargs):
+         super(CollectionAttributeImpl, self).__init__(class_,
+           key, callable_, class_manager, trackparent=trackparent,
+           extension=extension, compare_function=compare_function, **kwargs)
+@@ -1422,7 +1429,9 @@
+     manager.instantiable = False
+     manager.unregister()
+ 
+-def register_attribute(class_, key, uselist, useobject, callable_=None, proxy_property=None, mutable_scalars=False, impl_class=None, **kwargs):
++def register_attribute(class_, key, uselist, useobject, 
++                        callable_=None, proxy_property=None, 
++                        mutable_scalars=False, impl_class=None, **kwargs):
+     manager = manager_of_class(class_)
+     if manager.is_instrumented(key):
+         return
+@@ -1641,29 +1650,22 @@
+     original__init__ = class_.__init__
+     assert original__init__
+ 
+-    # Go through some effort here and don't change the user's __init__
+-    # calling signature.
+-    # FIXME: need to juggle local names to avoid constructor argument
+-    # clashes.
+-    func_body = """\
+-def __init__(%(apply_pos)s):
+-    new_state = class_manager._new_state_if_none(%(self_arg)s)
+-    if new_state:
+-        return new_state.initialize_instance(%(apply_kw)s)
++    if original__init__ is object.__init__:
++        # decorator doesn't support decoration of object.__init__
++        def init(self):
++            new_state = class_manager._new_state_if_none(self)
++            if new_state:
++                return new_state.initialize_instance(self)
++            else:
++                return original__init__(self)
++        return init
+     else:
+-        return original__init__(%(apply_kw)s)
+-"""
+-    func_vars = util.format_argspec_init(original__init__, grouped=False)
+-    func_text = func_body % func_vars
+-    #TODO: log debug #print func_text
+-
+-    func = getattr(original__init__, 'im_func', original__init__)
+-    func_defaults = getattr(func, 'func_defaults', None)
+-
+-    env = locals().copy()
+-    exec func_text in env
+-    __init__ = env['__init__']
+-    __init__.__doc__ = original__init__.__doc__
+-    if func_defaults:
+-        __init__.func_defaults = func_defaults
+-    return __init__
++        def init(fn, *args, **kw):
++            self = args[0]
++            new_state = class_manager._new_state_if_none(self)
++            if new_state:
++                return new_state.initialize_instance(*args, **kw)
++            else:
++                return fn(*args, **kw)
++        return decorator(init)(original__init__)
++        
+\ No newline at end of file
+Index: lib/sqlalchemy/util.py
+===================================================================
+--- lib/sqlalchemy/util.py	(revision 5050)
++++ lib/sqlalchemy/util.py	(working copy)
+@@ -5,6 +5,7 @@
+ # the MIT License: http://www.opensource.org/licenses/mit-license.php
+ 
+ import inspect, itertools, new, operator, sets, sys, warnings, weakref
++from decorator import decorator
+ import __builtin__
+ types = __import__('types')
+ 
+@@ -37,7 +38,6 @@
+         collections.defaultdict.
+ 
+         """
+-
+         def __init__(self, creator):
+             self.creator = creator
+         def __missing__(self, key):
+@@ -94,7 +94,6 @@
+             return 'defaultdict(%s, %s)' % (self.default_factory,
+                                             dict.__repr__(self))
+ 
+-
+ def to_list(x, default=None):
+     if x is None:
+         return default
+@@ -103,6 +102,14 @@
+     else:
+         return x
+ 
++def to_set(x):
++    if x is None:
++        return set()
++    if not isinstance(x, set):
++        return set(to_list(x))
++    else:
++        return x
++
+ try:
+     from functools import update_wrapper
+ except ImportError:
+@@ -121,13 +128,6 @@
+         spec = inspect.getargspec(fn)
+         assert spec[1], 'Decorated function does not accept *args'
+ 
+-        meta = format_argspec_plus(spec)
+-        meta['name'] = fn.func_name
+-        meta['varg'] = spec[1]
+-        scratch = list(spec)
+-        scratch[1] = '(%s[0])' % scratch[1]
+-        meta['unpacked_pos'] = format_argspec_plus(scratch)['apply_pos']
+-
+         def _deprecate():
+             if list_deprecation:
+                 if list_deprecation == 'pending':
+@@ -143,74 +143,18 @@
+                             inspect.formatargspec(*spec),
+                             spec[1], spec[1]))
+                     warnings.warn(msg, warning_type, stacklevel=3)
+-
+-        code = "\n".join((
+-            "def %(name)s%(args)s:",
+-            "    if len(%(varg)s) == 1 and isinstance(%(varg)s[0], list):",
+-            "        _deprecate()",
+-            "        return fn%(unpacked_pos)s",
+-            "    else:",
+-            "        return fn%(apply_pos)s")) % meta
+-
+-        env = locals().copy()
+-        exec code in env
+-        decorated = env[fn.func_name]
+-        decorated.func_defaults = fn.func_defaults
+-        update_wrapper(decorated, fn)
+-        decorated.generated_src = code
+-        return decorated
++        
++        def go(fn, *args, **kw):
++            if isinstance(args[-1], list):
++                _deprecate()
++                return fn(*(list(args[0:-1]) + args[-1]), **kw)
++            else:
++                return fn(*args, **kw)
++        
++        return decorator(go)(fn)
+     return decorate
+ 
+-def unique_symbols(used, *bases):
+-    used = set(used)
+-    for base in bases:
+-        pool = itertools.chain((base,),
+-                               itertools.imap(lambda i: base + str(i),
+-                                              xrange(1000)))
+-        for sym in pool:
+-            if sym not in used:
+-                used.add(sym)
+-                yield sym
+-                break
+-        else:
+-            raise NameError("exhausted namespace for symbol base %s" % base)
+ 
+-def decorator(target):
+-    """A signature-matching decorator factory."""
+-
+-    def decorate(fn):
+-        spec = inspect.getargspec(fn)
+-        names = tuple(spec[0]) + spec[1:3] + (fn.func_name,)
+-        targ_name, fn_name = unique_symbols(names, 'target', 'fn')
+-
+-        metadata = dict(target=targ_name, fn=fn_name)
+-        metadata.update(format_argspec_plus(spec, grouped=False))
+-
+-        code = 'lambda %(args)s: %(target)s(%(fn)s, %(apply_kw)s)' % (
+-                metadata)
+-        decorated = eval(code, {targ_name:target, fn_name:fn})
+-        decorated.func_defaults = getattr(fn, 'im_func', fn).func_defaults
+-        return update_wrapper(decorated, fn)
+-    return update_wrapper(decorate, target)
+-
+-def to_set(x):
+-    if x is None:
+-        return set()
+-    if not isinstance(x, set):
+-        return set(to_list(x))
+-    else:
+-        return x
+-
+-def to_ascii(x):
+-    """Convert Unicode or a string with unknown encoding into ASCII."""
+-
+-    if isinstance(x, str):
+-        return x.encode('string_escape')
+-    elif isinstance(x, unicode):
+-        return x.encode('unicode_escape')
+-    else:
+-        raise TypeError
+-
+ if sys.version_info >= (2, 5):
+     def decode_slice(slc):
+         """decode a slice object as sent to __getitem__.
+@@ -231,8 +175,8 @@
+ def flatten_iterator(x):
+     """Given an iterator of which further sub-elements may also be
+     iterators, flatten the sub-elements into a single iterator.
++    
+     """
+-
+     for elem in x:
+         if hasattr(elem, '__iter__'):
+             for y in flatten_iterator(elem):
+@@ -291,95 +235,6 @@
+     """Return the full set of legal kwargs for the given `func`."""
+     return inspect.getargspec(func)[0]
+ 
+-def format_argspec_plus(fn, grouped=True):
+-    """Returns a dictionary of formatted, introspected function arguments.
+-
+-    A enhanced variant of inspect.formatargspec to support code generation.
+-
+-    fn
+-       An inspectable callable or tuple of inspect getargspec() results.
+-    grouped
+-      Defaults to True; include (parens, around, argument) lists
+-
+-    Returns:
+-
+-    args
+-      Full inspect.formatargspec for fn
+-    self_arg
+-      The name of the first positional argument, varargs[0], or None
+-      if the function defines no positional arguments.
+-    apply_pos
+-      args, re-written in calling rather than receiving syntax.  Arguments are
+-      passed positionally.
+-    apply_kw
+-      Like apply_pos, except keyword-ish args are passed as keywords.
+-
+-    Example::
+-
+-      >>> format_argspec_plus(lambda self, a, b, c=3, **d: 123)
+-      {'args': '(self, a, b, c=3, **d)',
+-       'self_arg': 'self',
+-       'apply_kw': '(self, a, b, c=c, **d)',
+-       'apply_pos': '(self, a, b, c, **d)'}
+-
+-    """
+-    spec = callable(fn) and inspect.getargspec(fn) or fn
+-    args = inspect.formatargspec(*spec)
+-    if spec[0]:
+-        self_arg = spec[0][0]
+-    elif spec[1]:
+-        self_arg = '%s[0]' % spec[1]
+-    else:
+-        self_arg = None
+-    apply_pos = inspect.formatargspec(spec[0], spec[1], spec[2])
+-    defaulted_vals = spec[3] is not None and spec[0][0-len(spec[3]):] or ()
+-    apply_kw = inspect.formatargspec(spec[0], spec[1], spec[2], defaulted_vals,
+-                                     formatvalue=lambda x: '=' + x)
+-    if grouped:
+-        return dict(args=args, self_arg=self_arg,
+-                    apply_pos=apply_pos, apply_kw=apply_kw)
+-    else:
+-        return dict(args=args[1:-1], self_arg=self_arg,
+-                    apply_pos=apply_pos[1:-1], apply_kw=apply_kw[1:-1])
+-
+-def format_argspec_init(method, grouped=True):
+-    """format_argspec_plus with considerations for typical __init__ methods
+-
+-    Wraps format_argspec_plus with error handling strategies for typical
+-    __init__ cases::
+-
+-      object.__init__ -> (self)
+-      other unreflectable (usually C) -> (self, *args, **kwargs)
+-
+-    """
+-    try:
+-        return format_argspec_plus(method, grouped=grouped)
+-    except TypeError:
+-        self_arg = 'self'
+-        if method is object.__init__:
+-            args = grouped and '(self)' or 'self'
+-        else:
+-            args = (grouped and '(self, *args, **kwargs)'
+-                            or 'self, *args, **kwargs')
+-        return dict(self_arg='self', args=args, apply_pos=args, apply_kw=args)
+-
+-def getargspec_init(method):
+-    """inspect.getargspec with considerations for typical __init__ methods
+-
+-    Wraps inspect.getargspec with error handling for typical __init__ cases::
+-
+-      object.__init__ -> (self)
+-      other unreflectable (usually C) -> (self, *args, **kwargs)
+-
+-    """
+-    try:
+-        return inspect.getargspec(method)
+-    except TypeError:
+-        if method is object.__init__:
+-            return (['self'], None, None, None)
+-        else:
+-            return (['self'], 'args', 'kwargs', None)
+-
+ def unbound_method_to_callable(func_or_cls):
+     """Adjust the incoming callable such that a 'self' argument is not required."""
+ 
+@@ -450,8 +305,8 @@
+     """If 'key' is present in dict 'kw', coerce its value to type 'type_' if
+     necessary.  If 'flexi_bool' is True, the string '0' is considered false
+     when coercing to boolean.
+-    """
+ 
++    """
+     if key in kw and type(kw[key]) is not type_ and kw[key] is not None:
+         if type_ is bool and flexi_bool:
+             kw[key] = asbool(kw[key])
+@@ -462,8 +317,8 @@
+     """Given an instance or class, guess if it is or is acting as one of
+     the basic collection types: list, set and dict.  If the __emulates__
+     property is present, return that preferentially.
++    
+     """
+-
+     if hasattr(specimen, '__emulates__'):
+         # canonicalize set vs sets.Set to a standard: the builtin set
+         if (specimen.__emulates__ is not None and
+@@ -582,43 +437,6 @@
+             pass
+         setattr(into_cls, method, env[method])
+ 
+-class SimpleProperty(object):
+-    """A *default* property accessor."""
+-
+-    def __init__(self, key):
+-        self.key = key
+-
+-    def __set__(self, obj, value):
+-        setattr(obj, self.key, value)
+-
+-    def __delete__(self, obj):
+-        delattr(obj, self.key)
+-
+-    def __get__(self, obj, owner):
+-        if obj is None:
+-            return self
+-        else:
+-            return getattr(obj, self.key)
+-
+-
+-class NotImplProperty(object):
+-    """a property that raises ``NotImplementedError``."""
+-
+-    def __init__(self, doc):
+-        self.__doc__ = doc
+-
+-    def __set__(self, obj, value):
+-        raise NotImplementedError()
+-
+-    def __delete__(self, obj):
+-        raise NotImplementedError()
+-
+-    def __get__(self, obj, owner):
+-        if obj is None:
+-            return self
+-        else:
+-            raise NotImplementedError()
+-
+ class OrderedProperties(object):
+     """An object that maintains the order in which attributes are set upon it.
+ 
+@@ -1086,12 +904,12 @@
+ 
+ 
+ class UniqueAppender(object):
+-    """Only adds items to a collection once.
++    """Appends items to a collection ensuring uniqueness.
+ 
+     Additional appends() of the same object are ignored.  Membership is
+     determined by identity (``is a``) not equality (``==``).
+-    """
+ 
++    """
+     def __init__(self, data, via=None):
+         self.data = data
+         self._unique = IdentitySet()
+@@ -1329,37 +1147,23 @@
+     raise TypeError("dictionary does not contain required keys %s" %
+                     ', '.join(required - found))
+ 
+-def function_named(fn, name):
+-    """Return a function with a given __name__.
++@decorator
++def memoize(fn, self):
++    """apply caching to the return value of a function."""
+ 
+-    Will assign to __name__ and return the original function if possible on
+-    the Python implementation, otherwise a new function will be constructed.
++    name = '_cached_' + fn.__name__
+ 
+-    """
+     try:
+-        fn.__name__ = name
+-    except TypeError:
+-        fn = new.function(fn.func_code, fn.func_globals, name,
+-                          fn.func_defaults, fn.func_closure)
+-    return fn
++        return getattr(self, name)
++    except AttributeError:
++        value = fn(self)
++        setattr(self, name, value)
++        return value
+ 
+-def cache_decorator(func):
+-    """apply caching to the return value of a function."""
+-
+-    name = '_cached_' + func.__name__
+-
+-    def do_with_cache(self, *args, **kwargs):
+-        try:
+-            return getattr(self, name)
+-        except AttributeError:
+-            value = func(self, *args, **kwargs)
+-            setattr(self, name, value)
+-            return value
+-    return do_with_cache
+-
+-def reset_cached(instance, name):
++def reset_memoized(inst, name):
++    name = '_cached_' + name
+     try:
+-        delattr(instance, '_cached_' + name)
++        delattr(inst, '_cached_' + name)
+     except AttributeError:
+         pass
+ 
+@@ -1437,18 +1241,13 @@
+             del self.by_id[key]
+         except (KeyError, AttributeError):  # pragma: no cover
+             pass                            # pragma: no cover
+-    if sys.version_info < (2, 4):           # pragma: no cover
+-        def _ref(self, object):
+-            oid = id(object)
+-            return weakref.ref(object, lambda wr: self._cleanup(wr, oid))
+-    else:
+-        class _keyed_weakref(weakref.ref):
+-            def __init__(self, object, callback):
+-                weakref.ref.__init__(self, object, callback)
+-                self.key = id(object)
++    class _keyed_weakref(weakref.ref):
++        def __init__(self, object, callback):
++            weakref.ref.__init__(self, object, callback)
++            self.key = id(object)
+ 
+-        def _ref(self, object):
+-            return self._keyed_weakref(object, self._cleanup)
++    def _ref(self, object):
++        return self._keyed_weakref(object, self._cleanup)
+ 
+ 
+ def warn(msg):
+Index: lib/sqlalchemy/engine/base.py
+===================================================================
+--- lib/sqlalchemy/engine/base.py	(revision 5050)
++++ lib/sqlalchemy/engine/base.py	(working copy)
+@@ -15,6 +15,7 @@
+ import inspect, StringIO
+ from sqlalchemy import exc, schema, util, types, log
+ from sqlalchemy.sql import expression
++from decorator import decorator
+ 
+ class Dialect(object):
+     """Define the behavior of a specific database and DB-API combination.
+@@ -1902,18 +1903,13 @@
+     connection.  The memo will be stored in ``connection.info[key]``.
+ 
+     """
+-    def decorate(fn):
+-        spec = inspect.getargspec(fn)
+-        assert len(spec[0]) == 2
+-        assert spec[0][1] == 'connection'
+-        assert spec[1:3] == (None, None)
+ 
+-        def decorated(self, connection):
+-            try:
+-                return connection.info[key]
+-            except KeyError:
+-                connection.info[key] = val = fn(self, connection)
+-                return val
+-
+-        return util.function_named(decorated, fn.__name__)
+-    return decorate
++    @decorator
++    def decorated(fn, self, connection):
++        try:
++            return connection.info[key]
++        except KeyError:
++            connection.info[key] = val = fn(self, connection)
++            return val
++    
++    return decorated
+Index: setup.py
+===================================================================
+--- setup.py	(revision 5050)
++++ setup.py	(working copy)
+@@ -49,7 +49,6 @@
+         f.writelines(out)
+         f.close()
+ 
+-
+ setup(name = "SQLAlchemy",
+       cmdclass={'build_py': build_py, 'sdist': sdist},
+       version = VERSION,
+@@ -58,6 +57,7 @@
+       author_email = "mike_mp@zzzcomputing.com",
+       url = "http://www.sqlalchemy.org",
+       packages = find_packages('lib'),
++      install_requires=["decorator>=2.2.0"],
+       package_dir = {'':'lib'},
+       entry_points = { 
+         'sqlalchemy.databases': [
