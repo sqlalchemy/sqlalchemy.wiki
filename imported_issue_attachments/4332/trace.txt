@@ -1,0 +1,63 @@
+➜  hybrid pipenv shell
+Creating a virtualenv for this project...
+Pipfile: /home/steets/src/tmp/hybrid/Pipfile
+Using /usr/bin/python3.6m (3.6.5) to create virtualenv...
+⠋Running virtualenv with interpreter /usr/bin/python3.6m
+Using base prefix '/usr'
+New python executable in /home/steets/.local/share/virtualenvs/hybrid-DEb0sMKs/bin/python3.6m
+Also creating executable in /home/steets/.local/share/virtualenvs/hybrid-DEb0sMKs/bin/python
+Installing setuptools, pip, wheel...done.
+Setting project for hybrid-DEb0sMKs to /home/steets/src/tmp/hybrid
+
+Virtualenv location: /home/steets/.local/share/virtualenvs/hybrid-DEb0sMKs
+Launching subshell in virtual environment…
+ . /home/steets/.local/share/virtualenvs/hybrid-DEb0sMKs/bin/activate
+➜  hybrid  . /home/steets/.local/share/virtualenvs/hybrid-DEb0sMKs/bin/activate
+(hybrid-DEb0sMKs) ➜  hybrid pipenv install
+Pipfile.lock (ab6b43) out of date, updating to (565726)...
+Locking [dev-packages] dependencies...
+Locking [packages] dependencies...
+Updated Pipfile.lock (565726)!
+Installing dependencies from Pipfile.lock (565726)...
+  🐍   ▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉ 8/8 — 00:00:06
+(hybrid-DEb0sMKs) ➜  hybrid python test.py
+/home/steets/.local/share/virtualenvs/hybrid-DEb0sMKs/lib/python3.6/site-packages/flask_sqlalchemy/__init__.py:794: FSADeprecationWarning: SQLALCHEMY_TRACK_MODIFICATIONS adds significant overhead and will be disabled by default in the future.  Set it to True or False to suppress this warning.
+  'SQLALCHEMY_TRACK_MODIFICATIONS adds significant overhead and '
+Traceback (most recent call last):
+  File "test.py", line 33, in <module>
+    user = User(password='test')
+  File "<string>", line 4, in __init__
+  File "/home/steets/.local/share/virtualenvs/hybrid-DEb0sMKs/lib/python3.6/site-packages/sqlalchemy/orm/state.py", line 417, in _initialize_instance
+    manager.dispatch.init_failure(self, args, kwargs)
+  File "/home/steets/.local/share/virtualenvs/hybrid-DEb0sMKs/lib/python3.6/site-packages/sqlalchemy/util/langhelpers.py", line 66, in __exit__
+    compat.reraise(exc_type, exc_value, exc_tb)
+  File "/home/steets/.local/share/virtualenvs/hybrid-DEb0sMKs/lib/python3.6/site-packages/sqlalchemy/util/compat.py", line 249, in reraise
+    raise value
+  File "/home/steets/.local/share/virtualenvs/hybrid-DEb0sMKs/lib/python3.6/site-packages/sqlalchemy/orm/state.py", line 414, in _initialize_instance
+    return manager.original_init(*mixed[1:], **kwargs)
+  File "/home/steets/.local/share/virtualenvs/hybrid-DEb0sMKs/lib/python3.6/site-packages/sqlalchemy/ext/declarative/base.py", line 737, in _declarative_constructor
+    setattr(self, k, kwargs[k])
+  File "/home/steets/.local/share/virtualenvs/hybrid-DEb0sMKs/lib/python3.6/site-packages/sqlalchemy/ext/hybrid.py", line 873, in __set__
+    raise AttributeError("can't set attribute")
+AttributeError: can't set attribute
+(hybrid-DEb0sMKs) ➜  hybrid pipenv install 'sqlalchemy<1.2'
+Installing sqlalchemy<1.2...
+Collecting sqlalchemy<1.2
+Installing collected packages: sqlalchemy
+  Found existing installation: SQLAlchemy 1.2.11
+    Uninstalling SQLAlchemy-1.2.11:
+      Successfully uninstalled SQLAlchemy-1.2.11
+Successfully installed sqlalchemy-1.1.18
+
+Adding sqlalchemy<1.2 to Pipfile's [packages]...
+Pipfile.lock (565726) out of date, updating to (21f8d4)...
+Locking [dev-packages] dependencies...
+Locking [packages] dependencies...
+Updated Pipfile.lock (21f8d4)!
+Installing dependencies from Pipfile.lock (21f8d4)...
+  🐍   ▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉ 8/8 — 00:00:02
+(hybrid-DEb0sMKs) ➜  hybrid python test.py
+/home/steets/.local/share/virtualenvs/hybrid-DEb0sMKs/lib/python3.6/site-packages/flask_sqlalchemy/__init__.py:794: FSADeprecationWarning: SQLALCHEMY_TRACK_MODIFICATIONS adds significant overhead and will be disabled by default in the future.  Set it to True or False to suppress this warning.
+  'SQLALCHEMY_TRACK_MODIFICATIONS adds significant overhead and '
+<User (transient 139749382559560)>
+(hybrid-DEb0sMKs) ➜  hybrid
