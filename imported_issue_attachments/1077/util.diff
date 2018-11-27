@@ -1,0 +1,13 @@
+Index: sqlalchemy/util.py
+===================================================================
+--- sqlalchemy/util.py	(revision 4840)
++++ sqlalchemy/util.py	(working copy)
+@@ -273,7 +273,7 @@
+     """
+ 
+     for elem in x:
+-        if hasattr(elem, '__iter__'):
++        if not isinstance(elem, (str, unicode)) and hasattr(elem, '__iter__'):
+             for y in flatten_iterator(elem):
+                 yield y
+         else:
