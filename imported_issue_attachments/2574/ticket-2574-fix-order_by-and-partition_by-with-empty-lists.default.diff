@@ -1,0 +1,74 @@
+diff -r 3d221829d71a lib/sqlalchemy/sql/compiler.py
+--- a/lib/sqlalchemy/sql/compiler.py	Wed Sep 26 10:35:55 2012 -0400
++++ b/lib/sqlalchemy/sql/compiler.py	Wed Sep 26 15:52:56 2012 +0000
+@@ -532,13 +532,19 @@
+     def visit_over(self, over, **kwargs):
+         x = "%s OVER (" % over.func._compiler_dispatch(self, **kwargs)
+         if over.partition_by is not None:
+-            x += "PARTITION BY %s" % \
+-                over.partition_by._compiler_dispatch(self, **kwargs)
+-            if over.order_by is not None:
+-                x += " "
++            partition_by_sql = over.partition_by._compiler_dispatch(
++                self, **kwargs)
++            if partition_by_sql:
++                x += "PARTITION BY %s" % partition_by_sql
++        else:
++            partition_by_sql = None
+         if over.order_by is not None:
+-            x += "ORDER BY %s" % \
+-                over.order_by._compiler_dispatch(self, **kwargs)
++            order_by_sql = over.order_by._compiler_dispatch(self, **kwargs)
++            if order_by_sql:
++                if partition_by_sql:
++                    x += " "
++                x += "ORDER BY %s" % order_by_sql
++                
+         x += ")"
+         return x
+ 
+diff -r 3d221829d71a test/sql/test_compiler.py
+--- a/test/sql/test_compiler.py	Wed Sep 26 10:35:55 2012 -0400
++++ b/test/sql/test_compiler.py	Wed Sep 26 15:52:56 2012 +0000
+@@ -2257,6 +2257,10 @@
+ 
+     def test_over(self):
+         self.assert_compile(
++            func.row_number().over(),
++            "row_number() OVER ()"
++        )
++        self.assert_compile(
+             func.row_number().over(
+                 order_by=[table1.c.name, table1.c.description]
+             ),
+@@ -2296,6 +2300,30 @@
+         )
+ 
+         self.assert_compile(
++            func.row_number().over(
++                partition_by=[],
++                order_by=[table1.c.name, table1.c.description]
++            ),
++            "row_number() OVER (ORDER BY mytable.name, mytable.description)"
++        )
++
++        self.assert_compile(
++            func.row_number().over(
++                partition_by=[table1.c.name, table1.c.description],
++                order_by=[]
++            ),
++            "row_number() OVER (PARTITION BY mytable.name, "
++            "mytable.description)"
++        )
++
++        self.assert_compile(
++            func.row_number().over(
++                partition_by=[],
++                order_by=[]
++            ),
++            "row_number() OVER ()"
++        )
++        self.assert_compile(
+             select([func.row_number().over(
+                 order_by=table1.c.description
+             ).label('foo')]),
