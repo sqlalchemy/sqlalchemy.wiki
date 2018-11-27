@@ -1,0 +1,49 @@
+diff --git a/lib/sqlalchemy/orm/attributes.py b/lib/sqlalchemy/orm/attributes.py
+index bf7dab4..e55f271 100644
+--- a/lib/sqlalchemy/orm/attributes.py
++++ b/lib/sqlalchemy/orm/attributes.py
+@@ -1208,7 +1208,7 @@ class History(History):
+ 
+         return not bool(
+                         (self.added or self.deleted)
+-                        or self.unchanged and self.unchanged != [None]
++                        or self.unchanged
+                     )
+ 
+     def sum(self):
+diff --git a/lib/sqlalchemy/orm/dependency.py b/lib/sqlalchemy/orm/dependency.py
+index 34a2af3..a858f37 100644
+--- a/lib/sqlalchemy/orm/dependency.py
++++ b/lib/sqlalchemy/orm/dependency.py
+@@ -741,10 +741,12 @@ class ManyToOneDP(DependencyProcessor):
+                                     self.key,
+                                     attributes.PASSIVE_NO_INITIALIZE)
+             if history:
+-                for child in history.added:
+-                    self._synchronize(state, child, None, False,
+-                                            uowcommit, "add")
+-
++                if history.added:
++                    for child in history.added:
++                        self._synchronize(state, child, None, False,
++                                                uowcommit, "add")
++                elif history.unchanged == [None]:
++                    self._synchronize(state, None, None, True, uowcommit)
+                 if self.post_update:
+                     self._post_update(state, uowcommit, history.sum())
+ 
+diff --git a/lib/sqlalchemy/orm/sync.py b/lib/sqlalchemy/orm/sync.py
+index cf735fc..d78f0db 100644
+--- a/lib/sqlalchemy/orm/sync.py
++++ b/lib/sqlalchemy/orm/sync.py
+@@ -46,7 +46,9 @@ def populate(source, source_mapper, dest, dest_mapper,
+ 
+ def clear(dest, dest_mapper, synchronize_pairs):
+     for l, r in synchronize_pairs:
+-        if r.primary_key:
++        if r.primary_key and \
++            dest_mapper._get_state_attr_by_column(
++                                        dest, dest.dict, r) is not None:
+             raise AssertionError(
+                 "Dependency rule tried to blank-out primary key "
+                 "column '%s' on instance '%s'" %
