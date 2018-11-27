@@ -1,0 +1,11 @@
+--- sqlalchemy/orm/properties.py	2009-06-20 11:30:25.000000000 -0700
++++ sqlalchemy/orm/properties.py.new	2009-06-20 11:50:10.000000000 -0700
+@@ -887,7 +887,7 @@
+             else:
+                 remote = None
+ 
+-            if not remote or self._foreign_keys.intersection(remote):
++            if not remote or len(self._foreign_keys.union(remote)) == len(self._foreign_keys):
+                 self.direction = ONETOMANY
+             else:
+                 self.direction = MANYTOONE
