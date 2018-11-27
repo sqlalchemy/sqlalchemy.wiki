@@ -1,0 +1,70 @@
+Index: test/orm/dynamic.py
+===================================================================
+--- test/orm/dynamic.py	(revision 5852)
++++ test/orm/dynamic.py	(working copy)
+@@ -156,6 +156,26 @@
+     run_inserts = None
+ 
+     @testing.resolve_artifact_names
++    def test_append_event(self):
++        mapper(User, users, properties={
++            'addresses':dynamic_loader(mapper(Address, addresses))
++        })
++        sess = create_session()
++        u1 = User(name='jack')
++        a1 = Address(email_address='wtf')
++        sess.add_all([u1, a1])
++        sess.flush()
++        
++        u1 = sess.query(User).get(u1.id)
++        u1.addresses.append(a1)
++        sess.flush()
++
++        assert testing.db.execute("select * from addresses where user_id is not null").fetchall() == [
++            (1, u1.id, 'wtf')
++        ]
++        
++        
++    @testing.resolve_artifact_names
+     def test_basic(self):
+         mapper(User, users, properties={
+             'addresses':dynamic_loader(mapper(Address, addresses))
+Index: lib/sqlalchemy/orm/dynamic.py
+===================================================================
+--- lib/sqlalchemy/orm/dynamic.py	(revision 5852)
++++ lib/sqlalchemy/orm/dynamic.py	(working copy)
+@@ -19,8 +19,8 @@
+     )
+ from sqlalchemy.orm.query import Query
+ from sqlalchemy.orm.util import _state_has_identity, has_identity
++from sqlalchemy.orm import attributes
+ 
+-
+ class DynaLoader(strategies.AbstractRelationLoader):
+     def init_class_attribute(self, mapper):
+         self.is_class_level = True
+@@ -70,10 +70,10 @@
+         collection_history = self._modified_event(state)
+         collection_history.added_items.append(value)
+ 
++        for ext in self.extensions:
++            ext.append(state, value, initiator or self)
+         if self.trackparent and value is not None:
+             self.sethasparent(attributes.instance_state(value), True)
+-        for ext in self.extensions:
+-            ext.append(state, value, initiator or self)
+ 
+     def fire_remove_event(self, state, value, initiator):
+         collection_history = self._modified_event(state)
+@@ -86,8 +86,9 @@
+             ext.remove(state, value, initiator or self)
+ 
+     def _modified_event(self, state):
+-        state.modified = True
+-        if self.key not in state.committed_state:
++        state.modified_event(self, True, attributes.NEVER_SET, passive=attributes.PASSIVE_NO_INITIALIZE)
++
++        if state.committed_state[self.key] is attributes.NEVER_SET:
+             state.committed_state[self.key] = CollectionHistory(self, state)
+ 
+         # this is a hack to allow the _base.ComparableEntity fixture
