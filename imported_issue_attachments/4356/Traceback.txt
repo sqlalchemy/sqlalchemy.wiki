@@ -1,0 +1,29 @@
+>>> import sqlalchemy as sa
+>>> conn = sa.create_engine('mssql+pymssql://sa:password@db').connect()
+---------------------------------------------------------------------------
+TypeError                                 Traceback (most recent call last)
+<ipython-input-2-744378317a0b> in <module>
+----> 1 conn = sa.create_engine('mssql+pymssql://sa:password@db').connect()
+
+f:\portableapps\python\lib\site-packages\sqlalchemy\engine\__init__.py in create_engine(*args, **kwargs)
+    423     strategy = kwargs.pop('strategy', default_strategy)
+    424     strategy = strategies.strategies[strategy]
+--> 425     return strategy.create(*args, **kwargs)
+    426
+    427
+
+f:\portableapps\python\lib\site-packages\sqlalchemy\engine\strategies.py in create(self, name_or_url, **kwargs)
+    133                 plugin.handle_pool_kwargs(poolclass, pool_args)
+    134
+--> 135             pool = poolclass(creator, **pool_args)
+    136         else:
+    137             if isinstance(pool, poollib._DBProxy):
+
+f:\portableapps\python\lib\site-packages\sqlalchemy\pool\impl.py in __init__(self, creator, pool_size, max_overflow, timeout, use_lifo, **kw)
+     86         """
+     87         Pool.__init__(self, creator, **kw)
+---> 88         self._pool = sqla_queue.Queue(pool_size, use_lifo=use_lifo)
+     89         self._overflow = 0 - pool_size
+     90         self._max_overflow = max_overflow
+
+TypeError: __init__() got an unexpected keyword argument 'use_lifo'
