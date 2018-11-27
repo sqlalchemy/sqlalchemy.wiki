@@ -1,0 +1,134 @@
+ERROR: An unexpected error occurred while tokenizing input
+The following traceback may be corrupted or invalid
+The error message is: ('EOF in multi-line statement', (18, 0))
+
+---------------------------------------------------------------------------
+TypeError                                 Traceback (most recent call last)
+
+C:\Dokumente und Einstellungen\janpeer\<ipython console> in <module>()
+
+C:\Python26\lib\site-packages\sqlalchemy\schema.pyc in create_all(self, bind, ta
+bles, checkfirst)
+   1784         for listener in self.ddl_listeners['before-create']:
+   1785             listener('before-create', self, bind)
+-> 1786         bind.create(self, checkfirst=checkfirst, tables=tables)
+   1787         for listener in self.ddl_listeners['after-create']:
+   1788             listener('after-create', self, bind)
+
+C:\Python26\lib\site-packages\sqlalchemy\engine\base.pyc in create(self, entity,
+ connection, **kwargs)
+   1127         """Create a table or index within this engine's database connect
+ion given a schema.Table object."""
+   1128
+-> 1129         self._run_visitor(self.dialect.schemagenerator, entity, connecti
+on=connection, **kwargs)
+   1130
+   1131     def drop(self, entity, connection=None, **kwargs):
+
+C:\Python26\lib\site-packages\sqlalchemy\engine\base.pyc in _run_visitor(self, v
+isitorcallable, element, connection, **kwargs)
+   1156             conn = connection
+   1157         try:
+-> 1158             visitorcallable(self.dialect, conn, **kwargs).traverse(eleme
+nt)
+   1159         finally:
+   1160             if connection is None:
+
+C:\Python26\lib\site-packages\sqlalchemy\sql\visitors.pyc in traverse(self, obj)
+
+     87         """traverse and visit the given expression structure."""
+     88
+---> 89         return traverse(obj, self.__traverse_options__, self._visitor_di
+ct)
+     90
+     91     @util.memoized_property
+
+C:\Python26\lib\site-packages\sqlalchemy\sql\visitors.pyc in traverse(obj, opts,
+ visitors)
+    198     """traverse and visit the given expression structure using the defau
+lt iterator."""
+    199
+--> 200     return traverse_using(iterate(obj, opts), obj, visitors)
+    201
+    202 def traverse_depthfirst(obj, opts, visitors):
+
+C:\Python26\lib\site-packages\sqlalchemy\sql\visitors.pyc in traverse_using(iter
+ator, obj, visitors)
+    192         meth = visitors.get(target.__visit_name__, None)
+    193         if meth:
+--> 194             meth(target)
+    195     return obj
+    196
+
+C:\Python26\lib\site-packages\sqlalchemy\sql\compiler.pyc in visit_metadata(self
+, metadata)
+    829         collection = [t for t in sql_util.sort_tables(tables) if self._c
+an_create(t)]
+    830         for table in collection:
+--> 831             self.traverse_single(table)
+    832         if self.dialect.supports_alter:
+    833             for alterable in self.find_alterables(collection):
+
+C:\Python26\lib\site-packages\sqlalchemy\sql\visitors.pyc in traverse_single(sel
+f, obj)
+     77             meth = getattr(v, "visit_%s" % obj.__visit_name__, None)
+     78             if meth:
+---> 79                 return meth(obj)
+     80
+     81     def iterate(self, obj):
+
+C:\Python26\lib\site-packages\sqlalchemy\sql\compiler.pyc in visit_table(self, t
+able)
+    854             self.append(separator)
+    855             separator = ", \n"
+--> 856             self.append("\t" + self.get_column_specification(column, fir
+st_pk=column.primary_key and not first_pk))
+    857             if column.primary_key:
+    858                 first_pk = True
+
+C:\Python26\lib\site-packages\sqlalchemy\databases\sqlite.pyc in get_column_spec
+ification(self, column, **kwargs)
+    606
+    607     def get_column_specification(self, column, **kwargs):
+--> 608         colspec = self.preparer.format_column(column) + " " + column.typ
+e.dialect_impl(self.dialect).get_col_spec()
+    609         default = self.get_column_default_string(column)
+    610         if default is not None:
+
+C:\Python26\lib\site-packages\sqlalchemy\types.pyc in dialect_impl(self, dialect
+, **kwargs)
+    127         except AttributeError:
+    128             self._impl_dict = weakref.WeakKeyDictionary()   # will be op
+timized in 0.6
+--> 129             return self._impl_dict.setdefault(dialect, dialect.type_desc
+riptor(self))
+    130         except KeyError:
+    131             return self._impl_dict.setdefault(dialect, dialect.type_desc
+riptor(self))
+
+C:\Python26\lib\site-packages\sqlalchemy\databases\sqlite.pyc in type_descriptor
+(self, typeobj)
+    406
+    407     def type_descriptor(self, typeobj):
+--> 408         return sqltypes.adapt_type(typeobj, colspecs)
+    409
+    410     def is_disconnect(self, e):
+
+C:\Python26\lib\site-packages\sqlalchemy\types.pyc in adapt_type(typeobj, colspe
+cs)
+    356     if (issubclass(typeobj.__class__, impltype)):
+    357         return typeobj
+--> 358     return typeobj.adapt(impltype)
+    359
+    360 class NullType(TypeEngine):
+
+C:\Python26\lib\site-packages\sqlalchemy\databases\mssql.pyc in adapt(self, impl
+type)
+    683                         convert_unicode=self.convert_unicode,
+    684                         assert_unicode=self.assert_unicode,
+--> 685                         collation=self.collation)
+    686
+    687     def get_col_spec(self):
+
+TypeError: __init__() got an unexpected keyword argument 'collation'
+
