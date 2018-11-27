@@ -1,0 +1,110 @@
+diff -r 3ef75b251d06 lib/sqlalchemy/dialects/postgresql/base.py
+--- a/lib/sqlalchemy/dialects/postgresql/base.py	Sat Jan 08 17:19:19 2011 -0500
++++ b/lib/sqlalchemy/dialects/postgresql/base.py	Thu Feb 24 11:22:33 2011 +0000
+@@ -164,6 +164,15 @@
+ 
+ class BIT(sqltypes.TypeEngine):
+     __visit_name__ = 'BIT'
++    def __init__(self, length=None, varying=False):
++        if not varying:
++            # BIT without VARYING defaults to length 1
++            self.length = length or 1
++        else:
++            # but BIT VARYING can be unlimited-length, so no default
++            self.length = length
++        self.varying = varying
++
+ PGBit = BIT
+ 
+ class UUID(sqltypes.TypeEngine):
+@@ -397,7 +406,8 @@
+     'inet': INET,
+     'cidr': CIDR,
+     'uuid': UUID,
+-    'bit':BIT,
++    'bit': BIT,
++    'bit varying': BIT,
+     'macaddr': MACADDR,
+     'double precision' : DOUBLE_PRECISION,
+     'timestamp' : TIMESTAMP,
+@@ -639,7 +649,13 @@
+             return "INTERVAL"
+ 
+     def visit_BIT(self, type_):
+-        return "BIT"
++        if type_.varying:
++            compiled = "BIT VARYING"
++            if type_.length is not None:
++                compiled += "(%d)" % type_.length
++        else:
++            compiled = "BIT(%d)" % type_.length
++        return compiled
+ 
+     def visit_UUID(self, type_):
+         return "UUID"
+diff -r 3ef75b251d06 test/dialect/test_postgresql.py
+--- a/test/dialect/test_postgresql.py	Sat Jan 08 17:19:19 2011 -0500
++++ b/test/dialect/test_postgresql.py	Thu Feb 24 11:22:33 2011 +0000
+@@ -1849,7 +1849,7 @@
+         finally:
+             test_table.drop(checkfirst=True)
+ 
+-class SpecialTypesTest(TestBase, ComparesTables):
++class SpecialTypesTest(TestBase, ComparesTables, AssertsCompiledSQL):
+     """test DDL and reflection of PG-specific types """
+ 
+     __only_on__ = 'postgresql'
+@@ -1873,6 +1873,7 @@
+         table = Table('sometable', metadata,
+             Column('id', postgresql.PGUuid, primary_key=True),
+             Column('flag', postgresql.PGBit),
++            Column('bitstring', postgresql.PGBit(4)),
+             Column('addr', postgresql.PGInet),
+             Column('addr2', postgresql.PGMacAddr),
+             Column('addr3', postgresql.PGCidr),
+@@ -1901,6 +1902,40 @@
+         self.assert_tables_equal(table, t, strict_types=True)
+         assert t.c.plain_interval.type.precision is None
+         assert t.c.precision_interval.type.precision == 3
++        assert t.c.bitstring.type.length == 4
++
++    def test_bit_compile(self):
++        pairs = [(postgresql.BIT(), 'BIT(1)'),
++                 (postgresql.BIT(5), 'BIT(5)'),
++                 (postgresql.BIT(varying=True), 'BIT VARYING'),
++                 (postgresql.BIT(5, varying=True), 'BIT VARYING(5)'),
++                ]
++        for type_, expected in pairs:
++            self.assert_compile(type_, expected)
++
++    def test_bit_reflection(self):
++        m1 = MetaData(testing.db)
++        t1 = Table('t1', m1,
++        Column('bit1', postgresql.BIT()),
++        Column('bit5', postgresql.BIT(5)),
++        Column('bitvarying', postgresql.BIT(varying=True)),
++        Column('bitvarying5', postgresql.BIT(5, varying=True)),
++        )
++        t1.create()
++        try:
++            m2 = MetaData(testing.db)
++            t2 = Table('t1', m2, autoload=True)
++            eq_(t2.c.bit1.type.length, 1)
++            eq_(t2.c.bit1.type.varying, False)
++            eq_(t2.c.bit5.type.length, 5)
++            eq_(t2.c.bit5.type.varying, False)
++            eq_(t2.c.bitvarying.type.length, None)
++            eq_(t2.c.bitvarying.type.varying, True)
++            eq_(t2.c.bitvarying5.type.length, 5)
++            eq_(t2.c.bitvarying5.type.varying, True)
++        finally:
++            t1.drop()
++
+ 
+ class UUIDTest(TestBase):
+     """Test the bind/return values of the UUID type."""
+@@ -2094,4 +2129,3 @@
+                 ).scalar(),
+                 exp
+             )
+-
