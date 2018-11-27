@@ -1,0 +1,98 @@
+diff -r aff95843c12f lib/sqlalchemy/pool.py
+--- a/lib/sqlalchemy/pool.py	Tue Mar 22 23:39:05 2011 -0400
++++ b/lib/sqlalchemy/pool.py	Wed Mar 23 12:16:14 2011 +0000
+@@ -16,11 +16,12 @@
+ SQLAlchemy connection pool.
+ """
+ 
+-import weakref, time, threading
++import weakref, time, traceback
+ 
+ from sqlalchemy import exc, log, event, events, interfaces, util
+ from sqlalchemy.util import queue as sqla_queue
+-from sqlalchemy.util import threading, pickle, memoized_property
++from sqlalchemy.util import threading, pickle, memoized_property, \
++    chop_traceback
+ 
+ proxies = {}
+ 
+@@ -826,6 +827,8 @@
+     def __init__(self, *args, **kw):
+         self._conn = None
+         self._checked_out = False
++        self._store_traceback = kw.pop('store_traceback', True)
++        self._checkout_traceback = None
+         Pool.__init__(self, *args, **kw)
+ 
+     def status(self):
+@@ -850,12 +853,19 @@
+ 
+     def _do_get(self):
+         if self._checked_out:
+-            raise AssertionError("connection is already checked out")
++            if self._checkout_traceback:
++                suffix = ' at:\n%s' % ''.join(
++                    chop_traceback(self._checkout_traceback))
++            else:
++                suffix = ''
++            raise AssertionError("connection is already checked out" + suffix)
+ 
+         if not self._conn:
+             self._conn = self._create_connection()
+ 
+         self._checked_out = True
++        if self._store_traceback:
++            self._checkout_traceback = traceback.format_stack()
+         return self._conn
+ 
+ class _DBProxy(object):
+diff -r aff95843c12f lib/sqlalchemy/util/__init__.py
+--- a/lib/sqlalchemy/util/__init__.py	Tue Mar 22 23:39:05 2011 -0400
++++ b/lib/sqlalchemy/util/__init__.py	Wed Mar 23 12:16:14 2011 +0000
+@@ -25,7 +25,7 @@
+     monkeypatch_proxied_specials, asbool, bool_or_str, coerce_kw_type,\
+     duck_type_collection, assert_arg_type, symbol, dictlike_iteritems,\
+     classproperty, set_creation_order, warn_exception, warn, NoneType,\
+-    constructor_copy, methods_equivalent
++    constructor_copy, methods_equivalent, chop_traceback
+ 
+ from deprecations import warn_deprecated, warn_pending_deprecation, \
+     deprecated, pending_deprecation
+diff -r aff95843c12f lib/sqlalchemy/util/langhelpers.py
+--- a/lib/sqlalchemy/util/langhelpers.py	Tue Mar 22 23:39:05 2011 -0400
++++ b/lib/sqlalchemy/util/langhelpers.py	Wed Mar 23 12:16:14 2011 +0000
+@@ -11,6 +11,7 @@
+ import itertools
+ import inspect
+ import operator
++import re
+ import sys
+ import types
+ import warnings
+@@ -757,4 +758,26 @@
+     else:
+         warnings.warn(msg, stacklevel=stacklevel)
+ 
++_SQLA_RE = re.compile(r'sqlalchemy/([a-z_]+/){0,2}[a-z_]+\.py')
++_UNITTEST_RE = re.compile(r'unit(?:2|test2?/)')
++def chop_traceback(tb, exclude_prefix=_UNITTEST_RE, exclude_suffix=_SQLA_RE):
++    """Chop extraneous lines off beginning and end of a traceback.
++
++    :param tb:
++      a list of traceback lines as returned by ``traceback.format_stack()``
++
++    :param exclude_prefix:
++      a regular expression object matching lines to skip at beginning of ``tb``
++
++    :param exclude_suffix:
++      a regular expression object matching lines to skip at end of ``tb``
++    """
++    start = 0
++    end = len(tb) - 1
++    while start <= end and exclude_prefix.search(tb[start]):
++        start += 1
++    while start <= end and exclude_suffix.search(tb[end]):
++        end -= 1
++    return tb[start:end+1]
++
+ NoneType = type(None)
