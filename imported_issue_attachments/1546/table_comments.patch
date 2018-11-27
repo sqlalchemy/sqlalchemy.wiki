@@ -1,0 +1,169 @@
+Index: test/sql/test_constraints.py
+===================================================================
+--- test/sql/test_constraints.py	(revision 6377)
++++ test/sql/test_constraints.py	(working copy)
+@@ -198,6 +198,24 @@
+             dialect=dialect
+         )
+ 
++
++class CommentCompilationTest(TestBase, AssertsCompiledSQL):
++    def test_comments(self):
++        m = MetaData()
++        t = Table('t', m,
++                  Column('a', Integer, comment="a column comment"),
++                  comment = "a table comment"
++        )
++
++        for dialect in ('sqlite', 'postgresql', 'mssql', 'mysql', 'oracle', 'firebird'):
++            e = engines.mock_engine(dialect_name=dialect)
++            m.create_all(e)
++
++            e.assert_sql([
++                'CREATE TABLE t (a INTEGER)', 
++                "COMMENT ON TABLE t IS 'a table comment'",
++                "COMMENT ON COLUMN t.id IS 'a column comment'"
++            ])
+     
+ class ConstraintCompilationTest(TestBase, AssertsCompiledSQL):
+ 
+Index: lib/sqlalchemy/schema.py
+===================================================================
+--- lib/sqlalchemy/schema.py	(revision 6377)
++++ lib/sqlalchemy/schema.py	(working copy)
+@@ -126,6 +126,9 @@
+         instance to be used for the table reflection.  If ``None``, the
+         underlying MetaData's bound connectable will be used.
+ 
++    :param comment: An optional string comment which will be generated within a 
++        CREATE TABLE statement.
++
+     :param implicit_returning: True by default - indicates that 
+         RETURNING can be used by default to fetch newly inserted primary key 
+         values, for backends which support this.  Note that 
+@@ -243,6 +246,10 @@
+ 
+         self._extra_kwargs(**kwargs)
+ 
++        self.comment = kwargs.pop('comment', None)
++        if self.comment:
++            AddTableComment(self).execute_at('after-create', self)
++
+         # load column definitions from the database if 'autoload' is defined
+         # we do it after the table is in the singleton dictionary to support
+         # circular foreign keys
+@@ -519,6 +526,9 @@
+             to generate primary key identifiers (i.e. Firebird, Postgresql, 
+             Oracle).
+ 
++        :param comment: An optional string comment which will be generated within a 
++          CREATE TABLE statement.
++
+         :param default: A scalar, Python callable, or :class:`~sqlalchemy.sql.expression.ClauseElement`
+           representing the *default value* for this column, which will be
+           invoked upon insert if this column is otherwise not specified
+@@ -638,8 +648,15 @@
+         self.onupdate = kwargs.pop('onupdate', None)
+         self.autoincrement = kwargs.pop('autoincrement', True)
+         self.constraints = set()
++        
+         self.foreign_keys = util.OrderedSet()
+         self._table_events = set()
++
++        self.comment = comment
++        if self.comment:
++            def add_comment_event(table):
++                AddColumnComment(self).execute_at('after-create', table)
++            self._on_table_attach(add_comment_event)
+         
+         if self.default is not None:
+             if isinstance(self.default, ColumnDefault):
+@@ -897,7 +914,7 @@
+         self.deferrable = deferrable
+         self.initially = initially
+         self.link_to_name = link_to_name
+-
++        
+     def __repr__(self):
+         return "ForeignKey(%r)" % self._get_colspec()
+ 
+@@ -1026,6 +1043,7 @@
+ 
+         self.parent.foreign_keys.add(self)
+         self.parent._on_table_attach(self._set_table)
++        
+     
+     def _set_table(self, table):
+         if self.constraint is None and isinstance(table, Table):
+@@ -2209,6 +2227,22 @@
+     
+     __visit_name__ = "add_constraint"
+ 
++class AddTableComment(_CreateDropBase):
++    """Represent a comment on a Table."""
++    
++    __visit_name__ = "add_table_comment"
++    
++    def on(self, event, schema_item, bind, **kw):
++        return self.element in set(kw['tables']) and bind.dialect.supports_comments
++
++class AddColumnComment(_CreateDropBase):
++    """Represent a comment on a Column."""
++
++    __visit_name__ = "add_column_comment"
++
++    def on(self, event, schema_item, bind, **kw):
++        return self.element.parent in set(kw['tables']) and bind.dialect.supports_comments
++
+ class DropConstraint(_CreateDropBase):
+     """Represent an ALTER TABLE DROP CONSTRAINT statement."""
+ 
+Index: lib/sqlalchemy/sql/compiler.py
+===================================================================
+--- lib/sqlalchemy/sql/compiler.py	(revision 6377)
++++ lib/sqlalchemy/sql/compiler.py	(working copy)
+@@ -1003,20 +1003,30 @@
+                     self.preparer.quote(self._validate_identifier(index.name, False), index.quote)
+ 
+     def visit_add_constraint(self, create):
+-        preparer = self.preparer
+         return "ALTER TABLE %s ADD %s" % (
+             self.preparer.format_table(create.element.table),
+             self.process(create.element)
+         )
+         
+     def visit_drop_constraint(self, drop):
+-        preparer = self.preparer
+         return "ALTER TABLE %s DROP CONSTRAINT %s%s" % (
+             self.preparer.format_table(drop.element.table),
+             self.preparer.format_constraint(drop.element),
+             drop.cascade and " CASCADE" or ""
+         )
+     
++    def visit_add_table_comment(self, create):
++        return "COMMENT ON TABLE %s IS '%s'" % (
++            self.preparer.format_table(create.element),
++            create.element.comment
++        )
++        
++    def visit_add_column_comment(self, create):
++        return "COMMENT ON COLUMN %s IS '%s'" % (
++            self.preparer.format_column(create.element, use_table=True),
++            create.element.comment
++        )
++        
+     def get_column_specification(self, column, **kwargs):
+         colspec = self.preparer.format_column(column) + " " + \
+                         self.dialect.type_compiler.process(column.type)
+Index: lib/sqlalchemy/engine/default.py
+===================================================================
+--- lib/sqlalchemy/engine/default.py	(revision 6377)
++++ lib/sqlalchemy/engine/default.py	(working copy)
+@@ -30,6 +30,7 @@
+     preparer = compiler.IdentifierPreparer
+     defaultrunner = base.DefaultRunner
+     supports_alter = True
++    supports_comments = True
+ 
+     supports_sequences = False
+     sequences_optional = False
