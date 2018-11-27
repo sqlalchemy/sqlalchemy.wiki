@@ -1,0 +1,73 @@
+# (*: sqlalchemy didn't send this BEGIN [as far as I can tell])
+
+LOG:  statement: SET DATESTYLE TO 'ISO'
+LOG:  statement: SHOW client_encoding
+LOG:  statement: SHOW default_transaction_isolation
+* LOG:  statement: BEGIN; SET TRANSACTION ISOLATION LEVEL READ COMMITTED
+LOG:  statement: select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname=current_schema() and lower(relname)='users'
+LOG:  statement: 
+        DROP TABLE users
+LOG:  statement: END
+* LOG:  statement: BEGIN; SET TRANSACTION ISOLATION LEVEL READ COMMITTED
+LOG:  statement: select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname=current_schema() and lower(relname)='users'
+LOG:  statement: 
+        CREATE TABLE users (
+                name VARCHAR(40) NOT NULL, 
+                PRIMARY KEY (name)
+        )
+
+
+NOTICE:  CREATE TABLE / PRIMARY KEY will create implicit index "users_pkey" for table "users"
+LOG:  statement: END
+
+# in default isolation level
+
+* LOG:  statement: BEGIN; SET TRANSACTION ISOLATION LEVEL READ COMMITTED
+LOG:  statement: SELECT users.name # BEGIN
+        FROM users
+LOG:  statement: SELECT users.name # no BEGIN
+        FROM users
+LOG:  statement: INSERT INTO users (name) VALUES ('steve')
+LOG:  statement: END
+
+# the same behavior shows when using raw cursors
+
+* LOG:  statement: BEGIN; SET TRANSACTION ISOLATION LEVEL READ COMMITTED
+LOG:  statement: SELECT * FROM users # BEGIN
+LOG:  statement: SELECT * FROM users # no BEGIN
+LOG:  statement: ABORT
+
+# in autocommit isolation level
+
+LOG:  statement: SELECT users.name # no BEGIN
+        FROM users
+LOG:  statement: SELECT users.name # no BEGIN
+        FROM users
+
+# still using the same cursor
+# no ABORT is sent on con.rollback()
+
+LOG:  statement: SELECT * FROM users # no BEGIN
+LOG:  statement: SELECT * FROM users # no BEGIN
+
+# now we're in autocommit... no COMMIT is sent but 'dave' is still saved,
+# since no transaction was started
+
+LOG:  statement: INSERT INTO users (name) VALUES ('dave')
+LOG:  statement: INSERT INTO users (name) VALUES (NULL)
+ERROR:  null value in column "name" violates not-null constraint
+LOG:  statement: SELECT users.name 
+        FROM users
+
+# but we can do totally manual transactions
+
+LOG:  statement: BEGIN
+LOG:  statement: INSERT INTO users (name) VALUES ('tom')
+LOG:  statement: INSERT INTO users (name) VALUES(NULL)
+ERROR:  null value in column "name" violates not-null constraint
+LOG:  statement: COMMIT
+LOG:  statement: SELECT users.name 
+        FROM users
+LOG:  SSL SYSCALL error: EOF detected
+LOG:  could not receive data from client: Connection reset by peer
+LOG:  unexpected EOF on client connection

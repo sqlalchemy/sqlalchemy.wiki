@@ -1,0 +1,44 @@
+2007-02-12 21:30:40,573 INFO sqlalchemy.engine.base.Engine.0x..d0 select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname=current_schema() and lower(relname)=%(name)s
+2007-02-12 21:30:40,573 INFO sqlalchemy.engine.base.Engine.0x..d0 {'name': 'users'}
+2007-02-12 21:30:40,581 INFO sqlalchemy.engine.base.Engine.0x..d0 
+DROP TABLE users
+2007-02-12 21:30:40,582 INFO sqlalchemy.engine.base.Engine.0x..d0 None
+2007-02-12 21:30:40,585 INFO sqlalchemy.engine.base.Engine.0x..d0 COMMIT
+2007-02-12 21:30:40,604 INFO sqlalchemy.engine.base.Engine.0x..d0 select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname=current_schema() and lower(relname)=%(name)s
+2007-02-12 21:30:40,604 INFO sqlalchemy.engine.base.Engine.0x..d0 {'name': 'users'}
+2007-02-12 21:30:40,608 INFO sqlalchemy.engine.base.Engine.0x..d0 
+CREATE TABLE users (
+	name VARCHAR(40) NOT NULL, 
+	PRIMARY KEY (name)
+)
+
+
+2007-02-12 21:30:40,609 INFO sqlalchemy.engine.base.Engine.0x..d0 None
+2007-02-12 21:30:40,615 INFO sqlalchemy.engine.base.Engine.0x..d0 COMMIT
+2007-02-12 21:30:40,629 INFO sqlalchemy.engine.base.Engine.0x..d0 SELECT users.name 
+FROM users
+2007-02-12 21:30:40,629 INFO sqlalchemy.engine.base.Engine.0x..d0 {}
+2007-02-12 21:30:40,632 INFO sqlalchemy.engine.base.Engine.0x..d0 SELECT users.name 
+FROM users
+2007-02-12 21:30:40,632 INFO sqlalchemy.engine.base.Engine.0x..d0 {}
+2007-02-12 21:30:40,636 INFO sqlalchemy.engine.base.Engine.0x..d0 BEGIN
+2007-02-12 21:30:40,637 INFO sqlalchemy.engine.base.Engine.0x..d0 INSERT INTO users (name) VALUES (%(name)s)
+2007-02-12 21:30:40,638 INFO sqlalchemy.engine.base.Engine.0x..d0 {'name': 'steve'}
+2007-02-12 21:30:40,640 INFO sqlalchemy.engine.base.Engine.0x..d0 COMMIT
+2007-02-12 21:30:40,644 INFO sqlalchemy.engine.base.Engine.0x..d0 SELECT users.name 
+FROM users
+2007-02-12 21:30:40,644 INFO sqlalchemy.engine.base.Engine.0x..d0 {}
+2007-02-12 21:30:40,646 INFO sqlalchemy.engine.base.Engine.0x..d0 SELECT users.name 
+FROM users
+2007-02-12 21:30:40,647 INFO sqlalchemy.engine.base.Engine.0x..d0 {}
+2007-02-12 21:30:40,650 INFO sqlalchemy.engine.base.Engine.0x..d0 BEGIN
+2007-02-12 21:30:40,652 INFO sqlalchemy.engine.base.Engine.0x..d0 INSERT INTO users (name) VALUES (%(name)s)
+2007-02-12 21:30:40,652 INFO sqlalchemy.engine.base.Engine.0x..d0 {'name': 'dave'}
+2007-02-12 21:30:40,655 INFO sqlalchemy.engine.base.Engine.0x..d0 INSERT INTO users (name) VALUES (%(name)s)
+2007-02-12 21:30:40,655 INFO sqlalchemy.engine.base.Engine.0x..d0 {'name': None}
+2007-02-12 21:30:40,657 INFO sqlalchemy.engine.base.Engine.0x..d0 ROLLBACK
+(IntegrityError) null value in column "name" violates not-null constraint
+ 'INSERT INTO users (name) VALUES (%(name)s)' {'name': None}
+2007-02-12 21:30:40,658 INFO sqlalchemy.engine.base.Engine.0x..d0 SELECT users.name 
+FROM users
+2007-02-12 21:30:40,659 INFO sqlalchemy.engine.base.Engine.0x..d0 {}
