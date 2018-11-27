@@ -1,0 +1,21 @@
+Index: sql.py
+===================================================================
+--- sql.py	(revision 2955)
++++ sql.py	(working copy)
+@@ -2208,9 +2208,13 @@
+     def compare(self, other):
+         """Compare this ``_BinaryExpression`` against the given ``_BinaryExpression``."""
+ 
+-        return (
+-            isinstance(other, _BinaryExpression) and self.operator == other.operator and
+-            self.left.compare(other.left) and self.right.compare(other.right)
++        if not (isinstance(other,_BinaryExpression) and (self.operator == other.operator)):
++            return False
++        if self.operator == '=':
++            return ( self.left.compare(other.left) and self.right.compare(other.right) or self.left.compare(other.right) and self.right.compare(other.left) )
++        else:
++            return (
++            self.left.compare(other.left) and self.right.compare(other.right) 
+         )
+         
+     def self_group(self, against=None):

@@ -1,0 +1,13 @@
+Index: sql.py
+===================================================================
+--- sql.py	(revision 2947)
++++ sql.py	(working copy)
+@@ -2210,7 +2210,7 @@
+ 
+         return (
+             isinstance(other, _BinaryExpression) and self.operator == other.operator and
+-            self.left.compare(other.left) and self.right.compare(other.right)
++            ( self.left.compare(other.left) and self.right.compare(other.right) or self.left.compare(other.right) and self.right.compare(other.left) )
+         )
+         
+     def self_group(self, against=None):
