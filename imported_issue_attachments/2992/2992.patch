@@ -1,0 +1,235 @@
+diff --git a/lib/sqlalchemy/sql/compiler.py b/lib/sqlalchemy/sql/compiler.py
+index b3d63d2..87c82fd 100644
+--- a/lib/sqlalchemy/sql/compiler.py
++++ b/lib/sqlalchemy/sql/compiler.py
+@@ -496,6 +496,21 @@ class SQLCompiler(Compiled):
+     def visit_grouping(self, grouping, asfrom=False, **kwargs):
+         return "(" + grouping.element._compiler_dispatch(self, **kwargs) + ")"
+ 
++    def visit_text_order_by(self, element, **kwargs):
++        selectable = self.stack[-1]['selectable']
++        try:
++            col = selectable._inner_column_dict[element.text]
++        except:
++            # treat it like text()
++            return self.process(
++                elements.text(element.text, _warn_textual=True)
++            )
++            # in an ideal world.  maybe warn for this.
++            #raise exc.CompileError(
++            #    "Can't resolve order_by/group_by label %r" % element.text)
++        else:
++            return self.process(col, **kwargs)
++
+     def visit_label(self, label,
+                     add_to_result_map=None,
+                     within_label_clause=False,
+@@ -601,6 +616,10 @@ class SQLCompiler(Compiled):
+             else:
+                 return self.bindparam_string(name, **kw)
+ 
++        if textclause._warn_textual:
++            util.warn(
++                "Textual expression '%s' should be "
++                "explicitly declared as text()" % textclause.text[0:20])
+         # un-escape any \:params
+         return BIND_PARAMS_ESC.sub(
+             lambda m: m.group(1),
+@@ -763,7 +782,8 @@ class SQLCompiler(Compiled):
+             {
+                 'correlate_froms': entry['correlate_froms'],
+                 'iswrapper': toplevel,
+-                'asfrom_froms': entry['asfrom_froms']
++                'asfrom_froms': entry['asfrom_froms'],
++                'selectable': cs
+             })
+ 
+         keyword = self.compound_keywords.get(cs.keyword)
+@@ -1482,7 +1502,8 @@ class SQLCompiler(Compiled):
+         new_entry = {
+             'asfrom_froms': new_correlate_froms,
+             'iswrapper': iswrapper,
+-            'correlate_froms': all_correlate_froms
++            'correlate_froms': all_correlate_froms,
++            'selectable': select,
+         }
+         self.stack.append(new_entry)
+ 
+@@ -1793,7 +1814,8 @@ class SQLCompiler(Compiled):
+         self.stack.append(
+             {'correlate_froms': set([update_stmt.table]),
+              "iswrapper": False,
+-             "asfrom_froms": set([update_stmt.table])})
++             "asfrom_froms": set([update_stmt.table]),
++             "selectble": update_stmt})
+ 
+         self.isupdate = True
+ 
+@@ -2247,7 +2269,8 @@ class SQLCompiler(Compiled):
+     def visit_delete(self, delete_stmt, **kw):
+         self.stack.append({'correlate_froms': set([delete_stmt.table]),
+                            "iswrapper": False,
+-                           "asfrom_froms": set([delete_stmt.table])})
++                           "asfrom_froms": set([delete_stmt.table]),
++                           "selectable": delete_stmt})
+         self.isdelete = True
+ 
+         text = "DELETE "
+diff --git a/lib/sqlalchemy/sql/elements.py b/lib/sqlalchemy/sql/elements.py
+index 6114460..008c87b 100644
+--- a/lib/sqlalchemy/sql/elements.py
++++ b/lib/sqlalchemy/sql/elements.py
+@@ -1183,7 +1183,7 @@ class TextClause(Executable, ClauseElement):
+     def __init__(
+             self,
+             text,
+-            bind=None):
++            bind=None, _warn_textual=False):
+         self._bind = bind
+         self._bindparams = {}
+ 
+@@ -1194,10 +1194,11 @@ class TextClause(Executable, ClauseElement):
+         # scan the string and search for bind parameter names, add them
+         # to the list of bindparams
+         self.text = self._bind_params_regex.sub(repl, text)
++        self._warn_textual = _warn_textual
+ 
+     @classmethod
+     def _create_text(self, text, bind=None, bindparams=None,
+-                     typemap=None, autocommit=None):
++                     typemap=None, autocommit=None, _warn_textual=False):
+         """Construct a new :class:`.TextClause` clause, representing
+         a textual SQL string directly.
+ 
+@@ -1329,7 +1330,7 @@ class TextClause(Executable, ClauseElement):
+              supersedes the ``typemap`` argument to :func:`.text`.
+ 
+         """
+-        stmt = TextClause(text, bind=bind)
++        stmt = TextClause(text, bind=bind, _warn_textual=_warn_textual)
+         if bindparams:
+             stmt = stmt.bindparams(*bindparams)
+         if typemap:
+@@ -1694,13 +1695,14 @@ class ClauseList(ClauseElement):
+         self.operator = kwargs.pop('operator', operators.comma_op)
+         self.group = kwargs.pop('group', True)
+         self.group_contents = kwargs.pop('group_contents', True)
++        text_converter = kwargs.pop('_literal_as_text', _literal_as_text)
+         if self.group_contents:
+             self.clauses = [
+-                _literal_as_text(clause).self_group(against=self.operator)
++                text_converter(clause).self_group(against=self.operator)
+                 for clause in clauses]
+         else:
+             self.clauses = [
+-                _literal_as_text(clause)
++                text_converter(clause)
+                 for clause in clauses]
+ 
+     def __iter__(self):
+@@ -2271,6 +2273,13 @@ class Extract(ColumnElement):
+         return self.expr._from_objects
+ 
+ 
++class _order_by(ColumnElement):
++    __visit_name__ = 'text_order_by'
++
++    def __init__(self, text):
++        self.text = text
++
++
+ class UnaryExpression(ColumnElement):
+     """Define a 'unary' expression.
+ 
+@@ -2412,7 +2421,7 @@ class UnaryExpression(ColumnElement):
+ 
+         """
+         return UnaryExpression(
+-            _literal_as_text(column), modifier=operators.desc_op)
++            _literal_as_order_by(column), modifier=operators.desc_op)
+ 
+     @classmethod
+     def _create_asc(cls, column):
+@@ -2449,7 +2458,7 @@ class UnaryExpression(ColumnElement):
+ 
+         """
+         return UnaryExpression(
+-            _literal_as_text(column), modifier=operators.asc_op)
++            _literal_as_order_by(column), modifier=operators.asc_op)
+ 
+     @classmethod
+     def _create_distinct(cls, expr):
+@@ -3430,7 +3439,7 @@ def _literal_as_text(element):
+     elif hasattr(element, '__clause_element__'):
+         return element.__clause_element__()
+     elif isinstance(element, util.string_types):
+-        return TextClause(util.text_type(element))
++        return TextClause(util.text_type(element), _warn_textual=True)
+     elif isinstance(element, (util.NoneType, bool)):
+         return _const_expr(element)
+     else:
+@@ -3439,6 +3448,13 @@ def _literal_as_text(element):
+         )
+ 
+ 
++def _literal_as_order_by(element):
++    if isinstance(element, util.string_types):
++        return _order_by(element)
++    else:
++        return _literal_as_text(element)
++
++
+ def _no_literals(element):
+     if hasattr(element, '__clause_element__'):
+         return element.__clause_element__()
+diff --git a/lib/sqlalchemy/sql/selectable.py b/lib/sqlalchemy/sql/selectable.py
+index 4808a39..2643369 100644
+--- a/lib/sqlalchemy/sql/selectable.py
++++ b/lib/sqlalchemy/sql/selectable.py
+@@ -16,7 +16,7 @@ from .elements import _clone, \
+     _literal_as_text, _interpret_as_column_or_from, _expand_cloned,\
+     _select_iterables, _anonymous_label, _clause_element_as_expr,\
+     _cloned_intersection, _cloned_difference, True_, _only_column_elements,\
+-    TRUE
++    TRUE, _literal_as_order_by
+ from .base import Immutable, Executable, _generative, \
+     ColumnCollection, ColumnSet, _from_objects, Generative
+ from . import type_api
+@@ -1779,12 +1779,15 @@ class GenerativeSelect(SelectBase):
+         provides standard :term:`method chaining`.
+ 
+         """
++
+         if len(clauses) == 1 and clauses[0] is None:
+             self._order_by_clause = ClauseList()
+         else:
+             if getattr(self, '_order_by_clause', None) is not None:
+                 clauses = list(self._order_by_clause) + list(clauses)
+-            self._order_by_clause = ClauseList(*clauses)
++            self._order_by_clause = ClauseList(
++                *clauses,
++                _literal_as_text=_literal_as_order_by)
+ 
+     def append_group_by(self, *clauses):
+         """Append the given GROUP BY criterion applied to this selectable.
+@@ -2471,11 +2474,18 @@ class Select(HasPrefixes, GenerativeSelect):
+ 
+     @property
+     def inner_columns(self):
+-        """an iterator of all ColumnElement expressions which would
++        """an iterable of all ColumnElement expressions which would
+         be rendered into the columns clause of the resulting SELECT statement.
+ 
+         """
+-        return _select_iterables(self._raw_columns)
++        return self._inner_column_dict.values()
++
++    @_memoized_property
++    def _inner_column_dict(self):
++        return dict(
++            (c._label if c._label is not None else c.anon_label, c) for c in
++            _select_iterables(self._raw_columns)
++        )
+ 
+     def is_derived_from(self, fromclause):
+         if self in fromclause._cloned_set:
