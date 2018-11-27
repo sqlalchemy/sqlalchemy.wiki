@@ -1,0 +1,6 @@
+1249a1250
+>         col_finder = re.compile("(\w+)")
+1262c1263
+<                     'column_names' : [c.strip() for c in row['index_keys'].split(',')],
+---
+>                     'column_names' : col_finder.findall(row['index_keys']),

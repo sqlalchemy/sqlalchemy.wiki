@@ -1,0 +1,6 @@
+1249a1250
+>         desc_cleaner = lambda x: x.endswith("(-)") and x[:-3].strip() or x
+1262c1263
+<                     'column_names' : [c.strip() for c in row['index_keys'].split(',')],
+---
+>                     'column_names' : [desc_cleaner(c.strip()) for c in row['index_keys'].split(',')],
