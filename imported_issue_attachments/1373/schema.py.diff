@@ -1,0 +1,11 @@
+--- schema.py.orig	2009-04-03 10:06:11.826007220 +0300
++++ schema.py	2009-04-03 10:08:54.542136319 +0300
+@@ -727,7 +727,7 @@
+         This is used in ``Table.tometadata``.
+ 
+         """
+-        return Column(self.name, self.type, self.default, key = self.key, primary_key = self.primary_key, nullable = self.nullable, quote=self.quote, index=self.index, autoincrement=self.autoincrement, *[c.copy(**kw) for c in self.constraints])
++        return Column(self.name, self.type, self.default, key = self.key, primary_key = self.primary_key, nullable = self.nullable, server_default=self.server_default, quote=self.quote, index=self.index, autoincrement=self.autoincrement, *[c.copy(**kw) for c in self.constraints])
+ 
+     def _make_proxy(self, selectable, name=None):
+         """Create a *proxy* for this column.
