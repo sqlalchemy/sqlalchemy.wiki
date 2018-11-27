@@ -1,0 +1,24 @@
+Index: lib/sqlalchemy/databases/mssql.py
+===================================================================
+--- lib/sqlalchemy/databases/mssql.py	(revision 1763)
++++ lib/sqlalchemy/databases/mssql.py	(working copy)
+@@ -92,6 +92,10 @@
+     def get_col_spec(self):
+         return "INTEGER"
+ 
++class MSTinyInteger(sqltypes.Integer): 
++    def get_col_spec(self):
++        return "TINYINT"
++
+ class MSSmallInteger(sqltypes.Smallinteger):
+     def get_col_spec(self):
+         return "SMALLINT"
+@@ -174,7 +178,7 @@
+ ischema_names = {
+     'int' : MSInteger,
+     'smallint' : MSSmallInteger,
+-    'tinyint' : MSSmallInteger,
++    'tinyint' : MSTinyInteger,
+     'varchar' : MSString,
+     'char' : MSChar,
+     'text' : MSText,
