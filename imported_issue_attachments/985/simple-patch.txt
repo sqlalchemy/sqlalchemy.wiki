@@ -1,0 +1,26 @@
+Index: properties.py
+===================================================================
+--- properties.py	(revision 4204)
++++ properties.py	(working copy)
+@@ -255,10 +255,7 @@
+             
+         def __eq__(self, other):
+             if other is None:
+-                if self.prop.uselist:
+-                    return ~sql.exists([1], self.prop.primaryjoin)
+-                else:
+-                    return self.prop._optimized_compare(None)
++                return ~sql.exists([1], self.prop.primaryjoin)
+             elif self.prop.uselist:
+                 if not hasattr(other, '__iter__'):
+                     raise exceptions.InvalidRequestError("Can only compare a collection to an iterable object.  Use contains().")
+@@ -341,6 +338,9 @@
+             return clause
+ 
+         def __ne__(self, other):
++            if not self.prop.uselist and other is None:
++                return sql.exists([1], self.prop.primaryjoin)
++        
+             if self.prop.uselist and not hasattr(other, '__iter__'):
+                 raise exceptions.InvalidRequestError("Can only compare a collection to an iterable object")
+             
