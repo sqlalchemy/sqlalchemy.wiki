@@ -1,0 +1,364 @@
+diff --git a/CHANGES b/CHANGES
+index e98855d..8338edb 100644
+--- a/CHANGES
++++ b/CHANGES
+@@ -156,6 +156,10 @@ CHANGES
+    - The version_id_col feature on mapper() will raise a warning when
+      used with dialects that don't support "rowcount" adequately.
+      [ticket:1569]
++
++   - added "statement_options()" to Query, to so options can be
++     passed to the resulting statement. Currently only
++     Select-statements have these options.
+      
+    - Deprecated or removed:
+       * 'allow_null_pks' flag on mapper() is deprecated.  It does
+@@ -274,6 +278,10 @@ CHANGES
+       instead simply not querying, or modifying the criterion
+        as appropriate for more complex situations.
+        [ticket:1628]
++
++    - Added "statement_options()" to Selects, which set statement
++      specific options. These enable e.g. dialect specific options
++      such as whether to enable using server side cursors, etc.
+        
+     - Deprecated or removed:
+         * "scalar" flag on select() is removed, use 
+@@ -571,6 +579,13 @@ CHANGES
+     
+     - postgresql dialect can properly detect pg "devel" version
+       strings, i.e. "8.5devel" [ticket:1636]
++
++    - The psycopg2 now respects the statement option
++      "stream_results". This option overrides the connection setting
++      "server_side_cursors". If true, server side cursors will be
++      used for the statement. If false, they will not be used, even
++      if "server_side_cursors" is true on the
++      connection. [ticket:1619]
+       
+ - mysql
+     - New dialects: oursql, a new native dialect, 
+diff --git a/lib/sqlalchemy/dialects/postgresql/psycopg2.py b/lib/sqlalchemy/dialects/postgresql/psycopg2.py
+index a46fdbd..b953370 100644
+--- a/lib/sqlalchemy/dialects/postgresql/psycopg2.py
++++ b/lib/sqlalchemy/dialects/postgresql/psycopg2.py
+@@ -35,6 +35,15 @@ Transactions
+ The psycopg2 dialect fully supports SAVEPOINT and two-phase commit operations.
+ 
+ 
++Statement options
++-----------------
++
++The following statement options are respected:
++
++* *stream_results* - Enable or disable usage of server side cursors for the SELECT-statement.
++  If *None* or not set, the *server_side_cursors* option of the connection is used. If
++  auto-commit is enabled, the option is ignored.
++
+ """
+ 
+ import decimal, random, re
+@@ -93,8 +102,9 @@ class _PGArray(ARRAY):
+         if isinstance(self.item_type, sqltypes.String) and \
+                     self.item_type.convert_unicode:
+             self.item_type.convert_unicode = "force"
+-    
+-# TODO: filter out 'FOR UPDATE' statements
++
++# When we're handed literal SQL, ensure it's a SELECT-query. Since
++# 8.3, combining cursors and "FOR UPDATE" has been fine.
+ SERVER_SIDE_CURSOR_RE = re.compile(
+     r'\s*SELECT',
+     re.I | re.UNICODE)
+@@ -102,16 +112,23 @@ SERVER_SIDE_CURSOR_RE = re.compile(
+ class PostgreSQL_psycopg2ExecutionContext(PGExecutionContext):
+     def create_cursor(self):
+         # TODO: coverage for server side cursors + select.for_update()
+-        is_server_side = \
+-            self.dialect.server_side_cursors and \
+-            not self.should_autocommit and \
+-            ((self.compiled and isinstance(self.compiled.statement, expression.Selectable) 
+-                and not getattr(self.compiled.statement, 'for_update', False)) \
+-            or \
+-            (
+-                (not self.compiled or isinstance(self.compiled.statement, expression._TextClause)) 
+-                and self.statement and SERVER_SIDE_CURSOR_RE.match(self.statement))
+-            )
++        stream_results_option = (self.compiled and hasattr(self.compiled.statement, '_statement_options') and
++                                 self.compiled.statement._statement_options.get('stream_results'))
++        is_server_side = (
++            # Enabled for this statement ...
++            (stream_results_option or
++             # ... or enabled for all statements
++             (self.dialect.server_side_cursors and
++              # ... and not explicitly disabled for this one.
++              (stream_results_option or stream_results_option is None))
++             ) and (
++                # But don't use SS-cursors when autocommit is on ...
++                (not self.should_autocommit and
++                 self.compiled and isinstance(self.compiled.statement, expression.Selectable))
++                or (
++                    # ... or if it's not even a SELECT.
++                    (not self.compiled or isinstance(self.compiled.statement, expression._TextClause))
++                    and self.statement and SERVER_SIDE_CURSOR_RE.match(self.statement))))
+ 
+         self.__is_server_side = is_server_side
+         if is_server_side:
+diff --git a/lib/sqlalchemy/orm/query.py b/lib/sqlalchemy/orm/query.py
+index eef60a8..5bbfb13 100644
+--- a/lib/sqlalchemy/orm/query.py
++++ b/lib/sqlalchemy/orm/query.py
+@@ -85,6 +85,7 @@ class Query(object):
+         self.session = session
+ 
+         self._with_options = []
++        self._statement_options = {}
+         self._params = {}
+         self._attributes = {}
+         self._polymorphic_adapters = {}
+@@ -668,6 +668,16 @@ class Query(object):
+                 opt.process_query(self)
+ 
+     @_generative()
++    def statement_options(self, **kwargs):
++        """ Set non-SQL options for the resulting statement, such as dialect-specific options.
++
++        """
++        _statement_options = self._statement_options.copy()
++        for key, value in kwargs.items():
++            _statement_options[key] = value
++        self._statement_options = _statement_options
++
++    @_generative()
+     def with_lockmode(self, mode):
+         """Return a new Query object with the specified locking mode."""
+ 
+@@ -1863,7 +1873,7 @@ class Query(object):
+ 
+             context.adapter = sql_util.ColumnAdapter(inner, equivs)
+ 
+-            statement = sql.select([inner] + context.secondary_columns, for_update=for_update, use_labels=labels)
++            statement = sql.select([inner] + context.secondary_columns, for_update=for_update, use_labels=labels, statement_options=self._statement_options)
+ 
+             from_clause = inner
+             for eager_join in eager_joins:
+@@ -1895,6 +1905,7 @@ class Query(object):
+                             for_update=for_update,
+                             correlate=False,
+                             order_by=context.order_by,
++                            statement_options=self._statement_options,
+                             **self._select_args
+                         )
+ 
+diff --git a/lib/sqlalchemy/sql/expression.py b/lib/sqlalchemy/sql/expression.py
+index 43b22fc..d3c6c66 100644
+--- a/lib/sqlalchemy/sql/expression.py
++++ b/lib/sqlalchemy/sql/expression.py
+@@ -2198,11 +2198,14 @@ class _TextClause(ClauseElement):
+     _hide_froms = []
+ 
+     def __init__(self, text = "", bind=None, 
+-                    bindparams=None, typemap=None, autocommit=PARSE_AUTOCOMMIT):
++                    bindparams=None, typemap=None, autocommit=PARSE_AUTOCOMMIT, statement_options=None):
+         self._bind = bind
+         self.bindparams = {}
+         self.typemap = typemap
+         self._autocommit = autocommit
++        self._statement_options = statement_options
++        if self._statement_options is None:
++            self._statement_options = {}
+         if typemap is not None:
+             for key in typemap.keys():
+                 typemap[key] = sqltypes.to_instance(typemap[key])
+@@ -2845,6 +2848,10 @@ class Alias(FromClause):
+     def bind(self):
+         return self.element.bind
+ 
++    def _compiler(self, dialect, **kw):
++        return dialect.statement_compiler(dialect, self.original, **kw)
++
++
+ class _Grouping(ColumnElement):
+     """Represent a grouping within a column expression"""
+ 
+@@ -3172,13 +3179,17 @@ class _SelectBaseMixin(object):
+             order_by=None,
+             group_by=None,
+             bind=None,
+-            autocommit=False):
++            autocommit=False,
++            statement_options=None):
+         self.use_labels = use_labels
+         self.for_update = for_update
+         self._autocommit = autocommit
+         self._limit = limit
+         self._offset = offset
+         self._bind = bind
++        self._statement_options = statement_options
++        if self._statement_options is None:
++            self._statement_options = dict()
+ 
+         self._order_by_clause = ClauseList(*util.to_list(order_by) or [])
+         self._group_by_clause = ClauseList(*util.to_list(group_by) or [])
+@@ -3290,6 +3301,18 @@ class _SelectBaseMixin(object):
+     def _from_objects(self):
+         return [self]
+ 
++    @_generative
++    def statement_options(self, **kwargs):
++        """ Set non-SQL options for the statement, such as dialect-specific options.
++
++        The options available are covered in the respective dialect's section.
++
++        """
++        _statement_options = self._statement_options.copy()
++        for key, value in kwargs.items():
++            _statement_options[key] = value
++        self._statement_options = _statement_options
++
+ 
+ class _ScalarSelect(_Grouping):
+     _from_objects = []
+diff --git a/test/dialect/test_postgresql.py b/test/dialect/test_postgresql.py
+index 9833042..cd39b30 100644
+--- a/test/dialect/test_postgresql.py
++++ b/test/dialect/test_postgresql.py
+@@ -1448,6 +1448,71 @@ class ServerSideCursorsTest(TestBase, AssertsExecutionResults):
+ 
+         result = ss_engine.execute(select([1]))
+         assert result.cursor.name
++
++    def test_uses_ss_when_explicitly_enabled(self):
++        engine = engines.testing_engine(options={'server_side_cursors':False})
++        result = engine.execute(text("select 1"))
++        # It should be off globally ...
++        assert not result.cursor.name
++
++        s = select([1]).statement_options(stream_results=True)
++        result = engine.execute(s)
++        # ... but enabled for this one.
++        assert result.cursor.name
++
++    def test_ss_explicitly_disabled(self):
++        s = select([1]).statement_options(stream_results=False)
++        result = ss_engine.execute(s)
++        assert not result.cursor.name
++
++    def test_aliases_and_ss(self):
++        engine = engines.testing_engine(options={'server_side_cursors':False})
++        s1 = select([1]).statement_options(stream_results=True).alias()
++        result = engine.execute(s1)
++        assert result.cursor.name
++
++        # s1's options shouldn't affect s2 when s2 is used as a from_obj.
++        s2 = select([1], from_obj=s1)
++        result = engine.execute(s2)
++        assert not result.cursor.name
++
++    def test_for_update_and_ss(self):
++        s1 = select([1], for_update=True)
++        result = ss_engine.execute(s1)
++        assert result.cursor.name
++
++        result = ss_engine.execute('SELECT 1 FOR UPDATE')
++        assert result.cursor.name
++
++    def test_orm_queries_with_ss(self):
++        class Foo(object): pass
++        footable = Table('foobar', metadata,
++            Column('id', Integer, primary_key=True),
++        )
++        mapper(Foo, footable)
++        metadata.create_all()
++        sess = create_session()
++
++        engine = engines.testing_engine(options={'server_side_cursors':False})
++        result = engine.execute(sess.query(Foo).statement)
++        assert not result.cursor.name, result.cursor.name
++
++        q = sess.query(Foo).statement_options(stream_results=True)
++        result = engine.execute(q.statement)
++        assert result.cursor.name
++
++        result = sess.query(Foo).statement_options(stream_results=True).subquery().execute()
++        assert result.cursor.name
++
++    def test_text_with_ss(self):
++        engine = engines.testing_engine(options={'server_side_cursors':False})
++        s = text('select 42')
++        result = engine.execute(s)
++        assert not result.cursor.name
++        s = text('select 42', statement_options=dict(stream_results=True))
++        result = engine.execute(s)
++        assert result.cursor.name
++
+         
+     def test_roundtrip(self):
+         test_table = Table('test_table', MetaData(ss_engine),
+diff --git a/test/orm/test_query.py b/test/orm/test_query.py
+index bc3b9e2..2e7a020 100644
+--- a/test/orm/test_query.py
++++ b/test/orm/test_query.py
+@@ -3741,3 +3741,30 @@ class UpdateDeleteTest(_base.MappedTest):
+         assert not (john in sess or jack in sess or jill in sess or jane in sess)
+         eq_(sess.query(User).count(), 0)
+         
++
++class StatementOptionsTest(QueryTest):
++    """ Make sure a Query's statement_options are passed on to the
++    resulting statement. """
++
++    def test_query_with_statement_option(self):
++        sess = create_session(bind=testing.db, autocommit=False)
++
++        q1 = sess.query(User)
++        assert q1._statement_options == dict()
++        q2 = q1.statement_options(foo='bar', stream_results=True)
++        # q1's options should be unchanged.
++        assert q1._statement_options == dict()
++        # q2 should have them set.
++        assert q2._statement_options == dict(foo='bar', stream_results=True)
++        q3 = q2.statement_options(foo='not bar', answer=42)
++        assert q2._statement_options == dict(foo='bar', stream_results=True)
++
++        q3_options = dict(foo='not bar', stream_results=True, answer=42)
++        assert q3._statement_options == q3_options
++        assert q3.statement._statement_options == q3_options
++        assert q3._compile_context().statement._statement_options == q3_options
++        assert q3.subquery().original._statement_options == q3_options
++
++    # TODO: Test that statement options are passed on to
++    # updates/deletes, but currently there are no such options
++    # applicable for them.
+diff --git a/test/sql/test_generative.py b/test/sql/test_generative.py
+index 66c6b6c..a9a1f59 100644
+--- a/test/sql/test_generative.py
++++ b/test/sql/test_generative.py
+@@ -785,6 +785,27 @@ class SelectTest(TestBase, AssertsCompiledSQL):
+         self.assert_compile(select_copy, "SELECT FOOBER table1.col1, table1.col2, table1.col3 FROM table1")
+         self.assert_compile(s, "SELECT table1.col1, table1.col2, table1.col3 FROM table1")
+ 
++    def test_statement_options(self):
++        s = select().statement_options(foo='bar')
++        s2 = s.statement_options(bar='baz')
++        s3 = s.statement_options(foo='not bar')
++        # The original select should not be modified.
++        assert s._statement_options == dict(foo='bar')
++        # s2 should have its statement_options based on s, though.
++        assert s2._statement_options == dict(foo='bar', bar='baz')
++        assert s3._statement_options == dict(foo='not bar')
++
++    def test_statement_options_in_kwargs(self):
++        s = select(statement_options=dict(foo='bar'))
++        s2 = s.statement_options(bar='baz')
++        # The original select should not be modified.
++        assert s._statement_options == dict(foo='bar')
++        # s2 should have its statement_options based on s, though.
++        assert s2._statement_options == dict(foo='bar', bar='baz')
++
++    def test_statement_options_in_text(self):
++        s = text('select 42', statement_options=dict(foo='bar'))
++        assert s._statement_options == dict(foo='bar')
+ 
+ class InsertTest(TestBase, AssertsCompiledSQL):
+     """Tests the generative capability of Insert"""
