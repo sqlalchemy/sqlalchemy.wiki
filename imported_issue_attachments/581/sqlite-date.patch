@@ -1,0 +1,13 @@
+Index: lib/sqlalchemy/databases/sqlite.py
+===================================================================
+--- lib/sqlalchemy/databases/sqlite.py	(revision 2672)
++++ lib/sqlalchemy/databases/sqlite.py	(working copy)
+@@ -51,7 +51,7 @@
+         return "TIMESTAMP"
+ 
+     def convert_result_value(self, value, dialect):
+-        tup = self._cvt(value, dialect, "%Y-%m-%d %H:%M:%S")
++        tup = self._cvt(value, dialect, (' ' in value) and "%Y-%m-%d %H:%M:%S" or "%Y-%m-%d")
+         return tup and datetime.datetime(*tup)
+ 
+ class SLDate(DateTimeMixin, sqltypes.Date):
