@@ -1,0 +1,35 @@
+  File "./test2.py", line 28, in ?
+    session.commit()
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.4.6dev_r4905-py2.4.egg/sqlalchemy/orm/session.py", line 554, in commit
+    self.transaction.commit()
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.4.6dev_r4905-py2.4.egg/sqlalchemy/orm/session.py", line 259, in commit
+    self._prepare_impl()
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.4.6dev_r4905-py2.4.egg/sqlalchemy/orm/session.py", line 243, in _prepare_impl
+    self.session.flush()
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.4.6dev_r4905-py2.4.egg/sqlalchemy/orm/session.py", line 786, in flush
+    self.uow.flush(self, objects)
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.4.6dev_r4905-py2.4.egg/sqlalchemy/orm/unitofwork.py", line 233, in flush
+    flush_context.execute()
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.4.6dev_r4905-py2.4.egg/sqlalchemy/orm/unitofwork.py", line 445, in execute
+    UOWExecutor().execute(self, tasks)
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.4.6dev_r4905-py2.4.egg/sqlalchemy/orm/unitofwork.py", line 930, in execute
+    self.execute_save_steps(trans, task)
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.4.6dev_r4905-py2.4.egg/sqlalchemy/orm/unitofwork.py", line 945, in execute_save_steps
+    self.save_objects(trans, task)
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.4.6dev_r4905-py2.4.egg/sqlalchemy/orm/unitofwork.py", line 936, in save_objects
+    task.mapper._save_obj(task.polymorphic_tosave_objects, trans)
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.4.6dev_r4905-py2.4.egg/sqlalchemy/orm/mapper.py", line 1161, in _save_obj
+    c = connection.execute(statement.values(value_params), params)
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.4.6dev_r4905-py2.4.egg/sqlalchemy/engine/base.py", line 844, in execute
+    return Connection.executors[c](self, object, multiparams, params)
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.4.6dev_r4905-py2.4.egg/sqlalchemy/engine/base.py", line 895, in execute_clauseelement
+    return self._execute_compiled(elem.compile(dialect=self.dialect, column_keys=keys, inline=len(params) > 1), distilled_params=params)
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.4.6dev_r4905-py2.4.egg/sqlalchemy/engine/base.py", line 907, in _execute_compiled
+    self.__execute_raw(context)
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.4.6dev_r4905-py2.4.egg/sqlalchemy/engine/base.py", line 916, in __execute_raw
+    self._cursor_execute(context.cursor, context.statement, context.parameters[0], context=context)
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.4.6dev_r4905-py2.4.egg/sqlalchemy/engine/base.py", line 960, in _cursor_execute
+    self._handle_dbapi_exception(e, statement, parameters, cursor)
+  File "/usr/lib/python2.4/site-packages/SQLAlchemy-0.4.6dev_r4905-py2.4.egg/sqlalchemy/engine/base.py", line 942, in _handle_dbapi_exception
+    raise exceptions.DBAPIError.instance(statement, parameters, e, connection_invalidated=is_disconnect)
+sqlalchemy.exceptions.ProgrammingError: (ProgrammingError) can't adapt 'INSERT INTO test_table (id, col1, col2) VALUES (%(id)s, %(col1)s, %(col2)s)' {'col2': PassiveDefault(''), 'id': 1, 'col1': 'abc'}
