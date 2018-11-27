@@ -1,0 +1,82 @@
+diff -r 64e57ff24c70 CHANGES
+--- a/CHANGES	Sun Apr 08 11:18:39 2012 -0400
++++ b/CHANGES	Tue Apr 10 11:04:07 2012 -0400
+@@ -12,6 +12,14 @@
+     directives in statements.  Courtesy
+     Diana Clarke [ticket:2443]
+ 
++  - [feature] The after_attach event is now
++    emitted after the object is established
++    in Session.new or Session.identity_map
++    upon Session.add(), Session.merge(), 
++    etc., so that the object is represented
++    in these collections when the event 
++    is called.
++
+   - [bug] Fixed bug whereby polymorphic_on
+     column that's not otherwise mapped on the 
+     class would be incorrectly included
+diff -r 64e57ff24c70 lib/sqlalchemy/orm/session.py
+--- a/lib/sqlalchemy/orm/session.py	Sun Apr 08 11:18:39 2012 -0400
++++ b/lib/sqlalchemy/orm/session.py	Tue Apr 10 11:04:07 2012 -0400
+@@ -1460,10 +1460,10 @@
+                 "Object '%s' already has an identity - it can't be registered "
+                 "as pending" % mapperutil.state_str(state))
+ 
+-        self._attach(state)
+         if state not in self._new:
+             self._new[state] = state.obj()
+             state.insert_order = len(self._new)
++        self._attach(state)
+ 
+     def _update_impl(self, state):
+         if (self.identity_map.contains_state(state) and
+@@ -1481,9 +1481,9 @@
+                 "function to send this object back to the transient state." %
+                 mapperutil.state_str(state)
+             )
+-        self._attach(state)
+         self._deleted.pop(state, None)
+         self.identity_map.add(state)
++        self._attach(state)
+ 
+     def _save_or_update_impl(self, state):
+         if state.key is None:
+diff -r 64e57ff24c70 test/orm/test_events.py
+--- a/test/orm/test_events.py	Sun Apr 08 11:18:39 2012 -0400
++++ b/test/orm/test_events.py	Tue Apr 10 11:04:07 2012 -0400
+@@ -6,7 +6,7 @@
+ from sqlalchemy.orm import mapper, relationship, \
+     create_session, class_mapper, \
+     Mapper, column_property, \
+-    Session, sessionmaker
++    Session, sessionmaker, attributes
+ from sqlalchemy.orm.instrumentation import ClassManager
+ from test.lib.testing import eq_
+ from test.lib import fixtures
+@@ -658,6 +658,25 @@
+         eq_(canary, ['before_commit', 'before_flush', 'after_flush',
+                        'after_flush_postexec', 'after_commit'])
+ 
++    def test_state_after_attach(self):
++        User, users = self.classes.User, self.tables.users
++        sess = Session()
++
++        @event.listens_for(sess, "after_attach")
++        def listener(session, inst):
++            state = attributes.instance_state(inst)
++            if state.key:
++                assert session.identity_map[state.key] is inst
++            else:
++                assert inst in session.new
++
++        mapper(User, users)
++        u= User(name='u1')
++        sess.add(u)
++        sess.flush()
++        sess.expunge(u)
++        sess.add(u)
++
+     def test_standalone_on_commit_hook(self):
+         sess, canary = self._listener_fixture()
+         sess.commit()
