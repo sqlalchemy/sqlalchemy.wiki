@@ -1,0 +1,26 @@
+diff -U10 -r SQLAlchemy-0.7.604kbdev-py2.6-linux-x86_64.egg/sqlalchemy/dialects/oracle/base.py SQLAlchemy-0.7.604kbdev-py2.6-linux-x86_64.egg_new/sqlalchemy/dialects/oracle/base.py
+--- SQLAlchemy-0.7.604kbdev-py2.6-linux-x86_64.egg/sqlalchemy/dialects/oracle/base.py	2012-03-21 15:25:46.000000000 -0400
++++ SQLAlchemy-0.7.604kbdev-py2.6-linux-x86_64.egg_new/sqlalchemy/dialects/oracle/base.py	2013-07-08 23:02:23.000000000 -0400
+@@ -686,21 +686,21 @@
+ 
+     def initialize(self, connection):
+         super(OracleDialect, self).initialize(connection)
+         self.implicit_returning = self.__dict__.get(
+                                     'implicit_returning',
+                                     self.server_version_info > (10, )
+                                     )
+ 
+         if self._is_oracle_8:
+             self.colspecs = self.colspecs.copy()
+-            self.colspecs.pop(sqltypes.Interval)
++            self.colspecs.pop(sqltypes.Interval, None)
+             self.use_ansi = False
+ 
+     @property
+     def _is_oracle_8(self):
+         return self.server_version_info and \
+                     self.server_version_info < (9, )
+ 
+     @property
+     def _supports_char_length(self):
+         return not self._is_oracle_8

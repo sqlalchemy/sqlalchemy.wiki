@@ -1,0 +1,59 @@
+diff --git a/lib/sqlalchemy/testing/mock.py b/lib/sqlalchemy/testing/mock.py
+index 6509623..fa2d477 100644
+--- a/lib/sqlalchemy/testing/mock.py
++++ b/lib/sqlalchemy/testing/mock.py
+@@ -4,10 +4,10 @@ from __future__ import absolute_import
+ from ..util import py33
+ 
+ if py33:
+-    from unittest.mock import MagicMock, Mock, call
++    from unittest.mock import MagicMock, Mock, call, patch
+ else:
+     try:
+-        from mock import MagicMock, Mock, call
++        from mock import MagicMock, Mock, call, patch
+     except ImportError:
+         raise ImportError(
+                 "SQLAlchemy's test suite requires the "
+diff --git a/test/engine/test_reconnect.py b/test/engine/test_reconnect.py
+index 86003be..e6f58aa 100644
+--- a/test/engine/test_reconnect.py
++++ b/test/engine/test_reconnect.py
+@@ -10,7 +10,7 @@ from sqlalchemy import exc, util
+ from sqlalchemy.testing import fixtures
+ from sqlalchemy.testing.engines import testing_engine
+ from sqlalchemy.testing import is_not_
+-from sqlalchemy.testing.mock import Mock, call
++from sqlalchemy.testing.mock import Mock, call, patch
+ 
+ class MockError(Exception):
+     pass
+@@ -346,6 +346,28 @@ class MockReconnectTest(fixtures.TestBase):
+             list, result
+         )
+ 
++    def test_dialect_initialize_once(self):
++        from sqlalchemy.engine.base import Engine
++        from sqlalchemy.engine.url import URL
++        from sqlalchemy.engine.default import DefaultDialect
++        from sqlalchemy.pool import QueuePool
++        dbapi = self.dbapi
++
++        mock_dialect = Mock()
++        class MyURL(URL):
++            def get_dialect(self):
++                return Dialect
++        class Dialect(DefaultDialect):
++            initialize = Mock()
++
++        engine = create_engine(MyURL("foo://"), module=dbapi)
++        c1 = engine.connect()
++        engine.dispose()
++        c2 = engine.connect()
++        eq_(Dialect.initialize.call_count, 1)
++
++
++
+ class CursorErrTest(fixtures.TestBase):
+ 
+     def setup(self):
