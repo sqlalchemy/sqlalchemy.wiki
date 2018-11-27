@@ -1,0 +1,14 @@
+6d5
+< from sqlalchemy.ext.selectresults import SelectResults
+39c38
+<     items = AssociationProxy('itemassociations', 'item', creator=lambda x, **kw:OrderItem(x, **kw))
+---
+>     items = AssociationProxy('itemassociations', 'item', creator=lambda x:OrderItem(x))
+49c48
+<         self.price = price or item.price
+---
+>         self.price = item.price
+83,85d81
+< # now append one more item, overriding the price
+< order.items.append(item('SA T-Shirt'), price=2.99)
+< 
