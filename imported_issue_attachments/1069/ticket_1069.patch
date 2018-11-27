@@ -1,0 +1,96 @@
+diff -r 62ff273523ad lib/sqlalchemy/dialects/postgresql/base.py
+--- a/lib/sqlalchemy/dialects/postgresql/base.py	Wed Feb 09 19:18:33 2011 -0500
++++ b/lib/sqlalchemy/dialects/postgresql/base.py	Wed Feb 09 23:20:31 2011 -0500
+@@ -457,11 +457,10 @@
+                 return "DISTINCT "
+             elif isinstance(select._distinct, (list, tuple)):
+                 return "DISTINCT ON (" + ', '.join(
+-                    [(isinstance(col, basestring) and col 
+-                        or self.process(col)) for col in select._distinct]
++                    [self.process(col) for col in select._distinct]
+                 )+ ") "
+             else:
+-                return "DISTINCT ON (" + unicode(select._distinct) + ") "
++                return "DISTINCT ON (" + self.process(select._distinct) + ") "
+         else:
+             return ""
+ 
+diff -r 62ff273523ad lib/sqlalchemy/orm/query.py
+--- a/lib/sqlalchemy/orm/query.py	Wed Feb 09 19:18:33 2011 -0500
++++ b/lib/sqlalchemy/orm/query.py	Wed Feb 09 23:20:31 2011 -0500
+@@ -1609,12 +1609,23 @@
+         self._offset = offset
+ 
+     @_generative(_no_statement_condition)
+-    def distinct(self):
++    def distinct(self, *expr):
+         """Apply a ``DISTINCT`` to the query and return the newly resulting
+         ``Query``.
++        
++        :param \*expr: optional column expressions which will render as
++          a Postgresql DISTINCT ON expression.
+ 
+         """
+-        self._distinct = True
++        if not expr: 
++            self._distinct = True 
++        else: 
++            expr = self._adapt_col_list(expr)
++            if isinstance(self._distinct, list):
++                self._distinct += expr 
++            else: 
++                self._distinct = expr 
++
+ 
+     def all(self):
+         """Return the results represented by this ``Query`` as a list.
+diff -r 62ff273523ad lib/sqlalchemy/sql/expression.py
+--- a/lib/sqlalchemy/sql/expression.py	Wed Feb 09 19:18:33 2011 -0500
++++ b/lib/sqlalchemy/sql/expression.py	Wed Feb 09 23:20:31 2011 -0500
+@@ -4085,6 +4085,7 @@
+ 
+     _prefixes = ()
+     _hints = util.immutabledict()
++    _distinct = False
+ 
+     def __init__(self, 
+                 columns, 
+@@ -4106,7 +4107,14 @@
+ 
+         """
+         self._should_correlate = correlate
+-        self._distinct = distinct
++        if distinct is not False:
++            if distinct is True:
++                self._distinct = True
++            else:
++                self._distinct = [
++                                _literal_as_text(e) 
++                                for e in util.to_list(distinct)
++                            ]
+ 
+         self._correlate = set()
+         self._froms = util.OrderedSet()
+@@ -4329,12 +4337,18 @@
+         self.append_having(having)
+ 
+     @_generative
+-    def distinct(self):
+-        """return a new select() construct which will apply DISTINCT to its
++    def distinct(self, *expr):
++        """Return a new select() construct which will apply DISTINCT to its
+         columns clause.
+ 
+-         """
+-        self._distinct = True
++        :param \*expr: optional column expressions which will render as
++         a Postgresql DISTINCT ON expression.
++         
++        """
++        if expr:
++            self._distinct = [_literal_as_text(e) for e in expr]
++        else:
++            self._distinct = True
+ 
+     @_generative
+     def prefix_with(self, clause):
