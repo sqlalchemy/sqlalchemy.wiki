@@ -1,0 +1,359 @@
+Index: test/sql/selectable.py
+===================================================================
+--- test/sql/selectable.py	(revision 3699)
++++ test/sql/selectable.py	(working copy)
+@@ -230,6 +230,39 @@
+         assert str(j) == "a JOIN b ON a.id = b.id AND b.x = :b_x", str(j)
+         assert list(j.primary_key) == [a.c.id, b.c.x]
+ 
++class DerivedTest(AssertMixin):
++    def test_table(self):
++        meta = MetaData()
++        t1 = Table('t1', meta, Column('c1', Integer, primary_key=True), Column('c2', String(30)))
++        t2 = Table('t2', meta, Column('c1', Integer, primary_key=True), Column('c2', String(30)))
++        
++        assert t1.is_derived_from(t1)
++        assert not t2.is_derived_from(t1)
++        
++    def test_alias(self):    
++        meta = MetaData()
++        t1 = Table('t1', meta, Column('c1', Integer, primary_key=True), Column('c2', String(30)))
++        t2 = Table('t2', meta, Column('c1', Integer, primary_key=True), Column('c2', String(30)))
++        
++        assert t1.alias().is_derived_from(t1)
++        assert not t2.alias().is_derived_from(t1)
++        assert not t1.is_derived_from(t1.alias())
++        assert not t1.is_derived_from(t2.alias())
++    
++    def test_select(self):
++        meta = MetaData()
++        t1 = Table('t1', meta, Column('c1', Integer, primary_key=True), Column('c2', String(30)))
++        t2 = Table('t2', meta, Column('c1', Integer, primary_key=True), Column('c2', String(30)))
++
++        assert t1.select().is_derived_from(t1)
++        assert not t2.select().is_derived_from(t1)
++
++        assert select([t1, t2]).is_derived_from(t1)
++
++        assert t1.select().alias('foo').is_derived_from(t1)
++        assert select([t1, t2]).alias('foo').is_derived_from(t1)
++        assert not t2.select().alias('foo').is_derived_from(t1)
++
+ if __name__ == "__main__":
+     testbase.main()
+ 
+Index: lib/sqlalchemy/orm/query.py
+===================================================================
+--- lib/sqlalchemy/orm/query.py	(revision 3699)
++++ lib/sqlalchemy/orm/query.py	(working copy)
+@@ -48,6 +48,7 @@
+         self._eager_loaders = util.Set([x for x in self.mapper._eager_loaders])
+         self._attributes = {}
+         self._current_path = ()
++        self._primary_adapter=None
+         
+     def _clone(self):
+         q = Query.__new__(Query)
+@@ -686,7 +687,10 @@
+             result = util.UniqueAppender([])
+                     
+         for row in cursor.fetchall():
+-            self.select_mapper._instance(context, row, result)
++            if self._primary_adapter:
++                self.select_mapper._instance(context, self._primary_adapter(row), result)
++            else:
++                self.select_mapper._instance(context, row, result)
+             for proc in process:
+                 proc[0](context, row)
+ 
+@@ -836,32 +840,58 @@
+         if self.table not in alltables:
+             from_obj.append(self.table)
+ 
++        context.from_clauses = from_obj
++        
++        # give all the attached properties a chance to modify the query
++        # TODO: doing this off the select_mapper.  if its the polymorphic mapper, then
++        # it has no relations() on it.  should we compile those too into the query ?  (i.e. eagerloads)
++        for value in self.select_mapper.iterate_properties:
++            context.exec_with_path(self.select_mapper, value.key, value.setup, context)
++
++        # additional entities/columns, add those to selection criterion
++        for tup in self._entities:
++            (m, alias, alias_id) = tup
++            clauses = self._get_entity_clauses(tup)
++            if isinstance(m, mapper.Mapper):
++                for value in m.iterate_properties:
++                    context.exec_with_path(self.select_mapper, value.key, value.setup, context, parentclauses=clauses)
++            elif isinstance(m, sql.ColumnElement):
++                if clauses is not None:
++                    m = clauses.adapt_clause(m)
++                context.secondary_columns.append(m)
++            
+         if self._eager_loaders and self._nestable(**self._select_args()):
+             # if theres an order by, add those columns to the column list
+             # of the "rowcount" query we're going to make
+-            if order_by:
+-                order_by = [expression._literal_as_text(o) for o in util.to_list(order_by) or []]
+-                cf = sql_util.ColumnFinder()
+-                for o in order_by:
+-                    cf.traverse(o)
+-            else:
+-                cf = []
++            #if order_by:
++            #    order_by = [expression._literal_as_text(o) for o in util.to_list(order_by) or []]
++            #    cf = sql_util.ColumnFinder()
++            #    for o in order_by:
++            #        cf.traverse(o)
++            #else:
++            #    cf = []
+ 
+-            s2 = sql.select(self.primary_key_columns + list(cf), whereclause, use_labels=True, from_obj=from_obj, correlate=False, **self._select_args())
++            s2 = sql.select(context.primary_columns, whereclause, from_obj=context.from_clauses, use_labels=True, correlate=False, **self._select_args())
++            #s2 = sql.select(self.primary_key_columns + list(cf), whereclause, use_labels=True, from_obj=from_obj, correlate=False, **self._select_args())
+             if order_by:
+-                s2 = s2.order_by(*util.to_list(order_by))
++                s2.append_order_by(*util.to_list(order_by))
+             s3 = s2.alias('tbl_row_count')
+-            crit = s3.primary_key==self.primary_key_columns
+-            statement = sql.select([], crit, use_labels=True, for_update=for_update)
++            self._primary_adapter = mapperutil.create_row_adapter(s3, self.table)
++            
++            #crit = s3.primary_key==self.primary_key_columns
++            #statement = sql.select([], crit, use_labels=True, for_update=for_update)
+             # now for the order by, convert the columns to their corresponding columns
+             # in the "rowcount" query, and tack that new order by onto the "rowcount" query
+-            if order_by:
+-                statement.append_order_by(*sql_util.ClauseAdapter(s3).copy_and_process(order_by))
++            #if order_by:
++            #    statement.append_order_by(*sql_util.ClauseAdapter(s3).copy_and_process(order_by))
++            secondary_from_clauses = sql_util.ClauseAdapter(s3).copy_and_process(context.secondary_from_clauses)
++            statement = sql.select([s3] + context.secondary_columns, from_obj=secondary_from_clauses, order_by=context.order_by, for_update=for_update, use_labels=True)
+         else:
+-            statement = sql.select([], whereclause, from_obj=from_obj, use_labels=True, for_update=for_update, **self._select_args())
++            statement = sql.select(context.primary_columns + context.secondary_columns, whereclause, from_obj=from_obj + context.secondary_from_clauses, use_labels=True, for_update=for_update, **self._select_args())
+             if order_by:
+                 statement.append_order_by(*util.to_list(order_by))
+-                
++            if context.order_by:
++                statement.append_order_by(*context.order_by)
+             # for a DISTINCT query, you need the columns explicitly specified in order
+             # to use it in "order_by".  ensure they are in the column criterion (particularly oid).
+             # TODO: this should be done at the SQL level not the mapper level
+@@ -870,24 +900,6 @@
+                 [statement.append_column(c) for c in util.to_list(order_by)]
+ 
+         context.statement = statement
+-        
+-        # give all the attached properties a chance to modify the query
+-        # TODO: doing this off the select_mapper.  if its the polymorphic mapper, then
+-        # it has no relations() on it.  should we compile those too into the query ?  (i.e. eagerloads)
+-        for value in self.select_mapper.iterate_properties:
+-            context.exec_with_path(self.select_mapper, value.key, value.setup, context)
+-        
+-        # additional entities/columns, add those to selection criterion
+-        for tup in self._entities:
+-            (m, alias, alias_id) = tup
+-            clauses = self._get_entity_clauses(tup)
+-            if isinstance(m, mapper.Mapper):
+-                for value in m.iterate_properties:
+-                    context.exec_with_path(self.select_mapper, value.key, value.setup, context, parentclauses=clauses)
+-            elif isinstance(m, sql.ColumnElement):
+-                if clauses is not None:
+-                    m = clauses.adapt_clause(m)
+-                statement.append_column(m)
+                 
+         return context
+ 
+@@ -1164,7 +1176,10 @@
+         self.version_check = query._version_check
+         self.identity_map = {}
+         self.path = ()
+-
++        self.primary_columns = []
++        self.secondary_columns = []
++        self.order_by = []
++        self.secondary_from_clauses = []
+         self.options = query._with_options
+         self.attributes = query._attributes.copy()
+     
+Index: lib/sqlalchemy/orm/strategies.py
+===================================================================
+--- lib/sqlalchemy/orm/strategies.py	(revision 3699)
++++ lib/sqlalchemy/orm/strategies.py	(working copy)
+@@ -27,9 +27,9 @@
+     def setup_query(self, context, parentclauses=None, **kwargs):
+         for c in self.columns:
+             if parentclauses is not None:
+-                context.statement.append_column(parentclauses.aliased_column(c))
++                context.secondary_columns.append(parentclauses.aliased_column(c))
+             else:
+-                context.statement.append_column(c)
++                context.primary_columns.append(c)
+         
+     def init_class_attribute(self):
+         self.is_class_level = True
+@@ -498,10 +498,8 @@
+         else:
+             localparent = parentmapper
+         
+-        statement = context.statement
+-        
+-        if hasattr(statement, '_outerjoin'):
+-            towrap = statement._outerjoin
++        if hasattr(context, '_outerjoin'):
++            towrap = context._outerjoin
+         elif isinstance(localparent.mapped_table, sql.Join):
+             towrap = localparent.mapped_table
+         else:
+@@ -509,7 +507,7 @@
+             # this will locate the selectable inside of any containers it may be a part of (such
+             # as a join).  if its inside of a join, we want to outer join on that join, not the 
+             # selectable.
+-            for fromclause in statement.froms:
++            for fromclause in context.from_clauses:
+                 if fromclause is localparent.mapped_table:
+                     towrap = fromclause
+                     break
+@@ -518,7 +516,7 @@
+                         towrap = fromclause
+                         break
+             else:
+-                raise exceptions.InvalidRequestError("EagerLoader cannot locate a clause with which to outer join to, in query '%s' %s" % (str(statement), localparent.mapped_table))
++                raise exceptions.InvalidRequestError("EagerLoader cannot locate a clause with which to outer join onto, for mapped table %s" % (localparent.mapped_table))
+         
+         # create AliasedClauses object to build up the eager query.  this is cached after 1st creation.    
+         try:
+@@ -532,18 +530,18 @@
+         context.attributes[("eager_row_processor", path)] = clauses.row_decorator
+         
+         if self.secondaryjoin is not None:
+-            statement._outerjoin = sql.outerjoin(towrap, clauses.secondary, clauses.primaryjoin).outerjoin(clauses.alias, clauses.secondaryjoin)
++            context._outerjoin = sql.outerjoin(towrap, clauses.secondary, clauses.primaryjoin).outerjoin(clauses.alias, clauses.secondaryjoin)
+             if self.order_by is False and self.secondary.default_order_by() is not None:
+-                statement.append_order_by(*clauses.secondary.default_order_by())
++                context.order_by.append(*clauses.secondary.default_order_by())
+         else:
+-            statement._outerjoin = towrap.outerjoin(clauses.alias, clauses.primaryjoin)
++            context._outerjoin = towrap.outerjoin(clauses.alias, clauses.primaryjoin)
+             if self.order_by is False and clauses.alias.default_order_by() is not None:
+-                statement.append_order_by(*clauses.alias.default_order_by())
++                context.order_by.append(*clauses.alias.default_order_by())
+ 
+         if clauses.order_by:
+-            statement.append_order_by(*util.to_list(clauses.order_by))
++            context.order_by.append(*util.to_list(clauses.order_by))
+         
+-        statement.append_from(statement._outerjoin)
++        context.secondary_from_clauses.append(context._outerjoin)
+ 
+         for value in self.select_mapper.iterate_properties:
+             context.exec_with_path(self.select_mapper, value.key, value.setup, context, parentclauses=clauses, parentmapper=self.select_mapper)
+Index: lib/sqlalchemy/orm/util.py
+===================================================================
+--- lib/sqlalchemy/orm/util.py	(revision 3699)
++++ lib/sqlalchemy/orm/util.py	(working copy)
+@@ -233,6 +233,7 @@
+         of that table, in such a way that the row can be passed to logic which knows nothing about the aliased form
+         of the table.
+         """
++        # TODO: adapt create_row_adapter below to this
+         class AliasedRowAdapter(object):
+             def __init__(self, row):
+                 self.row = row
+@@ -262,7 +263,30 @@
+         AliasedRowAdapter.map = map
+         return AliasedRowAdapter
+ 
+-    
++def create_row_adapter(from_, to):
++    map = {}        
++    for c in from_.c:
++        parent = to.corresponding_column(c)
++        map[parent] = c
++        map[parent._label] = c
++        map[parent.name] = c
++
++    class AliasedRow(object):
++        def __init__(self, row):
++            self.row = row
++        def __contains__(self, key):
++            return key in map or key in self.row
++        def has_key(self, key):
++            return key in self
++        def __getitem__(self, key):
++            if key in map:
++                key = map[key]
++            return self.row[key]
++        def keys(self):
++            return map.keys()
++    AliasedRow.map = map
++    return AliasedRow
++
+ class PropertyAliasedClauses(AliasedClauses):
+     """extends AliasedClauses to add support for primary/secondary joins on a relation()."""
+     
+Index: lib/sqlalchemy/sql/expression.py
+===================================================================
+--- lib/sqlalchemy/sql/expression.py	(revision 3699)
++++ lib/sqlalchemy/sql/expression.py	(working copy)
+@@ -1581,9 +1581,8 @@
+ 
+         An example would be an Alias of a Table is derived from that Table.
+         """
++        return fromclause is self
+ 
+-        return False
+-
+     def replace_selectable(self, old, alias):
+       """replace all occurences of FromClause 'old' with the given Alias object, returning a copy of this ``FromClause``."""
+ 
+@@ -2412,15 +2411,7 @@
+             self.oid_column = None
+ 
+     def is_derived_from(self, fromclause):
+-        x = self.selectable
+-        while True:
+-            if x is fromclause:
+-                return True
+-            if isinstance(x, Alias):
+-                x = x.selectable
+-            else:
+-                break
+-        return False
++        return self.selectable.is_derived_from(fromclause)
+ 
+     def supports_execution(self):
+         return self.original.supports_execution()
+@@ -2435,13 +2426,12 @@
+         #return self.selectable._exportable_columns()
+         return self.selectable.columns
+ 
++    def _clone(self):
++        # Alias is immutable
++        return self
++
+     def _copy_internals(self):
+-        self._clone_from_clause()
+-        self.selectable = self.selectable._clone()
+-        baseselectable = self.selectable
+-        while isinstance(baseselectable, Alias):
+-            baseselectable = baseselectable.selectable
+-        self.original = baseselectable
++        pass
+ 
+     def get_children(self, **kwargs):
+         for c in self.c:
+@@ -3092,6 +3082,12 @@
+ 
+     inner_columns = property(_get_inner_columns, doc="""a collection of all ColumnElement expressions which would be rendered into the columns clause of the resulting SELECT statement.""")
+ 
++    def is_derived_from(self, fromclause):
++        for f in self.locate_all_froms():
++            if f.is_derived_from(fromclause):
++                return True
++        return False
++
+     def _copy_internals(self):
+         self._clone_from_clause()
+         self._raw_columns = [c._clone() for c in self._raw_columns]
