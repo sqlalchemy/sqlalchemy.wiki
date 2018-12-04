@@ -52,7 +52,6 @@ A variety of techniques to use with SQLAlchemy.
     * [render a Postgresql VALUES expression (i.e. constant table)](PGValues)
     * [render a specific index of a Postgresql ARRAY expression](PGArrayIndex)
     * [create a Table-like object that is just like an existing Table, but different name](PartitionTable)
-    * [Render a SQL construct with bound parameters inline](BindsAsStrings)
   * From the Blog
     * [Django-style Database Routers in SQLAlchemy](http://techspot.zzzeek.org/2012/01/11/django-style-database-routers-in-sqlalchemy/) - (January 2012) Illustrates how to build rule-based database selection into the Session object.
     * [Value Agnostic Types, Part II](http://techspot.zzzeek.org/2011/10/29/value-agnostic-types-part-ii/) - (October 2011) Integrating smart value objects at the type level using TypeDecorator.
