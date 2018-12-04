@@ -74,5 +74,5 @@ A variety of techniques to use with SQLAlchemy.
    * [Use JSON to store data](UsageRecipes/JSONColumn)
    * [A generic __repr__ and __init__ for mapped objects](UsageRecipes/GenericOrmBaseClass)
    * [Using SQLAlchemy with py2exe and py2app](UsageRecipes/Py2exePy2app)
-   * [A class that uses WITH RECURSIVE to generate hierarchical structures](UsageRecipes/PgsqlRecursive)
-   * [A QueuePool variant that evicts recycled connections soon after they expire](UsageRecipes/EvictingQueuePool)
+   * [A class that uses WITH RECURSIVE to generate hierarchical structures](PgsqlRecursive)
+   * [A QueuePool variant that evicts recycled connections soon after they expire](EvictingQueuePool)
