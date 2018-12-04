@@ -2,7 +2,7 @@
 
 ## Introduction
 
-I wanted to explore automatic documentation generation capabilities of GraphViz and created a small module that traverses SQLAlchemy metadata and mappers and generates images from them. This currently is strictly works-for-me hacky buggy ugly code, but I already got some nifty images out of it. If the idea gathers momentum then maybe a generally useful and robust will come out of this. 
+I wanted to explore automatic documentation generation capabilities of GraphViz and created a small module that traverses SQLAlchemy metadata and mappers and generates images from them. This currently is strictly works-for-me hacky buggy ugly code, but I already got some nifty images out of it. If the idea gathers momentum then maybe a generally useful and robust will come out of this.
 
 ## Usage
 
@@ -13,7 +13,7 @@ But enough talk, lets see some code and screenshots. This is an example of datab
     #!python
     from sqlalchemy import MetaData
     from sqlalchemy_schemadisplay import create_schema_graph
-    
+
     # create the pydot graph object by autoloading all tables via a bound metadata object
     graph = create_schema_graph(metadata=MetaData('postgres://user:pwd@host/database'),
        show_datatypes=False, # The image would get nasty big if we'd show the datatypes
@@ -34,7 +34,7 @@ And an UML class diagram from a model:
     from myapp import model
     from sqlalchemy_schemadisplay import create_uml_graph
     from sqlalchemy.orm import class_mapper
-    
+
     # lets find all the mappers in our model
     mappers = []
     for attr in dir(model):
@@ -44,7 +44,7 @@ And an UML class diagram from a model:
             mappers.append(class_mapper(cls))
         except:
             pass
-    
+
     # pass them to the function and set some formatting options
     graph = create_uml_graph(mappers,
         show_operations=False, # not necessary in this case
