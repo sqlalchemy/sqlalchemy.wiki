@@ -26,7 +26,7 @@ But enough talk, lets see some code and screenshots. This is an example of datab
 
 This produces:
 
-[dbschema.png](SchemaDisplay/dbschema.png)
+[dbschema.png](UsageRecipes/SchemaDisplay/dbschema.png)
 
 And an UML class diagram from a model:
 
@@ -53,11 +53,11 @@ And an UML class diagram from a model:
     graph.write_png('schema.png') # write out the file
 
 
-This produces: [schema.png](SchemaDisplay/schema.png)
+This produces: [schema.png](UsageRecipes/SchemaDisplay/schema.png)
 
 ## Files:
 
-* [sqlalchemy_schemadisplay.py](SchemaDisplay/sqlalchemy_schemadisplay.py)
+* [sqlalchemy_schemadisplay.py](UsageRecipes/SchemaDisplay/sqlalchemy_schemadisplay.py)
 
 ## As a python package
 
