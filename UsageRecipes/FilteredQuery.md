@@ -34,8 +34,7 @@ Caveats:
 
 Example One - the "public" flag.   Only load rows that have a simple flag "public=True".   A simple execution_option() can be used to load all rows.
 
-```
-#!python
+```python
 
 from sqlalchemy import event
 from sqlalchemy import inspect
@@ -184,8 +183,7 @@ if __name__ == '__main__':
 Example Two - temporal range.   A custom `MapperOption` can be added to the query that specifies some custom criteria that should be applied to selected entities in the query.  This was previously the "GlobalFilter" example, here simplified to use the same `before_compile()` event as above.
 
 
-```
-#!python
+```python
 
 from sqlalchemy import event
 from sqlalchemy import inspect
