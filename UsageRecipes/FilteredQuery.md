@@ -22,15 +22,8 @@ Caveats:
 * The recipe currently does not work when using a bulk update or delete from 
   the Query, e.g. the query.update() or query.delete() methods.   A new event
   hook would need to be provided in SQLAlchemy for this to be 
-  straightforward. 
-
-* For the above two caveats, there are ways to make them work, which would 
-  likely involve using a before_cursor_execute() event to alter the SQL
-  statement right before compilation.  However this technique is complicated
-  and is out of scope for introductory examples here, including that it is
-  more likely to require compatibility changes across major SQLAlchemy 
-  releases.
-
+  straightforward, which will be present in 1.2.17, see https://github.com/sqlalchemy/sqlalchemy/issues/4461.      Otherwise, the Query object can be subclassed 
+  and the update() and delete() methods overridden to provide the criteria.
 
 Example One - the "public" flag.   Only load rows that have a simple flag "public=True".   A simple execution_option() can be used to load all rows.
 
