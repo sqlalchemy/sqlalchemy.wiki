@@ -1,4 +1,4 @@
-This recipe seeks to accomplish a similar goal as that of [UniqueObject](UniqueObject), except that wont use a thread-local Session; we will instead use events to "fix" a related lookup object upon a parent object at the moment it gets associated with a Session.
+This recipe seeks to accomplish a similar goal as that of [UniqueObject](UniqueObject), except it does not require explicit use of a Session or a thread-local Session.  We will instead use events to "fix" a related lookup object upon a parent object at the moment it gets associated with a Session.
 
 
 ```python
