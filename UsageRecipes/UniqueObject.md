@@ -3,6 +3,9 @@
 Various patterns for instantiating an object that may or may not correspond to an existing row, kept
 unique on some field or set of fields.
 
+**note**: for a newer pattern that's more targeted towards the goal of a "lookup" object attached to a parent, without needing to pass Session objects or use thread local sessions, see the [UniqueObjectValidatedOnPending](../UniqueObjectValidatedOnPending) recipe.
+
+
 ### Prerequisites
 
 We'll define a function `_unique()` that will provide the "guts" to the unique recipe.   This function is given a `Session` to work with, and associates a dictionary with the `Session()` which keeps track of current "unique" keys.
