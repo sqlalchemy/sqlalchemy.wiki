@@ -131,10 +131,13 @@ This version overrides `__new__()` to achieve a similar result.  It also uses a 
 
 
 ```python
+from functools import wraps
+
 def unique_constructor(scoped_session, hashfunc, queryfunc):
     def decorate(cls):
         def _null_init(self, *arg, **kw):
             pass
+        @wraps(cls)
         def __new__(cls, bases, *arg, **kw):
             # no-op __new__(), called
             # by the loading procedure
