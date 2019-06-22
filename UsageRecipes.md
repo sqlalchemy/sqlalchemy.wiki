@@ -46,6 +46,7 @@ A variety of techniques to use with SQLAlchemy.
     * [Dump any schema to OmniGraffle](SchemaToGraffle)
     * [Profiling queries](Profiling)
   * SQL Constructs
+    * [Warn for SELECT statements where tables in the FROM clause aren't joined together](FromLinter)
     * [Use window functions (ROW_NUMBER() OVER) for all LIMIT / OFFSET](WindowFunctionsByDefault)
     * [Add SQL comments to arbitrary elements of a SQL statement](CompiledComments)
     * [SELECT...INTO](SelectInto)
