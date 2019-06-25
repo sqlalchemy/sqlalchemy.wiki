@@ -31,7 +31,7 @@ from sqlalchemy.sql.expression import Select
 def _lint_select(element, compiler, **kw):
     froms = set(element.froms)
     if not froms:
-        return
+        return compiler.visit_select(element, **kw)
     edges = set()
 
     # find all "a <operator> b", add that as edges
