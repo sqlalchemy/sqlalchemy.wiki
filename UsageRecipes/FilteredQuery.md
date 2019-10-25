@@ -25,10 +25,11 @@ Caveats:
   straightforward, which will be present in 1.2.17, see https://github.com/sqlalchemy/sqlalchemy/issues/4461.      Otherwise, the Query object can be subclassed 
   and the update() and delete() methods overridden to provide the criteria.
 
-* Lazy load queries are cached, so to ensure this caching does not take place
+* Lazy load queries are cached in the case that a custom MapperOption is not used, 
+  so to ensure this caching does not take place
   (at the expense of some performance), we set ``bake_queries=False`` on
   relationships.  If a particular filter is not expected to change across loads,
-  this option may be omitted.
+  this option may be omitted.   (This situation is to be improved in some upcoming releases)
 
 Example One - the "public" flag.   Only load rows that have a simple flag "public=True".   A simple execution_option() can be used to load all rows.
 
@@ -178,7 +179,7 @@ if __name__ == '__main__':
     assert a1.user is u1
 ```
 
-Example Two - temporal range.   A custom `MapperOption` can be added to the query that specifies some custom criteria that should be applied to selected entities in the query.  This was previously the "GlobalFilter" example, here simplified to use the same `before_compile()` event as above.
+Example Two - temporal range.   A custom `MapperOption` can be added to the query that specifies some custom criteria that should be applied to selected entities in the query.  This was previously the "GlobalFilter" example, here simplified to use the same `before_compile()` event as above.   Note that by using a custom `MapperOption`, this also side-steps the lazyload query caching issue for now.
 
 
 ```python
