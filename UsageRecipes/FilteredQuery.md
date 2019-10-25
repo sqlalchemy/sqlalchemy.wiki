@@ -25,6 +25,11 @@ Caveats:
   straightforward, which will be present in 1.2.17, see https://github.com/sqlalchemy/sqlalchemy/issues/4461.      Otherwise, the Query object can be subclassed 
   and the update() and delete() methods overridden to provide the criteria.
 
+* Lazy load queries are cached, so to ensure this caching does not take place
+  (at the expense of some performance), we set ``bake_queries=False`` on
+  relationships.  If a particular filter is not expected to change across loads,
+  this option may be omitted.
+
 Example One - the "public" flag.   Only load rows that have a simple flag "public=True".   A simple execution_option() can be used to load all rows.
 
 ```python
@@ -88,7 +93,7 @@ if __name__ == '__main__':
 
         id = Column(Integer, primary_key=True)
         name = Column(String)
-        addresses = relationship("Address", back_populates="user")
+        addresses = relationship("Address", back_populates="user", bake_queries=False)
 
     class Address(HasPrivate, Base):
         __tablename__ = 'address'
@@ -97,7 +102,7 @@ if __name__ == '__main__':
         email = Column(String)
         user_id = Column(Integer, ForeignKey('user.id'))
 
-        user = relationship("User", back_populates="addresses")
+        user = relationship("User", back_populates="addresses", bake_queries=False)
 
     engine = create_engine('sqlite://', echo=True)
     Base.metadata.create_all(engine)
@@ -246,7 +251,7 @@ if __name__ == '__main__':
     class Parent(HasTemporal, Base):
         __tablename__ = 'parent'
         id = Column(Integer, primary_key=True)
-        children = relationship("Child")
+        children = relationship("Child", bake_queries=False)
 
     class Child(HasTemporal, Base):
         __tablename__ = 'child'
