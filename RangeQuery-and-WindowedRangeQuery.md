@@ -1,6 +1,64 @@
-## WindowedRangeQuery
+## RangeQuery and WindowedRangeQuery
 
-The goal is to select through a very large number of rows that's too large to fetch all at once.  Many DBAPIs pre-buffer result sets fully, and otherwise it can be difficult to keep an active cursor when using an option like psycopg2's server side cursors.   The usual alternative, i.e. to page through the results using LIMIT/OFFSET, has the downside that the OFFSET will scan through all the previous rows each time in order to get to the requested row.   The recipe below instead provides a generic way to break a table into "windows" based on ranges of a particular column.  The collection of ranges is then applied to a Query to produce a fairly seamless iteration of rows.
+The goal is to select through a very large number of rows that's too large to fetch all at once.  Many DBAPIs pre-buffer result sets fully, and otherwise it can be difficult to keep an active cursor when using an option like psycopg2's server side cursors.   The usual alternative, i.e. to page through the results using LIMIT/OFFSET, has the downside that the OFFSET will scan through all the previous rows each time in order to get to the requested row.    To overcome this, there are two approaches to page through results without using OFFSET.
+
+The simplest is to order the results by a particular unique column (usually primary key), then fetch chunks using LIMIT only, adding a WHERE clause that will ensure we only fetch rows greater than the last one we fetched).  This will work for basically any database backend and is illustrated below for MySQL.   The potential downside is that the database needs to sort the full set of remaining rows for each chunk, which may inefficient, even though both recipes presented here assume the sort column is indexed.  However, the approach is very simple and can likely work for most ordinary use cases for a primary key column on a database that does not support window functions.
+
+```python
+def windowed_query(q, column, windowsize):
+    """"Break a Query into chunks on a given column."""
+
+    single_entity = q.is_single_entity
+    q = q.add_column(column).order_by(column)
+    last_id = None
+
+    while True:
+        subq = q
+        if last_id is not None:
+            subq = subq.filter(column > last_id)
+        chunk = subq.limit(windowsize).all()
+        if not chunk:
+            break
+        last_id = chunk[-1][-1]
+        for row in chunk:
+            if single_entity:
+                yield row[0]
+            else:
+                yield row[0:-1]
+
+
+if __name__ == "__main__":
+    from sqlalchemy import Column, Integer, create_engine
+    from sqlalchemy.orm import Session
+    from sqlalchemy.ext.declarative import declarative_base
+    import random
+
+    Base = declarative_base()
+
+    class Widget(Base):
+        __tablename__ = "widget"
+        id = Column(Integer, primary_key=True)
+        data = Column(Integer)
+
+    e = create_engine("mysql://scott:tiger@localhost/test", echo="debug")
+
+    Base.metadata.drop_all(e)
+    Base.metadata.create_all(e)
+
+    # get some random list of unique values
+    data = set([random.randint(1, 1000000) for i in range(10000)])
+
+    s = Session(e)
+    s.add_all([Widget(id=i, data=j) for i, j in enumerate(data, 1)])
+    s.commit()
+
+    q = s.query(Widget)
+
+    for widget in windowed_query(q, Widget.data, 1000):
+        print("data:", widget.data)
+```
+
+A more elaborate way to do this, which allows that the table rows are fully sorted only once, is to use a window function in order to establish the exact range for each "chunk" ahead of time, and then to yield chunks as rows selected within that range.   This works only on databases that support windows functions.  This recipe has been on the SQLAlchemy Wiki for a long time but it's not clear how much advantage it has over the previous simpler approach; both approaches should be evaluated for efficiency for a given use case.
 
 ```python
 import sqlalchemy
