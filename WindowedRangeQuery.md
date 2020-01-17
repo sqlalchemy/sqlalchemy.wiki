@@ -1,1 +1,1 @@
-please see RangeQuery-and-WindowedRangeQuery
+please see [RangeQuery-and-WindowedRangeQuery](RangeQuery-and-WindowedRangeQuery)
