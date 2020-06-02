@@ -2,13 +2,14 @@
 
 These examples illustrate server-side symmetric encrpytion using MySQL-specific functions.  For an example using client side encryption functions which will work on any database, see [SymmetricEncryptionClientSide](SymmetricEncryptionClientSide).
 
+
+### Example One - column_property() with persisted init_vector
+
 This example illustrates a round trip using MySQL AES_ENCRYPT and AES_DECRYPT functions using the ORM, with the additional feature that an explicit "init vector" is stored in an extra column.
 
 https://dev.mysql.com/doc/refman/8.0/en/encryption-functions.html#function_aes-encrypt
 
-### Example One - column_property() with persisted init_vector
-
-This is using the MySQL form of the functions which allows for an additional "init_vector" argument.  For the MariaDB version of the functions, remove the "init_vector" portion.  A second example follows which illustrates a more succinct type-level approach if the init_vector is not explicit.
+For the MariaDB version of the functions, remove the "init_vector" portion.  A second example follows which illustrates a more succinct TypeDecorator approach if the init_vector is not explicit.
 
 
 ```python
