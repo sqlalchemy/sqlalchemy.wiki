@@ -1,6 +1,10 @@
 ## Server Side Symmetric Encrtyption
 
-This example illustrates a round trip using MySQL AES_ENCRYPT and AES_DECRYPT functions using the ORM.
+This example illustrates a round trip using MySQL AES_ENCRYPT and AES_DECRYPT functions using the ORM.  
+
+https://dev.mysql.com/doc/refman/8.0/en/encryption-functions.html#function_aes-encrypt
+
+Note this is using the MySQL form of the functions which allows for an additional "init_vector" argument.  For the MariaDB version of the functions, remove the "init_vector" portion.
 
 For an example using client side encryption functions, see [SymmetricEncryptionClientSide](SymmetricEncryptionClientSide).
 
