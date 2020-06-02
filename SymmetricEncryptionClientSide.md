@@ -1,6 +1,9 @@
-## HybridSymmetricEncryption
+## Client Side Symmetric Encryption
 
 These examples illustrate client-side symmetric encryption.  For an example using server-side symmetric encryption, see [SymmetricEncryptionServerSide](SymmetricEncryptionServerSide).
+
+
+### Example One - Use hybrid_property()
 
 Value processing via a hybrid, introduced at http://www.sqlalchemy.org/docs/orm/extensions/hybrid.html, to represent a model attribute in both an encrypted (or encoded, or whatever), database-backed form as well as an ad-hoc decrypted form.   A second example illustrates the same idea using a TypeDecorator, introduced at http://www.sqlalchemy.org/docs/core/types.html#augmenting-existing-types.
 
@@ -74,7 +77,10 @@ assert u1 is u2
 assert u1.value == "some value"
 ```
 
-For comparison, here's the same recipe using TypeDecorator:
+
+### Example Two - Use TypeDecorator
+
+For comparison, here's the same recipe using TypeDecorator, documented at https://docs.sqlalchemy.org/en/13/core/custom_types.html?highlight=typedecorator#augmenting-existing-types
 
 
 ```python
