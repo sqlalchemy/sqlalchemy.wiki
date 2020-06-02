@@ -9,13 +9,13 @@ For an example using client side encryption functions, see [SymmetricEncryptionC
 import os
 
 from sqlalchemy import cast
-from sqlalchemy import CHAR
 from sqlalchemy import Column
 from sqlalchemy import create_engine
 from sqlalchemy import event
 from sqlalchemy import func
 from sqlalchemy import Integer
 from sqlalchemy import LargeBinary
+from sqlalchemy.dialects.mysql import CHAR
 from sqlalchemy.dialects.mysql import TINYBLOB
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import column_property
