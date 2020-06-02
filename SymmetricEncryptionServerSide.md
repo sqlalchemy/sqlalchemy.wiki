@@ -2,9 +2,9 @@
 
 This example illustrates a round trip using MySQL AES_ENCRYPT and AES_DECRYPT functions.
 
-For an example using client side encryption functions, see [SymmetricEncryptionClientSide].
+For an example using client side encryption functions, see [SymmetricEncryptionClientSide](SymmetricEncryptionClientSide).
 
-```#python
+```python
 
 import os
 
