@@ -1,6 +1,6 @@
-== Server Side Symmetric Encrtyption ==
+## Server Side Symmetric Encrtyption
 
-This example illustrates a round trip using MySQL AES_ENCRYPT and AES_DECRYPT functions.
+This example illustrates a round trip using MySQL AES_ENCRYPT and AES_DECRYPT functions using the ORM.
 
 For an example using client side encryption functions, see [SymmetricEncryptionClientSide](SymmetricEncryptionClientSide).
 
