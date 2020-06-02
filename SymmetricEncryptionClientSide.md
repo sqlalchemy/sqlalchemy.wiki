@@ -1,6 +1,6 @@
 ## HybridSymmetricEncryption
 
-This example illustrates client-side symmetric encryption.  For server-side symmetric encryption, see [SymmetricEncryptionServerSide].
+This example illustrates client-side symmetric encryption.  For an example using server-side symmetric encryption, see [SymmetricEncryptionServerSide](SymmetricEncryptionServerSide).
 
 Value processing via a hybrid, introduced at http://www.sqlalchemy.org/docs/orm/extensions/hybrid.html, to represent a model attribute in both an encrypted (or encoded, or whatever), database-backed form as well as an ad-hoc decrypted form.   A second example illustrates the same idea using a TypeDecorator, introduced at http://www.sqlalchemy.org/docs/core/types.html#augmenting-existing-types.
 
