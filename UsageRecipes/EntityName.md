@@ -31,8 +31,8 @@ sess = sessionmaker()()
 
 sess.add_all([T1Foo(), T1Foo(), T2Foo(), T1Foo()])
 
-print sess.query(T1Foo).all()
-print sess.query(T2Foo).all()
+print(sess.query(T1Foo).all())
+print(sess.query(T2Foo).all())
     
 ```
 
@@ -83,8 +83,8 @@ sess = sessionmaker(engine)()
 sess.add_all([T1Foo(data='t1'), T3Foo(data='t2'), T2Foo(data='t3'),
              T1Foo(data='t4')])
 
-print sess.query(T1Foo).all()
-print sess.query(T2Foo).all()
-print sess.query(T3Foo).all()
+print(sess.query(T1Foo).all())
+print(sess.query(T2Foo).all())
+print(sess.query(T3Foo).all())
 
 ```
