@@ -29,7 +29,6 @@ A variety of techniques to use with SQLAlchemy.
   * ORM Querying
     * [Apply filtering criteria to all Query objects, such as a "public" column, a timestamp range, or similar](FilteredQuery)
     * [Iterate through a very large set of rows a chunk at a time, in O(N) time, i.e. not using LIMIT/OFFSET](RangeQuery-and-WindowedRangeQuery)
-    * [Allow the tuples returned by Query to be writable](WriteableTuple)
   * Session techniques
     * [How to efficiently delete "orphans" via a many-to-many relationship](ManyToManyOrphan)
     * [A recipe for ensuring the memory/database uniqueness of an object based on an attribute value](UniqueObject)
