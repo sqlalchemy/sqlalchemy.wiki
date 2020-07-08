@@ -19,9 +19,11 @@ A variety of techniques to use with SQLAlchemy.
     * [Validate column-based attributes based on the type of column.](ValidateOnType)
     * [Set up attribute validation/coercion events with all values of a certain type, typically a customized type](ValidateAllOccurrencesOfType)
     * [A "case-insensitive-string" type illustrating filtered comparison operators](StringComparisonFilter)
-    * [Symmetric encryption/encoding using either a @hybrid property, or a TypeDecorator](SymmetricEncryption)
-    * [Database-side password crypt() using hybrid properties](DatabaseCrypt)
     * [Mark mapped columns as "not updatable" or "not insertable"](UpdatableInsertable)
+  * Encryption
+    * [Symmetric encryption using client side functions](SymmetricEncryptionClientSide)
+    * [Symmetric encryption using server side functions](SymmetricEncryptionServerSide)
+    * [Database-side password crypt() using hybrid properties](DatabaseCrypt)
   * Versioning
     * [Separate Version Tables (SQLA distribution example)](http://www.sqlalchemy.org/docs/orm/examples.html#versioned-objects)
     * [Issue INSERT instead of UPDATE for changes to an entity](VersionedRows)
