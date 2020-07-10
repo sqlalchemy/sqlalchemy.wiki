@@ -9,25 +9,38 @@ Value processing via a hybrid, introduced at http://www.sqlalchemy.org/docs/orm/
 
 
 ```python
-from sqlalchemy import create_engine, Column, Integer, String
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import Session
-from sqlalchemy.ext.hybrid import hybrid_property, Comparator
-from Crypto.Cipher import AES
 import binascii
 import uuid
+
+from Crypto.Cipher import AES
+
+from sqlalchemy import Column
+from sqlalchemy import create_engine
+from sqlalchemy import Integer
+from sqlalchemy import String
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.ext.hybrid import Comparator
+from sqlalchemy.ext.hybrid import hybrid_property
+from sqlalchemy.orm import Session
 
 key = uuid.uuid4().bytes
 """The encryption key.   Random for this example."""
 
+
+nonce = uuid.uuid4().bytes
+"""for WHERE criteria to work, we need the encrypted value to be the same
+each time, so use a fixed nonce if we need that feature.
+"""
+
 def aes_encrypt(data):
-    cipher = AES.new(key)
+    cipher = AES.new(key, AES.MODE_EAX, nonce=nonce)
     data = data + (" " * (16 - (len(data) % 16)))
-    return binascii.hexlify(cipher.encrypt(data))
+    return binascii.hexlify(cipher.encrypt(data.encode("utf-8")))
+
 
 def aes_decrypt(data):
-    cipher = AES.new(key)
-    return cipher.decrypt(binascii.unhexlify(data)).rstrip()
+    cipher = AES.new(key, AES.MODE_EAX, nonce=nonce)
+    return cipher.decrypt(binascii.unhexlify(data)).decode("utf-8").rstrip()
 
 Base = declarative_base()
 
@@ -48,7 +61,7 @@ class User(Base):
     class encrypt_comparator(Comparator):
         def operate(self, op, other, **kw):
             return op(
-                self.__clause_element__(), aes_encrypt(other), 
+                self.__clause_element__(), aes_encrypt(other),
                 **kw
             )
 
