@@ -84,24 +84,38 @@ For comparison, here's the same recipe using TypeDecorator, documented at https:
 
 
 ```python
-from sqlalchemy import create_engine, Column, Integer, String, TypeDecorator
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import Session
-from Crypto.Cipher import AES
 import binascii
 import uuid
+
+from Crypto.Cipher import AES
+
+from sqlalchemy import Column
+from sqlalchemy import create_engine
+from sqlalchemy import Integer
+from sqlalchemy import String
+from sqlalchemy import TypeDecorator
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import Session
 
 key = uuid.uuid4().bytes
 """The encryption key.   Random for this example."""
 
+
+nonce = uuid.uuid4().bytes
+"""for WHERE criteria to work, we need the encrypted value to be the same
+each time, so use a fixed nonce if we need that feature.
+"""
+
 def aes_encrypt(data):
-    cipher = AES.new(key)
+    cipher = AES.new(key, AES.MODE_EAX, nonce=nonce)
     data = data + (" " * (16 - (len(data) % 16)))
-    return binascii.hexlify(cipher.encrypt(data))
+    return binascii.hexlify(cipher.encrypt(data.encode("utf-8")))
+
 
 def aes_decrypt(data):
-    cipher = AES.new(key)
-    return cipher.decrypt(binascii.unhexlify(data)).rstrip()
+    cipher = AES.new(key, AES.MODE_EAX, nonce=nonce)
+    return cipher.decrypt(binascii.unhexlify(data)).decode("utf-8").rstrip()
+
 
 class EncryptedValue(TypeDecorator):
     impl = String
@@ -112,15 +126,18 @@ class EncryptedValue(TypeDecorator):
     def process_result_value(self, value, dialect):
         return aes_decrypt(value)
 
+
 Base = declarative_base()
 
+
 class User(Base):
-    __tablename__ = 'user'
+    __tablename__ = "user"
 
     id = Column(Integer, primary_key=True)
     value = Column("encrypted_value", EncryptedValue(40), nullable=False)
 
-e = create_engine('sqlite://', echo='debug')
+
+e = create_engine("sqlite://", echo="debug")
 
 Base.metadata.create_all(e)
 
