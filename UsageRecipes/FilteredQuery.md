@@ -1,5 +1,8 @@
 ## Filtered Query
 
+**note:** - this recipe is for SQLAlchemy 1.3 and earlier.  For 1.4, an all new system of augmenting queries that
+is more capable is introduced, which works fully in all cases.  
+
 Illustrates how to augment Query so that it will apply a pre-defined criteria
 to all SELECT statements.    The event that applies the criteria can also respond to options applied to the query via the query.execution_options() method, as well as from using custom `MapperOption` objects.
 
