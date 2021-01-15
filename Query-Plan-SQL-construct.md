@@ -1,7 +1,11 @@
 ## Explain
 
 This sample illustrates how to implement PostgreSQL's EXPLAIN and EXPLAIN
-ANALYZE around a SQLAlchemy expression construct.
+ANALYZE around SQLAlchemy Core statement objects, using a construct that 
+can be executed like any other statement to provide the results of a 
+query plan.   Syntaxes for other databases can be added as well.
+
+Examples for 1.4 and 1.3 are shown below.
 
 
 ```python
