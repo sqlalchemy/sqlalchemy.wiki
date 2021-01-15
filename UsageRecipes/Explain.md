@@ -1,54 +1,126 @@
 ## Explain
 
-This sample illustrates how to implement Postgresql's EXPLAIN and EXPLAIN ANALYZE.  Additional syntaxes for MySQL, Oracle, etc. can be added easily:
+This sample illustrates how to implement PostgreSQL's EXPLAIN and EXPLAIN
+ANALYZE around a SQLAlchemy expression construct.
 
 
-    #!python
-    from sqlalchemy import *
-    from sqlalchemy.ext.compiler import compiles
-    from sqlalchemy.sql.expression import Executable, ClauseElement, _literal_as_text
-    
-    class explain(Executable, ClauseElement):
-        def __init__(self, stmt, analyze=False):
-            self.statement = _literal_as_text(stmt)
-            self.analyze = analyze
-            # helps with INSERT statements
-            self.inline = getattr(stmt, 'inline', None)
-    
-    @compiles(explain, 'postgresql')
-    def pg_explain(element, compiler, **kw):
-        text = "EXPLAIN "
-        if element.analyze:
-            text += "ANALYZE "
-        text += compiler.process(element.statement, **kw)
+```python
+"""EXPLAIN any query.
 
-        # allow EXPLAIN for INSERT/UPDATE/DELETE, turn off 
-        # compiler flags that would otherwise start treating this
-        # like INSERT/UPDATE/DELETE (gets confused with RETURNING
-        # or autocloses cursor which we don't want)
-        compiler.isinsert = compiler.isupdate = compiler.isdelete = False
+Includes PostgreSQL EXPLAIN syntax.
 
-        return text
-        
-    if __name__ == '__main__':
-        from sqlalchemy.ext.declarative import declarative_base
-        from sqlalchemy.orm import sessionmaker, aliased
-        
-        Base = declarative_base()
-        
-        class Foo(Base):
-            __tablename__ = 'foo'
-            id = Column(Integer, primary_key=True)
-            
-        engine = create_engine('postgresql://scott:tiger@localhost/test', echo=True)
-        
-        Base.metadata.create_all(engine)
-        
-        sess = sessionmaker(engine)()
-        
+SQLAlchemy 1.4 version.
+
+
+"""
+from sqlalchemy import Column
+from sqlalchemy import create_engine
+from sqlalchemy import Integer
+from sqlalchemy.ext.compiler import compiles
+from sqlalchemy.sql.expression import ClauseElement
+from sqlalchemy.sql.expression import Executable
+from sqlalchemy.sql.roles import CoerceTextStatementRole
+
+
+class explain(CoerceTextStatementRole, Executable, ClauseElement):
+    def __init__(self, stmt, analyze=False):
+        self.statement = stmt
+        self.analyze = analyze
+
+
+@compiles(explain, "postgresql")
+def pg_explain(element, compiler, **kw):
+    text = "EXPLAIN "
+    if element.analyze:
+        text += "ANALYZE "
+    text += compiler.process(element.statement, **kw)
+
+    return text
+
+
+if __name__ == "__main__":
+    from sqlalchemy.orm import aliased
+    from sqlalchemy.orm import declarative_base
+    from sqlalchemy.orm import Session
+    from sqlalchemy import select
+
+    Base = declarative_base()
+
+    class Foo(Base):
+        __tablename__ = "foo"
+        id = Column(Integer, primary_key=True)
+
+    engine = create_engine(
+        "postgresql://scott:tiger@localhost/test", echo=True
+    )
+
+    Base.metadata.create_all(engine)
+
+    with Session(engine) as sess:
+
         falias = aliased(Foo)
-        q = sess.query(Foo).filter(Foo.id > 5).join((falias, Foo.id==falias.id))
-        
-        print sess.execute(explain(q)).fetchall()
-    
-        print sess.execute(explain("SELECT * FROM foo")).fetchall()
+        q = select(Foo).where(Foo.id > 5).join(falias, Foo.id == falias.id)
+
+        print(sess.execute(explain(q)).fetchall())
+```
+
+
+```python
+"""EXPLAIN any query.
+
+Includes PostgreSQL EXPLAIN syntax.
+
+SQLAlchemy 1.3 and prior version.
+
+
+"""
+
+from sqlalchemy import Column
+from sqlalchemy import create_engine
+from sqlalchemy import Integer
+from sqlalchemy.ext.compiler import compiles
+from sqlalchemy.sql.expression import _literal_as_text
+from sqlalchemy.sql.expression import ClauseElement
+from sqlalchemy.sql.expression import Executable
+
+
+class explain(Executable, ClauseElement):
+    def __init__(self, stmt, analyze=False):
+        self.statement = _literal_as_text(stmt)
+        self.analyze = analyze
+
+
+@compiles(explain, "postgresql")
+def pg_explain(element, compiler, **kw):
+    text = "EXPLAIN "
+    if element.analyze:
+        text += "ANALYZE "
+    text += compiler.process(element.statement, **kw)
+
+    return text
+
+
+if __name__ == "__main__":
+    from sqlalchemy.ext.declarative import declarative_base
+    from sqlalchemy.orm import Session
+    from sqlalchemy.orm import aliased
+
+    Base = declarative_base()
+
+    class Foo(Base):
+        __tablename__ = "foo"
+        id = Column(Integer, primary_key=True)
+
+    engine = create_engine(
+        "postgresql://scott:tiger@localhost/test", echo=True
+    )
+
+    Base.metadata.create_all(engine)
+
+    sess = Session(engine)
+
+    falias = aliased(Foo)
+    q = sess.query(Foo).filter(Foo.id > 5).join(falias, Foo.id == falias.id)
+
+    print(sess.execute(explain(q)).fetchall())
+```
