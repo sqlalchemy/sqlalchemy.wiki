@@ -1,11 +1,9 @@
-## Explain
-
-This sample illustrates how to implement PostgreSQL's EXPLAIN and EXPLAIN
+This example illustrates how to implement PostgreSQL's EXPLAIN and EXPLAIN
 ANALYZE around SQLAlchemy Core statement objects, using a construct that 
 can be executed like any other statement to provide the results of a 
 query plan.   Syntaxes for other databases can be added as well.
 
-Examples for 1.4 and 1.3 are shown below.
+Examples for 1.4 and 1.3 are shown below.   Note the 1.4 interface for creating a custom SQL object might be simplified a bit soon.
 
 
 ```python
