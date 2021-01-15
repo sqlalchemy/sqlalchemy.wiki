@@ -42,7 +42,7 @@ A variety of techniques to use with SQLAlchemy.
     * [Share user-defined state between a Session and its Connections; modify SQL, such as adding SQL comments or changing table names, on a per-Session/context basis](SessionModifiedSQL)
     * [Create in-memory "indexes" to find different kinds of objects in a Session](SessionIndexing)
   * Graphing / Documentation
-    * [How to implement an EXPLAIN SQL element to analyze queries](Explain)
+    * [How to implement an EXPLAIN SQL element to analyze queries](Query-Plan-SQL-construct)
     * [Generate diagrams from your database and mappers with GraphViz](SchemaDisplay)
     * [Dump any schema to OmniGraffle](SchemaToGraffle)
     * [Profiling queries](Profiling)
