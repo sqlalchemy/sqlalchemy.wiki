@@ -24,7 +24,7 @@ from sqlalchemy.sql.expression import Executable
 from sqlalchemy.sql.roles import CoerceTextStatementRole
 
 
-class explain(CoerceTextStatementRole, Executable, ClauseElement):
+class explain(Executable, CoerceTextStatementRole, ClauseElement):
     def __init__(self, stmt, analyze=False):
         self.statement = stmt
         self.analyze = analyze
