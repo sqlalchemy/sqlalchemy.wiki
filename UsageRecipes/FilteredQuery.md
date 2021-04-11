@@ -1,7 +1,8 @@
-## Filtered Query
+**note: - this recipe is for SQLAlchemy 1.3 and earlier**.  For 1.4, an all new system of augmenting queries that
+is more capable is introduced, which works fully in all cases; see the examples for ``do_orm_execute()`` in conjunction with ``with_loader_criteria`` at https://docs.sqlalchemy.org/en/14/orm/session_events.html#do-orm-execute-global-criteria as well as the new versions of the examples below at https://docs.sqlalchemy.org/en/14/orm/examples.html#examples-session-orm-events .
 
-**note:** - this recipe is for SQLAlchemy 1.3 and earlier.  For 1.4, an all new system of augmenting queries that
-is more capable is introduced, which works fully in all cases; see the examples for ``do_orm_execute()`` in conjunction with ``with_loader_criteria`` at https://docs.sqlalchemy.org/en/14/orm/session_events.html#do-orm-execute-global-criteria.
+
+## Filtered Query (SQLAlchemy 1.3 and earlier only)
 
 Illustrates how to augment Query so that it will apply a pre-defined criteria
 to all SELECT statements.    The event that applies the criteria can also respond to options applied to the query via the query.execution_options() method, as well as from using custom `MapperOption` objects.
