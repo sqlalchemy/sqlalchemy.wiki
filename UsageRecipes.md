@@ -30,6 +30,7 @@ A variety of techniques to use with SQLAlchemy.
     * [Store key/values vertically, versioning all changes](VersionedMap)
   * ORM Querying
     * [Apply filtering criteria to all Query objects, such as a "public" column, a timestamp range, or similar](FilteredQuery)
+    * [Load related objects using a separate query, manually "knit" together results into collections on the parent object](DisjointEagerLoading)
     * [Iterate through a very large set of rows a chunk at a time, in O(N) time, i.e. not using LIMIT/OFFSET](RangeQuery-and-WindowedRangeQuery)
   * Session techniques
     * [How to efficiently delete "orphans" via a many-to-many relationship](ManyToManyOrphan)
