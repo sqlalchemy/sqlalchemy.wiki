@@ -2,7 +2,7 @@
 
   **The feature described in this entry is now included in SQLAlchemy.
     Use either "select IN eager loading" or "subquery eager loading"
-    described at [http://www.sqlalchemy.org/docs/orm/loading.html](http://www.sqlalchemy.org/docs/orm/loading.html).**
+    described at https://docs.sqlalchemy.org/orm/loading_relationships.html**
 
 For special cases where a very specific kind of "SELECT" is desired for the collection of items, the general technique to load a set of objects, and related objects, and then to "knit" them together manually is as follows:
 
