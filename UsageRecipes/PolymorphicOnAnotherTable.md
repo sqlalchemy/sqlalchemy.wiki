@@ -39,6 +39,9 @@ class AType(Base):
     id = Column(Integer, primary_key=True)
     name = Column(String)
 
+    def __repr__(self) -> str:
+        return f"<{self.__class__.__name__} id={self.id}, name={self.name} {id(self)}>"
+
 
 class A(Base):
     __tablename__ = "a"
@@ -46,7 +49,9 @@ class A(Base):
     id = Column(Integer, primary_key=True)
     data = Column(String)
     type_id = Column(ForeignKey("atype.id"))
-    type_name = column_property(select([AType.name]).where(AType.id == type_id))
+    type_name = column_property(
+        select([AType.name]).where(AType.id == type_id).correlate_except(AType).scalar_subquery()
+    )
     type = relationship(AType)
 
     __mapper_args__ = {
@@ -62,7 +67,7 @@ class ASub(A):
     __mapper_args__ = {"polymorphic_identity": "asub"}
 
 
-e = create_engine("sqlite://", echo='debug')
+e = create_engine("sqlite://", echo="debug")
 Base.metadata.create_all(e)
 
 sess = Session(e)
@@ -82,7 +87,6 @@ sess.commit()
 sess = Session(e)
 for a in sess.query(A):
     print(a.data, a.type)
-
 
 ```
 
