@@ -1,117 +1,175 @@
 ## PolymorphicOnAnotherTable
 
-This is supported directly by applying a `column_property()` as the target of `polymorphic_on`:
+This example illustrates some methods of applying polymorphic identity based on 
+rows in another table.   The class being polymorphically persisted and loaded
+would normally have a ``relationship()`` to this related table.
+
+SQLAlchemy currently does not directly support using a related class as a target
+for the ``polymorphic_on`` parameter.
+
+However, there are a few ways of achieving equivalent behavior based on 
+using column attributes.
+
+One method is to use a `column_property()` as the target of `polymorphic_on`.
+The caveat with this is that when the objects are constructed, the related
+polymorphic identity must be assigned explicitly to each new object.  This 
+can be automated within the ``__init__()`` method of the class, or by using 
+events, however the example below illustrates assigning the polymorphic 
+identity explicitly::
 
 
-    #!python
-    from sqlalchemy import *
-    from sqlalchemy.orm import *
-    from sqlalchemy.ext.declarative import declarative_base
-    
-    Base = declarative_base()
-    
-    class AType(Base):
-        __tablename__ = 'atype'
-    
-        id = Column(Integer, primary_key=True)
-        name = Column(String)
-    
-    class A(Base):
-        __tablename__ = 'a'
-    
-        id = Column(Integer, primary_key=True)
-        data = Column(String)
-        type_id = Column(ForeignKey('atype.id'))
-        type_name = column_property(select([AType.name]).where(AType.id == id))
-        type = relationship(AType)
-    
-        __mapper_args__ = {
-            "polymorphic_on": type_name,
-            "polymorphic_identity": "a"
-        }
-    
-    class ASub(A):
-        __tablename__ = 'asub'
-    
-        id = Column(ForeignKey('a.id'), primary_key=True)
-        __mapper_args__ = {
-            "polymorphic_identity": "asub"
-        }
-    
-    e = create_engine("sqlite://", echo=True)
-    Base.metadata.create_all(e)
-    
-    sess = Session(e)
-    
-    a_type, asub_type = AType(name="a"), AType(name="asub")
-    
-    sess.add_all([
-        A(data='a1', type=a_type),
-        ASub(data='asub1', type=asub_type),
-        ASub(data='asub2', type=asub_type),
-        A(data='a2', type=a_type),
-    ])
-    sess.commit()
-    
-    sess = Session(e)
-    for a in sess.query(A):
-        print a.data, a.type
+```py
+from sqlalchemy import Column
+from sqlalchemy import create_engine
+from sqlalchemy import ForeignKey
+from sqlalchemy import Integer
+from sqlalchemy import select
+from sqlalchemy import String
+from sqlalchemy.orm import column_property
+from sqlalchemy.orm import declarative_base
+from sqlalchemy.orm import relationship
+from sqlalchemy.orm import Session
 
-ALTERNATE METHOD ONE:   Populate mapper.polymorphic_map up front with all the polymorphic identities:
-
-    #!python
-
-    # ...
-
-    class A(Base):
-        __tablename__ = 'a'
-
-        id = Column(Integer, primary_key=True)
-        data = Column(String)
-        type_id = Column(ForeignKey('atype.id'))
-        type = relationship(AType)
-
-        __mapper_args__ = {
-            "polymorphic_on": type_id,
-            "polymorphic_identity": "a"
-        }
+Base = declarative_base()
 
 
-    # ... make sure AType is populated
+class AType(Base):
+    __tablename__ = "atype"
 
-    A.__mapper__.polymorphic_map.update(
-        (key, A.__mapper__.polymorphic_map[value])
-        for (key, value) in sess.query(AType.id, AType.name)
-    )
-
-
-ALTERNATE METHOD TWO:   Try to use a Query event to add a JOIN.  This recipe needs LOTS OF WORK to be generalized:
-
-    #!python
-
-    # ...
-
-    class A(Base):
-        __tablename__ = 'a'
-
-        id = Column(Integer, primary_key=True)
-        data = Column(String)
-        type_id = Column(ForeignKey('atype.id'))
-        type_name = column_property(AType.name)
-        type = relationship(AType)
-
-        __mapper_args__ = {
-            "polymorphic_on": type_name,
-            "polymorphic_identity": "a"
-        }
+    id = Column(Integer, primary_key=True)
+    name = Column(String)
 
 
-    from sqlalchemy import event
-    from sqlalchemy.orm.query import Query
+class A(Base):
+    __tablename__ = "a"
 
-    @event.listens_for(Query, "before_compile", retval=True)
-    def setup_query_for_poly(query):
-        entities = set(d['entity'] for d in query.column_descriptions)
-        if A in entities:
-            query = query.join(AType)
-        return query
+    id = Column(Integer, primary_key=True)
+    data = Column(String)
+    type_id = Column(ForeignKey("atype.id"))
+    type_name = column_property(select([AType.name]).where(AType.id == type_id))
+    type = relationship(AType)
+
+    __mapper_args__ = {
+        "polymorphic_on": type_name,
+        "polymorphic_identity": "a",
+    }
+
+
+class ASub(A):
+    __tablename__ = "asub"
+
+    id = Column(ForeignKey("a.id"), primary_key=True)
+    __mapper_args__ = {"polymorphic_identity": "asub"}
+
+
+e = create_engine("sqlite://", echo='debug')
+Base.metadata.create_all(e)
+
+sess = Session(e)
+
+a_type, asub_type = AType(name="a"), AType(name="asub")
+
+sess.add_all(
+    [
+        A(data="a1", type=a_type),
+        ASub(data="asub1", type=asub_type),
+        ASub(data="asub2", type=asub_type),
+        A(data="a2", type=a_type),
+    ]
+)
+sess.commit()
+
+sess = Session(e)
+for a in sess.query(A):
+    print(a.data, a.type)
+
+
+```
+
+Another method is to populate mapper.polymorphic_map up front with the integer primary
+key value of the related objects, and set `polymorphic_on` to be against the 
+primary key of the related table:
+
+
+```py
+
+from sqlalchemy import Column
+from sqlalchemy import create_engine
+from sqlalchemy import ForeignKey
+from sqlalchemy import Integer
+from sqlalchemy import select
+from sqlalchemy import String
+from sqlalchemy.orm import column_property
+from sqlalchemy.orm import declarative_base
+from sqlalchemy.orm import relationship
+from sqlalchemy.orm import Session
+
+Base = declarative_base()
+
+
+class AType(Base):
+    __tablename__ = "atype"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String)
+
+
+class A(Base):
+    __tablename__ = 'a'
+
+    id = Column(Integer, primary_key=True)
+    data = Column(String)
+    type_id = Column(ForeignKey('atype.id'))
+    type = relationship(AType)
+
+    __mapper_args__ = {
+        "polymorphic_on": type_id,
+        "polymorphic_identity": "a"
+    }
+
+
+
+class ASub(A):
+    __tablename__ = "asub"
+
+    id = Column(ForeignKey("a.id"), primary_key=True)
+    __mapper_args__ = {"polymorphic_identity": "asub"}
+
+
+e = create_engine("sqlite://", echo='debug')
+Base.metadata.create_all(e)
+
+sess = Session(e)
+
+a_type, asub_type = AType(name="a"), AType(name="asub")
+
+sess.add_all([a_type, asub_type])
+sess.commit()
+
+
+# assume application starts up, and AType is populated.  we want
+# to populate the polymorphic map for "A" with the integer primary key
+# values of the AType objects
+A.__mapper__.polymorphic_map.update(
+    (key, A.__mapper__.polymorphic_map[value])
+    for (key, value) in sess.query(AType.id, AType.name)
+)
+
+
+# polymorphic identity will be assigned automatically
+
+sess.add_all(
+    [
+        A(data="a1"),
+        ASub(data="asub1"),
+        ASub(data="asub2"),
+        A(data="a2"),
+    ]
+)
+sess.commit()
+
+sess = Session(e)
+for a in sess.query(A):
+    print(a.data, a.type)
+```
+
