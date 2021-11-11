@@ -88,7 +88,7 @@ for a in sess.query(A):
 
 Another method is to populate mapper.polymorphic_map up front with the integer primary
 key value of the related objects, and set `polymorphic_on` to be against the 
-primary key of the related table:
+primary key of the related table.  This requires an initial "load" of the related table when the mappers are first configured, but once set up the mappings work more transparently, and the SELECT statement emitted is also more efficient as there is no correlated subquery involved:
 
 
 ```py
