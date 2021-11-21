@@ -21,10 +21,9 @@ from sqlalchemy import Integer
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.sql.expression import ClauseElement
 from sqlalchemy.sql.expression import Executable
-from sqlalchemy.sql.roles import CoerceTextStatementRole
 
 
-class explain(Executable, CoerceTextStatementRole, ClauseElement):
+class explain(Executable, ClauseElement):
     def __init__(self, stmt, analyze=False):
         self.statement = stmt
         self.analyze = analyze
