@@ -25,7 +25,7 @@ class DropView(DDLElement):
 
 
 @compiler.compiles(CreateView)
-def compile(element, compiler, **kw):
+def _create_view(element, compiler, **kw):
     return "CREATE VIEW %s AS %s" % (
         element.name,
         compiler.sql_compiler.process(element.selectable, literal_binds=True),
@@ -33,7 +33,7 @@ def compile(element, compiler, **kw):
 
 
 @compiler.compiles(DropView)
-def compile(element, compiler, **kw):
+def _drop_view(element, compiler, **kw):
     return "DROP VIEW %s" % (element.name)
 
 
@@ -123,18 +123,14 @@ if __name__ == "__main__":
         __table__ = stuff_view
 
         def __repr__(self):
-            # this is just an example of repr
-            return str(self.__dict__)
+            return f"MyStuff({self.id!r}, {self.data!r}, {self.moredata!r})"
 
-    s = Session(engine)
-    print(s.query(MyStuff).all())
-    s.close()
-    with engine.begin() as conn:
-        metadata.drop_all(conn)
+    with Session(engine) as s:
+        print(s.query(MyStuff).all())
 ```
 
 
-### SQLAlhcemy 1.3 and earlier ###
+### SQLAlchemy 1.3 and earlier ###
 ```py
 import sqlalchemy as sa
 from sqlalchemy.ext import compiler
