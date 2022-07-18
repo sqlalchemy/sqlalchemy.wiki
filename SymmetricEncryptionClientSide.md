@@ -35,7 +35,7 @@ each time, so use a fixed nonce if we need that feature.
 def aes_encrypt(data):
     cipher = AES.new(key, AES.MODE_EAX, nonce=nonce)
     data = data + (" " * (16 - (len(data) % 16)))
-    return binascii.hexlify(cipher.encrypt(data.encode("utf-8")))
+    return cipher.encrypt(data.encode("utf-8")).hex()
 
 
 def aes_decrypt(data):
@@ -48,7 +48,7 @@ class User(Base):
     __tablename__ = 'user'
 
     id = Column(Integer, primary_key=True)
-    encrypted_value = Column(String(40), nullable=False)
+    encrypted_value = Column(String, nullable=False)
 
     @hybrid_property
     def value(self):
@@ -71,8 +71,9 @@ class User(Base):
                     cls.encrypted_value
                 )
 
-e = create_engine('sqlite://', echo='debug')
+e = create_engine('postgresql://scott:tiger@localhost/test', echo='debug')
 
+Base.metadata.drop_all(e)
 Base.metadata.create_all(e)
 
 s = Session(e)
@@ -87,8 +88,7 @@ u2 = s.query(User).filter_by(value="some value").first()
 assert u1 is u2
 
 # attribute get
-assert u1.value == "some value"
-```
+assert u1.value == "some value"```
 
 
 ### Example Two - Use TypeDecorator
