@@ -71,9 +71,8 @@ class User(Base):
                     cls.encrypted_value
                 )
 
-e = create_engine('postgresql://scott:tiger@localhost/test', echo='debug')
+e = create_engine('sqlite://', echo='debug')
 
-Base.metadata.drop_all(e)
 Base.metadata.create_all(e)
 
 s = Session(e)
