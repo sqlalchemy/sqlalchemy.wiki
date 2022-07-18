@@ -88,7 +88,8 @@ u2 = s.query(User).filter_by(value="some value").first()
 assert u1 is u2
 
 # attribute get
-assert u1.value == "some value"```
+assert u1.value == "some value"
+```
 
 
 ### Example Two - Use TypeDecorator
