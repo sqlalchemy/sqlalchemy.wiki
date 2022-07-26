@@ -122,7 +122,7 @@ each time, so use a fixed nonce if we need that feature.
 def aes_encrypt(data):
     cipher = AES.new(key, AES.MODE_EAX, nonce=nonce)
     data = data + (" " * (16 - (len(data) % 16)))
-    return binascii.hexlify(cipher.encrypt(data.encode("utf-8")))
+    return cipher.encrypt(data.encode("utf-8")).hex()
 
 
 def aes_decrypt(data):
