@@ -1,4 +1,62 @@
-## PGValues
+## Render a SQL VALUES() construct within SELECT statements
+
+**Note** - SQLAlchemy includes the SQL "VALUES" construct built in as of the 1.4 series:
+
+https://docs.sqlalchemy.org/en/14/core/selectable.html?highlight=values#sqlalchemy.sql.expression.values
+
+A modern 1.4/2.0 compatible version of the original example is as follows:
+
+```py
+from sqlalchemy import Column
+from sqlalchemy import create_engine
+from sqlalchemy import Integer
+from sqlalchemy import MetaData
+from sqlalchemy import String
+from sqlalchemy import values
+from sqlalchemy.orm import declarative_base
+from sqlalchemy.orm import Session
+from sqlalchemy.sql import column
+
+Base = declarative_base()
+
+m1 = MetaData()
+
+
+class T(Base):
+    __tablename__ = "mytable"
+
+    mykey = Column(Integer, primary_key=True)
+    mytext = Column(String(50))
+    myint = Column(Integer)
+
+t2 = values(
+    column("mykey", Integer),
+    column("mytext", String),
+    column("myint", Integer),
+    name="myvalues",
+).data(
+    [
+        (1, "textA", 99),
+        (2, "textB", 88),
+    ]
+)
+e = create_engine("postgresql://scott:tiger@localhost/test", echo=True)
+m1.create_all(e)
+sess = Session(e)
+
+
+sess.query(T).filter(T.mykey == t2.c.mykey).update(
+    {"mytext": t2.c.mytext, "myint": t2.c.myint},
+    synchronize_session=False
+)
+
+```
+
+
+### LEGACY EXAMPLE - For the 1.3 series only.
+
+
+
 
 This recipe produces a Postgresql `VALUES` construct.
 
