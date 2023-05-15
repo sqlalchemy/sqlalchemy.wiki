@@ -1,12 +1,16 @@
 ## PostgreSQLInheritance
 
-Here we demonstrate mapping to a partitioned PostgreSQL structure, using the schema techniques described in:
+Here we demonstrate one way of mapping to a partitioned PostgreSQL structure, using the schema techniques described in:
 
-http://www.postgresql.org/docs/9.0/static/ddl-partitioning.html#DDL-PARTITIONING-IMPLEMENTATION
+https://www.postgresql.org/docs/current/ddl-partitioning.html#DDL-PARTITIONING-USING-INHERITANCE
 
-There's nothing special on the SQLAlchemy side here.  Just map to the base table, using standard single table inheritance for subclasses.  The rest of it is straight from the PostgreSQL documentation.
+What's notable about this example is that the "child" tables are not referred towards explicitly; SQL access is done through the base table only, PostgreSQL handles the "discriminator" aspect of these tables transparently using a trigger for the DML side and normal PG partitioning logic for the DQL (read) side.
 
-The only caveat for the moment is that the RETURNING statement against "parent.id" doesn't seem to obey the INHERITS mechanics otherwise in place.  So we turn off "implicit returning" for the table so that `parent_id_seq` is pre-executed beforehand.
+Based on this behavior, SQLAlchemy would best refer to this model via the base table alone using [single table inheritance](https://docs.sqlalchemy.org/en/20/orm/inheritance.html#single-table-inheritance).
+
+To map this, we can use single inheritance configuration directly, and DDL events to emit the special PostgreSQL-specific commands to create "partitions" as well as the trigger.  
+
+The only caveat within the mapping configuration is that using INSERT..RETURNING statement against "parent.id" doesn't seem to obey the INHERITS mechanics otherwise in place.  So we turn off "implicit returning" for the table so that `parent_id_seq` is pre-executed beforehand, allowing DML INSERT statements to proceed.
 
 
 ```python
@@ -30,7 +34,6 @@ class Parent(Base):
     discriminator = Column(String(50))
     data = Column(String(50))
     __mapper_args__ = {"polymorphic_on": discriminator}
-
     __table_args__ = {"implicit_returning": False}
 
 
@@ -93,8 +96,8 @@ def create_child_tables(target, connection, **kw):
 
 @event.listens_for(Parent.__table__, "before_drop")
 def drop_child_tables(target, connection, **kw):
-    connection.execute("drop table child1")
-    connection.execute("drop table child2")
+    connection.exec_driver_sql("drop table child1")
+    connection.exec_driver_sql("drop table child2")
 
 
 e = create_engine("postgresql://scott:tiger@localhost/test", echo=True)
