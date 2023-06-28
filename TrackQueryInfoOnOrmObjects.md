@@ -8,19 +8,21 @@ In the example below, extraction of the "for update" state is illustrated, which
 ```py
 from __future__ import annotations
 
-from typing import Any
+from typing import cast
 from typing import NamedTuple
+from typing import TYPE_CHECKING
 
 from sqlalchemy import create_engine
 from sqlalchemy import event
 from sqlalchemy import inspect
 from sqlalchemy import select
-from sqlalchemy.inspection import Inspectable
 from sqlalchemy.orm import DeclarativeBase
-from sqlalchemy.orm import InstanceState
 from sqlalchemy.orm import Mapped
 from sqlalchemy.orm import mapped_column
 from sqlalchemy.orm import Session
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import InstanceState
 
 
 class Base(DeclarativeBase):
@@ -32,10 +34,22 @@ class LockInfo(NamedTuple):
     read: bool
 
 
-class LogLockingInfo(Inspectable[InstanceState[Any]]):
+class LogLockingInfo:
+    """mixin which defines a 'locking_info' attribute that exposes
+    ForUpdate information.
+
+    For typing support inside of the locking_info() descriptor, this class can
+    extend from Base or can extend from
+    sqlalchemy.inspection.Inspectable[sqlalchemy.orm.InstanceState]; this
+    is omitted above to avoid the impression that this is required at runtime.
+
+    """
+
     @property
     def locking_info(self) -> LockInfo:
-        for_update = inspect(self).info.get("locking_info", None)
+        for_update = cast(
+            "InstanceState[LogLockingInfo]", inspect(self)
+        ).info.get("locking_info", None)
         return LockInfo(
             locked=for_update is not None,
             read=for_update is not None and for_update.read,
@@ -65,7 +79,6 @@ if __name__ == "__main__":
 
         id: Mapped[int] = mapped_column(primary_key=True)
         data: Mapped[str]
-
 
     e = create_engine("postgresql://scott:tiger@localhost/test", echo=True)
     Base.metadata.drop_all(e)
