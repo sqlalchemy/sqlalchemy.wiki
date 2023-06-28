@@ -42,6 +42,7 @@ A variety of techniques to use with SQLAlchemy.
     * [How to DELETE items in a collection before INSERT occurs, to maintain unique constraints](UniqueConstraintCollection)
     * [Share user-defined state between a Session and its Connections; modify SQL, such as adding SQL comments or changing table names, on a per-Session/context basis](SessionModifiedSQL)
     * [Create in-memory "indexes" to find different kinds of objects in a Session](SessionIndexing)
+    * [Add query-time information to loaded ORM instances, such as FOR UPDATE etc](TrackQueryInfoOnOrmObjects)
   * Graphing / Documentation
     * [How to implement an EXPLAIN SQL element to analyze queries](Query-Plan-SQL-construct)
     * [Generate diagrams from your database and mappers with GraphViz](SchemaDisplay)
