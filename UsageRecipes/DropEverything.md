@@ -3,8 +3,7 @@
 The simplest way to drop all tables in a database is to use `metadata.reflect()`, `metadata.drop_all()`.  In modern versions of SQLAlchemy, this works in all cases, including that it will drop foreign key contraints between tables that are mutually dependent on each other:
 
 
-```
-#!python
+```py
 
 from sqlalchemy import MetaData
 m = MetaData()
@@ -19,8 +18,7 @@ For more customizable approaches, the `Inspector` object can be used to get list
 
 
 
-```
-#!python
+```py
 
 from sqlalchemy import create_engine
 from sqlalchemy import inspect
@@ -37,8 +35,6 @@ engine = create_engine('mssql+pyodbc://scott:tiger@ms_2005/', echo=True)
 # if targeting a specific schema name, set it here
 my_schema = None
 
-# the transaction only applies if the DB supports
-# transactional DDL, i.e. Postgresql, MS SQL Server
 with engine.begin() as conn:
 
     inspector = inspect(conn)
