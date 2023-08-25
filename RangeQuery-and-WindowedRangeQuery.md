@@ -1,46 +1,108 @@
 ## RangeQuery and WindowedRangeQuery
 
-The goal is to select through a very large number of rows that's too large to fetch all at once.  Many DBAPIs pre-buffer result sets fully, and otherwise it can be difficult to keep an active cursor when using an option like psycopg2's server side cursors.   The usual alternative, i.e. to page through the results using LIMIT/OFFSET, has the downside that the OFFSET will scan through all the previous rows each time in order to get to the requested row.    To overcome this, there are two approaches to page through results without using OFFSET.
+**Updated for SQLAlchemy 2.0**
 
-The simplest is to order the results by a particular unique column (usually primary key), then fetch chunks using LIMIT only, adding a WHERE clause that will ensure we only fetch rows greater than the last one we fetched).  This will work for basically any database backend and is illustrated below for MySQL.   The potential downside is that the database needs to sort the full set of remaining rows for each chunk, which may inefficient, even though both recipes presented here assume the sort column is indexed.  However, the approach is very simple and can likely work for most ordinary use cases for a primary key column on a database that does not support window functions.
+The goal is to select through a very large number of rows that's too large to
+fetch all at once.  Many DBAPIs pre-buffer result sets fully, and otherwise it
+can be difficult to keep an active cursor when using an option like psycopg2's
+server side cursors.   The usual alternative, i.e. to page through the results
+using LIMIT/OFFSET, has the downside that the OFFSET will scan through all the
+previous rows each time in order to get to the requested row.    To overcome
+this, there are two approaches to page through results without using OFFSET.
+
+The simplest is to order the results by a particular unique column (usually
+primary key), then fetch chunks using LIMIT only, adding a WHERE clause that
+will ensure we only fetch rows greater than the last one we fetched).  This
+will work for basically any database backend and is illustrated below for
+MySQL.   The potential downside is that the database needs to sort the full set
+of remaining rows for each chunk, which may inefficient, even though both
+recipes presented here assume the sort column is indexed.  However, the
+approach is very simple and can likely work for most ordinary use cases for a
+primary key column on a database that does not support window functions.
 
 ```python
-def windowed_query(q, column, windowsize):
-    """"Break a Query into chunks on a given column."""
+from __future__ import annotations
 
-    single_entity = q.is_single_entity
-    q = q.add_column(column).order_by(column)
+import random
+import typing
+from typing import Any
+from typing import Iterator
+
+from sqlalchemy import create_engine
+from sqlalchemy import select
+from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import Mapped
+from sqlalchemy.orm import mapped_column
+from sqlalchemy.orm import Session
+
+if typing.TYPE_CHECKING:
+    from sqlalchemy import FrozenResult
+    from sqlalchemy import Result
+    from sqlalchemy import Select
+    from sqlalchemy import SQLColumnExpression
+
+
+def windowed_query(
+    session: Session,
+    stmt: Select[Any],
+    column: SQLColumnExpression[Any],
+    windowsize: int,
+) -> Iterator[Result[Any]]:
+    """Given a Session and Select() object, organize and execute the statement
+    such that it is invoked for ordered chunks of the total result.   yield
+    out individual Result objects for each chunk.
+
+    """
+
+    # add the column we will window / sort on to the statement
+    stmt = stmt.add_columns(column).order_by(column)
     last_id = None
 
     while True:
-        subq = q
+        subq = stmt
+
+        # filter the statement on the previous "last id" we got, if any
         if last_id is not None:
             subq = subq.filter(column > last_id)
-        chunk = subq.limit(windowsize).all()
+
+        # execute the query
+        result: Result = session.execute(subq.limit(windowsize))
+
+        # turn the Result into a FrozenResult that we can peek at the data
+        # first, then spin off new Result objects
+        frozen_result: FrozenResult = result.freeze()
+
+        # get the raw data
+        chunk = frozen_result().all()
+
         if not chunk:
             break
+
+        # count how many columns we have and also get the "last id" fetched
+        result_width = len(chunk[0])
         last_id = chunk[-1][-1]
-        for row in chunk:
-            if single_entity:
-                yield row[0]
-            else:
-                yield row[0:-1]
+
+        # get a new, unconsumed Result back from the FrozenResult
+        yield_result: Result = frozen_result()
+
+        # split off the last column (Result could use a slice method here)
+        yield_result = yield_result.columns(*list(range(0, result_width - 1)))
+
+        # yield it out
+        yield yield_result
 
 
 if __name__ == "__main__":
-    from sqlalchemy import Column, Integer, create_engine
-    from sqlalchemy.orm import Session
-    from sqlalchemy.ext.declarative import declarative_base
-    import random
 
-    Base = declarative_base()
+    class Base(DeclarativeBase):
+        pass
 
     class Widget(Base):
         __tablename__ = "widget"
-        id = Column(Integer, primary_key=True)
-        data = Column(Integer)
+        id: Mapped[int] = mapped_column(primary_key=True)
+        data: Mapped[int]
 
-    e = create_engine("mysql://scott:tiger@localhost/test", echo="debug")
+    e = create_engine("mysql://scott:tiger@localhost/test", echo=True)
 
     Base.metadata.drop_all(e)
     Base.metadata.create_all(e)
@@ -52,53 +114,88 @@ if __name__ == "__main__":
     s.add_all([Widget(id=i, data=j) for i, j in enumerate(data, 1)])
     s.commit()
 
-    q = s.query(Widget)
+    q = select(Widget)
 
-    for widget in windowed_query(q, Widget.data, 1000):
-        print("data:", widget.data)
+    for result in windowed_query(s, q, Widget.data, 1000):
+        for widget in result.scalars():
+            print("data:", widget.data)
 ```
 
-A more elaborate way to do this, which allows that the table rows are fully sorted only once, is to use a window function in order to establish the exact range for each "chunk" ahead of time, and then to yield chunks as rows selected within that range.   This works only on databases that support windows functions.  This recipe has been on the SQLAlchemy Wiki for a long time but it's not clear how much advantage it has over the previous simpler approach; both approaches should be evaluated for efficiency for a given use case.
+A more elaborate way to do this, which allows that the table rows are fully
+sorted only once, is to use a window function in order to establish the exact
+range for each "chunk" ahead of time, and then to yield chunks as rows selected
+within that range.   This works only on databases that support windows
+functions.  This recipe has been on the SQLAlchemy Wiki for a long time but
+it's not clear how much advantage it has over the previous simpler approach;
+both approaches should be evaluated for efficiency for a given use case.
 
 ```python
-import sqlalchemy
-from sqlalchemy import and_, func
+from __future__ import annotations
 
-def column_windows(session, column, windowsize):
-    """Return a series of WHERE clauses against 
+import random
+import typing
+from typing import Any
+from typing import Iterator
+
+from sqlalchemy import and_
+from sqlalchemy import create_engine
+from sqlalchemy import func
+from sqlalchemy import select
+from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import Mapped
+from sqlalchemy.orm import mapped_column
+from sqlalchemy.orm import Session
+
+if typing.TYPE_CHECKING:
+    from sqlalchemy import Result
+    from sqlalchemy import Select
+    from sqlalchemy import SQLColumnExpression
+
+
+def column_windows(
+    session: Session,
+    stmt: Select[Any],
+    column: SQLColumnExpression[Any],
+    windowsize: int,
+) -> Iterator[SQLColumnExpression[bool]]:
+    """Return a series of WHERE clauses against
     a given column that break it into windows.
 
-    Result is an iterable of tuples, consisting of
-    ((start, end), whereclause), where (start, end) are the ids.
-    
-    Requires a database that supports window functions, 
-    i.e. Postgresql, SQL Server, Oracle.
+    Result is an iterable of WHERE clauses that are packaged with
+    the individual ranges to select from.
 
-    Enhance this yourself !  Add a "where" argument
-    so that windows of just a subset of rows can
-    be computed.
+    Requires a database that supports window functions.
 
     """
+
     def int_for_range(start_id, end_id):
         if end_id:
-            return and_(
-                column>=start_id,
-                column<end_id
-            )
+            return and_(column >= start_id, column < end_id)
         else:
-            return column>=start_id
+            return column >= start_id
 
-    q = session.query(
-                column, 
-                func.row_number().\
-                        over(order_by=column).\
-                        label('rownum')
-                ).\
-                from_self(column)
+    rownum = func.row_number().over(order_by=column).label("rownum")
+
+    subq = stmt.add_columns(rownum).subquery()
+    subq_column = list(subq.columns)[-1]
+
+    new_stmt = select(subq_column)
+
     if windowsize > 1:
-        q = q.filter(sqlalchemy.text("rownum %% %d=1" % windowsize))
+        new_stmt = new_stmt.filter(subq_column % windowsize == 1)
 
-    intervals = [id for id, in q]
+    """
+    # the SQL statement here is intended to give us a list of ranges,
+    # and looks like:
+
+    SELECT anon_1.rownum
+    FROM (SELECT widget.id AS id, widget.data AS data, row_number() OVER (ORDER BY widget.data) AS rownum
+    FROM widget) AS anon_1
+    WHERE anon_1.rownum %% %(rownum_1)s = %(param_1)s
+
+    """
+
+    intervals = list(session.scalars(new_stmt))
 
     while intervals:
         start = intervals.pop(0)
@@ -108,44 +205,52 @@ def column_windows(session, column, windowsize):
             end = None
         yield int_for_range(start, end)
 
-def windowed_query(q, column, windowsize):
-    """"Break a Query into windows on a given column."""
 
-    for whereclause in column_windows(
-                                        q.session, 
-                                        column, windowsize):
-        for row in q.filter(whereclause).order_by(column):
-            yield row
+def windowed_query(
+    session: Session,
+    stmt: Select[Any],
+    column: SQLColumnExpression[Any],
+    windowsize: int,
+) -> Iterator[Result[Any]]:
+    """Given a Session and Select() object, organize and execute the statement
+    such that it is invoked for ordered chunks of the total result.   yield
+    out individual Result objects for each chunk.
 
-if __name__ == '__main__':
-    from sqlalchemy import Column, Integer, create_engine
-    from sqlalchemy.orm import Session
-    from sqlalchemy.ext.declarative import declarative_base
-    import random
+    """
 
-    Base = declarative_base()
+    for whereclause in column_windows(session, stmt, column, windowsize):
+        yield session.execute(stmt.filter(whereclause).order_by(column))
+
+
+if __name__ == "__main__":
+
+    class Base(DeclarativeBase):
+        pass
 
     class Widget(Base):
-        __tablename__ = 'widget'
-        id = Column(Integer, primary_key=True)
-        data = Column(Integer)
+        __tablename__ = "widget"
+        id: Mapped[int] = mapped_column(primary_key=True)
+        data: Mapped[int]
 
-    e = create_engine('postgresql://scott:tiger@localhost/test', echo='debug')
+    e = create_engine("postgresql://scott:tiger@localhost/test", echo=True)
 
     Base.metadata.drop_all(e)
     Base.metadata.create_all(e)
 
     # get some random list of unique values
-    data = set([random.randint(1, 1000000) for i in xrange(10000)])
+    data = set([random.randint(1, 1000000) for i in range(10000)])
 
-    s = Session(e)
-    s.add_all([Widget(id=i, data=j) for i, j in enumerate(data)])
-    s.commit()
+    with Session(e) as s:
+        s.add_all([Widget(id=i, data=j) for i, j in enumerate(data, 1)])
+        s.commit()
 
-    q = s.query(Widget)
+    with Session(e) as s:
+        q = select(Widget)
 
-    for widget in windowed_query(q, Widget.data, 1000):
-        print "data:", widget.data
+        for result in windowed_query(s, q, Widget.data, 1000):
+            for widget in result.scalars():
+                print("data:", widget.data)
+
 ```
 
 
@@ -158,9 +263,9 @@ Here's an example of the kind of SQL this emits:
 
 ```sql
 -- first, it gets a list of ranges, with 1000 values in each bucket
-SELECT anon_1.widget_data AS anon_1_widget_data 
-FROM (SELECT widget.data AS widget_data, row_number() OVER (ORDER BY widget.data) AS rownum 
-FROM widget) AS anon_1 
+SELECT anon_1.widget_data AS anon_1_widget_data
+FROM (SELECT widget.data AS widget_data, row_number() OVER (ORDER BY widget.data) AS rownum
+FROM widget) AS anon_1
 WHERE rownum %% 1000=1
 
 Col ('anon_1_widget_data',)
@@ -175,11 +280,11 @@ Row (695306,)
 Row (798335,)
 Row (899000,)
 
--- then, the original query is run for each window, adding in 
+-- then, the original query is run for each window, adding in
 -- the extra range criterion
 
-SELECT widget.id AS widget_id, widget.data AS widget_data 
-FROM widget 
+SELECT widget.id AS widget_id, widget.data AS widget_data
+FROM widget
 WHERE widget.data >= %(data_1)s AND widget.data < %(data_2)s ORDER BY widget.data
 -- values: {'data_2': 100107, 'data_1': 4}
 Col ('widget_id', 'widget_data')
@@ -194,8 +299,8 @@ Row (344, 1132)
 ...
 
 
-SELECT widget.id AS widget_id, widget.data AS widget_data 
-FROM widget 
+SELECT widget.id AS widget_id, widget.data AS widget_data
+FROM widget
 WHERE widget.data >= %(data_1)s AND widget.data < %(data_2)s ORDER BY widget.data
 -- values: {'data_2': 200004, 'data_1': 100107}
 Col ('widget_id', 'widget_data')
@@ -210,52 +315,3 @@ Row (599, 100274)
 ...
 ```
 
-## Non Window Function Version
-
-Don't have window functions on the target database?  Here's an approach that uses LIMIT in conjunction with tracking the last fetched primary key:
-
-```python
-
-def _yield_limit(qry, pk_attr, maxrq=100):
-    """specialized windowed query generator (using LIMIT/OFFSET)
-
-    This recipe is to select through a large number of rows thats too
-    large to fetch at once. The technique depends on the primary key
-    of the FROM clause being an integer value, and selects items
-    using LIMIT."""
-
-    firstid = None
-    while True:
-        q = qry
-        if firstid is not None:
-            q = qry.filter(pk_attr > firstid)
-        rec = None
-        for rec in q.order_by(pk_attr).limit(maxrq):
-            yield rec
-        if rec is None:
-            break
-        firstid = pk_attr.__get__(rec, pk_attr) if rec else None
-
-if __name__ == '__main__':
-    from sqlalchemy import create_engine, Column, Integer
-    from sqlalchemy.orm import Session
-    from sqlalchemy.ext.declarative import declarative_base
-
-    Base = declarative_base()
-
-    class A(Base):
-        __tablename__ = 'a'
-
-        id = Column(Integer, primary_key=True)
-
-    e = create_engine("sqlite://", echo=True)
-    Base.metadata.create_all(e)
-
-    sess = Session(e)
-
-    sess.add_all([A() for i in range(2000)])
-
-    for rec in _yield_limit(sess.query(A), A.id):
-        print(rec.id, rec)
-
-```
