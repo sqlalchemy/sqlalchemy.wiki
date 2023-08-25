@@ -168,12 +168,6 @@ def column_windows(
 
     """
 
-    def int_for_range(start_id, end_id):
-        if end_id:
-            return and_(column >= start_id, column < end_id)
-        else:
-            return column >= start_id
-
     rownum = func.row_number().over(order_by=column).label("rownum")
 
     subq = stmt.add_columns(rownum).subquery()
@@ -197,13 +191,13 @@ def column_windows(
 
     intervals = list(session.scalars(new_stmt))
 
+    # yield out WHERE clauses for each range
     while intervals:
         start = intervals.pop(0)
         if intervals:
-            end = intervals[0]
+            yield and_(column >= start, column < intervals[0])
         else:
-            end = None
-        yield int_for_range(start, end)
+            yield column >= start
 
 
 def windowed_query(
@@ -250,7 +244,6 @@ if __name__ == "__main__":
         for result in windowed_query(s, q, Widget.data, 1000):
             for widget in result.scalars():
                 print("data:", widget.data)
-
 ```
 
 
