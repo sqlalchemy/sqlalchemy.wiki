@@ -173,7 +173,7 @@ def column_windows(
     subq = stmt.add_columns(rownum).subquery()
     subq_column = list(subq.columns)[-1]
 
-    new_stmt = select(subq_column)
+    new_stmt = select(column)
 
     if windowsize > 1:
         new_stmt = new_stmt.filter(subq_column % windowsize == 1)
@@ -182,7 +182,7 @@ def column_windows(
     # the SQL statement here is intended to give us a list of ranges,
     # and looks like:
 
-    SELECT anon_1.rownum
+    SELECT anon_1.data
     FROM (SELECT widget.id AS id, widget.data AS data, row_number() OVER (ORDER BY widget.data) AS rownum
     FROM widget) AS anon_1
     WHERE anon_1.rownum %% %(rownum_1)s = %(param_1)s
