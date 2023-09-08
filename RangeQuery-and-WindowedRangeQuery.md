@@ -168,12 +168,16 @@ def column_windows(
 
     """
 
+    assert column in stmt.selected_columns.values()
+    col_index = stmt.selected_columns.values().index(column)
+
     rownum = func.row_number().over(order_by=column).label("rownum")
-
     subq = stmt.add_columns(rownum).subquery()
-    subq_column = list(subq.columns)[-1]
+    subq_col_list = list(subq.columns)
+    subq_rownum = subq_col_list[-1]
+    subq_column = subq_col_list[col_index]
 
-    new_stmt = select(column)
+    new_stmt = select(subq_column)
 
     if windowsize > 1:
         new_stmt = new_stmt.filter(subq_column % windowsize == 1)
