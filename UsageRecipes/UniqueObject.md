@@ -213,3 +213,120 @@ Session.commit()
 The above approach can be implemented with any combination of: mixins or class decorators, additional methods on Widget or lambdas, scoped session or explicit session, `@classmethod` or overriding `__new__()`.
 
 Which one is more Pythonic?   Likely the patterns present in the first version :).
+
+### Another unique object recipe
+
+I used this recipe for an answer in discussions once (https://github.com/sqlalchemy/sqlalchemy/issues/5374#issuecomment-2033453622) , for this one, objects have a collection of items automatically replaced with a uniqueified list:
+
+```python
+from sqlalchemy import Column
+from sqlalchemy import create_engine
+from sqlalchemy import event
+from sqlalchemy import ForeignKey
+from sqlalchemy import Integer
+from sqlalchemy import select
+from sqlalchemy import String
+from sqlalchemy import Table
+from sqlalchemy import UniqueConstraint
+from sqlalchemy.orm import declarative_base
+from sqlalchemy.orm import registry
+from sqlalchemy.orm import relationship
+from sqlalchemy.orm import Session
+from sqlalchemy.orm import sessionmaker
+
+
+mapper_registry = registry()
+Base = declarative_base()
+
+bridge_category = Table(
+    "bridge_category",
+    Base.metadata,
+    Column("video_id", ForeignKey("video.id"), primary_key=True),
+    Column("category_id", ForeignKey("category.id"), primary_key=True),
+    UniqueConstraint("video_id", "category_id"),
+)
+
+class Video(Base):
+    __tablename__ = "video"
+
+    id = Column(Integer, primary_key=True)
+    title = Column(String)
+    categories = relationship(
+        "Category", secondary=bridge_category, back_populates="videos"
+    )
+
+
+class Category(Base):
+    __tablename__ = "category"
+
+    id = Column(Integer, primary_key=True)
+    text = Column(String, unique=True)
+    videos = relationship(
+        "Video", secondary=bridge_category, back_populates="categories"
+    )
+
+
+def unique_categories(session_or_factory):
+    def _unique_categories(session, categories):
+        with session.no_autoflush:
+            local_existing_categories = session.info.get("categories", None)
+            if local_existing_categories is None:
+                session.info["categories"] = local_existing_categories = {}
+
+            existing_categories = {
+                c.text: c
+                for c in session.scalars(
+                    select(Category).where(
+                        Category.text.in_(
+                            [
+                                c.text
+                                for c in categories
+                                if c.text not in local_existing_categories
+                            ]
+                        )
+                    )
+                )
+            }
+            local_existing_categories.update(existing_categories)
+
+            result = []
+            for c in categories:
+                if c.text in local_existing_categories:
+                    result.append(local_existing_categories[c.text])
+                else:
+                    local_existing_categories[c.text] = c
+                    result.append(c)
+            return result
+
+    @event.listens_for(session_or_factory, "before_attach", retval=True)
+    def before_attach(sess, obj):
+        if isinstance(obj, Video):
+            # uniquify the categories collection
+            obj.categories = _unique_categories(sess, obj.categories)
+
+
+if __name__ == "__main__":
+
+    engine = create_engine("sqlite://", echo=True)
+    Base.metadata.create_all(engine)
+    Session = sessionmaker(bind=engine)
+    unique_categories(Session)
+
+    v1 = Video(
+        title="A", categories=[Category(text="blue"), Category(text="red")]
+    )
+    v2 = Video(
+        title="B", categories=[Category(text="green"), Category(text="red")]
+    )
+    v3 = Video(
+        title="C", categories=[Category(text="grey"), Category(text="red")]
+    )
+    videos = [v1, v2, v3]
+
+    with Session() as s:
+
+        s.add_all(videos)
+        s.commit()
+
+
+```
