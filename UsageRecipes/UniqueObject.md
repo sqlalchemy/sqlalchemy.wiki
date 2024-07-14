@@ -76,6 +76,12 @@ class UniqueMixin(object):
                     cls,
                     arg, kw
                )
+
+    # optional asyncio version as well
+    @classmethod
+    async def async_as_unique(cls, async_session, *arg, **kw):
+        return await async_session.run_sync(cls.as_unique, *arg, **kw)
+
 ```
 
 Usage:
