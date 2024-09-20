@@ -1,9 +1,9 @@
 # DisjointEagerLoading
 
-  **The feature described in this entry is now included in SQLAlchemy.
-    Use either "select IN eager loading" 
+  **The feature described in this entry is included in SQLAlchemy for 
+    simple cases using "select IN eager loading" 
     described at https://docs.sqlalchemy.org/orm/loading_relationships.html .  
-    This recipe can still be adapted for special cases where only a specific SELECT
+    This recipe can still be useful for special cases where only a specific SELECT
     for related items is desired**
 
 For special cases where a very specific kind of "SELECT" is desired for the collection of items, the general technique to load a set of objects, and related objects, and then to "knit" them together manually is as follows:
