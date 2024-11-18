@@ -11,7 +11,7 @@ Examples for 1.4 and 1.3 are shown below.   Note the 1.4 interface for creating 
 
 Includes PostgreSQL EXPLAIN syntax.
 
-SQLAlchemy 1.4 version.
+SQLAlchemy 1.4 / 2.0 version.
 
 
 """
@@ -24,6 +24,8 @@ from sqlalchemy.sql.expression import Executable
 
 
 class explain(Executable, ClauseElement):
+    inherit_cache = False
+
     def __init__(self, stmt, analyze=False):
         self.statement = stmt
         self.analyze = analyze
