@@ -4,7 +4,7 @@ This example illustrates one way of embedding CREATE VIEW / DROP VIEW into SQLAl
    
 The view object itself uses a "lower-case-t" `table()` object which is not as featureful but is more flexible than `Table`.   
 
-### SQLAlchemy 1.4, 2.0 version ###
+### SQLAlchemy 1.4, 2.0 version (updated for 2.0.38) ###
 
 ```py
 import sqlalchemy as sa
