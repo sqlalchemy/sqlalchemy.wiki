@@ -95,7 +95,7 @@ We can build SQL with a nicer query plan by instead using `contains_eager()` in 
         select(A)
         .join(A.bs)
         .join(A.bs.of_type(b_subq))
-        .where(b_subq.date == B.date)
+        .where(subq.c.date == B.date)
         .options(contains_eager(A.latest_b))
     ).unique()
     for obj in result:
@@ -112,5 +112,5 @@ JOIN (
     SELECT b.a_id AS a_id, max(b.date) AS date 
         FROM b GROUP BY b.a_id
     ) AS anon_1 ON a.id = anon_1.a_id 
-WHERE b.date = b.date
+WHERE anon_1.date = b.date
 ```
