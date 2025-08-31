@@ -89,13 +89,16 @@ We can build SQL with a nicer query plan by instead using `contains_eager()` in 
         .group_by(B.a_id)
         .subquery()
     )
-    b_subq = aliased(B, subq)
+
+    # adapt_on_names means match the string label "date" to the mapped attribute
+    # b_subq.date (which comes from B.date)
+    b_subq = aliased(B, subq, adapt_on_names=True)
 
     result = s.scalars(
         select(A)
         .join(A.bs)
         .join(A.bs.of_type(b_subq))
-        .where(subq.c.date == B.date)
+        .where(b_subq.date == B.date)
         .options(contains_eager(A.latest_b))
     ).unique()
     for obj in result:
